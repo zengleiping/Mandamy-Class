@@ -831,6 +831,8 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   .writing-tile .wt-sound{ display:flex; flex-direction:column; align-items:center; line-height:1.15; font-weight:800; } .writing-tile .wt-sound .ws-zy{ font-size:26px; } .writing-tile .wt-sound .ws-py{ font-size:20px; color:var(--ink-soft,#666); }
   .word-chip.sound-chip{ font-weight:700; }
   .writing-reveal-btn{ margin-top:4px; }
+  .lang-toggle-share{ font:inherit; font-weight:700; padding:7px 14px; border-radius:12px; border:1.5px solid var(--border,#ddd); background:#fff; cursor:pointer; }
+  .lang-toggle-share.on{ background:#2E7D32; color:#fff; border-color:#2E7D32; }
   @media(max-width:700px){ .writing-big-sound .ws-zy{ font-size:48px; } .writing-big-sound .ws-py{ font-size:34px; } }
   .writing-meta-row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
   .radical-badge{
@@ -1316,6 +1318,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
     <button data-hint="zypy">🔤 注音＋拼音</button>
     <button data-hint="char">👀 國字（看答案）</button>
   </div>
+  <button class="lang-toggle-share" id="writingShareBtn" title="預設學生看不到任何提示。打開後，學生的畫面會出現你目前選的提示（注音／拼音／國字）；只在上課中有效">👩‍🏫 讓學生看提示：關</button>
 </div>
 
 <div class="toolbar" id="textToolbar" style="display:none;">
@@ -3457,6 +3460,12 @@ function renderGrammar(){
 // 寫字練習的提示：預設只給讀音（注音／拼音），不直接給國字；可以切到「國字（看答案）」。記在這台裝置。
 let writingHint = (function(){ try{ const v = localStorage.getItem('mm_writing_hint'); return ['zy','py','zypy','char'].includes(v) ? v : 'zy'; }catch(e){ return 'zy'; } })();
 let writingReveal = false;   // 這一個字按了「看答案」
+// 學生端：老師沒有打開「讓學生看提示」就完全不顯示提示（只有空白的書寫格）；老師打開後，學生看到的就是老師目前選的提示（注音／拼音／注音＋拼音／國字）
+const WR_IS_STUDENT = new URLSearchParams(location.search).get('role') === 'student';
+let wrShared = { on: false, mode: 'zy' };    // 學生端：老師分享的提示
+let wrShareOn = false;                        // 老師端：有沒有分享給學生
+function writingMode(){ return WR_IS_STUDENT ? (wrShared.on ? wrShared.mode : 'none') : writingHint; }
+function writingTellParent(){ try{ window.parent.postMessage({ mm: 'hintShare', on: wrShareOn, mode: writingHint }, '*'); }catch(e){} }
 const _wzyCache = {};
 // 單一個字的注音：從生詞庫裡含這個字、且注音能逐字對上的詞取（最準，會是課本的讀法）；找不到才回空字串
 function writingZy(ch){
@@ -3481,11 +3490,12 @@ function writingWordZy(word){
 function writingSoundHtml(zy, cls){
   const z = String(zy||'').trim(); if(!z) return '<span class="ws-zy">？</span>';
   const parts = [];
-  if(writingHint === 'zy' || writingHint === 'zypy') parts.push(`<span class="ws-zy">${z}</span>`);
-  if(writingHint === 'py' || writingHint === 'zypy'){ const py = zyToPy(z); parts.push(`<span class="ws-py">${py || ''}</span>`); }
+  const md = writingMode();
+  if(md === 'zy' || md === 'zypy') parts.push(`<span class="ws-zy">${z}</span>`);
+  if(md === 'py' || md === 'zypy'){ const py = zyToPy(z); parts.push(`<span class="ws-py">${py || ''}</span>`); }
   return `<span class="${cls}">${parts.join('')}</span>`;
 }
-function writingShowChar(){ return writingHint === 'char' || writingReveal; }
+function writingShowChar(){ return writingMode() === 'char' || (writingReveal && writingMode() !== 'none'); }
 function renderWriting(){
   const wrap = document.getElementById('writingView');
   wrap.innerHTML = '';
@@ -3494,7 +3504,7 @@ function renderWriting(){
     const tile = document.createElement('button');
     tile.className = 'writing-tile';
     tile.innerHTML = `
-      ${writingHint === 'char' ? `<span class="wt-char">${c.char}</span>` : writingSoundHtml(writingZy(c.char), 'wt-sound')}
+      ${writingMode() === 'char' ? `<span class="wt-char">${c.char}</span>` : (writingMode() === 'none' ? `<span class="wt-char">✍️ ${i+1}</span>` : writingSoundHtml(writingZy(c.char), 'wt-sound'))}
       <span class="wt-lesson" style="background:${lessonColor(c.lesson)}">第${c.lesson}課</span>
     `;
     tile.addEventListener('click', ()=> enterFocus('writing', i));
@@ -3513,11 +3523,11 @@ function writingDetailHtml(item){
   const thumbs = data
     ? data.strokes.map((_, i) => strokeThumbSvg(data.strokes, i+1)).join('')
     : '<p class="caller-sub">目前沒有這個字的筆順資料。 <span class="en">No stroke order for this character yet.</span></p>';
-  const showChar = writingShowChar();
-  const wordsHtml = showChar
+  const showChar = writingShowChar(), noHint = writingMode() === 'none';
+  const wordsHtml = noHint ? '' : showChar
     ? (item.words||[]).map(w=>`<span class="word-chip">${w}</span>`).join('')
     : (item.words||[]).map(w=>{ const z = writingWordZy(w); if(!z) return ''; const t = (writingHint === 'py') ? [...z.split(/\s+/)].map(zyToPy).join(' ') : (writingHint === 'zypy' ? z + '（' + z.split(/\s+/).map(zyToPy).join(' ') + '）' : z); return `<span class="word-chip sound-chip">${t}</span>`; }).join('');
-  const bigHtml = showChar ? `<div class="writing-big-char">${item.char}</div>` : `<div class="writing-big-sound">${writingSoundHtml(writingZy(item.char), 'ws-wrap').replace(/<\/?span class="ws-wrap">/g,'')}</div>`;
+  const bigHtml = noHint ? `<div class="writing-big-sound"><span class="ws-zy">✍️</span><span class="ws-py" style="font-size:22px;">聽老師說，寫寫看</span></div>` : showChar ? `<div class="writing-big-char">${item.char}</div>` : `<div class="writing-big-sound">${writingSoundHtml(writingZy(item.char), 'ws-wrap').replace(/<\/?span class="ws-wrap">/g,'')}</div>`;
   return `
     <span style="display:inline-block; background:${lessonColor(item.lesson)}; color:#fff; font-size:13px; font-weight:700; padding:3px 10px; border-radius:999px;">第${item.lesson}課</span>
     <div class="writing-layout">
@@ -3525,14 +3535,14 @@ function writingDetailHtml(item){
         ${bigHtml}
         <div class="writing-meta-row">
           ${showChar ? `<span class="radical-badge">部首：${item.radical}</span>` : ''}
-          <span class="radical-badge">共 ${strokeCount} 筆</span>
+          ${noHint ? '' : `<span class="radical-badge">共 ${strokeCount} 筆</span>`}
         </div>
         <div class="writing-meta-row">${wordsHtml}</div>
         ${showChar ? `<div class="stroke-strip">${thumbs}</div>
         <div class="writing-tools">
           <button class="draw-btn" id="animateBtn">▶️ 播放筆順動畫</button>
         </div>
-        <div class="anim-target" id="animTarget"></div>` : `<div class="writing-tools"><button class="draw-btn writing-reveal-btn" id="revealBtn">👀 看答案（國字與筆順）</button></div>`}
+        <div class="anim-target" id="animTarget"></div>` : (noHint ? '' : `<div class="writing-tools"><button class="draw-btn writing-reveal-btn" id="revealBtn">👀 看答案（國字與筆順）</button></div>`)}
       </div>
       <div class="writing-col-divider"></div>
       <div class="writing-col">
@@ -5104,7 +5114,17 @@ document.getElementById('textDisplayToggle').addEventListener('click', e=>{
   renderTextView();
 });
 (function(){
-  const box = document.getElementById('writingHintToggle');
+  const box = document.getElementById('writingHintToggle'), shareBtn = document.getElementById('writingShareBtn');
+  if(WR_IS_STUDENT){ box.style.display = 'none'; shareBtn.style.display = 'none'; }
+  const syncShare = ()=>{ shareBtn.textContent = wrShareOn ? '👩‍🏫 讓學生看提示：開（學生看到你選的提示）' : '👩‍🏫 讓學生看提示：關'; shareBtn.classList.toggle('on', wrShareOn); };
+  syncShare();
+  shareBtn.addEventListener('click', ()=>{ wrShareOn = !wrShareOn; syncShare(); writingTellParent(); });
+  window.addEventListener('message', e=>{
+    const d = e.data; if(!d || d.mm !== 'hintShared') return;
+    if(WR_IS_STUDENT){ wrShared = { on: !!d.on, mode: ['zy','py','zypy','char'].includes(d.mode) ? d.mode : 'zy' }; writingReveal = false; try{ if(focusType === 'writing') renderFocus(); else renderWriting(); }catch(er){} }
+    else if(d.teacher){ wrShareOn = !!d.on; syncShare(); }
+  });
+  setTimeout(()=>{ try{ window.parent.postMessage({ mm: 'hintReady' }, '*'); }catch(e){} }, 900);
   const sync = ()=> box.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.hint === writingHint));
   sync();
   box.addEventListener('click', e=>{
@@ -5112,6 +5132,7 @@ document.getElementById('textDisplayToggle').addEventListener('click', e=>{
     writingHint = b.dataset.hint; writingReveal = false;
     try{ localStorage.setItem('mm_writing_hint', writingHint); }catch(er){}
     sync();
+    if(wrShareOn) writingTellParent();
     if(focusType === 'writing') renderFocus(); else renderWriting();
   });
 })();

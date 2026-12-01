@@ -1013,6 +1013,24 @@ function stuInkPush(){
   var fr = document.getElementById("fr"); if(!fr || !fr.contentWindow) return; var v = S.liveInk;
   try{ fr.contentWindow.postMessage({ mm: "inkShared", scope: (v && v.scope) || "", items: (v && v.items) || null }, "*"); }catch(e){}
 }
+// 寫字練習的提示：預設學生看不到；老師打開「讓學生看提示」才寫進 live/hint，學生端再轉送給畫面裡的教材頁
+function stuHintPush(){
+  var fr = document.getElementById("fr"); if(!fr || !fr.contentWindow) return; var h = S.liveHint;
+  try{ fr.contentWindow.postMessage({ mm: "hintShared", on: !!(h && h.on), mode: (h && h.mode) || "zy" }, "*"); }catch(e){}
+}
+window.addEventListener("message", function(e){
+  var d = e.data; if(!d || d.mm !== "hintReady") return;
+  var fr = document.getElementById("fr"); if(!fr || e.source !== fr.contentWindow) return;
+  if(S.student) stuHintPush();
+  else if(S.teacher){ var h = S.live && S.live.hint; try{ fr.contentWindow.postMessage({ mm: "hintShared", teacher: true, on: !!(h && h.on), mode: (h && h.mode) || "zy" }, "*"); }catch(er){} }
+});
+window.addEventListener("message", function(e){
+  var d = e.data; if(!d || d.mm !== "hintShare" || !S.teacher) return;
+  var fr = document.getElementById("fr"); if(!fr || e.source !== fr.contentWindow) return;
+  if(!(S.live && S.live.on) || !S.sel || !S.sel.c){ if(d.on) toast("要在上課中，學生才看得到提示（先按「開始上課」）"); return; }
+  var v = d.on ? { on: true, mode: d.mode || "zy", at: Date.now() } : null;
+  S.live.hint = v; fbSet(liveRef() + "/hint", v).catch(function(){});
+});
 window.addEventListener("message", function(e){
   if(!e.data || e.data.mm !== "inkReady" || !S.student) return;
   var fr = document.getElementById("fr"); if(!fr || e.source !== fr.contentWindow) return; stuInkPush();
@@ -8269,7 +8287,7 @@ async function startStudent(code, name, pw, opts){
     S.live = res[2].live && res[2].live.on ? res[2].live : null;
     try{ window.onValue(window.ref(window.db, base + "/schools/" + idx.s + "/terms/" + idx.tm + "/classes/" + idx.c + "/live"), function(snap){ var v = snap.val();
       // 老師在生詞卡／課文上的畫記（live/ink）：只轉送給畫面裡的教材頁，不能讓它觸發整個學生畫面重畫
-      var inkv = (v && v.ink) || null; if(v && v.ink){ v = Object.assign({}, v); delete v.ink; } S.liveInk = inkv; try{ stuInkPush(); }catch(eI){}
+      var inkv = (v && v.ink) || null, hintv = (v && v.hint) || null; if(v && (v.ink || v.hint)){ v = Object.assign({}, v); delete v.ink; delete v.hint; } S.liveInk = inkv; S.liveHint = hintv; try{ stuInkPush(); }catch(eI){} try{ stuHintPush(); }catch(eH){}
       var nv = v && v.on ? v : null; var key = JSON.stringify(nv); if(key === S.liveKey) return; S.liveKey = key; S.live = nv; S.liveRendered = null; if(S.student) renderStudent(); try{ brkSync(nv && nv.brk, false); }catch(e3){} try{ drSync(nv && nv.draw); }catch(e4){} try{ stuToolSync(nv && nv.tool); }catch(e5){} try{ if(window.PET) window.PET.refresh(); }catch(e6){} try{ stuTransDraw(); }catch(e2){} }); stuTransStart(base, idx); }catch(e){}
     S.plat = { lessons: res[3] || {}, books: res[4] || {} };
     S.lesson = null; S.tab = null; S.sub = null;
