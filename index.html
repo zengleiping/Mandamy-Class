@@ -825,6 +825,13 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   .writing-col{ flex:1 1 300px; min-width:280px; display:flex; flex-direction:column; align-items:center; gap:14px; }
   .writing-col-divider{ width:1px; align-self:stretch; background:var(--border); flex:none; }
   .writing-big-char{ font-size:88px; font-weight:800; line-height:1; }
+  /* 寫字練習「只給讀音」模式：不顯示國字，只顯示注音／拼音，學生自己想怎麼寫 */
+  .writing-big-sound{ display:flex; flex-direction:column; align-items:center; gap:6px; line-height:1.15; font-weight:800; }
+  .writing-big-sound .ws-zy{ font-size:64px; letter-spacing:.06em; } .writing-big-sound .ws-py{ font-size:44px; color:var(--ink-soft,#666); }
+  .writing-tile .wt-sound{ display:flex; flex-direction:column; align-items:center; line-height:1.15; font-weight:800; } .writing-tile .wt-sound .ws-zy{ font-size:26px; } .writing-tile .wt-sound .ws-py{ font-size:20px; color:var(--ink-soft,#666); }
+  .word-chip.sound-chip{ font-weight:700; }
+  .writing-reveal-btn{ margin-top:4px; }
+  @media(max-width:700px){ .writing-big-sound .ws-zy{ font-size:48px; } .writing-big-sound .ws-py{ font-size:34px; } }
   .writing-meta-row{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
   .radical-badge{
     font-size:14.5px; font-weight:700; color:var(--accent); background:var(--accent-soft);
@@ -1303,6 +1310,12 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
 
 <div class="toolbar" id="writingToolbar" style="display:none;">
   <div class="lesson-chips" id="writingLessonChips"></div>
+  <div class="lang-toggle" id="writingHintToggle" title="給學生的提示：只看讀音（自己想怎麼寫），或直接看國字與筆順">
+    <button data-hint="zy">🔤 注音</button>
+    <button data-hint="py">🔤 拼音</button>
+    <button data-hint="zypy">🔤 注音＋拼音</button>
+    <button data-hint="char">👀 國字（看答案）</button>
+  </div>
 </div>
 
 <div class="toolbar" id="textToolbar" style="display:none;">
@@ -3441,6 +3454,38 @@ function renderGrammar(){
   });
 }
 
+// 寫字練習的提示：預設只給讀音（注音／拼音），不直接給國字；可以切到「國字（看答案）」。記在這台裝置。
+let writingHint = (function(){ try{ const v = localStorage.getItem('mm_writing_hint'); return ['zy','py','zypy','char'].includes(v) ? v : 'zy'; }catch(e){ return 'zy'; } })();
+let writingReveal = false;   // 這一個字按了「看答案」
+const _wzyCache = {};
+// 單一個字的注音：從生詞庫裡含這個字、且注音能逐字對上的詞取（最準，會是課本的讀法）；找不到才回空字串
+function writingZy(ch){
+  if(ch in _wzyCache) return _wzyCache[ch];
+  let best = '', bestLen = 99;
+  for(const v of VOCAB){
+    const w = String(v['生詞']||''), zy = String(v['注音']||'').trim();
+    if(!w.includes(ch) || !zy) continue;
+    const chars = [...w], toks = zy.split(/\s+/).filter(Boolean);
+    if(chars.length !== toks.length) continue;
+    const idx = chars.indexOf(ch);
+    if(chars.length < bestLen){ best = toks[idx]; bestLen = chars.length; }
+  }
+  return _wzyCache[ch] = best;
+}
+// 一個詞的注音（用生詞庫的整詞注音；找不到就逐字拼）
+function writingWordZy(word){
+  const hit = VOCAB.find(v => String(v['生詞']||'') === word && v['注音']);
+  if(hit) return String(hit['注音']).trim();
+  return [...word].map(c => writingZy(c)).filter(Boolean).join(' ');
+}
+function writingSoundHtml(zy, cls){
+  const z = String(zy||'').trim(); if(!z) return '<span class="ws-zy">？</span>';
+  const parts = [];
+  if(writingHint === 'zy' || writingHint === 'zypy') parts.push(`<span class="ws-zy">${z}</span>`);
+  if(writingHint === 'py' || writingHint === 'zypy'){ const py = zyToPy(z); parts.push(`<span class="ws-py">${py || ''}</span>`); }
+  return `<span class="${cls}">${parts.join('')}</span>`;
+}
+function writingShowChar(){ return writingHint === 'char' || writingReveal; }
 function renderWriting(){
   const wrap = document.getElementById('writingView');
   wrap.innerHTML = '';
@@ -3449,7 +3494,7 @@ function renderWriting(){
     const tile = document.createElement('button');
     tile.className = 'writing-tile';
     tile.innerHTML = `
-      <span class="wt-char">${c.char}</span>
+      ${writingHint === 'char' ? `<span class="wt-char">${c.char}</span>` : writingSoundHtml(writingZy(c.char), 'wt-sound')}
       <span class="wt-lesson" style="background:${lessonColor(c.lesson)}">第${c.lesson}課</span>
     `;
     tile.addEventListener('click', ()=> enterFocus('writing', i));
@@ -3468,22 +3513,26 @@ function writingDetailHtml(item){
   const thumbs = data
     ? data.strokes.map((_, i) => strokeThumbSvg(data.strokes, i+1)).join('')
     : '<p class="caller-sub">目前沒有這個字的筆順資料。 <span class="en">No stroke order for this character yet.</span></p>';
-  const wordsHtml = (item.words||[]).map(w=>`<span class="word-chip">${w}</span>`).join('');
+  const showChar = writingShowChar();
+  const wordsHtml = showChar
+    ? (item.words||[]).map(w=>`<span class="word-chip">${w}</span>`).join('')
+    : (item.words||[]).map(w=>{ const z = writingWordZy(w); if(!z) return ''; const t = (writingHint === 'py') ? [...z.split(/\s+/)].map(zyToPy).join(' ') : (writingHint === 'zypy' ? z + '（' + z.split(/\s+/).map(zyToPy).join(' ') + '）' : z); return `<span class="word-chip sound-chip">${t}</span>`; }).join('');
+  const bigHtml = showChar ? `<div class="writing-big-char">${item.char}</div>` : `<div class="writing-big-sound">${writingSoundHtml(writingZy(item.char), 'ws-wrap').replace(/<\/?span class="ws-wrap">/g,'')}</div>`;
   return `
     <span style="display:inline-block; background:${lessonColor(item.lesson)}; color:#fff; font-size:13px; font-weight:700; padding:3px 10px; border-radius:999px;">第${item.lesson}課</span>
     <div class="writing-layout">
       <div class="writing-col">
-        <div class="writing-big-char">${item.char}</div>
+        ${bigHtml}
         <div class="writing-meta-row">
-          <span class="radical-badge">部首：${item.radical}</span>
+          ${showChar ? `<span class="radical-badge">部首：${item.radical}</span>` : ''}
           <span class="radical-badge">共 ${strokeCount} 筆</span>
         </div>
         <div class="writing-meta-row">${wordsHtml}</div>
-        <div class="stroke-strip">${thumbs}</div>
+        ${showChar ? `<div class="stroke-strip">${thumbs}</div>
         <div class="writing-tools">
           <button class="draw-btn" id="animateBtn">▶️ 播放筆順動畫</button>
         </div>
-        <div class="anim-target" id="animTarget"></div>
+        <div class="anim-target" id="animTarget"></div>` : `<div class="writing-tools"><button class="draw-btn writing-reveal-btn" id="revealBtn">👀 看答案（國字與筆順）</button></div>`}
       </div>
       <div class="writing-col-divider"></div>
       <div class="writing-col">
@@ -3500,7 +3549,7 @@ function writingDetailHtml(item){
             <line x1="0" y1="150" x2="300" y2="150"></line>
             <line x1="0" y1="0" x2="300" y2="300"></line>
             <line x1="300" y1="0" x2="0" y2="300"></line>
-            <text class="ghost" x="150" y="213" text-anchor="middle" font-size="230">${item.char}</text>
+            ${showChar ? `<text class="ghost" x="150" y="213" text-anchor="middle" font-size="230">${item.char}</text>` : ''}
           </svg>
           <canvas class="draw-canvas" id="drawCanvas" width="300" height="300"></canvas>
         </div>
@@ -3510,6 +3559,8 @@ function writingDetailHtml(item){
 }
 
 function setupWritingDetail(item){
+  const revealBtn = document.getElementById('revealBtn');
+  if(revealBtn) revealBtn.addEventListener('click', ()=>{ writingReveal = true; renderFocus(); });
   const animBtn = document.getElementById('animateBtn');
   if(animBtn) animBtn.addEventListener('click', ()=>{
     const target = document.getElementById('animTarget');
@@ -3589,6 +3640,7 @@ function currentFocusList(){
 }
 
 function enterFocus(type, index){
+  writingReveal = false;
   focusType = type;
   focusIndex = index;
   render();
@@ -3607,6 +3659,7 @@ function focusPrev(){
 }
 
 function focusNext(){
+  writingReveal = false;
   const list = currentFocusList();
   if(!list.length) return;
   focusIndex = (focusIndex + 1) % list.length;
@@ -5050,6 +5103,18 @@ document.getElementById('textDisplayToggle').addEventListener('click', e=>{
   textDisplayMode = btn.dataset.mode;
   renderTextView();
 });
+(function(){
+  const box = document.getElementById('writingHintToggle');
+  const sync = ()=> box.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.hint === writingHint));
+  sync();
+  box.addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    writingHint = b.dataset.hint; writingReveal = false;
+    try{ localStorage.setItem('mm_writing_hint', writingHint); }catch(er){}
+    sync();
+    if(focusType === 'writing') renderFocus(); else renderWriting();
+  });
+})();
 document.getElementById('qaDrawBtn').addEventListener('click', drawQaWord);
 document.getElementById('qaCountToggle').addEventListener('click', e=>{
   const btn = e.target.closest('button'); if(!btn) return;
