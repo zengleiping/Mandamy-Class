@@ -1963,6 +1963,8 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .hanzi-ref-zy{ font-family:MM Latin,Iansui,serif; font-size:42px; font-weight:700; line-height:1.2; text-align:center; padding:6px 0; color:var(--seal); letter-spacing:.04em; }
   .hanzi-ref-img{ max-width:100%; max-height:150px; border-radius:8px; display:block; }
   .hanzi-side-panel.hanzi-hint-off .hanzi-ref-box{ display:none; }
+  .hz-blank{ color:var(--seal); border-bottom:2.5px solid var(--seal); padding:0 3px; margin:0 2px; font-size:.78em; }
+  .hz-word{ font-size:1.5em; }
   .hanzi-ref-label{ font-size:13.5px; font-weight:700; color:var(--ink-soft); }
   .hanzi-ref-char{ width:140px; height:140px; }
   .hanzi-ref-error{ display:none; font-size:13.5px; color:var(--ink-soft); text-align:center; }
@@ -2576,6 +2578,17 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
       <label for="f-sec-desc">大題作答說明（選填）Instructions</label>
       <textarea id="f-sec-desc" rows="2" placeholder="說明文字"></textarea>
 
+      <div id="sec-hanzi-hint" style="display:none;margin:10px 0 6px;padding:10px 12px;border:1.5px solid var(--seal-ring);border-radius:12px;background:var(--surface-2);">
+        <b style="font-size:15px;">🖋️ 這一大題給學生的提示（整個大題的預設）</b>
+        <div style="font-size:13px;color:var(--ink-soft);margin:4px 0 6px;">不勾「國字與筆順」，學生就看不到答案的國字（題目標題也不會帶出國字），要自己寫出來。小題如果自己另外設定，以小題為主。</div>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:15px;">
+          <label style="display:flex;gap:5px;align-items:center;"><input type="checkbox" id="f-sec-h-char"> 國字與筆順</label>
+          <label style="display:flex;gap:5px;align-items:center;"><input type="checkbox" id="f-sec-h-zy"> 注音</label>
+          <label style="display:flex;gap:5px;align-items:center;"><input type="checkbox" id="f-sec-h-py"> 拼音</label>
+          <label style="display:flex;gap:5px;align-items:center;"><input type="checkbox" id="f-sec-h-word"> 詞語提示（例如「ㄓㄨㄛˊ子」）</label>
+        </div>
+        <label style="display:flex;gap:5px;align-items:center;margin-top:8px;font-size:14px;"><input type="checkbox" id="f-sec-h-apply"> 套用到這一大題已經有的所有小題（清掉各小題自己的提示設定）</label>
+      </div>
       <label>共用媒體（選填，題組共用的聽力音檔／圖片／影片）Shared Media</label>
       <div id="sec-media-list" class="media-edit-list"></div>
       <input type="file" id="f-sec-media-file" accept="image/*,audio/*,video/*" multiple style="display:none;">
@@ -2742,8 +2755,12 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
         <div style="display:flex;flex-wrap:wrap;gap:14px;margin:4px 0 8px;font-size:15px;">
           <label style="display:flex;gap:5px;align-items:center;"><input type="checkbox" id="f-hanzi-h-char" checked> 國字與筆順（原本的樣子）</label>
           <label style="display:flex;gap:5px;align-items:center;"><input type="checkbox" id="f-hanzi-h-zy"> 注音</label>
+          <label style="display:flex;gap:5px;align-items:center;"><input type="checkbox" id="f-hanzi-h-py"> 拼音</label>
+          <label style="display:flex;gap:5px;align-items:center;"><input type="checkbox" id="f-hanzi-h-word"> 詞語提示</label>
           <label style="display:flex;gap:5px;align-items:center;"><input type="checkbox" id="f-hanzi-h-img"> 圖片</label>
         </div>
+        <label>詞語（選填；含這個字的詞，例如「桌子」。勾「詞語提示」時，學生會看到這個字換成注音的樣子，例如「ㄓㄨㄛˊ子」）</label>
+        <input type="text" id="f-hanzi-word" maxlength="12" placeholder="例如：桌子">
         <label>注音（自動填入，可以修改；多個字用空格隔開）</label>
         <input type="text" id="f-hanzi-zy" placeholder="例如：ㄕㄡˇ">
         <label>提示圖片（選填；放在「圖片」提示裡給學生看）</label>
@@ -4602,8 +4619,9 @@ window.mmTA = (function(){
   function qHidden(sec, q){ return !!(sec && sec.hidden) || !!(q && q.hidden); }
   function isQHiddenById(qId){ var f = findSectionForQuestion(qId); return !!(f && qHidden(f.sec, f.sec.questions && f.sec.questions[qId])); }
   // 生字練習只給注音／圖片提示時，學生看到的標題和說明不能帶出答案的國字
-  function dispTitle(sec, q, stage){ if((isStudent || stage) && sec && sec.type === "hanzi" && q.hint && q.hint.char === false) return String(q.title || "").replace(/[：:].*$/, ""); return q.title; }
-  function dispDesc(sec, q, d){ var t = d; if(sec && sec.type === "hanzi" && q.hint && q.hint.char === false && q.char && t) t = String(t).split(q.char).join("○"); return t; }
+  function hanziHintOf(sec, q){ return (q && q.hint) || (sec && sec.hint) || null; }   // 小題自己設的提示優先，沒有就用整個大題的預設
+  function dispTitle(sec, q, stage){ if((isStudent || stage) && sec && sec.type === "hanzi" && hanziHintOf(sec, q) && hanziHintOf(sec, q).char === false) return String(q.title || "").replace(/[：:].*$/, ""); return q.title; }
+  function dispDesc(sec, q, d){ var t = d; if(sec && sec.type === "hanzi" && hanziHintOf(sec, q) && hanziHintOf(sec, q).char === false && q.char && t) t = String(t).split(q.char).join("○"); return t; }
   function getAllQuestionsList(visibleOnly){
     var secs = getSections(); var secKeys = getSortedSectionKeys(); var list = [];
     secKeys.forEach(function(secId){
@@ -9406,6 +9424,7 @@ window.mmTA = (function(){
   var sectionDialog = document.getElementById("section-dialog");
   var sectionTypeToggle = document.getElementById("section-type-toggle");
   var currentSectionTypeChoice = "match";
+  function secHanziHintShow(){ var bx = document.getElementById("sec-hanzi-hint"); if(bx) bx.style.display = currentSectionTypeChoice === "hanzi" ? "" : "none"; }
 
   sectionTypeToggle.querySelectorAll("button").forEach(function(b){
     b.onclick = function(){
@@ -9413,6 +9432,7 @@ window.mmTA = (function(){
       sectionTypeToggle.querySelectorAll("button").forEach(function(x){ x.classList.remove("active"); });
       b.classList.add("active");
       currentSectionTypeChoice = b.dataset.type;
+      secHanziHintShow();
     };
   });
 
@@ -9499,6 +9519,11 @@ window.mmTA = (function(){
     document.getElementById("f-sec-title").value = sec ? (sec.title || "") : "";
     document.getElementById("f-sec-desc").value = sec ? (sec.desc || "") : "";
     secMediaManager.setItems(sec ? sec.media : []);
+    var shh = (sec && sec.hint) || {};   // 沒設定過的大題＝原本的樣子（只有國字與筆順）
+    document.getElementById("f-sec-h-char").checked = sec && sec.hint ? shh.char !== false : true;
+    document.getElementById("f-sec-h-zy").checked = !!shh.zy; document.getElementById("f-sec-h-py").checked = !!shh.py; document.getElementById("f-sec-h-word").checked = !!shh.word;
+    document.getElementById("f-sec-h-apply").checked = false;
+    secHanziHintShow();
     safeShowModal(sectionDialog);
   }
 
@@ -9549,6 +9574,11 @@ window.mmTA = (function(){
       secs[editingSectionId].desc = desc;
       if((secs[editingSectionId].type === "board" || secs[editingSectionId].type === "whiteboard") && (currentSectionTypeChoice === "board" || currentSectionTypeChoice === "whiteboard")) secs[editingSectionId].type = currentSectionTypeChoice; // 投影片 ↔ 小白板 可以互相切換（資料格式相同）
       secs[editingSectionId].media = secMediaManager.getItems();
+      if(secs[editingSectionId].type === "hanzi"){
+        var nh = { char: document.getElementById("f-sec-h-char").checked, zy: document.getElementById("f-sec-h-zy").checked, py: document.getElementById("f-sec-h-py").checked, word: document.getElementById("f-sec-h-word").checked };
+        if(nh.char && !nh.zy && !nh.py && !nh.word) delete secs[editingSectionId].hint; else secs[editingSectionId].hint = nh;
+        if(document.getElementById("f-sec-h-apply").checked) Object.keys(secs[editingSectionId].questions || {}).forEach(function(qk){ delete secs[editingSectionId].questions[qk].hint; });
+      }
       writeSections(secs);
     } else {
       var newSecId = uid("sec");
@@ -9559,6 +9589,10 @@ window.mmTA = (function(){
         desc: desc, type: currentSectionTypeChoice, order: order, collapsed: false, questions: {},
         media: secMediaManager.getItems()
       };
+      if(currentSectionTypeChoice === "hanzi"){
+        var nh2 = { char: document.getElementById("f-sec-h-char").checked, zy: document.getElementById("f-sec-h-zy").checked, py: document.getElementById("f-sec-h-py").checked, word: document.getElementById("f-sec-h-word").checked };
+        if(!(nh2.char && !nh2.zy && !nh2.py && !nh2.word)) secs[newSecId].hint = nh2;
+      }
       writeSections(secs);
     }
     closeModalDialog(sectionDialog);
@@ -10498,8 +10532,9 @@ window.mmTA = (function(){
     } else if(type === "hanzi"){
       document.getElementById("f-hanzi-char").value = q ? (q.char || "") : "";
       document.getElementById("f-hanzi-desc").value = q ? (q.desc || "") : "";
-      var hh = (q && q.hint) || {};
-      document.getElementById("f-hanzi-h-char").checked = hh.char !== false; document.getElementById("f-hanzi-h-zy").checked = !!hh.zy; document.getElementById("f-hanzi-h-img").checked = !!hh.img;
+      var hh = (q && q.hint) || sec.hint || {};   // 新增小題時，預設帶入這個大題的提示設定
+      document.getElementById("f-hanzi-h-char").checked = hh.char !== false; document.getElementById("f-hanzi-h-zy").checked = !!hh.zy; document.getElementById("f-hanzi-h-py").checked = !!hh.py; document.getElementById("f-hanzi-h-word").checked = !!hh.word; document.getElementById("f-hanzi-h-img").checked = !!hh.img;
+      document.getElementById("f-hanzi-word").value = q && q.hintWord ? q.hintWord : "";
       document.getElementById("f-hanzi-zy").value = q && q.zy ? q.zy : (q && q.char ? hanziAutoZy(q.char) : ""); hanziZyDirty = !!(q && q.zy);
       editorHanziImg = q && q.hintImg ? q.hintImg : ""; hanziImgTipSync();
     }
@@ -10643,14 +10678,17 @@ window.mmTA = (function(){
     } else if(sec.type === "hanzi"){
       var hanziChar = document.getElementById("f-hanzi-char").value.trim();
       if(!hanziChar){ alert("請輸入要練習的漢字！Please enter a character to practice."); return; }
-      var hChar = document.getElementById("f-hanzi-h-char").checked, hZy = document.getElementById("f-hanzi-h-zy").checked, hImg = document.getElementById("f-hanzi-h-img").checked;
-      if(!hChar && !hZy && !hImg && !confirm("三種提示都沒有勾：學生會完全看不到要寫哪個字（只有你口頭說明）。要這樣存嗎？")) return;
+      var hChar = document.getElementById("f-hanzi-h-char").checked, hZy = document.getElementById("f-hanzi-h-zy").checked, hImg = document.getElementById("f-hanzi-h-img").checked, hPy = document.getElementById("f-hanzi-h-py").checked, hWord = document.getElementById("f-hanzi-h-word").checked;
+      if(!hChar && !hZy && !hImg && !hPy && !hWord && !confirm("提示都沒有勾：學生會完全看不到要寫哪個字（只有你口頭說明）。要這樣存嗎？")) return;
       if(hImg && !editorHanziImg){ alert("你勾了「圖片」提示，但還沒有選圖片。"); return; }
       // 學生看不到國字時，題目標題不能帶出答案
       qObj.title = titleInput || (hChar ? ("第 " + (order + 1) + " 題：" + hanziChar) : ("第 " + (order + 1) + " 題"));
       qObj.char = hanziChar;
       qObj.desc = document.getElementById("f-hanzi-desc").value.trim();
-      if(hChar && !hZy && !hImg) delete qObj.hint; else qObj.hint = { char: hChar, zy: hZy, img: hImg };
+      var hWordTxt = document.getElementById("f-hanzi-word").value.trim();
+      if(hWord && hWordTxt && hWordTxt.indexOf(hanziChar) < 0){ alert("「詞語」裡要有這個字（" + hanziChar + "）。例如練習「桌」，詞語可以填「桌子」。"); return; }
+      if(hWordTxt) qObj.hintWord = hWordTxt; else delete qObj.hintWord;
+      if(hChar && !hZy && !hImg && !hPy && !hWord) delete qObj.hint; else qObj.hint = { char: hChar, zy: hZy, img: hImg, py: hPy, word: hWord };
       var zyVal = document.getElementById("f-hanzi-zy").value.trim(); if(zyVal && zyVal !== hanziAutoZy(hanziChar)) qObj.zy = zyVal; else delete qObj.zy;
       if(editorHanziImg) qObj.hintImg = editorHanziImg; else delete qObj.hintImg;
     }
@@ -11501,7 +11539,7 @@ window.mmTA = (function(){
     var allList = getAllQuestionsList(); var currentIndex = allList.findIndex(function(it){ return it.question.id === q.id; });
     tellParentPos(sec, q, currentIndex, allList.length);
     var mediaFingerprint = (sec.media || []).map(function(m){ return m.id; }).join(",") + "|" + (q.media || []).map(function(m){ return m.id; }).join(",") + "|" + (q.tts ? (q.tts.text || "").length + ":" + (q.tts.rate || 1) + ":" + (q.tts.src ? q.tts.src.length : 0) : "");
-    var stageSignature = JSON.stringify([q.id, sec.type, sec.title, sec.desc || "", q.title, q.desc || "", currentIndex, allList.length, currentClassMode, !!isStudent, examViewId, mediaFingerprint, (isCanvasSec(sec) ? "" : (q.teacherNote || ""))]);
+    var stageSignature = JSON.stringify([q.id, sec.type, sec.title, sec.desc || "", q.title, q.desc || "", currentIndex, allList.length, currentClassMode, !!isStudent, examViewId, mediaFingerprint, (isCanvasSec(sec) ? "" : (q.teacherNote || "")), (sec.type === "hanzi" ? JSON.stringify([sec.hint || null, q.hint || null, q.hintWord || "", q.zy || "", q.char || "", q.hintImg ? 1 : 0]) : "")]);   // 習字題的提示設定改了，要重畫
 
     // 填空／簡答：正在打字時，別因為雲端回傳自己剛寫的資料就整個重畫（會讓游標跑掉、輸入法中斷）
     if((sec.type === "fill" || sec.type === "open") && stageSignature === lastStageSignature && stageEl.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
@@ -19257,7 +19295,7 @@ window.mmTA = (function(){
 
     var side = document.createElement("div"); side.className = "hanzi-side-panel";
     // 老師可以決定學生看到哪些提示：國字與筆順（預設）／注音／圖片；只給注音或圖片時，學生看不到答案的國字，要自己寫出來
-    var hint = q.hint || {}, showChar = hint.char !== false;   // 老師看到的提示跟學生完全一樣（才知道有沒有設定錯）
+    var hint = hanziHintOf((findSectionForQuestion(q.id) || {}).sec, q) || {}, showChar = hint.char !== false;   // 老師看到的提示跟學生完全一樣（才知道有沒有設定錯）
     var strokeBoxHtml = '<div class="hanzi-ref-box hanzi-ref-main">' +
         '<span class="hanzi-ref-label">筆順參考 Stroke Order</span>' +
         '<div class="hanzi-ref-char" id="hanzi-ref-char"></div>' +
@@ -19267,6 +19305,12 @@ window.mmTA = (function(){
     var zyTxt = String(q.zy || "").trim() || hanziAutoZy(char);
     var hintHtml = "";
     if(hint.zy && zyTxt) hintHtml += '<div class="hanzi-ref-box hanzi-hint-box"><span class="hanzi-ref-label">注音 Zhuyin</span><div class="hanzi-ref-zy">' + escapeHtml(zyTxt) + '</div></div>';
+    if(hint.py && zyTxt) hintHtml += '<div class="hanzi-ref-box hanzi-hint-box"><span class="hanzi-ref-label">拼音 Pinyin</span><div class="hanzi-ref-zy">' + escapeHtml(zyTxt.split(/\s+/).map(zhuyinToPinyin).join(" ")) + '</div></div>';
+    if(hint.word && zyTxt){
+      var hw = String(q.hintWord || "").trim(), tgt = String(q.char || "");
+      var wordInner = (hw && tgt && hw.indexOf(tgt) >= 0) ? hw.split(tgt).map(escapeHtml).join('<span class="hz-blank">' + escapeHtml(zyTxt) + '</span>') : '<span class="hz-blank">' + escapeHtml(zyTxt) + '</span>';
+      hintHtml += '<div class="hanzi-ref-box hanzi-hint-box"><span class="hanzi-ref-label">詞語 Word</span><div class="hanzi-ref-zy hz-word">' + wordInner + '</div></div>';
+    }
     if(hint.img && q.hintImg) hintHtml += '<div class="hanzi-ref-box hanzi-hint-box"><span class="hanzi-ref-label">圖片 Picture</span><img class="hanzi-ref-img" src="' + escapeHtml(q.hintImg) + '" alt=""></div>';
     if(!showChar && !hintHtml) hintHtml = '<div class="hanzi-ref-box hanzi-hint-box"><span class="hanzi-ref-label">沒有提示，憑記憶寫寫看</span></div>';
     side.innerHTML = hintHtml + (showChar ? strokeBoxHtml : '');
@@ -19309,7 +19353,7 @@ window.mmTA = (function(){
       monitorBtn.type = "button"; monitorBtn.className = "btn btn-sm btn-primary"; monitorBtn.textContent = "👀 查看全班寫字 View Class Writing";
       monitorBtn.onclick = function(){ openHanziMonitorDialog(q); };
       side.appendChild(monitorBtn);
-      var hnote = []; if(hint.char !== false) hnote.push("國字與筆順"); if(hint.zy) hnote.push("注音"); if(hint.img) hnote.push("圖片");
+      var hnote = []; if(hint.char !== false) hnote.push("國字與筆順"); if(hint.zy) hnote.push("注音"); if(hint.py) hnote.push("拼音"); if(hint.word) hnote.push("詞語提示"); if(hint.img) hnote.push("圖片");
       var hn = document.createElement("div"); hn.style.cssText = "font-size:12.5px;color:var(--ink-soft);text-align:center;"; hn.innerHTML = "學生看到的提示：" + escapeHtml(hnote.join("、") || "（沒有）") + "<br>老師答案：<b>" + escapeHtml(char) + "</b>"; side.appendChild(hn);
 
       // 老師看到的畫面跟學生一樣：左邊是學生看到的提示，右邊是學生寫字的九宮格（這裡只是預覽，不會存任何筆跡）
