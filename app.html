@@ -3592,10 +3592,11 @@ function renderRecords(){
   if(S.rec && S.rec.view === "trend") return renderTrend();
   if(S.rec && S.rec.view === "review") return renderReview();
   if(S.rec && S.rec.view === "comments") return renderComments();
+  if(S.rec && S.rec.view === "diary") return renderDiary();
   S.focus = false;
   var f = S.rec.filter || "all", m = recMap(), ids = Object.keys(m).filter(function(k){ return f === "all" || (f === "__makeup" ? recNeedsMakeup(m[k]) : m[k].classLabel === f); }).sort(function(a, b){ var d = (m[b].date || "").localeCompare(m[a].date || ""); return d || ((m[b].seq || 0) - (m[a].seq || 0)); });
   var junkN = recDupJunk().length;
-  var html = recTabsHtml("list") + (junkN ? '<div class="panel" style="background:#FBEBC8;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div style="flex:1;min-width:220px;"><b>🧹 有 ' + junkN + ' 筆自動產生的記錄重複了</b><div class="note">翻譯機自動存生詞時另外開的、只有生詞沒有分數，跟同一天同一班的課堂記錄重複。</div></div><button class="btn sm primary" data-r="mergejunk">合併到原本的記錄</button></div>' : '') + '<div class="head-row"><div style="flex:1;"><h2>課堂記錄</h2><div class="note">' + (Object.keys(m).length ? '共 ' + Object.keys(m).length + ' 筆' : '還沒有任何記錄') + '</div></div><div><button class="btn primary" data-r="batch">⚡ 快速補填</button> <button class="btn" data-r="new">新增記錄</button> <button class="btn sm" data-r="trend">學生趨勢</button> <button class="btn sm" data-r="review">生詞複習</button> <button class="btn sm" data-r="comments">學期評語</button> <button class="btn sm" data-r="import">匯入舊記錄…</button> <button class="btn sm' + (S.recSel ? ' primary' : '') + '" data-r="selmode">' + (S.recSel ? '結束選取' : '選取刪除') + '</button><input type="file" id="rec-imp" accept=".json,application/json" style="display:none;"></div></div>';
+  var html = recTabsHtml("list") + (junkN ? '<div class="panel" style="background:#FBEBC8;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div style="flex:1;min-width:220px;"><b>🧹 有 ' + junkN + ' 筆自動產生的記錄重複了</b><div class="note">翻譯機自動存生詞時另外開的、只有生詞沒有分數，跟同一天同一班的課堂記錄重複。</div></div><button class="btn sm primary" data-r="mergejunk">合併到原本的記錄</button></div>' : '') + '<div class="head-row"><div style="flex:1;"><h2>課堂記錄</h2><div class="note">' + (Object.keys(m).length ? '共 ' + Object.keys(m).length + ' 筆' : '還沒有任何記錄') + '</div></div><div><button class="btn primary" data-r="batch">⚡ 快速補填</button> <button class="btn" data-r="new">新增記錄</button> <button class="btn sm" data-r="trend">學生趨勢</button> <button class="btn sm" data-r="review">生詞複習</button> <button class="btn sm" data-r="diary" title="依學生、月份排成學校要交的周記表格（教學內容、評量、學習反應）">📔 教學周記</button> <button class="btn sm" data-r="comments">學期評語</button> <button class="btn sm" data-r="import">匯入舊記錄…</button> <button class="btn sm' + (S.recSel ? ' primary' : '') + '" data-r="selmode">' + (S.recSel ? '結束選取' : '選取刪除') + '</button><input type="file" id="rec-imp" accept=".json,application/json" style="display:none;"></div></div>';
   var labels = recLabels();
   var needMk = Object.keys(m).filter(function(k){ return recNeedsMakeup(m[k]); }).length;
   if(labels.length) html += '<div class="tools" style="margin-bottom:12px;"><button class="btn sm' + (f === "all" ? ' primary' : '') + '" data-r="filter" data-f="all">全部 ' + Object.keys(m).length + '</button>' + (needMk ? '<button class="btn sm' + (f === "__makeup" ? ' primary' : '') + '" data-r="filter" data-f="__makeup" style="' + (f === "__makeup" ? '' : 'background:#F7D9D5;color:#B23B32;') + '">待補課 ' + needMk + '</button>' : '') + labels.map(function(l){ return '<button class="btn sm' + (f === l.label ? ' primary' : '') + '" data-r="filter" data-f="' + esc(l.label) + '">' + esc(l.label) + ' ' + l.count + '</button>'; }).join("") + '</div>';
@@ -3624,7 +3625,7 @@ function renderRecords(){
     else if(a === "seldup"){ S.recSel.ids = {}; recDupIds().forEach(function(k){ S.recSel.ids[k] = true; }); f = "all"; S.rec.filter = "all"; render(); if(!recDupIds().length) toast("沒有找到重複的記錄"); }
     else if(a === "seldel"){ recDeleteSelected(); }
     else if(a === "filter"){ S.rec.filter = b.dataset.f; render(); }
-    else if(a === "trend" || a === "review" || a === "comments"){ S.rec.view = a; render(); }
+    else if(a === "trend" || a === "review" || a === "comments" || a === "diary"){ S.rec.view = a; render(); }
     else if(a === "import"){ document.getElementById("rec-imp").click(); }
   };
   document.getElementById("rec-imp").onchange = function(e){ var fl = e.target.files[0]; e.target.value = ""; if(fl) importRecords(fl); };
@@ -5404,6 +5405,114 @@ async function renderComments(){
       var txt = names.map(function(x){ return "【" + x + "】\n" + t.texts[t.label + "|" + x]; }).join("\n\n");
       if(a === "ccopyall"){ try{ await navigator.clipboard.writeText(txt); toast("已複製全部"); }catch(er){ alert("複製失敗，請改用下載。"); } }
       else { var el = document.createElement("a"); el.href = URL.createObjectURL(new Blob(["﻿" + txt], { type: "text/plain;charset=utf-8" })); el.download = "學期評語_" + t.label + ".txt"; document.body.appendChild(el); el.click(); setTimeout(function(){ URL.revokeObjectURL(el.href); el.remove(); }, 500); }
+    }
+  });
+}
+// ---------- 教學周記：依學生、月份，把每堂課排成學校要交的周記表格（日期時間／節數／教學內容／評量／學習反應）----------
+var DIARY_DW = ["日", "一", "二", "三", "四", "五", "六"];
+function diaryNames(){ var set = {}, m = recMap(); Object.keys(m).forEach(function(k){ arrOf(m[k].students).forEach(function(s){ var n = ((s && s.name) || "").trim(); if(n) set[n] = 1; }); }); return Object.keys(set).sort(); }
+function diaryMonths(name){ var set = {}, m = recMap(); Object.keys(m).forEach(function(k){ var r = m[k]; if(r.date && arrOf(r.students).some(function(s){ return s && (s.name || "").trim() === name; })) set[r.date.slice(0, 7)] = 1; }); return Object.keys(set).sort().reverse(); }
+// 教學內容：教材／簡報進度整理成一行一行，生詞接在最後（「上到的生詞」那行是自動寫的，用生詞表取代，不重複）
+function diaryContent(r){
+  var lines = [];
+  String(r.material || "").split("\n").forEach(function(ln){
+    ln = ln.trim(); if(!ln || /^上到的(生詞|語法)/.test(ln)) return;
+    ln = ln.replace(/^📚\s*複習：/, "複習：");
+    var a = /^簡報「(.+?)」：教到第 (\d+) 頁（共 \d+ 頁）$/.exec(ln); if(a) ln = "簡報「" + a[1] + "」教到第 " + a[2] + " 頁";
+    var b = /^測驗「(.+?)」：教到第 (\d+) 題（共 \d+ 題）$/.exec(ln); if(b) ln = "測驗「" + b[1] + "」教到第 " + b[2] + " 題";
+    lines.push(ln);
+  });
+  var words = arrOf(r.vocab).map(function(v){ return v && v.word; }).filter(Boolean);
+  if(words.length) lines.push("生詞：" + words.slice(0, 12).join("、") + (words.length > 12 ? "…" : ""));
+  return lines;
+}
+function diaryRows(name, ym){
+  var m = recMap(), sm = schedMap(), rows = [];
+  Object.keys(m).forEach(function(id){
+    var r = m[id]; if(r.isAbsence || (r.date || "").slice(0, 7) !== ym) return;
+    var st = arrOf(r.students).filter(function(s){ return s && (s.name || "").trim() === name; })[0]; if(!st) return;
+    var sl = r.slotId ? sm[r.slotId] : null, txt = [r.material, r.notes, st.comment].join(" ");
+    rows.push({ id: id, date: r.date, start: sl ? sl.start || "" : "", end: sl ? sl.end || "" : "", n: sl ? slotPeriods(sl) : 1, absent: !!st.absent, content: diaryContent(r), react: (st.comment || "").trim(), hw: /作業|造句|HW/i.test(txt) });
+  });
+  return rows.sort(function(a, b){ return (a.date + a.start).localeCompare(b.date + b.start); });
+}
+// 這個月課表上有、但還沒有課堂記錄的課（只找這位學生的班；今天以前的）
+function diaryMissing(name, ym){
+  var m = recMap(), sm = schedMap(), have = {}, labels = {}, keys = {}, today = ymd(new Date()), out = [];
+  Object.keys(m).forEach(function(k){
+    var r = m[k]; if(r.slotId) have[r.slotId] = 1;
+    if(arrOf(r.students).some(function(s){ return s && (s.name || "").trim() === name; })){ if(r.classLabel) labels[r.classLabel] = 1; if(r.classKey) keys[r.classKey] = 1; }
+  });
+  Object.keys(sm).forEach(function(id){
+    var sl = sm[id]; if(have[id] || sl.resched || !sl.s || !sl.c || (sl.date || "").slice(0, 7) !== ym || sl.date > today) return;
+    if(keys[sl.s + "|" + sl.t + "|" + sl.c] || recLabelsOfClass(sl).some(function(l){ return labels[l]; })) out.push({ id: id, date: sl.date, start: sl.start || "", end: sl.end || "" });
+  });
+  return out.sort(function(a, b){ return (a.date + a.start).localeCompare(b.date + b.start); });
+}
+function diaryDateStr(d){ return Number(d.slice(5, 7)) + "月" + Number(d.slice(8, 10)) + "日（" + DIARY_DW[new Date(d + "T00:00:00").getDay()] + "）"; }
+function diaryAssess(r){ return ["■問答　■口說", "■聽力　" + (r.hw ? "■" : "□") + "手寫", "□其他："]; }
+function diaryText(title, name, teacher, ym, rows){
+  var out = [title + "　" + Number(ym.slice(5, 7)) + " 月", "學生姓名：" + name + "　教師：" + teacher, ""];
+  rows.forEach(function(r){
+    out.push("【" + diaryDateStr(r.date) + (r.start ? " " + r.start + "–" + r.end : "") + "｜" + r.n + " 節】");
+    out.push("教學內容：" + (r.content.length ? r.content.join("；") : "（待補）"));
+    out.push("評量：" + diaryAssess(r).join(" "));
+    out.push("學習反應：" + (r.absent ? "缺席" : (r.react || "（待補）").replace(/\s*\n\s*/g, " ")));
+    out.push("");
+  });
+  return out.join("\n");
+}
+function diaryHtml(title, name, teacher, ym, rows){
+  var td = 'style="border:1px solid #000;padding:6px 8px;vertical-align:top;font-size:12pt;"', th = 'style="border:1px solid #000;padding:6px 8px;background:#eee;font-size:12pt;"';
+  var h = '<h3 style="text-align:center;">' + esc(title) + '　' + Number(ym.slice(5, 7)) + ' 月</h3><p>學生姓名：' + esc(name) + '　教師：' + esc(teacher) + '</p><table style="border-collapse:collapse;width:100%;"><tr>' + ["日期時間", "節數", "教學內容概述", "評量", "學習反應描述", "教師簽名"].map(function(x){ return '<th ' + th + '>' + x + '</th>'; }).join("") + '</tr>';
+  rows.forEach(function(r){
+    h += '<tr><td ' + td + '>' + esc(diaryDateStr(r.date)) + (r.start ? '<br>' + esc(r.start) + '<br>|<br>' + esc(r.end) : '') + '</td><td ' + td + '>' + r.n + '</td><td ' + td + '>' + (r.content.length ? r.content.map(function(x){ return '• ' + esc(x); }).join("<br>") : '') + '</td><td ' + td + '>' + diaryAssess(r).map(esc).join("<br>") + '</td><td ' + td + '>' + (r.absent ? "缺席" : esc(r.react).replace(/\n/g, "<br>")) + '</td><td ' + td + '></td></tr>';
+  });
+  return h + '</table>';
+}
+async function diaryCopy(html, text){
+  try{ await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]); toast("已複製表格，到 Word 或文書軟體貼上"); }
+  catch(e){ try{ await navigator.clipboard.writeText(text); toast("這個瀏覽器不能複製表格，已複製成文字"); }catch(er){ alert("複製失敗，請改用下載。"); } }
+}
+function renderDiary(){
+  S.focus = false;
+  var names = diaryNames();
+  if(!names.length){ recViewShell("教學周記", "還沒有課堂記錄", '<div class="panel"><p class="note">先累積一些課堂記錄，才排得出周記。</p></div>'); recViewNav(function(){}); return; }
+  var t = S.rec; if(names.indexOf(t.dname) === -1) t.dname = names[0];
+  var months = diaryMonths(t.dname); if(months.indexOf(t.dym) === -1) t.dym = months[0] || ymd(new Date()).slice(0, 7);
+  if(months.indexOf(t.dym) === -1) months.unshift(t.dym);
+  t.dtitle = t.dtitle || "華語扶助教學周記"; t.dteacher = t.dteacher == null ? (S.teacher.name || "") : t.dteacher;
+  var rows = diaryRows(t.dname, t.dym), miss = diaryMissing(t.dname, t.dym);
+  var todo = rows.filter(function(r){ return !r.absent && !r.react; }).length, noContent = rows.filter(function(r){ return !r.content.length; }).length;
+  var inp = 'padding:7px 10px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface-2);font:inherit;';
+  var body = '<div class="panel"><div class="tools" style="margin-bottom:10px;">學生 ' + recSelectHtml("dr-n", names, t.dname) + ' 月份 ' + recSelectHtml("dr-m", months, t.dym) + ' 表單標題 <input id="dr-t" value="' + esc(t.dtitle) + '" style="' + inp + 'width:200px;"> 教師 <input id="dr-th" value="' + esc(t.dteacher) + '" style="' + inp + 'width:110px;"></div>' +
+    '<div class="tools"><button class="btn primary" data-r="dtbl">複製表格（貼到 Word／文書軟體）</button><button class="btn" data-r="dtxt">複製成文字</button><button class="btn" data-r="ddl">下載 Word 檔</button></div>' +
+    '<p class="note" style="margin-top:8px;">資料來自課堂記錄：每堂課的教材／簡報進度、生詞、這位學生的「評語」欄（學習反應）。有作業、造句的課，評量的「手寫」會自動勾。表格裡紅色的「待補」，點一下就能去補。</p></div>' +
+    (miss.length ? '<div class="panel" style="background:#FBEBC8;"><b>這個月有 ' + miss.length + ' 堂課還沒有課堂記錄</b><div class="tools" style="margin-top:6px;">' + miss.map(function(x){ return '<button class="btn sm" data-r="dslot" data-id="' + x.id + '">' + esc(md(x.date)) + ' ' + esc(x.start) + ' 補記錄</button>'; }).join("") + '</div></div>' : '') +
+    '<div class="panel"><div class="note" style="margin-bottom:8px;">共 ' + rows.length + ' 堂' + (todo ? '，學習反應待補 <b style="color:#B23B32;">' + todo + '</b> 堂' : '') + (noContent ? '，教學內容是空的 ' + noContent + ' 堂' : '') + '</div>' +
+    (rows.length ? '<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;min-width:760px;"><tr>' + ["日期時間", "節數", "教學內容概述", "評量", "學習反應描述"].map(function(x){ return '<th style="border:1px solid var(--line);padding:6px 8px;background:var(--surface-2);text-align:left;">' + x + '</th>'; }).join("") + '</tr>' +
+      rows.map(function(r){
+        var td = 'style="border:1px solid var(--line);padding:6px 8px;vertical-align:top;"';
+        return '<tr><td ' + td + '>' + esc(diaryDateStr(r.date)) + (r.start ? '<br>' + esc(r.start) + '–' + esc(r.end) : '') + '</td><td ' + td + '>' + r.n + '</td><td ' + td + '>' + (r.content.length ? r.content.map(function(x){ return '• ' + esc(x); }).join("<br>") : '<a href="#" data-r="drow" data-id="' + r.id + '" style="color:#B23B32;">待補</a>') + '</td><td ' + td + '>' + diaryAssess(r).map(esc).join("<br>") + '</td><td ' + td + '>' + (r.absent ? '缺席' : r.react ? esc(r.react).replace(/\n/g, "<br>") : '<a href="#" data-r="drow" data-id="' + r.id + '" style="color:#B23B32;">待補</a>') + '</td></tr>';
+      }).join("") + '</table></div>' : '<p class="note">這個月沒有這位學生的課堂記錄。</p>') + '</div>';
+  recViewShell("教學周記", "依課堂記錄，排成學校要交的周記表格", body);
+  var main = document.getElementById("main");
+  main.onchange = function(e){
+    var id = e.target.id;
+    if(id === "dr-n"){ t.dname = e.target.value; t.dym = null; renderDiary(); }
+    else if(id === "dr-m"){ t.dym = e.target.value; renderDiary(); }
+    else if(id === "dr-t"){ t.dtitle = e.target.value.trim() || "華語扶助教學周記"; renderDiary(); }
+    else if(id === "dr-th"){ t.dteacher = e.target.value.trim(); renderDiary(); }
+  };
+  recViewNav(async function(e){
+    var b = e.target.closest("[data-r]"); if(!b) return; var a = b.dataset.r; e.preventDefault();
+    if(a === "drow"){ openRecordEdit(b.dataset.id); }
+    else if(a === "dslot"){ var sl = schedMap()[b.dataset.id]; if(sl) openRecordFor(Object.assign({ id: b.dataset.id }, sl)); }
+    else if(a === "dtxt"){ try{ await navigator.clipboard.writeText(diaryText(t.dtitle, t.dname, t.dteacher, t.dym, rows)); toast("已複製"); }catch(er){ alert("複製失敗，請改用下載。"); } }
+    else if(a === "dtbl"){ diaryCopy(diaryHtml(t.dtitle, t.dname, t.dteacher, t.dym, rows), diaryText(t.dtitle, t.dname, t.dteacher, t.dym, rows)); }
+    else if(a === "ddl"){
+      var doc = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>' + esc(t.dtitle) + '</title></head><body>' + diaryHtml(t.dtitle, t.dname, t.dteacher, t.dym, rows) + '</body></html>';
+      var el = document.createElement("a"); el.href = URL.createObjectURL(new Blob(["﻿" + doc], { type: "application/msword;charset=utf-8" })); el.download = t.dtitle + "_" + t.dym + "_" + t.dname + ".doc"; document.body.appendChild(el); el.click(); setTimeout(function(){ URL.revokeObjectURL(el.href); el.remove(); }, 500);
     }
   });
 }
