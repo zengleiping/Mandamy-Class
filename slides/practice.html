@@ -1331,6 +1331,12 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .mmn-edit{ display:none; }
   .mm-note.editing .mmn-view{ display:none; } .mm-note.editing .mmn-edit{ display:block; }
   .mmn-ph0{ opacity:.5; }
+  .mmn-imgs{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 6px; } .mmn-imgs:empty{ display:none; }
+  .mmn-im{ position:relative; flex:0 0 auto; max-width:100%; } .mmn-im img{ display:block; width:100%; height:auto; border-radius:6px; border:1px solid rgba(0,0,0,.18); background:#fff; }
+  .mmn-im .mmn-ic{ position:absolute; top:3px; right:3px; display:none; gap:3px; } .mm-note:not(.ro) .mmn-im:hover .mmn-ic{ display:flex; }
+  .mmn-ic button{ font-size:13px; font-weight:800; line-height:1; padding:3px 7px; border-radius:7px; border:1.5px solid rgba(28,33,30,.35); background:rgba(255,255,255,.92); cursor:pointer; }
+  .mmn-ic button:hover{ border-color:var(--seal); color:var(--seal); }
+  .mm-note.dragover{ outline:3px dashed var(--seal); outline-offset:-4px; }
   /* 老師：題目、閱讀文本都可以選取複製（貼到便利貼）；學生端維持不能複製。畫布和按鈕不受影響 */
   html.mm-teacher .mc-ink-wrap, html.mm-teacher .stage-head, html.mm-teacher .teacher-note-block{ -webkit-user-select:text; user-select:text; }
   html.mm-teacher .mc-ink-wrap .board-area, html.mm-teacher .mc-ink-wrap button, html.mm-teacher .mc-ink-wrap .tool-btn-v{ -webkit-user-select:none; user-select:none; }
@@ -11284,14 +11290,34 @@ window.mmTA = (function(){
     function projKey(){ var p = null; try{ p = getActiveProject(); }catch(e){} return (p && p.id) || activeRoomId || "p"; }
     function skey(q){ return "mm_notes_v1:" + projKey() + ":" + q; }
     function load(q){ try{ var a = JSON.parse(localStorage.getItem(skey(q)) || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
-    function flush(){ if(!shown) return; try{ if(list.length) localStorage.setItem(skey(shown), JSON.stringify(list)); else localStorage.removeItem(skey(shown)); }catch(e){} }
+    var quotaWarned = false;
+    function flush(){ if(!shown) return; try{ if(list.length) localStorage.setItem(skey(shown), JSON.stringify(list)); else localStorage.removeItem(skey(shown)); }catch(e){ if(!quotaWarned){ quotaWarned = true; try{ alert("這台裝置的儲存空間不夠，便利貼（尤其是圖片）可能存不下來。\n可以刪掉一些舊的便利貼圖片，或把圖片縮小。"); }catch(er){} } } }
     var pubT = 0, studentSig = null;
     function save(){ clearTimeout(saveT); saveT = setTimeout(flush, 250); clearTimeout(pubT); pubT = setTimeout(publish, 900); }
     // 「給學生看」的便利貼：開著課堂（房間）時，把標了 👁 的便利貼放到房間資料，學生端唯讀顯示（只有幾百個字，流量很小）
     function inLive(){ try{ return !!(inRoom() && roomRole === "teacher"); }catch(e){ return false; } }
-    function publish(){
+    var imgShared = {};   // 這個房間已經上傳過的便利貼圖片（key → 短參照），同一張圖不重傳
+    function imgKey(du){ var h = 5381; for(var i = 0; i < du.length; i += 97){ h = ((h * 33) ^ du.charCodeAt(i)) >>> 0; } return "nimg" + h.toString(36) + du.length.toString(36); }
+    async function shareImg(im){
+      var k = imgKey(im.s), memo = activeRoomId + "|" + k; if(imgShared[memo]) return k;
+      try{
+        var bl = await (await fetch(im.s)).blob(), sm = await shrinkImageBlob(bl, { edge: 900, q: 0.7, always: true, webp: true }), du = await blobToDataUrl(sm);
+        if(du.length > 450000) return null;   // 太大就不分享（流量），老師自己的畫面照常顯示
+        await set(ref(db, "roomStudentSnapshots/" + activeRoomId + "/__media/" + k), du); imgShared[memo] = 1; return k;
+      }catch(e){ console.warn("便利貼圖片分享失敗", e); return null; }
+    }
+    async function publish(){
       if(!shown || isStudent || !inLive()) return;
-      var arr = list.filter(function(n){ return n.share && ((n.t || "").length || (n.ink || []).length); }).map(function(n){ var o = { id: n.id, t: n.t || "", r: n.r || [], x: n.x, y: n.y, w: n.w, h: n.h, bg: n.bg, fs: n.fs || 28, fold: n.fold ? 1 : 0 }; if(n.ink && n.ink.length) o.ink = n.ink.slice(-200); return o; });
+      var qid = shown, rid = activeRoomId, shareList = list.filter(function(n){ return n.share && ((n.t || "").length || (n.ink || []).length || (n.imgs || []).length); }), skipped = 0;
+      var arr = [];
+      for(var ni = 0; ni < shareList.length; ni++){
+        var n = shareList[ni], o = { id: n.id, t: n.t || "", r: n.r || [], x: n.x, y: n.y, w: n.w, h: n.h, bg: n.bg, fs: n.fs || 28, fold: n.fold ? 1 : 0 };
+        if(n.ink && n.ink.length) o.ink = n.ink.slice(-200);
+        if((n.imgs || []).length){ o.im = []; for(var ii = 0; ii < n.imgs.length; ii++){ var kk = await shareImg(n.imgs[ii]); if(kk) o.im.push({ k: kk, w: n.imgs[ii].w || 0.6 }); else skipped++; } }
+        arr.push(o);
+      }
+      if(shown !== qid || activeRoomId !== rid) return;   // 上傳圖片的時候老師已經換題了：這一次作廢，換回來會再發
+      if(skipped) toast("有 " + skipped + " 張便利貼圖片太大，學生看不到（老師自己的畫面照常顯示）。可以把圖縮小一點再貼。");
       try{ set(ref(db, "rooms/" + activeRoomId + "/noteShare/" + shown), arr.length ? arr : null); }catch(e){ console.warn("便利貼分享失敗", e); }
     }
     function same(a, b){ a = a || {}; b = b || {}; return (a.c || "") === (b.c || "") && !!a.b === !!b.b && (a.f || "") === (b.f || "") && (a.o || "") === (b.o || ""); }
@@ -11360,23 +11386,64 @@ window.mmTA = (function(){
       var el = document.createElement("div"); el.className = "mm-note"; el.dataset.id = n.id; el.style.background = n.bg || BG[0]; el.style.zIndex = String(8000 + (n.z || 0));
       el.innerHTML = '<div class="mmn-head" title="拖曳＝搬動便利貼"><span class="mmn-tt">🗒 便利貼</span>' +
         '<span class="mmn-bgs">' + BG.map(function(c){ return '<i data-bg="' + c + '" style="background:' + c + '" title="便利貼顏色"></i>'; }).join("") + '</span>' +
-        '<button type="button" data-a="pen" title="畫筆：在便利貼上畫記、圈重點">✏️</button><button type="button" data-a="share" title="給學生看：打開後，學生的畫面上也會出現這張便利貼（唯讀；要先開課堂）">👁</button><button type="button" data-a="fs-" title="字縮小">A−</button><button type="button" data-a="fs+" title="字放大">A＋</button><button type="button" data-a="fold" title="收起／展開">—</button><button type="button" data-a="del" title="刪除這張便利貼">✕</button></div>' +
+        '<button type="button" data-a="img" title="貼圖片：選檔案，或直接在便利貼裡按貼上（Ctrl／⌘＋V）、把圖片拖進來">🖼</button><button type="button" data-a="pen" title="畫筆：在便利貼上畫記、圈重點">✏️</button><button type="button" data-a="share" title="給學生看：打開後，學生的畫面上也會出現這張便利貼（唯讀；要先開課堂）">👁</button><button type="button" data-a="fs-" title="字縮小">A−</button><button type="button" data-a="fs+" title="字放大">A＋</button><button type="button" data-a="fold" title="收起／展開">—</button><button type="button" data-a="del" title="刪除這張便利貼">✕</button></div>' +
         '<div class="mmn-tools"><button type="button" data-f="zhuyin" title="選取的字加注音（沒選字＝整張）">注音</button><button type="button" data-f="pinyin" title="選取的字加拼音">拼音</button><button type="button" data-f="both" title="注音＋拼音都加">注音＋拼音</button><button type="button" data-f="off" title="拿掉注音／拼音">清除</button><button type="button" data-a="reading" title="選一個字再按：手動改這個字的讀音（多音字判斷錯的時候用）。畫面上的注音／拼音也可以直接點一下修改">改讀音</button>' +
         '<span class="mmn-sep"></span>' + FC.map(function(c){ return '<i data-c="' + c + '" style="background:' + c + '" title="字的顏色"></i>'; }).join("") + '<i data-c="" class="mmn-dc" title="預設顏色">∅</i>' +
         '<span class="mmn-sep"></span><button type="button" data-a="bold" title="粗體"><b>B</b></button></div>' +
         '<div class="mmn-pen"><button type="button" data-pa="pen" class="on" title="畫筆">✏️ 畫筆</button><button type="button" data-pa="erase" title="橡皮擦：點到或拖過的筆跡會被擦掉">🧽 橡皮擦</button><span class="mmn-sep"></span>' + FC.map(function(c, i){ return '<i data-pc="' + c + '" style="background:' + c + '"' + (i ? '' : ' class="sel"') + ' title="筆的顏色"></i>'; }).join("") + '<span class="mmn-sep"></span><button type="button" data-pw="2">細</button><button type="button" data-pw="4" class="on">中</button><button type="button" data-pw="8">粗</button><span class="mmn-sep"></span><button type="button" data-pa="undo" title="復原上一筆">↶</button><button type="button" data-pa="clear" title="清除全部筆跡">清除</button><button type="button" data-pa="done" title="畫完了">完成</button></div>' +
-        '<div class="mmn-main"><div class="mmn-body"><div class="mmn-view" title="點一下開始編輯"></div><div class="mmn-edit" spellcheck="false"></div></div><canvas class="mmn-ink"></canvas></div>';
+        '<div class="mmn-main"><div class="mmn-body"><div class="mmn-imgs"></div><div class="mmn-view" title="點一下開始編輯"></div><div class="mmn-edit" spellcheck="false"></div></div><canvas class="mmn-ink"></canvas></div>';
       var view = el.querySelector(".mmn-view"), ed = el.querySelector(".mmn-edit");
       ed.contentEditable = "plaintext-only"; if(ed.contentEditable !== "plaintext-only") ed.contentEditable = "true";
       var o = { n: n, el: el, view: view, ed: ed, editing: false };
       function fs(){ var f = (n.fs || 28) + "px"; view.style.fontSize = f; ed.style.fontSize = f; }
-      function renderView(){ view.innerHTML = (n.t ? viewHtml(n) : '<div class="mmn-ph0">點一下，貼上或輸入文字…</div>'); el.classList.toggle("has-ruby", !!(n.r || []).some(function(r){ return r.f; })); }
+      function renderView(){ view.innerHTML = (n.t ? viewHtml(n) : '<div class="mmn-ph0">點一下，貼上或輸入文字、圖片…</div>'); el.classList.toggle("has-ruby", !!(n.r || []).some(function(r){ return r.f; })); }
       function commit(){ if(!o.editing) return; var p = parse(ed); n.t = p.t; n.r = p.r; save(); }
       o.enter = function(){ if(o.editing) return; o.editing = true; el.classList.add("editing"); ed.innerHTML = editHtml(n); ed.focus(); setSel(ed, (n.t || "").length, (n.t || "").length); };
       o.exit = function(){ if(!o.editing) return; commit(); o.editing = false; el.classList.remove("editing"); renderView(); };
       view.addEventListener("click", function(){ o.enter(); });
       ed.addEventListener("input", function(){ commit(); });
-      ed.addEventListener("paste", function(e){ e.preventDefault(); var t = (e.clipboardData || window.clipboardData).getData("text/plain"); document.execCommand("insertText", false, t); });
+      // ---- 圖片：貼上、選檔、拖進來；縮小後存在這張便利貼裡，可以放大縮小、刪除；打開 👁 分享時學生也看得到 ----
+      var imgBox = el.querySelector(".mmn-imgs"), IMG_MAX = 12;
+      function renderImgs(){
+        imgBox.innerHTML = "";
+        (n.imgs || []).forEach(function(im){
+          var box = document.createElement("div"); box.className = "mmn-im"; box.style.width = Math.round((im.w || 0.6) * 100) + "%";
+          box.innerHTML = '<img alt=""><span class="mmn-ic"><button type="button" data-ia="-" title="縮小">－</button><button type="button" data-ia="+" title="放大">＋</button><button type="button" data-ia="x" title="刪除這張圖">✕</button></span>';
+          box.querySelector("img").src = im.s; box.dataset.id = im.id; imgBox.appendChild(box);
+        });
+      }
+      function growFor(){ requestAnimationFrame(function(){ var b = el.querySelector(".mmn-body"), need = b.scrollHeight - b.clientHeight; if(need > 4 && !el.classList.contains("folded")){ n.h = Math.round(Math.min(window.innerHeight * 0.85, el.offsetHeight + need + 6)); el.style.height = n.h + "px"; redraw(); save(); } }); }
+      async function addImages(files){
+        files = Array.prototype.filter.call(files || [], function(f){ return f && /^image\//.test(f.type); }); if(!files.length) return;
+        for(var i = 0; i < files.length; i++){
+          if((n.imgs || []).length >= IMG_MAX){ alert("一張便利貼最多放 " + IMG_MAX + " 張圖。"); break; }
+          try{
+            var sm = await shrinkImageBlob(files[i], { edge: 1000, q: 0.82, always: true, webp: true }), du = await blobToDataUrl(sm);
+            if(du.length > 900000){ sm = await shrinkImageBlob(files[i], { edge: 700, q: 0.7, always: true, webp: true }); du = await blobToDataUrl(sm); }
+            (n.imgs = n.imgs || []).push({ id: "i" + Date.now().toString(36) + i, s: du, w: files.length > 1 ? 0.48 : 0.7 });
+          }catch(er){ alert("這張圖片讀不出來。"); }
+        }
+        renderImgs(); save(); growFor();
+      }
+      o.addImages = addImages; renderImgs();
+      imgBox.addEventListener("click", function(e){
+        var b = e.target.closest("[data-ia]"); if(!b) return; var box = b.closest(".mmn-im"), im = (n.imgs || []).filter(function(x){ return x.id === box.dataset.id; })[0]; if(!im) return;
+        if(b.dataset.ia === "x"){ n.imgs = n.imgs.filter(function(x){ return x !== im; }); if(!n.imgs.length) delete n.imgs; }
+        else im.w = Math.max(0.2, Math.min(1, Math.round(((im.w || 0.6) + (b.dataset.ia === "+" ? 0.15 : -0.15)) * 100) / 100));
+        renderImgs(); save(); if(b.dataset.ia === "+") growFor();
+      });
+      var fileIn = document.createElement("input"); fileIn.type = "file"; fileIn.accept = "image/*"; fileIn.multiple = true; fileIn.style.display = "none"; el.appendChild(fileIn);
+      fileIn.addEventListener("change", function(){ var fl = fileIn.files; addImages(fl); fileIn.value = ""; });
+      o.pickImg = function(){ fileIn.click(); };
+      el.addEventListener("dragover", function(e){ if(e.dataTransfer && Array.prototype.some.call(e.dataTransfer.types || [], function(t){ return t === "Files"; })){ e.preventDefault(); el.classList.add("dragover"); } });
+      el.addEventListener("dragleave", function(){ el.classList.remove("dragover"); });
+      el.addEventListener("drop", function(e){ el.classList.remove("dragover"); if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length){ e.preventDefault(); addImages(e.dataTransfer.files); } });
+      ed.addEventListener("paste", function(e){
+        var cd = e.clipboardData || window.clipboardData, imgs = [];
+        if(cd && cd.items){ for(var i = 0; i < cd.items.length; i++){ if(cd.items[i].kind === "file" && /^image\//.test(cd.items[i].type)){ var f = cd.items[i].getAsFile(); if(f) imgs.push(f); } } }
+        if(imgs.length){ e.preventDefault(); addImages(imgs); return; }
+        e.preventDefault(); var t = cd.getData("text/plain"); document.execCommand("insertText", false, t);
+      });
       ed.addEventListener("keydown", function(e){ e.stopPropagation(); if(e.key === "Escape"){ ed.blur(); o.exit(); } });
       ed.addEventListener("keyup", function(e){ e.stopPropagation(); });
       el.addEventListener("focusout", function(){ setTimeout(function(){ if(o.editing && !el.contains(document.activeElement)) o.exit(); }, 60); });
@@ -11464,12 +11531,13 @@ window.mmTA = (function(){
         if(t.dataset.bg){ n.bg = t.dataset.bg; el.style.background = n.bg; save(); return; }
         if(t.dataset.a === "fs+" || t.dataset.a === "fs-"){ n.fs = Math.max(12, Math.min(80, (n.fs || 28) + (t.dataset.a === "fs+" ? 2 : -2))); fs(); save(); return; }
         if(t.dataset.a === "pen"){ setPen(!penOn); return; }
+        if(t.dataset.a === "img"){ o.pickImg(); return; }
         if(t.dataset.a === "share"){
           if(!n.share && !inLive()){ alert("要先開課堂（進入房間）學生才看得到。\n這張便利貼先留在你自己的畫面。"); return; }
           n.share = !n.share; if(!n.share) delete n.share; t.classList.toggle("on", !!n.share); save(); return;
         }
         if(t.dataset.a === "fold"){ n.fold = !n.fold; el.classList.toggle("folded", !!n.fold); save(); return; }
-        if(t.dataset.a === "del"){ if(n.t && !confirm("刪除這張便利貼？")) return; list = list.filter(function(x){ return x !== n; }); el.remove(); delete els[n.id]; save(); }
+        if(t.dataset.a === "del"){ if((n.t || (n.imgs || []).length) && !confirm("刪除這張便利貼？")) return; list = list.filter(function(x){ return x !== n; }); el.remove(); delete els[n.id]; save(); }
       });
       // 拖曳搬動（整個螢幕都可以放）
       el.querySelector(".mmn-head").addEventListener("pointerdown", function(e){
@@ -11494,8 +11562,14 @@ window.mmTA = (function(){
     }
     function buildRO(n){
       var el = document.createElement("div"); el.className = "mm-note ro"; el.style.background = n.bg || BG[0]; el.style.zIndex = "8000";
-      el.innerHTML = '<div class="mmn-head" title="可以拖曳挪開"><span class="mmn-tt">🗒 老師的便利貼</span><button type="button" data-a="fold" title="收起／展開">—</button></div><div class="mmn-main"><div class="mmn-body"><div class="mmn-view"></div></div><canvas class="mmn-ink"></canvas></div>';
+      el.innerHTML = '<div class="mmn-head" title="可以拖曳挪開"><span class="mmn-tt">🗒 老師的便利貼</span><button type="button" data-a="fold" title="收起／展開">—</button></div><div class="mmn-main"><div class="mmn-body"><div class="mmn-imgs"></div><div class="mmn-view"></div></div><canvas class="mmn-ink"></canvas></div>';
       var view = el.querySelector(".mmn-view"); view.style.fontSize = (n.fs || 28) + "px"; view.style.cursor = "default"; view.innerHTML = viewHtml(n); el.classList.toggle("has-ruby", !!(n.r || []).some(function(r){ return r.f; }));
+      var ims = el.querySelector(".mmn-imgs"); if(ims && (n.im || []).length){
+        n.im.forEach(function(m){
+          var box = document.createElement("div"); box.className = "mmn-im"; box.style.width = Math.round((m.w || 0.6) * 100) + "%"; var img = document.createElement("img"); img.alt = ""; box.appendChild(img); ims.appendChild(box);
+          rtdbMedia({ url: "rtdb:" + activeRoomId, key: m.k }).then(function(du){ if(du) img.src = du; else box.remove(); });
+        });
+      }
       pos(n, el); el.classList.toggle("folded", !!n.fold);
       el.querySelector('[data-a="fold"]').addEventListener("click", function(){ el.classList.toggle("folded"); });
       el.querySelector(".mmn-head").addEventListener("pointerdown", function(e){
