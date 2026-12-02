@@ -3202,7 +3202,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     window.db = dbMod.getDatabase(fbApp);
     window.ref = dbMod.ref; window.onValue = dbMod.onValue; window.set = dbMod.set;
     window.update = dbMod.update; window.onDisconnect = dbMod.onDisconnect; window.goOffline = dbMod.goOffline; window.goOnline = dbMod.goOnline;
-    window.serverTimestamp = dbMod.serverTimestamp; window.get = dbMod.get;
+    window.serverTimestamp = dbMod.serverTimestamp; window.get = dbMod.get; window.runTransaction = dbMod.runTransaction;
     window.push = dbMod.push; window.remove = dbMod.remove;
     window.auth = authMod.getAuth(fbApp);
     window.mmAuthApi = authMod;
@@ -4484,22 +4484,57 @@ window.mmTA = (function(){
     try{ localStorage.setItem("mm_my_colors", JSON.stringify(a)); }catch(e){}
     if(!isStudent && fsData){ fsData.myColors = a.slice(); saveFS(); }
   }
+  // ---- 課程庫版號：避免「舊分頁把新內容整份蓋掉」----
+  // 課程庫是整份寫回雲端（最後存的人贏）。每個分頁讀進來時記下雲端的版號（libBaseRev），存檔時先用交易確認雲端版號還是它：
+  // 不是的話，代表別的分頁／裝置已經存過新內容、這個分頁拿的是舊的——不存，改把它的版本留在本機「版本記錄」，並提醒重新整理。
+  // 背景自動做的存檔（圖片同步）如果被擋下來，不吵老師（不跳提醒）；老師自己編輯時被擋下來才跳提醒。
+  var libBaseRev = null, libBlocked = false, libSaveBusy = false, libSaveWaiting = false, libLoudWaiting = false, libQuietNext = false;
+  function libStaleNotice(){
+    try{
+      if(document.getElementById("mm-libstale")) return;
+      var b = document.createElement("div"); b.id = "mm-libstale";
+      b.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:100001;background:#B23B32;color:#fff;padding:10px 16px;font-size:16px;line-height:1.5;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;";
+      b.innerHTML = '<span>⚠️ 另一個分頁（或另一台裝置）已經更新過你的課程庫。<b>這個分頁的修改沒有存到雲端</b>，以免把對方的新內容蓋掉。請重新整理頁面；這個分頁的版本已留在「🕘 版本記錄」，需要的話可以找回。</span>';
+      var btn = document.createElement("button"); btn.type = "button"; btn.textContent = "重新整理"; btn.style.cssText = "padding:6px 14px;border-radius:8px;border:0;font-weight:700;cursor:pointer;"; btn.onclick = function(){ location.reload(); };
+      b.appendChild(btn); document.body.appendChild(b);
+    }catch(e){}
+  }
+  async function libStale(quiet){
+    libBlocked = true; cloudUploadFailed = true;
+    try{ if(MO && MO.ok && !window.__solo) await MO.addVersion(currentLibKey(), "被擋下的版本（另一個分頁已更新過，" + fmtTime(Date.now()) + "）", JSON.parse(JSON.stringify(fsData)), true); }catch(e){}
+    if(!quiet) libStaleNotice();
+  }
+  function cloudSaveFS(quiet){
+    if(libBlocked){ cloudUploadFailed = true; if(!quiet) libStaleNotice(); return; }
+    if(libSaveBusy){ libSaveWaiting = true; if(!quiet) libLoudWaiting = true; return; }   // 前一次還沒寫完：等它寫完再用最新內容寫一次（連續多次存檔合併成一次）
+    var loud = !quiet; libSaveBusy = true; pendingCloudUploads++;
+    (async function(){
+      try{
+        var tid = currentTeacher.id, mine = libBaseRev;
+        if(mine !== null && typeof runTransaction === "function"){
+          var res;
+          try{ res = await runTransaction(ref(db, "teacherLibraries/" + tid + "/__rev"), function(cur){ return (Number(cur) || 0) === mine ? mine + 1 : undefined; }); }
+          catch(te){ console.warn("版號檢查失敗，這次照舊存檔", te); res = { committed: true, skipped: true }; }
+          if(!res.committed){ await libStale(!loud); throw { code: "mm/stale" }; }
+          if(!res.skipped){ libBaseRev = mine + 1; fsData.__rev = libBaseRev; }
+        }
+        await set(ref(db, "teacherLibraries/" + tid), fsData);
+        pendingCloudUploads = Math.max(0, pendingCloudUploads - 1); cloudUploadFailed = false; lastCloudSyncAt = Date.now();
+        scheduleLibMirror(1500); // 雲端確認收到了：把本機鏡像更新成「已同步」
+      }catch(err){
+        pendingCloudUploads = Math.max(0, pendingCloudUploads - 1);
+        if(!(err && err.code === "mm/stale")){ cloudUploadFailed = true; notifySaveFsFailure(err); }
+      }finally{
+        libSaveBusy = false;
+        if(libSaveWaiting){ libSaveWaiting = false; var nq = !libLoudWaiting; libLoudWaiting = false; cloudSaveFS(nq); }
+      }
+    })();
+  }
+  function saveFSQuiet(){ libQuietNext = true; try{ saveFS(); }finally{ libQuietNext = false; } }
   function saveFS(){
     if(window.__solo) return; // 學生自習模式：只看、不存回老師的資料庫
     if(currentTeacher){
-      try{
-        pendingCloudUploads++;
-        var p = set(ref(db, "teacherLibraries/" + currentTeacher.id), fsData);
-        if(p && typeof p.then === "function"){
-          p.then(function(){
-            pendingCloudUploads = Math.max(0, pendingCloudUploads - 1); cloudUploadFailed = false; lastCloudSyncAt = Date.now();
-            scheduleLibMirror(1500); // 雲端確認收到了：把本機鏡像更新成「已同步」
-          }, function(err){
-            pendingCloudUploads = Math.max(0, pendingCloudUploads - 1); cloudUploadFailed = true;
-            notifySaveFsFailure(err);
-          });
-        } else { pendingCloudUploads = Math.max(0, pendingCloudUploads - 1); }
-      }catch(e){ pendingCloudUploads = Math.max(0, pendingCloudUploads - 1); cloudUploadFailed = true; notifySaveFsFailure(e); }
+      cloudSaveFS(libQuietNext);
       scheduleLibMirror(3000); // 同時存一份在這台裝置（離線時就靠這份）
     } else if(MO && MO.ok){
       scheduleLibMirror(400);  // 離線／本機示範：只存這台裝置（IndexedDB，容量比 localStorage 大很多）
@@ -4996,7 +5031,7 @@ window.mmTA = (function(){
           if(done[j.key]){ j.sl.set("mm:" + j.key + "@" + done[j.key]); uploaded++; changed = true; consecFail = 0; } else pending++;
         }catch(e){ console.warn("媒體上傳失敗（先保留在這台裝置）", e); noteMediaErr(e); consecFail++; mediaSyncProg.fail++; pending++; }
       }
-      if(changed) saveFS();
+      if(changed) saveFSQuiet();   // 背景自動同步：被擋下來（別的分頁已更新）時不吵老師
     } finally { mediaSyncing = false; }
     return { uploaded: uploaded, pending: pending };
   }
@@ -19996,6 +20031,7 @@ window.mmTA = (function(){
   async function loadTeacherLibrary(teacherId){
     var snap = await get(ref(db, "teacherLibraries/" + teacherId));
     var data = snap.exists() ? snap.val() : null;
+    libBaseRev = (data && Number(data.__rev)) || 0;   // 記下讀進來的雲端版號（存檔時用來確認沒有被別的分頁改過）
     if(!data || !data.folders || !data.projects){
       data = freshDefaultFS();
       try{ await set(ref(db, "teacherLibraries/" + teacherId), data); }catch(e){}
@@ -20047,7 +20083,8 @@ window.mmTA = (function(){
           if(choice === "offline"){
             wantedOffline = true;
             var off = migrateFS(JSON.parse(JSON.stringify(rec.fsData)));
-            await set(ref(db, "teacherLibraries/" + teacherId), off);
+            off.__rev = (libBaseRev || 0) + 1;
+            await set(ref(db, "teacherLibraries/" + teacherId), off); libBaseRev = off.__rev;
             chosen = off; wantedOffline = false;
           }
         }
@@ -20144,7 +20181,7 @@ window.mmTA = (function(){
         if(parsed){
           if(parsed && parsed.folders && parsed.projects && Object.keys(parsed.projects).length){
             fsData = migrateFS(parsed);
-            await set(ref(db, "teacherLibraries/" + currentTeacher.id), fsData);
+            await set(ref(db, "teacherLibraries/" + currentTeacher.id), fsData); libBaseRev = 0;
             seeded = true;
           }
         }
