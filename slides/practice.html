@@ -1333,7 +1333,8 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .mmn-ph0{ opacity:.5; }
   .mmn-imgs{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 6px; } .mmn-imgs:empty{ display:none; }
   .mmn-im{ position:relative; flex:0 0 auto; max-width:100%; } .mmn-im img{ display:block; width:100%; height:auto; border-radius:6px; border:1px solid rgba(0,0,0,.18); background:#fff; }
-  .mmn-im .mmn-ic{ position:absolute; top:3px; right:3px; display:none; gap:3px; } .mm-note:not(.ro) .mmn-im:hover .mmn-ic{ display:flex; }
+  .mmn-im .mmn-ic{ position:absolute; top:3px; right:3px; display:flex; gap:3px; opacity:.88; } .mm-note.ro .mmn-ic, .mm-note.ro .mmn-rs{ display:none; }
+  .mmn-im .mmn-rs{ position:absolute; right:2px; bottom:2px; width:20px; height:20px; cursor:nwse-resize; touch-action:none; border-radius:3px; background:linear-gradient(135deg, transparent 50%, rgba(0,0,0,.6) 50%); }
   .mmn-ic button{ font-size:13px; font-weight:800; line-height:1; padding:3px 7px; border-radius:7px; border:1.5px solid rgba(28,33,30,.35); background:rgba(255,255,255,.92); cursor:pointer; }
   .mmn-ic button:hover{ border-color:var(--seal); color:var(--seal); }
   .mm-note.dragover{ outline:3px dashed var(--seal); outline-offset:-4px; }
@@ -11380,6 +11381,8 @@ window.mmTA = (function(){
     function pos(n, el){
       var W = window.innerWidth, H = window.innerHeight, w = Math.min(n.w || 320, W - 12), h = Math.min(n.h || 220, H - 12);
       var l = Math.max(0, Math.min(W - 60, (n.x == null ? 0.6 : n.x) * W)), t = Math.max(0, Math.min(H - 40, (n.y == null ? 0.2 : n.y) * H));
+      if(t + h > H - 6) t = Math.max(0, H - 6 - h);   // 下緣不要掉出螢幕（右下角的縮放把手才摸得到）
+      if(l + w > W - 6) l = Math.max(0, W - 6 - w);   // 右邊也不要掉出螢幕（圖片上的縮放按鈕才點得到）
       el.style.left = l + "px"; el.style.top = t + "px"; el.style.width = w + "px"; el.style.height = h + "px";
     }
     function build(n){
@@ -11408,11 +11411,11 @@ window.mmTA = (function(){
         imgBox.innerHTML = "";
         (n.imgs || []).forEach(function(im){
           var box = document.createElement("div"); box.className = "mmn-im"; box.style.width = Math.round((im.w || 0.6) * 100) + "%";
-          box.innerHTML = '<img alt=""><span class="mmn-ic"><button type="button" data-ia="-" title="縮小">－</button><button type="button" data-ia="+" title="放大">＋</button><button type="button" data-ia="x" title="刪除這張圖">✕</button></span>';
+          box.innerHTML = '<img alt=""><span class="mmn-ic"><button type="button" data-ia="-" title="縮小">－</button><button type="button" data-ia="+" title="放大">＋</button><button type="button" data-ia="x" title="刪除這張圖">✕</button></span><i class="mmn-rs" title="拖曳＝縮放圖片"></i>';
           box.querySelector("img").src = im.s; box.dataset.id = im.id; imgBox.appendChild(box);
         });
       }
-      function growFor(){ requestAnimationFrame(function(){ var b = el.querySelector(".mmn-body"), need = b.scrollHeight - b.clientHeight; if(need > 4 && !el.classList.contains("folded")){ n.h = Math.round(Math.min(window.innerHeight * 0.85, el.offsetHeight + need + 6)); el.style.height = n.h + "px"; redraw(); save(); } }); }
+      function growFor(){ requestAnimationFrame(function(){ var b = el.querySelector(".mmn-body"), need = b.scrollHeight - b.clientHeight; if(need > 4 && !el.classList.contains("folded")){ n.h = Math.round(Math.min(window.innerHeight - 12, el.offsetHeight + need + 6)); pos(n, el); redraw(); save(); } }); }
       async function addImages(files){
         files = Array.prototype.filter.call(files || [], function(f){ return f && /^image\//.test(f.type); }); if(!files.length) return;
         for(var i = 0; i < files.length; i++){
@@ -11420,7 +11423,9 @@ window.mmTA = (function(){
           try{
             var sm = await shrinkImageBlob(files[i], { edge: 1000, q: 0.82, always: true, webp: true }), du = await blobToDataUrl(sm);
             if(du.length > 900000){ sm = await shrinkImageBlob(files[i], { edge: 700, q: 0.7, always: true, webp: true }); du = await blobToDataUrl(sm); }
-            (n.imgs = n.imgs || []).push({ id: "i" + Date.now().toString(36) + i, s: du, w: files.length > 1 ? 0.48 : 0.7 });
+            var dim = await new Promise(function(res){ var t = new Image(); t.onload = function(){ res([t.naturalWidth, t.naturalHeight]); }; t.onerror = function(){ res([4, 3]); }; t.src = du; }), bw = Math.max(120, imgBox.clientWidth || 300);
+            var wf = Math.min(files.length > 1 ? 0.48 : 0.7, (window.innerHeight * 0.4 * (dim[0] / dim[1])) / bw);   // 寬度不超過 70%，高度也不超過螢幕的 40%
+            (n.imgs = n.imgs || []).push({ id: "i" + Date.now().toString(36) + i, s: du, w: Math.max(0.2, Math.round(wf * 100) / 100) });
           }catch(er){ alert("這張圖片讀不出來。"); }
         }
         renderImgs(); save(); growFor();
@@ -11431,6 +11436,14 @@ window.mmTA = (function(){
         if(b.dataset.ia === "x"){ n.imgs = n.imgs.filter(function(x){ return x !== im; }); if(!n.imgs.length) delete n.imgs; }
         else im.w = Math.max(0.2, Math.min(1, Math.round(((im.w || 0.6) + (b.dataset.ia === "+" ? 0.15 : -0.15)) * 100) / 100));
         renderImgs(); save(); if(b.dataset.ia === "+") growFor();
+      });
+      imgBox.addEventListener("pointerdown", function(e){
+        var h = e.target.closest(".mmn-rs"); if(!h) return; e.preventDefault(); e.stopPropagation();
+        var box = h.closest(".mmn-im"), im = (n.imgs || []).filter(function(x){ return x.id === box.dataset.id; })[0]; if(!im) return;
+        var sx = e.clientX, w0 = box.getBoundingClientRect().width, full = Math.max(80, imgBox.clientWidth);
+        function mv(ev){ var f = Math.max(0.15, Math.min(1, (w0 + ev.clientX - sx) / full)); im.w = Math.round(f * 100) / 100; box.style.width = Math.round(im.w * 100) + "%"; }
+        function up(){ window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); save(); }
+        window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
       });
       var fileIn = document.createElement("input"); fileIn.type = "file"; fileIn.accept = "image/*"; fileIn.multiple = true; fileIn.style.display = "none"; el.appendChild(fileIn);
       fileIn.addEventListener("change", function(){ var fl = fileIn.files; addImages(fl); fileIn.value = ""; });
