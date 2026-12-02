@@ -1331,6 +1331,10 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .mmn-edit{ display:none; }
   .mm-note.editing .mmn-view{ display:none; } .mm-note.editing .mmn-edit{ display:block; }
   .mmn-ph0{ opacity:.5; }
+  /* 題目裡的注音，老師選「注音＋拼音」時：注音在上、拼音在下，疊在一起 */
+  .stage-actions .btn{ white-space:nowrap; }
+  .phon-both{ display:inline-flex; flex-direction:column; align-items:center; line-height:1.3; vertical-align:middle; }
+  .phon-both .phon-py{ font-size:.82em; opacity:.88; font-family:"MM Latin","Segoe UI",system-ui,sans-serif; letter-spacing:.02em; }
   .mmn-imgs{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 6px; } .mmn-imgs:empty{ display:none; }
   .mmn-im{ position:relative; flex:0 0 auto; max-width:100%; } .mmn-im img{ display:block; width:100%; height:auto; border-radius:6px; border:1px solid rgba(0,0,0,.18); background:#fff; }
   .mmn-im .mmn-ic{ position:absolute; top:3px; right:3px; display:flex; gap:3px; opacity:.88; } .mm-note.ro .mmn-ic, .mm-note.ro .mmn-rs{ display:none; }
@@ -11183,6 +11187,36 @@ window.mmTA = (function(){
 
   /* 主舞台渲染 */
   var stageEl = document.getElementById("stage");
+  // ===== 題目裡的注音顯示方式：只有注音（預設）／只有拼音／注音＋拼音 =====
+  // 老師在畫面上方選一次，存在這份測驗（project.phon），上課中學生的畫面也會跟著變。只改「顯示」，答案怎麼判斷都不變。
+  // 做法：畫面畫好之後，把畫面裡的注音（連連看選項、填空提示、選擇題文字…）轉成拼音；寫字練習的提示區有自己的提示設定，不轉。
+  function phonMode(){ try{ var pj = getActiveProject(); return (pj && pj.phon) || ""; }catch(e){ return ""; } }
+  var ZY_RUN = /˙?[ㄅ-ㄩ]+[ˊˇˋ˙]?(?:[ \u3000]+˙?[ㄅ-ㄩ]+[ˊˇˋ˙]?)*/g;
+  function phonConvert(root){
+    var mode = phonMode(); if(!mode || !root) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), nodes = [], nd;
+    while((nd = w.nextNode())){ if(/[ㄅ-ㄩ]/.test(nd.nodeValue)) nodes.push(nd); }
+    nodes.forEach(function(t){
+      var par = t.parentNode; if(!par || !par.closest || par.closest("input,textarea,script,style,.phon-both,.hanzi-side-panel,.hanzi-ref-box,.phon-skip,[contenteditable='true'],[contenteditable='plaintext-only']")) return;
+      var str = t.nodeValue, frag = document.createDocumentFragment(), last = 0, m, hit = false; ZY_RUN.lastIndex = 0;
+      while((m = ZY_RUN.exec(str))){
+        var run = m[0], py = run.trim().split(/[ \u3000]+/).map(zhuyinToPinyin).join(" ");
+        if(/[ㄅ-ㄩ]/.test(py)) continue;   // 轉不出來（例如在教注音符號本身）就保持原樣
+        hit = true; if(m.index > last) frag.appendChild(document.createTextNode(str.slice(last, m.index))); last = m.index + run.length;
+        if(mode === "py") frag.appendChild(document.createTextNode(py));
+        else { var sp = document.createElement("span"); sp.className = "phon-both"; sp.innerHTML = '<span class="phon-zy"></span><span class="phon-py"></span>'; sp.firstChild.textContent = run; sp.lastChild.textContent = py; frag.appendChild(sp); }
+      }
+      if(!hit) return; if(last < str.length) frag.appendChild(document.createTextNode(str.slice(last))); par.replaceChild(frag, t);
+    });
+  }
+  var phonT = 0; function phonSoon(){ clearTimeout(phonT); phonT = setTimeout(function(){ phonConvert(stageEl); }, 30); }
+  try{ new MutationObserver(phonSoon).observe(stageEl, { childList: true, subtree: true, characterData: true }); }catch(e){}
+  function setPhonMode(v){
+    var pr = null; try{ pr = fsData.projects[activeProjectId]; }catch(e){}
+    if(pr){ if(v) pr.phon = v; else delete pr.phon; try{ saveFS(); }catch(e){} }
+    if(inRoom() && !isStudent){ try{ update(ref(db, "rooms/" + activeRoomId + "/project"), { phon: v || null }); }catch(e){} }
+    lastStageSignature = null; renderStage();
+  }
   // 寫字板每畫完一筆、或對方畫了一筆，都會呼叫 writeProgress → renderStage()。
   // 如果每次都整個畫面砍掉重建（工具列、畫布全部重新建立），使用者會感覺畫面「抖一下」。
   // 這兩個變數讓 renderStage() 能判斷「這次只是同一題寫字板的內容更新」，改成呼叫局部刷新函式，
@@ -11626,7 +11660,7 @@ window.mmTA = (function(){
     var allList = getAllQuestionsList(); var currentIndex = allList.findIndex(function(it){ return it.question.id === q.id; });
     tellParentPos(sec, q, currentIndex, allList.length);
     var mediaFingerprint = (sec.media || []).map(function(m){ return m.id; }).join(",") + "|" + (q.media || []).map(function(m){ return m.id; }).join(",") + "|" + (q.tts ? (q.tts.text || "").length + ":" + (q.tts.rate || 1) + ":" + (q.tts.src ? q.tts.src.length : 0) : "");
-    var stageSignature = JSON.stringify([q.id, sec.type, sec.title, sec.desc || "", q.title, q.desc || "", currentIndex, allList.length, currentClassMode, !!isStudent, examViewId, mediaFingerprint, (isCanvasSec(sec) ? "" : (q.teacherNote || "")), (sec.type === "hanzi" ? JSON.stringify([sec.hint || null, q.hint || null, q.hintWord || "", q.zy || "", q.char || "", q.hintImg ? 1 : 0]) : "")]);   // 習字題的提示設定改了，要重畫
+    var stageSignature = JSON.stringify([q.id, sec.type, sec.title, sec.desc || "", q.title, q.desc || "", currentIndex, allList.length, currentClassMode, !!isStudent, examViewId, mediaFingerprint, phonMode(), (isCanvasSec(sec) ? "" : (q.teacherNote || "")), (sec.type === "hanzi" ? JSON.stringify([sec.hint || null, q.hint || null, q.hintWord || "", q.zy || "", q.char || "", q.hintImg ? 1 : 0]) : "")]);   // 習字題的提示設定改了，要重畫
 
     // 填空／簡答：正在打字時，別因為雲端回傳自己剛寫的資料就整個重畫（會讓游標跑掉、輸入法中斷）
     if((sec.type === "fill" || sec.type === "open") && stageSignature === lastStageSignature && stageEl.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
@@ -11703,6 +11737,10 @@ window.mmTA = (function(){
         writeProgress(q.id, resetPatch);
       };
       actWrap.appendChild(resetBtn);
+      var pmSel = document.createElement("select"); pmSel.className = "btn btn-sm"; pmSel.title = "題目裡的注音怎麼顯示（上課中學生的畫面也會跟著變）";
+      [["", "注音"], ["both", "注音＋拼音"], ["py", "拼音"]].forEach(function(o){ var op = document.createElement("option"); op.value = o[0]; op.textContent = "🔤 " + o[1]; pmSel.appendChild(op); });
+      pmSel.value = phonMode(); pmSel.onchange = function(){ setPhonMode(pmSel.value); };
+      actWrap.appendChild(pmSel);
     }
     head.appendChild(actWrap);
     if(!compactEdit) stageEl.appendChild(head);
