@@ -4859,8 +4859,8 @@ window.mmTA = (function(){
     return out;
   }
   function mediaCountsNow(){
-    var seen = {}, c = { total: 0, cloud: 0, local: 0, localKeys: [] };
-    mediaRefsNow().forEach(function(r){ if(seen[r.key]) return; seen[r.key] = 1; c.total++; if(r.url) c.cloud++; else { c.local++; c.localKeys.push(r.key); } });
+    var seen = {}, c = { total: 0, cloud: 0, db: 0, local: 0, localKeys: [] };
+    mediaRefsNow().forEach(function(r){ if(seen[r.key]) return; seen[r.key] = 1; c.total++; if(r.url){ if(r.url.indexOf("rtdb:lib_") === 0) c.db++; else c.cloud++; } else { c.local++; c.localKeys.push(r.key); } });
     return c;
   }
   async function mediaStatusDialog(){
@@ -4888,17 +4888,34 @@ window.mmTA = (function(){
         if(navigator.onLine === false) why.push("目前沒有網路");
         if(!currentTeacher && !inRoom()) why.push("沒有用老師帳號登入");
         if(!window.storageApi) why.push("雲端檔案儲存（Firebase Storage）沒有載入或尚未開通");
+        else if(storageDown()) why.push("雲端檔案儲存（Storage）目前不能用（免費的 Spark 方案不支援），圖片會改存資料庫；音檔、影片太大放不進去，只會留在這台電腦（影片請改用 YouTube）");
         if(mediaLastErr) why.push("上傳失敗的原因：" + escapeHtml(String(mediaLastErr).slice(0, 160)));
         if(mediaSyncProg.stopped) why.push("連續上傳失敗，已自動停止（避免一直等下去）。請把這個畫面拍給維護的人，通常是 Firebase 的「Storage」還沒開通，或規則不允許上傳");
       }
-      var h = '<div>這份簡報共有 <b>' + c.total + '</b> 個圖片／音檔：</div><div>✅ 已上傳到雲端：<b>' + c.cloud + '</b></div><div>' + (c.local ? '⚠️' : '✅') + ' 還沒上傳（只存在匯入的那台電腦）：<b>' + c.local + '</b></div>';
+      var h = '<div>這份簡報共有 <b>' + c.total + '</b> 個圖片／音檔：</div><div>✅ 已上傳到雲端：<b>' + c.cloud + '</b></div>' + (c.db ? '<div>🗄 已存在資料庫（Storage 不能用時的備用位置）：<b>' + c.db + '</b></div>' : '') + '<div>' + (c.local ? '⚠️' : '✅') + ' 還沒上傳（只存在匯入的那台電腦）：<b>' + c.local + '</b></div>';
       if(c.local){
         if(miss) h += '<div style="color:#B23B32;margin-top:6px;">其中 <b>' + miss + '</b> 個檔案連這台電腦也找不到（是在別台電腦匯入的）。<b>請回到當初匯入簡報的那台電腦、用同一個瀏覽器（不要用無痕視窗）打開這份簡報</b>，系統會自動上傳；上傳完成這裡就會顯示全部已上傳。</div>';
         if(c.local - miss > 0) h += '<div style="margin-top:6px;">這台電腦找得到的 ' + (c.local - miss) + ' 個，已經嘗試上傳' + (why.length ? '，但沒成功：' : '，請稍等一下再按一次檢查。') + '</div>';
         if(why.length) h += '<ul style="margin:6px 0 0 18px;">' + why.map(function(w){ return '<li>' + w + '</li>'; }).join("") + '</ul>';
-      } else if(c.total){ h += '<div style="margin-top:6px;color:#2E7D32;">全部都在雲端了，換一台電腦或學生端都看得到。</div>'; }
+      } else if(c.total){ h += '<div style="margin-top:6px;color:#2E7D32;">全部都在雲端（或資料庫）了，換一台電腦或學生端都看得到。</div>'; }
       else h += '<div style="margin-top:6px;">這份簡報沒有需要上傳的圖片或音檔。</div>';
       body.innerHTML = h;
+      if(currentTeacher){   // 資料庫圖片的用量與清理
+        var u = await libDbUsage();
+        if(u && u.n){
+          var box = document.createElement("div"); box.style.cssText = "margin-top:10px;padding-top:8px;border-top:1px solid rgba(0,0,0,.15);font-size:14.5px;";
+          box.innerHTML = '🗄 你所有簡報存在資料庫的圖片：<b>' + u.n + '</b> 張，約 <b>' + (u.bytes / 1000000).toFixed(1) + ' MB</b>（上限 ' + Math.round(LIB_DB_CAP / 1000000) + ' MB；資料庫總額度 1 GB，還有其他資料要用）<div style="margin-top:6px;"><button type="button" class="ms-clean">清掉沒在用的圖片</button></div>';
+          body.appendChild(box);
+          box.querySelector(".ms-clean").onclick = async function(){
+            var used = {}; try{ collectMediaSlots(fsData).forEach(function(sl){ var r = parseMediaRef(sl.get()); if(r && r.url && r.url.indexOf("rtdb:lib_") === 0) used[r.key] = 1; }); }catch(e){ alert("讀取失敗，沒有清理任何東西。"); return; }
+            var gone = Object.keys(u.idx).filter(function(k){ return !used[k]; });
+            if(!gone.length){ alert("沒有找到沒在用的圖片。"); return; }
+            var freed = gone.reduce(function(a, k){ return a + (Number(u.idx[k]) || 0); }, 0);
+            if(!confirm("有 " + gone.length + " 張圖片（約 " + (freed / 1000000).toFixed(1) + " MB）沒有任何簡報在用，要刪掉嗎？\n刪掉之後無法復原。\n（只看這台電腦上的簡報；如果你有簡報還在別台電腦、還沒同步過來，先不要清理。）")) return;
+            try{ for(var gi = 0; gi < gone.length; gi++){ await set(ref(db, "roomStudentSnapshots/" + libNs() + "/__media/" + gone[gi]), null); await set(ref(db, "roomStudentSnapshots/" + libNs() + "/__idx/" + gone[gi]), null); } alert("已清掉 " + gone.length + " 張。"); back.remove(); }catch(e){ alert("清理到一半失敗，請檢查網路後再試一次。"); }
+          };
+        }
+      }
     }catch(e){ body.textContent = "檢查失敗：" + (e && e.message ? e.message : e); }
   }
   var mediaSyncing = false, mediaSyncProg = { fail: 0, stopped: false };
@@ -4921,10 +4938,33 @@ window.mmTA = (function(){
       return (out && out.size < blob.size) ? out : blob;
     }catch(e){ return blob; }
   }
+  // ---- 雲端檔案儲存（Firebase Storage）不能用時（免費的 Spark 方案不支援）：圖片縮小後存進資料庫，一樣換電腦／學生端都看得到 ----
+  // 存在 roomStudentSnapshots/lib_{老師}/__media/{key}（跟上課房間的備用圖片同一個做法，學生看到才下載、下載過的存在學生的裝置裡），
+  // 參照寫成 mm:key@rtdb:lib_{老師}；__idx 記每張的大小，算用量、清理用。只放圖片（音檔、影片太大，仍只存在這台電腦，請改用 YouTube）。
+  var LIB_DB_CAP = 400000000;   // 資料庫總共 1GB，這裡最多用 400MB（以資料網址字數算）
+  function storageDown(){ try{ var t = Number(localStorage.getItem("mm_storage_down") || 0); return !!t && Date.now() - t < 6 * 3600 * 1000; }catch(e){ return false; } }
+  function markStorageDown(on){ try{ if(on) localStorage.setItem("mm_storage_down", String(Date.now())); else localStorage.removeItem("mm_storage_down"); }catch(e){} }
+  function isStorageFatal(e){ var c = (e && e.code) || "", m = (e && e.message) || ""; return /quota-exceeded|unauthorized|unauthenticated|retry-limit|bucket-not-found|project-not-found|invalid-argument/.test(c) || /\b40[23]\b|quota|billing|upgrade|blaze/i.test(m); }
+  function libNs(){ return "lib_" + currentTeacher.id; }
+  async function libDbUsage(){
+    try{ var sn = await get(ref(db, "roomStudentSnapshots/" + libNs() + "/__idx")), v = sn.val() || {}, n = 0, tot = 0; Object.keys(v).forEach(function(k){ n++; tot += Number(v[k]) || 0; }); return { n: n, bytes: tot, idx: v }; }catch(e){ return null; }
+  }
+  async function putLibMediaRtdb(key, blob, usage){
+    var sm = await shrinkImageBlob(blob, { edge: 900, q: 0.7, always: true, webp: true });
+    if(!sm || !/^image\//.test(sm.type || "")) return null;
+    var du = await blobToDataUrl(sm);
+    if(du.length > 260000){ sm = await shrinkImageBlob(blob, { edge: 640, q: 0.6, always: true, webp: true }); du = await blobToDataUrl(sm); }
+    if(du.length > 260000) return null;   // 縮到這樣還太大：不放資料庫
+    if(usage && usage.bytes + du.length > LIB_DB_CAP){ noteMediaErr({ message: "資料庫圖片已達上限（" + Math.round(LIB_DB_CAP / 1000000) + " MB），請先到「圖片與音檔上傳狀態」清理沒在用的圖片" }); return null; }
+    await set(ref(db, "roomStudentSnapshots/" + libNs() + "/__media/" + key), du);
+    await set(ref(db, "roomStudentSnapshots/" + libNs() + "/__idx/" + key), du.length);
+    if(usage){ usage.bytes += du.length; usage.n++; }
+    return "rtdb:" + libNs();
+  }
   async function syncMediaToCloud(){
-    if(mediaSyncing || !currentTeacher || !MO || !MO.ok || !window.storageApi || navigator.onLine === false) return { uploaded: 0, pending: 0 };
+    if(mediaSyncing || !currentTeacher || !MO || !MO.ok || navigator.onLine === false) return { uploaded: 0, pending: 0 };
     mediaSyncing = true;
-    var uploaded = 0, pending = 0, changed = false, done = {}, consecFail = 0;
+    var uploaded = 0, pending = 0, changed = false, done = {}, consecFail = 0, dbUsage = null;
     mediaSyncProg = { fail: 0, stopped: false };
     try{
       var jobs = [];
@@ -4937,10 +4977,20 @@ window.mmTA = (function(){
             var rec = await MO.getMedia(j.key);
             if(!rec || !rec.blob){ done[j.key] = null; }
             else {
-              var sr = window.storageApi.ref(window.storageApi.storage, "teacherMedia/" + currentTeacher.id + "/" + j.key);
-              var upBlob = await shrinkImageBlob(rec.blob);
-              await window.storageApi.uploadBytes(sr, upBlob, { contentType: upBlob.type || rec.type || "application/octet-stream", cacheControl: "public, max-age=31536000" });
-              done[j.key] = await window.storageApi.getDownloadURL(sr);
+              var gotUrl = null;
+              if(window.storageApi && !storageDown()){
+                try{
+                  var sr = window.storageApi.ref(window.storageApi.storage, "teacherMedia/" + currentTeacher.id + "/" + j.key);
+                  var upBlob = await shrinkImageBlob(rec.blob);
+                  await window.storageApi.uploadBytes(sr, upBlob, { contentType: upBlob.type || rec.type || "application/octet-stream", cacheControl: "public, max-age=31536000" });
+                  gotUrl = await window.storageApi.getDownloadURL(sr);
+                }catch(se){ if(isStorageFatal(se)){ markStorageDown(true); noteMediaErr(se); } else throw se; }
+              }
+              if(!gotUrl && /^image\//.test(rec.blob.type || rec.type || "")){   // Storage 不能用：圖片改存資料庫
+                if(!dbUsage) dbUsage = (await libDbUsage()) || { n: 0, bytes: 0 };
+                gotUrl = await putLibMediaRtdb(j.key, rec.blob, dbUsage);
+              }
+              done[j.key] = gotUrl;
             }
           }
           if(done[j.key]){ j.sl.set("mm:" + j.key + "@" + done[j.key]); uploaded++; changed = true; consecFail = 0; } else pending++;
