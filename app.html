@@ -7454,7 +7454,7 @@ function lessonDeckMenu(no, kind, btn){
   var curPid = S.tab === kind ? (S.sub && pids.indexOf(S.sub) >= 0 ? S.sub : pids[0]) : null;
   var items = pids.map(function(p){ var on = p === curPid; return '<button type="button" class="tab-dd-item' + (on ? ' on' : '') + '" data-ddtab="' + kind + '" data-ddsub="' + esc(p) + '">' + (on ? '✓ ' : '') + esc(ps[p].title || "（未命名）") + '</button>'; }).join("");
   var qst = (curPid && kind === "quiz") ? (((((getCls(S.sel) || {}).lessonOpen || {})[no] || {}).qsel || {})[curPid] || {}).mode : null;
-  var acts = curPid ? (kind === "quiz" ? '<div class="tab-dd-sep"></div><button type="button" class="tab-dd-item sm" data-ddact="qsel" data-kind="quiz" data-ddpid="' + esc(curPid) + '" title="這份練習題只出部分題目；也可以讓每位學生各自檢討不同的題目（學生自習時只會看到自己的題目）">🎯 選題（' + (qst === "same" ? "全班同一組" : qst === "each" ? "每位學生不同" : "目前：全部題目") + '）</button>' : '') + '<div class="tab-dd-sep"></div><button type="button" class="tab-dd-item sm" data-ddact="partial" data-ddpid="' + esc(curPid) + '" title="只選幾頁用最新的通用教材更新，沒選的頁面維持這個班原本的內容與筆記">↻ 只更新部分頁面…</button><button type="button" class="tab-dd-item sm" data-ddact="resync" data-ddpid="' + esc(curPid) + '" title="通用教材改過之後，想讓這個班用最新版時按這個。這個班目前的筆記和自己改過的內容會收起來（不會刪掉）">↻ 用最新的通用教材重建這個班的存檔</button><button type="button" class="tab-dd-item sm" data-ddact="editmaster" data-ddpid="' + esc(curPid) + '" title="通用教材只能在教材區編輯">✎ 到教材區編輯通用版</button>' : '';
+  var acts = curPid ? (kind === "quiz" ? '<div class="tab-dd-sep"></div><button type="button" class="tab-dd-item sm" data-ddact="qsel" data-kind="quiz" data-ddpid="' + esc(curPid) + '" title="這份練習題只出部分題目；也可以讓每位學生各自檢討不同的題目（學生自習時只會看到自己的題目）">🎯 選題（' + (qst === "same" ? "全班同一組" : qst === "each" ? "每位學生不同" : "目前：全部題目") + '）</button>' : '') + '<div class="tab-dd-sep"></div><button type="button" class="tab-dd-item sm" data-ddact="partial" data-ddpid="' + esc(curPid) + '" title="只選幾頁用最新的通用教材更新，沒選的頁面維持這個班原本的內容與筆記">↻ 只更新部分頁面…</button><button type="button" class="tab-dd-item sm" data-ddact="resync" data-ddpid="' + esc(curPid) + '" title="通用教材改過之後，想讓這個班用最新版時按這個。這個班目前的筆記和自己改過的內容會收起來（不會刪掉）">↻ 用最新的通用教材重建這個班的存檔</button><button type="button" class="tab-dd-item sm" data-ddact="editmaster" data-ddpid="' + esc(curPid) + '" title="通用教材只能在教材區編輯">✎ 到教材區編輯通用版</button><button type="button" class="tab-dd-item sm" data-ddact="rescue" data-ddpid="' + esc(curPid) + '" title="通用教材有頁面不見了：從各班的存檔（含重建前的舊存檔）把不見的頁面補回通用教材；只補不蓋，補之前先備份">🛟 補回通用教材遺失的頁面…</button>' : '';
   return '<span class="tab-dd">' + btn.replace('</button>', ' <span class="tab-dd-arrow">▾</span></button>') + '<div class="tab-dd-menu">' + lessonSwitchHtml(no) + items + acts + '</div></span>';
 }
 // 班級存檔／通用教材的動作（從分頁下拉選單或「這一課還沒有簡報」按鈕）
@@ -7468,6 +7468,7 @@ async function classDeckAction(act, pid, kind){
   }
   if(act === "qsel"){ openClassQsel(pid); return; }
   if(act === "partial"){ classPartialUpdate(pid); return; }
+  if(act === "rescue"){ classRescueMaster(pid); return; }
   if(act === "resync"){
     if(S.live && S.live.on){ alert("上課中不能重建存檔，請先結束上課。"); return; }
     var cur = S.sel && S.sel.c && S.classRooms && S.classRooms[S.sel.c] && S.classRooms[S.sel.c][pid];
@@ -7490,6 +7491,114 @@ function cpFlat(proj){
   return out;
 }
 function cpIds(pr){ var o = {}; ["texts", "images", "shapes", "tables"].forEach(function(k){ arrOf(pr && pr[k]).forEach(function(x){ if(x && x.id) o[x.id] = 1; }); }); return o; }
+// ---------- 通用教材有頁面不見了：從班級存檔（含「重建」之前的舊存檔）把不見的頁面補回通用教材 ----------
+// 只「補」不「蓋」：通用教材現有的頁面一頁都不會動（只會重排頁序）；補之前先把整份通用教材備份一份到 teacherPlatform/{老師}/masterRescueBackup/{簡報}。
+var RESCUE_SEED_KEYS = ["texts", "images", "shapes", "tables", "groups", "medias", "mediaData", "gridType", "canvasRatio", "bgColor", "bgOp", "bgImage"];
+function rescueSeed(sp, withNotes){
+  var o = {}; RESCUE_SEED_KEYS.forEach(function(k){ if(sp && sp[k] !== undefined && sp[k] !== null && !(Array.isArray(sp[k]) && !sp[k].length)) o[k] = sp[k]; });
+  if(withNotes && sp && arrOf(sp.strokes).length) o.strokes = sp.strokes;
+  return Object.keys(o).length ? JSON.parse(JSON.stringify(o)) : null;
+}
+// 純函式（方便測試）：master＝現在的通用教材；items＝要補回的頁 [{ qid, sid, q, roomSec, flat:[{qid,sid}…來源存檔的頁序], seed }]，回傳補好的新版本（不改動傳進來的 master）
+function rescueBuild(master, items){
+  var nm = JSON.parse(JSON.stringify(master)); nm.sections = nm.sections || {}; nm.progress = nm.progress || {};
+  var touched = {}, chosen = {};
+  items.forEach(function(c){ chosen[c.qid] = 1; });
+  items.forEach(function(c){
+    if(!nm.sections[c.sid]){ var meta = Object.assign({}, c.roomSec || {}); meta.questions = {}; if(meta.order == null) meta.order = Object.keys(nm.sections).length; nm.sections[c.sid] = meta; }
+    var sec = nm.sections[c.sid]; sec.questions = sec.questions || {};
+    sec.questions[c.qid] = Object.assign({}, c.q, { id: c.qid });
+    if(c.seed) nm.progress[c.qid] = c.seed;
+    touched[c.sid] = true;
+  });
+  Object.keys(touched).forEach(function(sid){
+    var qs = nm.sections[sid].questions, list = Object.keys(qs).filter(function(k){ return !chosen[k]; }).sort(function(a, b){ return (qs[a].order || 0) - (qs[b].order || 0); });
+    items.filter(function(c){ return c.sid === sid; }).forEach(function(c){
+      var fl = c.flat || [], at = -1; fl.forEach(function(x, i){ if(x.qid === c.qid) at = i; });
+      var pos = -1;
+      for(var i = at - 1; i >= 0 && pos < 0; i--){ var k = list.indexOf(fl[i].qid); if(k >= 0) pos = k + 1; }   // 排在它前一頁的後面
+      if(pos < 0){ for(var j = at + 1; j < fl.length && pos < 0; j++){ var k2 = list.indexOf(fl[j].qid); if(k2 >= 0) pos = k2; } }   // 前面沒有，就排在它後一頁的前面
+      if(pos < 0) pos = list.length;
+      list.splice(pos, 0, c.qid);
+    });
+    list.forEach(function(qid, i){ qs[qid].order = i; });
+  });
+  return nm;
+}
+function rescueClassName(cid){
+  var out = ""; try{ var sch = schoolsOf(); Object.keys(sch).forEach(function(y){ var terms = (sch[y] && sch[y].terms) || {}; Object.keys(terms).forEach(function(tm){ var cl = (terms[tm].classes || {})[cid]; if(cl) out = (terms[tm].name || "") + " " + (cl.name || ""); }); }); }catch(e){}
+  return (out || String(cid)).trim();
+}
+async function classRescueMaster(pid){
+  if(S.live && S.live.on){ alert("上課中不能改通用教材，請先結束上課。"); return; }
+  var t = S.teacher.id, d = document.getElementById("rescuedlg"); if(!d){ d = document.createElement("dialog"); d.id = "rescuedlg"; document.body.appendChild(d); }
+  d.style.width = "min(740px,96vw)"; d.innerHTML = '<div class="rec-form"><h3>🛟 補回通用教材遺失的頁面</h3><p class="note" id="rs-st">讀取中…（要把每個班的存檔都讀一遍，可能要等一下，請不要關掉）</p></div>'; d.showModal();
+  function st(msg){ var el = document.getElementById("rs-st"); if(el) el.textContent = msg; }
+  var master, found = {}, order = [];
+  try{
+    master = await fbGet("teacherLibraries/" + t + "/projects/" + pid);
+    if(!master){ d.close(); alert("通用教材裡找不到這份簡報。"); return; }
+    var Mq = {}; cpFlat(master).forEach(function(x){ Mq[x.qid] = 1; });
+    var srcs = [];
+    Object.keys(S.classRooms || {}).forEach(function(cid){ var rec = S.classRooms[cid] && S.classRooms[cid][pid]; if(rec && rec.room) srcs.push({ cid: cid, rid: rec.room, cur: true }); });
+    Object.keys(S.classRooms || {}).forEach(function(cid){ var rec = S.classRooms[cid] && S.classRooms[cid][pid]; if(!rec) return; Object.keys(rec.old || {}).sort().reverse().forEach(function(ts){ if(rec.old[ts]) srcs.push({ cid: cid, rid: rec.old[ts], cur: false, at: Number(ts) }); }); });
+    if(!srcs.length){ d.close(); alert("沒有任何班級用過這份教材，沒有存檔可以找。"); return; }
+    for(var si = 0; si < srcs.length; si++){
+      st("讀取班級存檔 " + (si + 1) + " / " + srcs.length + "…");
+      var src = srcs[si], rp = null; try{ rp = await fbGet("rooms/" + src.rid + "/project"); }catch(e){}
+      if(!rp) continue;
+      var flat = cpFlat(rp).map(function(x){ return { qid: x.qid, sid: x.sid }; });
+      cpFlat(rp).forEach(function(x){
+        if(Mq[x.qid] || found[x.qid]) return;
+        var rs = Object.assign({}, (rp.sections || {})[x.sid] || {}); delete rs.questions;
+        found[x.qid] = { qid: x.qid, sid: x.sid, q: x.q, n: x.n, flat: flat, roomSec: rs, rid: src.rid, label: rescueClassName(src.cid) + (src.cur ? "（現行存檔）" : "（舊存檔 " + new Date(src.at || 0).toLocaleDateString() + "）"), si: si };
+        order.push(x.qid);
+      });
+    }
+    var ids = order.slice().sort(function(a, b){ return found[a].si - found[b].si || found[a].n - found[b].n; });
+    for(var fi = 0; fi < ids.length; fi++){
+      st("讀取找到的頁面內容 " + (fi + 1) + " / " + ids.length + "…");
+      var f0 = found[ids[fi]], tx = []; try{ arrOf(await fbGet("rooms/" + f0.rid + "/sharedProgress/" + f0.qid + "/texts")).forEach(function(x){ if(x && x.text) tx.push(String(x.text).replace(/\s+/g, " ")); }); }catch(e){}
+      f0.snip = tx.join(" ／ ").slice(0, 60);
+    }
+    order = ids;
+  }catch(e){ console.error("classRescueMaster read", e); d.close(); alert("讀取失敗：" + (e && (e.code || e.message) || e) + "\n\n請檢查網路。"); return; }
+  if(!order.length){
+    d.innerHTML = '<div class="rec-form"><h3>🛟 補回通用教材遺失的頁面</h3><p>所有班級的存檔裡，<b>都沒有</b>通用教材缺少的頁面。</p><p class="note">可能是遺失的頁面是最近才新增的、還沒有班級用它開過存檔。這個方法找不到的話，請告訴我。</p><div class="row"><button type="button" class="btn" id="rs-x">關閉</button></div></div>';
+    document.getElementById("rs-x").onclick = function(){ d.close(); }; return;
+  }
+  var picked = {}; order.forEach(function(q){ picked[q] = true; }); var withNotes = false;
+  function draw(){
+    d.innerHTML = '<form method="dialog" onsubmit="return false;" class="rec-form"><h3>🛟 補回通用教材遺失的頁面</h3><p class="note" style="margin:0 0 6px;">班級存檔裡找到 <b>' + order.length + '</b> 頁，通用教材現在沒有。勾選要補回去的頁面；<b>通用教材現有的頁面不會被動到</b>（補之前會先整份備份）。頁面內容是班級存檔裡<b>最近一次</b>的樣子，如果你後來又改過，會是舊一點的版本。</p>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;"><button type="button" class="btn sm" data-r="all">全選</button><button type="button" class="btn sm" data-r="none">全不選</button><label style="display:flex;gap:6px;align-items:center;font-weight:400;margin-left:8px;"><input type="checkbox" id="rs-notes"' + (withNotes ? " checked" : "") + '> 連班級上課寫的筆跡一起帶回</label></div>' +
+      '<div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 8px;">' + order.map(function(q){ var f = found[q];
+        return '<label style="display:flex;gap:8px;align-items:center;padding:4px 0;font-weight:400;"><input type="checkbox" data-q="' + esc(q) + '"' + (picked[q] ? " checked" : "") + '><span style="min-width:62px;color:var(--ink-soft);">原第 ' + f.n + ' 頁</span><span style="flex:1;">' + (f.snip ? esc(f.snip) : '<span class="note">（沒有文字）</span>') + '</span><span class="note" style="white-space:nowrap;">' + esc(f.label) + '</span></label>'; }).join("") + '</div>' +
+      '<div class="note" id="rs-sum" style="margin-top:6px;"></div><div class="row"><button type="button" class="btn" data-r="cancel">取消</button><button type="button" class="btn primary" data-r="go">補回選取的頁面</button></div></form>';
+    sum();
+  }
+  function sum(){ var n = order.filter(function(q){ return picked[q]; }).length, el = document.getElementById("rs-sum"); if(el) el.textContent = "已選 " + n + " 頁"; }
+  draw();
+  d.onchange = function(e){ if(e.target.id === "rs-notes"){ withNotes = e.target.checked; return; } var q = e.target && e.target.dataset && e.target.dataset.q; if(q){ picked[q] = e.target.checked; sum(); } };
+  d.onclick = async function(e){
+    var b = e.target.closest("[data-r]"); if(!b) return; var a = b.dataset.r;
+    if(a === "cancel"){ d.close(); return; }
+    if(a === "all"){ order.forEach(function(q){ picked[q] = true; }); draw(); return; }
+    if(a === "none"){ picked = {}; draw(); return; }
+    if(a !== "go") return;
+    var sel = order.filter(function(q){ return picked[q]; }); if(!sel.length){ toast("請先勾選要補回的頁面"); return; }
+    if(!confirm("要把 " + sel.length + " 頁補回通用教材嗎？\n\n• 通用教材現有的頁面不會被改動\n• 補之前會先把目前整份通用教材備份起來\n• 補完請重新整理頁面，補之前請先把其他開著的平台分頁關掉（不然舊分頁存檔時可能又把它蓋掉）")) return;
+    b.disabled = true; b.textContent = "補回中…";
+    try{
+      var items = [];
+      for(var i = 0; i < sel.length; i++){ var f = found[sel[i]], sp = null; try{ sp = await fbGet("rooms/" + f.rid + "/sharedProgress/" + f.qid); }catch(er){} items.push({ qid: f.qid, sid: f.sid, q: f.q, roomSec: f.roomSec, flat: f.flat, seed: rescueSeed(sp, withNotes) }); }
+      var fresh = await fbGet("teacherLibraries/" + t + "/projects/" + pid); if(!fresh){ alert("通用教材不見了，沒有做任何事。"); d.close(); return; }
+      await fbSet("teacherPlatform/" + t + "/masterRescueBackup/" + pid, { at: Date.now(), proj: fresh });
+      var nm = rescueBuild(fresh, items);
+      await fbSet("teacherLibraries/" + t + "/projects/" + pid, nm);
+      d.close(); alert("已補回 " + sel.length + " 頁。\n\n請現在重新整理這個頁面（Cmd＋R）。\n重新整理之前，不要開其他簡報編輯。\n\n（補之前的通用教材已備份在 teacherPlatform/…/masterRescueBackup，需要的話我可以幫你還原。）");
+    }catch(er){ console.error("classRescueMaster write", er); alert("補回失敗：" + (er && (er.code || er.message) || er) + "\n\n什麼都還沒有被改動（失敗在寫入之前或寫入中，請重新整理後檢查通用教材）。"); b.disabled = false; b.textContent = "補回選取的頁面"; }
+  };
+}
 async function classPartialUpdate(pid){
   var cid = S.sel && S.sel.c, cur = cid && S.classRooms && S.classRooms[cid] && S.classRooms[cid][pid], rid = cur && cur.room;
   if(!rid){ alert("這個班還沒有這份教材的存檔，下次打開會自動用最新的通用教材建立，不需要部分更新。"); return; }
