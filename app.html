@@ -563,8 +563,10 @@ function waitFirebase(){
   });
 }
 async function fbGet(path){ var s = await window.get(window.ref(window.db, path)); return s.exists() ? s.val() : null; }
-function fbSet(path, v){ return window.set(window.ref(window.db, path), v); }
-function fbUpdate(path, v){ return window.update(window.ref(window.db, path), v); }
+// 改到課程庫（teacherLibraries/{老師}/…）裡的東西時，把課程庫版號 +1：開著的舊編輯分頁下次存檔時會發現雲端已經更新、乖乖停下來，不會整份蓋回去
+function libRevBump(path){ try{ if(!window.runTransaction || typeof S === "undefined" || !S.teacher) return; var pre = "teacherLibraries/" + S.teacher.id + "/"; if(String(path).indexOf(pre) !== 0 || path === pre + "__rev") return; window.runTransaction(window.ref(window.db, pre + "__rev"), function(c){ return (Number(c) || 0) + 1; }).catch(function(){}); }catch(e){} }
+function fbSet(path, v){ var p = window.set(window.ref(window.db, path), v); try{ p.then(function(){ libRevBump(path); }, function(){}); }catch(e){} return p; }
+function fbUpdate(path, v){ var p = window.update(window.ref(window.db, path), v); try{ p.then(function(){ libRevBump(path); }, function(){}); }catch(e){} return p; }
 function hex(b){ return Array.prototype.map.call(b, function(x){ return x.toString(16).padStart(2, "0"); }).join(""); }
 function unhex(h){ var b = new Uint8Array(h.length / 2); for(var i = 0; i < b.length; i++) b[i] = parseInt(h.substr(i * 2, 2), 16); return b; }
 async function pbkdf2(pw, saltHex){
