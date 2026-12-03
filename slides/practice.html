@@ -4513,7 +4513,12 @@ window.mmTA = (function(){
         var tid = currentTeacher.id, mine = libBaseRev;
         if(mine !== null && typeof runTransaction === "function"){
           var res;
-          try{ res = await runTransaction(ref(db, "teacherLibraries/" + tid + "/__rev"), function(cur){ return (Number(cur) || 0) === mine ? mine + 1 : undefined; }); }
+          try{ res = await runTransaction(ref(db, "teacherLibraries/" + tid + "/__rev"), function(cur){
+            // 這個位置還沒進本機快取時，SDK 第一次會給 null：這時一定要「回傳一個值」讓它去問雲端、拿到真正的版號再重跑一次；
+            // 回傳 undefined 會直接中止（那就會把「只是快取是空的」誤判成別的分頁改過）
+            if(cur === null || cur === undefined) return mine + 1;
+            return Number(cur) === mine ? mine + 1 : undefined;
+          }); }
           catch(te){ console.warn("版號檢查失敗，這次照舊存檔", te); res = { committed: true, skipped: true }; }
           if(!res.committed){ await libStale(!loud); throw { code: "mm/stale" }; }
           if(!res.skipped){ libBaseRev = mine + 1; fsData.__rev = libBaseRev; }
