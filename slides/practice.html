@@ -4940,6 +4940,12 @@ window.mmTA = (function(){
       } else if(c.total){ h += '<div style="margin-top:6px;color:#2E7D32;">全部都在雲端（或資料庫）了，換一台電腦或學生端都看得到。</div>'; }
       else h += '<div style="margin-top:6px;">這份簡報沒有需要上傳的圖片或音檔。</div>';
       body.innerHTML = h;
+      try{   // 課程庫大小：沒有備份可用時，每次開簡報都要下載這麼多；列出最大的幾份，才知道是誰佔了空間
+        var libJson = JSON.stringify(fsData), rowsBig = Object.keys(fsData.projects || {}).map(function(k){ var pj = fsData.projects[k]; return { t: pj.title || k, n: JSON.stringify(pj).length }; }).sort(function(a, b){ return b.n - a.n; }).slice(0, 5);
+        var lb = document.createElement("div"); lb.style.cssText = "margin-top:10px;padding-top:8px;border-top:1px solid rgba(0,0,0,.15);font-size:14.5px;";
+        lb.innerHTML = '🗂 課程庫大小：約 <b>' + (libJson.length / 1000000).toFixed(1) + ' MB</b>（沒有本機備份可用時，每次開簡報就要下載這麼多）<div class="note" style="margin-top:4px;">最大的幾份：' + rowsBig.map(function(r){ return escapeHtml(String(r.t)) + ' ' + (r.n / 1000000).toFixed(1) + ' MB'; }).join('；') + '</div>';
+        body.appendChild(lb);
+      }catch(e){}
       if(currentTeacher){   // 資料庫圖片的用量與清理
         var u = await libDbUsage();
         if(u && u.n){
@@ -20034,6 +20040,23 @@ window.mmTA = (function(){
     return snap.exists() ? snap.val() : null;
   }
   async function loadTeacherLibrary(teacherId){
+    // 快速路徑：這台電腦有一份「已同步、沒有未上傳修改」的備份，而且備份的版號跟雲端現在的版號一樣＝雲端沒有人改過，
+    // 就直接用備份，不必把整份課程庫再下載一次（課程庫大的時候，這是「開簡報要等很久」和下載流量的主要來源）。
+    // 版號只要有一點不一樣（別的分頁／裝置存過、平台改過、備份還沒同步完…）就照舊完整下載，所以不會讀到舊內容。
+    try{
+      if(MO && MO.ok){
+        var fast = await MO.getLib("teacher:" + teacherId);
+        if(fast && !fast.dirty && fast.fsData && fast.fsData.folders && fast.fsData.projects && Number(fast.fsData.__rev) > 0){
+          var rsnap = await get(ref(db, "teacherLibraries/" + teacherId + "/__rev"));
+          if(rsnap.exists() && Number(rsnap.val()) === Number(fast.fsData.__rev)){
+            libBaseRev = Number(rsnap.val()); lastCloudSyncAt = Date.now(); cloudUploadFailed = false;
+            try{ MO.requestPersist(); }catch(e){}
+            console.info("[mm] 課程庫版號沒變，直接使用這台電腦的備份（沒有重新下載）rev=" + libBaseRev);
+            return migrateFS(fast.fsData);
+          }
+        }
+      }
+    }catch(fe){ console.warn("[mm] 快速載入沒成功，改用完整下載", fe); }
     var snap = await get(ref(db, "teacherLibraries/" + teacherId));
     var data = snap.exists() ? snap.val() : null;
     libBaseRev = (data && Number(data.__rev)) || 0;   // 記下讀進來的雲端版號（存檔時用來確認沒有被別的分頁改過）
