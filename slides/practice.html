@@ -4488,7 +4488,7 @@ window.mmTA = (function(){
   // 課程庫是整份寫回雲端（最後存的人贏）。每個分頁讀進來時記下雲端的版號（libBaseRev），存檔時先用交易確認雲端版號還是它：
   // 不是的話，代表別的分頁／裝置已經存過新內容、這個分頁拿的是舊的——不存，改把它的版本留在本機「版本記錄」，並提醒重新整理。
   // 背景自動做的存檔（圖片同步）如果被擋下來，不吵老師（不跳提醒）；老師自己編輯時被擋下來才跳提醒。
-  var libBaseRev = null, libBlocked = false, libSaveBusy = false, libSaveWaiting = false, libLoudWaiting = false, libQuietNext = false;
+  var libBaseRev = null, libBlocked = false, libSaveBusy = false, libSaveWaiting = false, libLoudWaiting = false, libQuietNext = false, libLastErr = "";
   function libStaleNotice(){
     try{
       if(document.getElementById("mm-libstale")) return;
@@ -4524,11 +4524,11 @@ window.mmTA = (function(){
           if(!res.skipped){ libBaseRev = mine + 1; fsData.__rev = libBaseRev; }
         }
         await set(ref(db, "teacherLibraries/" + tid), fsData);
-        pendingCloudUploads = Math.max(0, pendingCloudUploads - 1); cloudUploadFailed = false; lastCloudSyncAt = Date.now();
+        pendingCloudUploads = Math.max(0, pendingCloudUploads - 1); cloudUploadFailed = false; libLastErr = ""; lastCloudSyncAt = Date.now();
         scheduleLibMirror(1500); // 雲端確認收到了：把本機鏡像更新成「已同步」
       }catch(err){
         pendingCloudUploads = Math.max(0, pendingCloudUploads - 1);
-        if(!(err && err.code === "mm/stale")){ cloudUploadFailed = true; notifySaveFsFailure(err); }
+        if(!(err && err.code === "mm/stale")){ cloudUploadFailed = true; libLastErr = (err && (err.code || err.message)) || String(err); notifySaveFsFailure(err); }
       }finally{
         libSaveBusy = false;
         if(libSaveWaiting){ libSaveWaiting = false; var nq = !libLoudWaiting; libLoudWaiting = false; cloudSaveFS(nq); }
@@ -4536,6 +4536,67 @@ window.mmTA = (function(){
     })();
   }
   function saveFSQuiet(){ libQuietNext = true; try{ saveFS(); }finally{ libQuietNext = false; } }
+  // ---- 存檔狀態＋「立即存檔」----
+  // 修改本來就是每一筆都自動存（存到這台電腦的備份＋雲端）；但以前畫面上完全看不出「現在到底存了沒有」，也沒有一顆按了就能確定存好的按鈕。
+  // 這裡加上：隨時可見的存檔狀態，和「立即存檔」——按下去會把這台電腦的備份和雲端都寫一次，寫完再向雲端核對版號，確定存好了才說「已存到雲端」。
+  function whenLibIdle(ms){
+    return new Promise(function(res){ var t0 = Date.now(); (function chk(){ if(!libSaveBusy && !libSaveWaiting) return res(true); if(Date.now() - t0 > ms) return res(false); setTimeout(chk, 80); })(); });
+  }
+  function saveUiActive(){ try{ return !!currentTeacher && !isStudent && !window.__solo && !window.__attempt && !window.__grade && !window.__capture && !inRoom(); }catch(e){ return false; } }
+  function saveStateNow(){
+    if(libBlocked) return { st: "conflict" };
+    if(typeof navigator !== "undefined" && navigator.onLine === false) return { st: "offline" };
+    if(libSaveBusy || libSaveWaiting || pendingCloudUploads > 0) return { st: "busy" };
+    if(cloudUploadFailed) return { st: "fail" };
+    return { st: "ok", at: lastCloudSyncAt };
+  }
+  function saveStateText(sv){
+    function hm(t){ var d = new Date(t || Date.now()); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+    if(sv.st === "ok") return { a: "✔ 已同步<br>" + hm(sv.at), b: "✔ 已同步到雲端 " + hm(sv.at), warn: false };
+    if(sv.st === "busy") return { a: "⏳ 儲存中…", b: "⏳ 儲存中…", warn: false };
+    if(sv.st === "conflict") return { a: "⚠ 要重新<br>整理", b: "⚠ 沒存到：要重新整理", warn: true };
+    if(sv.st === "offline") return { a: "⚠ 沒有網路<br>按我重試", b: "⚠ 沒有網路，還沒存到雲端", warn: true };
+    return { a: "⚠ 沒存到<br>按我重試", b: "⚠ 還沒存到雲端（按我重試）", warn: true };
+  }
+  async function saveNowAndReport(){
+    if(!saveUiActive()){ toast(currentTeacher ? "這裡的內容會自動即時存到雲端，不需要另外存。" : "目前是離線／示範模式：修改會自動存在這台電腦，連線登入後才會同步到雲端。"); return; }
+    if(libBlocked){ libStaleNotice(); return; }
+    toast("儲存中…");
+    try{ if(MO && MO.ok){ scheduleLibMirror(0); await MO.flushAll(); } }catch(e){}
+    try{   // 整份課程庫的備份點：按「立即存檔」就留一個還原點（跟上一個版本一樣就不重複存）
+      if(MO && MO.ok){ var vj = JSON.stringify(fsData), vl = await MO.listVersions(currentLibKey()); if(!vl.length || vl[0].hash !== MO.hashString(vj)) await MO.addVersion(currentLibKey(), "立即存檔（" + fmtTime(Date.now()) + "）", JSON.parse(vj), true); }
+    }catch(e){}
+    cloudUploadFailed = false; cloudSaveFS(false);   // 不管有沒有排隊中的，再送一次最新內容
+    await whenLibIdle(25000);
+    var sv = saveStateNow();
+    if(sv.st === "ok"){   // 向雲端核對：版號真的是我剛存的這一版，才算存好
+      try{ var chk = await get(ref(db, "teacherLibraries/" + currentTeacher.id + "/__rev")); if(chk.exists() && libBaseRev !== null && Number(chk.val()) !== libBaseRev){ alert("⚠ 剛存完，雲端又被另一個分頁（或另一台裝置）更新了。\n\n這個分頁的內容可能不是最新的，請重新整理頁面確認；這個分頁剛剛的版本已留在「🕘 版本記錄」。"); return; } }catch(e){}
+      alert("✔ 已存到雲端（" + new Date().toLocaleTimeString() + "）\n\n你這份教材目前所有的修改，雲端都有了。換電腦或重新整理都看得到。\n（這台電腦的備份也存好了，並留了一個「🕘 版本記錄」還原點。）");
+    } else if(sv.st === "conflict"){ libStaleNotice(); }
+    else {
+      alert("⚠ 沒有存到雲端。\n\n原因：" + (sv.st === "offline" ? "目前沒有網路" : (libLastErr ? libLastErr : (sv.st === "busy" ? "雲端沒有回應（等了 25 秒）" : "不明原因"))) + "\n\n你的修改還在這台電腦的備份裡，不會消失。請檢查網路後再按一次「立即存檔」；先不要關掉這個分頁。");
+    }
+  }
+  var saveChipEl = null;
+  function refreshSaveUi(){
+    try{
+      var act = saveUiActive(), btn = document.getElementById("btn-save-now");
+      if(!act){ if(saveChipEl) saveChipEl.style.display = "none"; return; }
+      var sv = saveStateNow(), tx = saveStateText(sv);
+      if(btn && btn.isConnected){ var lab = btn.querySelector(".tool-btn-v-label"), key = sv.st + (sv.at ? Math.floor(sv.at / 60000) : 0); if(lab && btn.dataset.st !== key){ btn.dataset.st = key; lab.innerHTML = tx.a; btn.style.color = tx.warn ? "#B23B32" : ""; btn.classList.toggle("active", sv.st === "ok"); } }
+      var ribbonShown = !!(btn && btn.isConnected && btn.offsetParent);
+      if(!saveChipEl){
+        saveChipEl = document.createElement("button"); saveChipEl.type = "button"; saveChipEl.id = "mm-savechip"; saveChipEl.title = "按一下＝立即存檔（存到雲端並核對）";
+        saveChipEl.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:9000;padding:6px 12px;border-radius:99px;border:1.5px solid rgba(28,33,30,.3);background:rgba(255,255,255,.95);font:700 14px/1.2 Iansui,'MM Latin',serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);";
+        saveChipEl.onclick = saveNowAndReport; document.body.appendChild(saveChipEl);
+      }
+      saveChipEl.style.display = ribbonShown ? "none" : ""; saveChipEl.innerHTML = tx.b; saveChipEl.style.color = tx.warn ? "#B23B32" : "#2E7D32";
+    }catch(e){}
+  }
+  setInterval(refreshSaveUi, 1000);
+  window.addEventListener("beforeunload", function(e){   // 還有東西沒存到雲端就要離開：先攔一下
+    try{ if(saveUiActive() && (pendingCloudUploads > 0 || cloudUploadFailed || libBlocked)){ e.preventDefault(); e.returnValue = ""; return ""; } }catch(er){}
+  });
   function saveFS(){
     if(window.__solo) return; // 學生自習模式：只看、不存回老師的資料庫
     if(currentTeacher){
@@ -13771,10 +13832,14 @@ window.mmTA = (function(){
       var rbFsEdit = rbBtn("⛶", "全螢幕<br>編輯", function(){ container.dispatchEvent(new CustomEvent("mm-fs-edit")); }, "全螢幕編輯：畫布放到最大，功能區留在上方（Esc 退出）");
       rbFsEdit.id = "btn-fs-edit"; rbFsEdit.onclick = null; rbFsEdit.addEventListener("click", function(e){ e.stopPropagation(); container.dispatchEvent(new CustomEvent("mm-fs-edit")); }); rbNavSlot.appendChild(rbFsEdit);
       if(!isStudent && slideSecInfo && slideSecInfo.sec.type === "board" && !window.__solo){
+        if(!inRoom()){
+          var rbSaveNow = rbBtn("💾", "立即<br>存檔", function(){ saveNowAndReport(); }, "立即存檔：把這份教材的修改存到雲端（也存這台電腦的備份），存完會跟雲端核對、告訴你結果。你的修改本來就會自動存，這顆是讓你確定存好了用的");
+          rbSaveNow.id = "btn-save-now"; rbNavSlot.appendChild(rbSaveNow); setTimeout(refreshSaveUi, 50);
+        }
         var rbFinal = rbBtn("💾", "儲存<br>定稿", function(){
           var n = finalizeSection(); refreshFinalBtn();
           rbFinal.title = "已儲存定稿（共 " + n + " 個內容）：放映時這些內容不能更動，上課中仍可新增文字方塊與寫字";
-        }, "儲存定稿：做好最終版本時按。放映後這些內容就不能更動，上課中仍可新增文字方塊與寫字");
+        }, "儲存定稿：做好最終版本時按。放映後這些內容就不能更動，上課中仍可新增文字方塊與寫字。（注意：這不是存檔！修改本來就會自動存；要確定存好，請按左邊的「立即存檔」）");
         rbFinal.id = "btn-save-final"; rbNavSlot.appendChild(rbFinal);
         // 圖片上傳狀態：已定稿＝排版內容存好了；圖片要另外確認有沒有上傳到雲端
         var rbCloud = rbBtn("☁", "圖片<br>檢查中", function(){ mediaStatusDialog(); }, "檢查這份簡報的圖片、音檔有沒有上傳到雲端（沒上傳的，換一台電腦或學生就看不到）");
