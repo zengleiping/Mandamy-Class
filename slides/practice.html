@@ -8554,16 +8554,23 @@ window.mmTA = (function(){
     function startWork(){ var idx = parseInt(selL.value, 10); if(!work || work.idx !== idx) work = { idx: idx, lesson: JSON.parse(JSON.stringify(cd[idx])), imgs: {}, urls: {}, active: null }; return work; }
     // ---- 草稿：表格裡的修改和已貼的圖片自動存在這台電腦，關掉對話框、重新整理、隔天回來都還在 ----
     function draftKey(){ return "mm_vt_draft:" + vtKeyOf(cd[parseInt(selL.value, 10)]); }
-    var draftTimer = null;
+    var draftTimer = null, vtDb = null;
+    function vtIdb(){   // 草稿圖片專用的小資料庫（不跟其他教材混在一起，也不會被「清理沒用到的媒體」動到）
+      if(vtDb) return vtDb;
+      vtDb = new Promise(function(res, rej){ try{ var rq = indexedDB.open("mm_vt_draft_db", 1); rq.onupgradeneeded = function(){ rq.result.createObjectStore("imgs"); }; rq.onsuccess = function(){ res(rq.result); }; rq.onerror = function(){ rej(rq.error); }; }catch(e){ rej(e); } });
+      return vtDb;
+    }
+    async function vtIdbOp(mode, fn){ var db = await vtIdb(); return new Promise(function(res, rej){ var tx = db.transaction("imgs", mode), st = tx.objectStore("imgs"), out = fn(st); tx.oncomplete = function(){ res(out && out.result); }; tx.onerror = tx.onabort = function(){ rej(tx.error || new Error("IDB")); }; }); }
+    function draftSt(msg, bad){ var el = tblDiv.querySelector(".vt-draftst"); if(el){ el.textContent = msg; el.style.color = bad ? "#c33" : "#6a8a5a"; } }
     function saveDraft(){
       clearTimeout(draftTimer);
       draftTimer = setTimeout(function(){
         if(!work) return;
         try{
-          var d = { ts: Date.now(), vocab: work.lesson.vocab.map(function(v){ return { w: v["生詞"], zy: v["注音"] || "", py: v["拼音"] || "", en: v["英文翻譯"] || "", zh: v["例句（中文）"] || "", se: v["例句（英文）"] || "" }; }), imgs: work.refs || {}, active: work.active };
+          var d = { ts: Date.now(), vocab: work.lesson.vocab.map(function(v){ return { w: v["生詞"], zy: v["注音"] || "", py: v["拼音"] || "", en: v["英文翻譯"] || "", zh: v["例句（中文）"] || "", se: v["例句（英文）"] || "" }; }), imgs: Object.keys(work.imgs || {}), active: work.active };
           localStorage.setItem("mm_vt_draft:" + vtKeyOf(work.lesson), JSON.stringify(d));
-          var el = tblDiv.querySelector(".vt-draftst"); if(el) el.textContent = "💾 草稿已自動儲存 " + new Date(d.ts).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
-        }catch(e){ var el2 = tblDiv.querySelector(".vt-draftst"); if(el2) el2.textContent = "⚠ 草稿存不下（空間不足）"; }
+          if(!work.imgFail) draftSt("💾 草稿已自動儲存（含 " + Object.keys(work.imgs || {}).length + " 張圖）" + new Date(d.ts).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" }));
+        }catch(e){ draftSt("⚠ 草稿存不下（空間不足）", true); }
       }, 500);
     }
     async function restoreDraft(){
@@ -8571,8 +8578,9 @@ window.mmTA = (function(){
       var d = null; try{ d = JSON.parse(localStorage.getItem("mm_vt_draft:" + vtKeyOf(W.lesson)) || "null"); }catch(e){}
       if(!d) return;
       (d.vocab || []).forEach(function(x, i){ var v = W.lesson.vocab[i]; if(!v || v["生詞"] !== x.w) return; v["注音"] = x.zy; v["拼音"] = x.py; v["英文翻譯"] = x.en; v["例句（中文）"] = x.zh; v["例句（英文）"] = x.se; });
-      W.refs = {}; var n = 0;
-      for(var k in (d.imgs || {})){ try{ var rec = (MO && MO.ok) ? await MO.getMedia(String(d.imgs[k]).replace(/^mm:/, "")) : null; if(rec && rec.blob){ W.imgs[k] = rec.blob; W.urls[k] = URL.createObjectURL(rec.blob); W.refs[k] = d.imgs[k]; n++; } }catch(e){} }
+      var n = 0, lost = 0, kk = vtKeyOf(W.lesson);
+      for(var q = 0; q < (d.imgs || []).length; q++){ var k = d.imgs[q]; try{ var bl = await vtIdbOp("readonly", function(st){ return st.get(kk + "#" + k); }); if(bl){ W.imgs[k] = bl; W.urls[k] = URL.createObjectURL(bl); n++; } else lost++; }catch(e){ lost++; } }
+      if(lost) toast2("草稿裡有 " + lost + " 張圖片讀不回來（可能被瀏覽器清掉了），要請你重貼。");
       if(d.active != null) W.active = d.active;
       if(n || (d.vocab || []).length) toast2("已載入上次的草稿" + (n ? "（" + n + " 張圖片）" : "") + "。");
     }
@@ -8599,11 +8607,11 @@ window.mmTA = (function(){
       var sm = blob; try{ sm = await shrinkImageBlob(blob, { edge: 1600, q: 0.85, webp: true }); }catch(e){}
       if(work.urls[i]) try{ URL.revokeObjectURL(work.urls[i]); }catch(e){}
       work.imgs[i] = sm; work.urls[i] = URL.createObjectURL(sm);
-      try{ if(MO && MO.ok){ work.refs = work.refs || {}; work.refs[i] = "mm:" + (await MO.putMedia(sm, "")); } }catch(e){}
+      try{ await vtIdbOp("readwrite", function(st){ return st.put(sm, vtKeyOf(work.lesson) + "#" + i); }); work.imgFail = false; }catch(e){ work.imgFail = true; draftSt("⚠ 圖片沒能存進草稿（這個瀏覽器不讓網站存圖片）——關掉對話框圖片會消失，請先按「產生投影片」", true); }
       saveDraft();
       var cell = tblDiv.querySelector('.vt-img[data-i="' + i + '"]'); if(cell) cell.innerHTML = imgCell(i); refreshCnt();
     }
-    function dropImg(i){ if(work.urls[i]) try{ URL.revokeObjectURL(work.urls[i]); }catch(e){} delete work.imgs[i]; delete work.urls[i]; if(work.refs) delete work.refs[i]; saveDraft(); var cell = tblDiv.querySelector('.vt-img[data-i="' + i + '"]'); if(cell) cell.innerHTML = imgCell(i); refreshCnt(); }
+    function dropImg(i){ if(work.urls[i]) try{ URL.revokeObjectURL(work.urls[i]); }catch(e){} delete work.imgs[i]; delete work.urls[i]; try{ vtIdbOp("readwrite", function(st){ return st.delete(vtKeyOf(work.lesson) + "#" + i); }); }catch(e){} saveDraft(); var cell = tblDiv.querySelector('.vt-img[data-i="' + i + '"]'); if(cell) cell.innerHTML = imgCell(i); refreshCnt(); }
     async function placeFiles(startI, files){   // 從這一列開始，一張一列依序放進去；放完把亮起來的那一列移到下一個空位
       if(!work) return; var rows = vtRows(), pos = Math.max(0, rows.findIndex(function(r){ return r.i === startI; })), k = 0;
       files = Array.prototype.filter.call(files, function(f){ return f && /^image\//.test(f.type || ""); });
@@ -8720,7 +8728,7 @@ window.mmTA = (function(){
       var t = e.target;
       if(t.closest(".vt-back")){ showTable(false); return; }
       if(t.closest(".vt-files")){ gem.pickSheet = false; fileIn.click(); return; }
-      if(t.closest(".vt-clrdraft")){ if(confirm("清掉這一課的草稿（改過的文字和貼好的圖片）？")){ try{ localStorage.removeItem(draftKey()); }catch(e){} work = null; renderTable(); } return; }
+      if(t.closest(".vt-clrdraft")){ if(confirm("清掉這一課的草稿（改過的文字和貼好的圖片）？")){ try{ localStorage.removeItem(draftKey()); var kc = vtKeyOf(cd[parseInt(selL.value, 10)]); Object.keys(work ? work.imgs : {}).forEach(function(ik){ vtIdbOp("readwrite", function(st){ return st.delete(kc + "#" + ik); }).catch(function(){}); }); }catch(e){} work = null; renderTable(); } return; }
       var trb = t.closest(".vt-tr"); if(trb){ retranslate(Number(trb.dataset.i), true); return; }
       if(t.closest(".vt-gembtn")){ gem.open = !gem.open; if(gem.open){ gem.start = work.active != null ? work.active : (vtRows()[0] || {}).i; gem.items = []; gem.sel = -1; } renderGem(); return; }
       if(t.closest(".vt-gclose")){ gem.open = false; renderGem(); return; }
