@@ -8358,15 +8358,33 @@ window.mmTA = (function(){
         T("en", 320, 176, 24, { w: 90 }), T("sec", 320, 206, 20, { color: "#6B5E55", w: 90 }),
         T("sent", 320, 254, 30, { color: brown, w: 90 }), T("sentEn", 320, 297, 18, { color: brown, w: 90 }), T("sentSec", 320, 323, 16, { color: brown, w: 90 }) ] };
   }
+  // 內建範本「生詞＋圖片」：4:3；生詞在上（旁邊是英文），中間放圖片，下面是例句＋例句英文。
+  // 字級：生詞 40、英文 20、短例句 28（12 個字以內）、長例句 20、例句英文 20。圖片位置＝範本裡那個標了「圖片」的虛線框（編輯範本時可以搬動、縮放）。
+  function vtImageTemplate(){
+    var W = 640, H = 480, brown = "#8C5A2B";
+    function px(x){ return Math.round(x / W * 1000) / 10; }
+    function py(y){ return Math.round(y / H * 1000) / 10; }
+    function T(tpl, x, y, fs, o){ return Object.assign({ tpl: tpl, x: px(x), y: py(y), fontSize: fs, color: "#2B2320", bold: false, align: "center" }, o || {}); }
+    return { id: "img43", name: "生詞＋圖片（4:3，標準）", builtin: true, ratio: 4 / 3, fixedSizes: true, sentShortMax: 12, sentLongFs: 20, bgColor: "",
+      shapes: [ { type: "rect", x: 2, y: 2.5, w: 96, h: 95, color: "#F2B8A2", sw: 3, fill: false, op: 1 },
+                { type: "rect", tpl: "img", x: 14, y: 25, w: 72, h: 48, color: "#C9B8A8", sw: 2, fill: false, op: 1 } ],
+      texts: [ T("word", 200, 52, 40, { color: "#000000" }), T("pinyin", 200, 93, 22, { color: brown }),
+        T("en", 470, 60, 20, { w: 42, color: "#6B5E55" }), T("sec", 470, 92, 18, { w: 42, color: "#8A7B70" }),
+        T("sent", 320, 398, 28, { color: "#000000", w: 92 }), T("sentEn", 320, 442, 20, { color: brown, w: 92 }), T("sentSec", 320, 468, 16, { color: "#8A7B70", w: 92 }) ] };
+  }
+  function vtImgDims(blob){ return new Promise(function(res){ var u = URL.createObjectURL(blob), im = new Image(); im.onload = function(){ res([im.naturalWidth || 4, im.naturalHeight || 3]); URL.revokeObjectURL(u); }; im.onerror = function(){ res([4, 3]); URL.revokeObjectURL(u); }; im.src = u; }); }
   function vtBuildSlides(lesson, learnedWords, opt, tpl){
     tpl = tpl || vtDefaultTemplate();
     function han(c){ return /[㐀-䶿一-鿿豈-﫿]/.test(c); }
     var learned = Array.from(new Set(learnedWords)).filter(function(w){ return w; }).sort(function(a, b){ return b.length - a.length; });
     var out = [];
-    (lesson.vocab || []).forEach(function(v){
+    (lesson.vocab || []).forEach(function(v, vi){
       var word = String(v["生詞"] || "").trim(); if(!word) return;
-      var texts = [], shapes = [], chars = Array.from(word), n = chars.length, aiUsed = !!v.__ai;
-      (tpl.shapes || []).forEach(function(sh){ shapes.push(Object.assign({}, sh, { id: uid("sh"), step: 0 })); });
+      var texts = [], shapes = [], chars = Array.from(word), n = chars.length, aiUsed = !!v.__ai, slot = null;
+      (tpl.shapes || []).forEach(function(sh){
+        if(sh && sh.tpl === "img" && !opt.keepTags){ slot = { x: sh.x, y: sh.y, w: sh.w, h: sh.h }; return; }   // 圖片位置：正式的投影片不畫這個框，圖片放進去
+        shapes.push(Object.assign({}, sh, { id: uid("sh"), step: 0 }));
+      });
       var en = String(v["英文翻譯"] || "").trim(), sec = opt.lang ? String(v[opt.lang + "翻譯"] || "").trim() : "";
       var sz = String(v["例句（中文）"] || "").trim(), sen = String(v["例句（英文）"] || "").trim(), ss = opt.lang ? String(v["例句（" + opt.lang + "）"] || "").trim() : "";
       var emo = String(v["Emoji／圖示"] || "").trim();
@@ -8377,7 +8395,7 @@ window.mmTA = (function(){
         var fs = t.fontSize || 36;
         if(tag === "emoji"){ if(!emo) return; t.text = emo; t.ph = "off"; }
         else if(tag === "word"){
-          t.text = word; t.fontSize = Math.round(fs * (n <= 2 ? 1 : (n === 3 ? 0.84 : (n === 4 ? 0.7 : 0.56))));
+          t.text = word; t.fontSize = Math.round(fs * (tpl.fixedSizes ? (n <= 3 ? 1 : (n === 4 ? 0.85 : 0.7)) : (n <= 2 ? 1 : (n === 3 ? 0.84 : (n === 4 ? 0.7 : 0.56)))));
           var mode = opt.mode === "both" ? "zhuyin" : opt.mode; t.ph = mode;
           var syl = String(mode === "pinyin" ? (v["拼音"] || "") : (v["注音"] || "")).trim().split(/\s+/).filter(Boolean);
           if(mode !== "off" && syl.length === n){ t.phoneticOverride = {}; syl.forEach(function(sy, i){ t.phoneticOverride[i] = sy; }); }
@@ -8399,7 +8417,7 @@ window.mmTA = (function(){
             }
             var pos = sz.indexOf(word); while(pos !== -1){ var cp = Array.from(sz.slice(0, pos)).length; for(var q2 = 0; q2 < n; q2++) mask[cp + q2] = true; pos = sz.indexOf(word, pos + 1); }
           }
-          t.text = sz; t.fontSize = Math.round(fs * (sc.length <= 10 ? 1 : (sc.length <= 14 ? 0.87 : 0.73)));
+          t.text = sz; t.fontSize = tpl.fixedSizes ? (sc.length <= (tpl.sentShortMax || 12) ? fs : (tpl.sentLongFs || 20)) : Math.round(fs * (sc.length <= 10 ? 1 : (sc.length <= 14 ? 0.87 : 0.73)));
           t.ph = opt.mode === "pinyin" ? "pinyin" : (opt.mode === "off" ? "off" : "zhuyin");
           if(t.ph !== "off"){ t.phoneticOverride = {}; sc.forEach(function(c, i2){ if(han(c) && !mask[i2]) t.phoneticOverride[i2] = " "; }); }
           if(!t.w) t.w = 90;
@@ -8408,7 +8426,7 @@ window.mmTA = (function(){
       });
       var qs = Array.isArray(v["問題"]) ? v["問題"] : (v["問題"] ? String(v["問題"]).split("｜") : []);
       var note = (qs.length ? "課堂提問：\n" + qs.map(function(x, j){ return (j + 1) + ". " + x; }).join("\n") : "") + (aiUsed ? (qs.length ? "\n\n" : "") + "⚠ 這一頁的例句是 AI 產生的，請檢查內容與難度。" : "");
-      out.push({ title: word, texts: texts, shapes: shapes, note: note, bgColor: tpl.bgColor || "", bgOp: tpl.bgOp });
+      out.push({ title: word, texts: texts, shapes: shapes, note: note, bgColor: tpl.bgColor || "", bgOp: tpl.bgOp, vi: vi, slot: slot });
     });
     return out;
   }
@@ -8440,12 +8458,12 @@ window.mmTA = (function(){
     throw new Error(lastErr || "AI 沒有回應");
   }
   async function vtLoadTemplates(){
-    var list = [vtDefaultTemplate()];
+    var list = [vtImageTemplate(), vtDefaultTemplate()];
     try{ if(currentTeacher && window.db){ var sn = await get(ref(db, "teacherPlatform/" + currentTeacher.id + "/vocabTemplates")); if(sn.exists()){ var o = sn.val(); Object.keys(o).forEach(function(k){ var t = o[k]; if(t && Array.isArray(t.texts)) list.push(Object.assign({ shapes: [] }, t, { id: k })); }); } } }catch(e){}
     return list;
   }
   async function vtSaveTemplate(tpl){
-    var clean = JSON.parse(JSON.stringify({ name: tpl.name, texts: tpl.texts, shapes: tpl.shapes, bgColor: tpl.bgColor || "", bgOp: tpl.bgOp == null ? null : tpl.bgOp, updatedAt: Date.now() }));
+    var clean = JSON.parse(JSON.stringify({ name: tpl.name, texts: tpl.texts, shapes: tpl.shapes, bgColor: tpl.bgColor || "", bgOp: tpl.bgOp == null ? null : tpl.bgOp, ratio: tpl.ratio || null, fixedSizes: !!tpl.fixedSizes, sentShortMax: tpl.sentShortMax || null, sentLongFs: tpl.sentLongFs || null, updatedAt: Date.now() }));
     if(clean.bgOp === null) delete clean.bgOp;
     await set(ref(db, "teacherPlatform/" + currentTeacher.id + "/vocabTemplates/" + tpl.id), clean);
   }
@@ -8462,6 +8480,7 @@ window.mmTA = (function(){
     back.addEventListener("pointerdown", function(e){ if(e.target === back) back.remove(); });
     var bank = null;
     try{ if(currentTeacher && window.db){ var snap = await get(ref(db, "teacherVocabBanks/" + currentTeacher.id)); bank = snap.exists() ? snap.val() : null; } }catch(e){}
+    if(window.__vtTestBank) bank = window.__vtTestBank;   // 測試用
     var cd = (bank && bank.courseData) ? (Array.isArray(bank.courseData) ? bank.courseData : Object.keys(bank.courseData).map(function(k){ return bank.courseData[k]; })) : [];
     cd = cd.filter(function(l){ return l && (l.vocab || []).length; }).sort(function(a, b){ return (vtBookNum(a.book) - vtBookNum(b.book)) || (Number(a.lesson) - Number(b.lesson)); });
     var tpls = await vtLoadTemplates();
@@ -8471,7 +8490,7 @@ window.mmTA = (function(){
     var langs = {}; cd.forEach(function(l){ (l.vocab || []).forEach(function(v){ Object.keys(v).forEach(function(k){ var m = /^(.+)翻譯$/.exec(k); if(m && m[1] !== "英文" && v[k]) langs[m[1]] = 1; }); }); });
     var lessonOpts = cd.map(function(l, i){ return '<option value="' + i + '">' + escapeHtml((l.book ? String(l.book) + "　" : "") + vtLessonLabel(l)) + '</option>'; }).join("");
     var langOpts = '<option value="">只放英文</option>' + Object.keys(langs).map(function(k){ return '<option value="' + escapeHtml(k) + '">英文＋' + escapeHtml(k) + '</option>'; }).join("");
-    var lastLesson = 0, lastTpl = "default", hasKey = false; try{ lastLesson = parseInt(localStorage.getItem("mm_vt_lesson") || "0", 10) || 0; lastTpl = localStorage.getItem("mm_vt_tpl") || "default"; hasKey = !!localStorage.getItem("mm_gemini_key"); }catch(e){}
+    var lastLesson = 0, lastTpl = "default", hasKey = false; try{ lastLesson = parseInt(localStorage.getItem("mm_vt_lesson") || "0", 10) || 0; lastTpl = localStorage.getItem("mm_vt_tpl") || "img43"; hasKey = !!localStorage.getItem("mm_gemini_key"); }catch(e){}
     function tplOpts(){ return tpls.map(function(t){ return '<option value="' + escapeHtml(t.id) + '">' + escapeHtml(t.name) + '</option>'; }).join(""); }
     var saveBox = editing ? '<div style="border:1.5px solid var(--seal,#E8825A);border-radius:10px;padding:8px 10px;margin-bottom:10px;"><b>✏️ 你正在編輯範本「' + escapeHtml(editing.sec.vtTpl.name) + '」</b><div class="tb-hint" style="margin:4px 0;">在這一頁把版面調成想要的樣子（搬動、縮放、改字級顏色、加圖案都可以；每個欄位的內容會在產生時自動換成各個生詞）。調好後按下面存起來。</div><button type="button" class="primary vt-save">💾 把這一頁存成範本</button> <button type="button" class="vt-saveas">另存成新範本</button></div>' : '';
     $(".vt-body").innerHTML = saveBox +
@@ -8483,7 +8502,7 @@ window.mmTA = (function(){
       '<label style="display:flex;gap:6px;align-items:center;margin-top:6px;"><input type="checkbox" class="vt-hide" checked> 本課之前已學過的詞，例句裡不加注音（只標新詞）</label>' +
       '<div style="border-top:1px solid #e3d6c0;margin-top:10px;padding-top:8px;"><label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" class="vt-ai"> ✨ 用 AI 為「沒有例句」的生詞造句（優先用已學詞）</label>' +
       '<div class="vt-aibox" style="display:none;margin:6px 0 0 22px;"><select class="vt-level" style="width:100%;margin-bottom:6px;"><option value="TOCFL 入門基礎級（準備一級）">難度上限：入門基礎級</option><option value="TOCFL 進階級（Band B）">難度上限：進階級</option></select><input type="password" class="vt-key" placeholder="貼上你的 Gemini API Key" autocomplete="off" style="width:100%;" value="' + (hasKey ? "••••••••" : "") + '"><div class="tb-hint" style="margin-top:4px;">金鑰只存在這台電腦的瀏覽器，不會上傳到平台。AI 造的例句要自己檢查，那一頁的備註會標上提醒。</div></div></div>' +
-      '<div class="tb-hint vt-sum" style="margin-top:8px;"></div>' : '');
+      '<div style="margin-top:12px;"><button type="button" class="primary vt-table" style="width:100%;padding:10px;font-size:15px;">📋 圖片與內容表：貼圖片、改注音／拼音／例句（建議）</button></div><div class="tb-hint vt-sum" style="margin-top:8px;"></div>' : '');
     if(!cd.length) $(".vt-go").style.display = "none";
     var selT = $(".vt-tpl"); if(tpls.some(function(t){ return t.id === lastTpl; })) selT.value = lastTpl;
     var selL = $(".vt-lesson"); if(selL && lastLesson < cd.length) selL.value = String(lastLesson);
@@ -8491,13 +8510,91 @@ window.mmTA = (function(){
     if(selL){ selL.onchange = sum; sum(); }
     if($(".vt-ai")) $(".vt-ai").onchange = function(){ $(".vt-aibox").style.display = this.checked ? "" : "none"; };
     function curTpl(){ return tpls.filter(function(t){ return t.id === selT.value; })[0] || tpls[0]; }
+    // ===== 圖片與內容表：每個生詞一列，貼圖片（Ctrl＋V）、改注音／拼音／英文／例句 =====
+    var work = null;   // { idx, lesson（可修改的生詞副本）, imgs:{生詞編號:Blob}, urls:{}, active:生詞編號 }
+    var bodyEl = $(".vt-body"), optsDiv = document.createElement("div"), tblDiv = document.createElement("div");
+    optsDiv.className = "vt-opts"; tblDiv.className = "vt-tblwrap"; tblDiv.style.display = "none";
+    while(bodyEl.firstChild) optsDiv.appendChild(bodyEl.firstChild);
+    bodyEl.appendChild(optsDiv); bodyEl.appendChild(tblDiv);
+    if(!document.getElementById("vt-tbl-css")){
+      var vcss = document.createElement("style"); vcss.id = "vt-tbl-css";
+      vcss.textContent = ".vt-tbl{border-collapse:collapse;width:100%;font-size:13.5px;} .vt-tbl th{position:sticky;top:0;background:#F3E7D6;padding:5px 6px;text-align:left;z-index:2;} .vt-tbl td{border-top:1px solid #eee;padding:4px 5px;vertical-align:middle;} .vt-tbl tr.vt-act td{background:#FFF4D6;} .vt-tbl input.vt-f{width:100%;box-sizing:border-box;padding:4px 6px;border:1px solid #ddd;border-radius:6px;font:inherit;} .vt-tbl .vt-wide{min-width:200px;} .vt-w{font-size:20px;font-weight:700;white-space:nowrap;} .vt-n{color:#999;} .vt-ic{width:132px;} .vt-img{position:relative;width:124px;height:84px;border:2px dashed #d7c4ab;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;line-height:1.35;color:#8a7b70;cursor:pointer;background:#fffdf8;overflow:hidden;} .vt-img img{max-width:100%;max-height:100%;object-fit:contain;} tr.vt-act .vt-img{border-color:#E8825A;box-shadow:0 0 0 3px rgba(232,130,90,.25);} .vt-ib{position:absolute;right:2px;top:2px;display:flex;gap:3px;} .vt-ib a{background:rgba(255,255,255,.94);border:1px solid #bbb;border-radius:6px;padding:1px 5px;font-size:13px;cursor:pointer;text-decoration:none;color:#333;}";
+      document.head.appendChild(vcss);
+    }
+    function vtKeyOf(l){ return (l.book || "") + "|" + l.lesson; }
+    function modeKey(){ return "mm_vt_mode:" + vtKeyOf(cd[parseInt(selL.value, 10)]); }
+    function loadMode(){ var m = "both"; try{ m = localStorage.getItem(modeKey()) || "both"; }catch(e){} $(".vt-mode").value = m; }   // 標音：每一課各自記住，預設「注音＋拼音」
+    if(selL){
+      loadMode();
+      selL.addEventListener("change", function(){ loadMode(); work = null; });
+      $(".vt-mode").addEventListener("change", function(){ try{ localStorage.setItem(modeKey(), this.value); }catch(e){} });
+    }
+    function vtRows(){ return work.lesson.vocab.map(function(v, i){ return { v: v, i: i }; }).filter(function(r){ return r.v["生詞"]; }); }
+    function startWork(){ var idx = parseInt(selL.value, 10); if(!work || work.idx !== idx) work = { idx: idx, lesson: JSON.parse(JSON.stringify(cd[idx])), imgs: {}, urls: {}, active: null }; return work; }
+    function tplHasSlot(){ return (curTpl().shapes || []).some(function(x){ return x && x.tpl === "img"; }); }
+    function kwOf(v){ return String(v["圖片搜尋關鍵字（英文）"] || v["英文翻譯"] || v["生詞"] || ""); }
+    function imgCell(i){
+      var u = work.urls[i], kwd = kwOf(work.lesson.vocab[i]);
+      return (u ? '<img src="' + u + '">' : '<span>點這一列<br>再按 Ctrl＋V 貼圖</span>') + '<div class="vt-ib"><a class="vt-s" data-kw="' + escapeHtml(kwd) + '" title="在 Google 圖片搜尋：' + escapeHtml(kwd) + '">🔍</a>' + (u ? '<a class="vt-x" title="移除圖片">✕</a>' : '') + '</div>';
+    }
+    function refreshCnt(){ var el = tblDiv.querySelector(".vt-cnt"); if(el) el.textContent = "已放圖 " + Object.keys(work.imgs).length + " / " + vtRows().length; }
+    function renderTable(){
+      var W = startWork(), rows = vtRows(), E = escapeHtml; if(W.active == null && rows.length) W.active = rows[0].i;
+      function inp(r, f, cls){ return '<input class="vt-f ' + (cls || "") + '" data-i="' + r.i + '" data-f="' + E(f) + '" value="' + E(r.v[f] || "") + '">'; }
+      tblDiv.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><button type="button" class="vt-back">← 回設定</button><b>第 ' + E(W.lesson.lesson) + ' 課　生詞圖片與內容表</b><span class="tb-hint vt-cnt" style="margin:0;"></span><span style="flex:1"></span><button type="button" class="vt-files">📁 選圖片檔（可多張，依序放進去）</button></div>' +
+        '<div class="tb-hint" style="margin:0 0 6px;">① 點 🔍 到 Google 圖片找圖，右鍵「拷貝圖片」→ ② 回到這裡，<b>點亮要放圖的那一列，按 Ctrl＋V</b>（貼完會自動跳到下一列）。也可以把圖片檔拖進格子。注音、拼音、英文、例句都可以直接改，改的內容只用在這次產生的簡報。' + (tplHasSlot() ? "" : '<br><span style="color:var(--wrong);">⚠ 目前選的範本沒有圖片位置，圖片會放在畫面中間偏上，可能壓到文字；建議回上一頁把「範本」改成「生詞＋圖片」。</span>') + '</div>' +
+        '<div style="max-height:58vh;overflow:auto;border:1px solid #e3d6c0;border-radius:10px;"><table class="vt-tbl"><thead><tr><th>#</th><th>生詞</th><th>注音</th><th>拼音</th><th>英文</th><th>圖片</th><th>例句</th><th>例句英文</th></tr></thead><tbody>' +
+        rows.map(function(r, k){ return '<tr data-i="' + r.i + '"' + (W.active === r.i ? ' class="vt-act"' : '') + '><td class="vt-n">' + (k + 1) + '</td><td class="vt-w">' + E(r.v["生詞"]) + '</td><td>' + inp(r, "注音") + '</td><td>' + inp(r, "拼音") + '</td><td>' + inp(r, "英文翻譯") + '</td><td class="vt-ic"><div class="vt-img" data-i="' + r.i + '">' + imgCell(r.i) + '</div></td><td>' + inp(r, "例句（中文）", "vt-wide") + '</td><td>' + inp(r, "例句（英文）", "vt-wide") + '</td></tr>'; }).join("") + '</tbody></table></div>';
+      refreshCnt();
+    }
+    function showTable(on){ optsDiv.style.display = on ? "none" : ""; tblDiv.style.display = on ? "" : "none"; modal.style.width = on ? "min(1180px,97vw)" : "min(560px,95vw)"; if(on) renderTable(); }
+    function setActive(i){ if(!work) return; work.active = i; tblDiv.querySelectorAll("tr[data-i]").forEach(function(tr){ tr.classList.toggle("vt-act", Number(tr.dataset.i) === i); }); }
+    async function setImg(i, blob){
+      var sm = blob; try{ sm = await shrinkImageBlob(blob, { edge: 1600, q: 0.85, webp: true }); }catch(e){}
+      if(work.urls[i]) try{ URL.revokeObjectURL(work.urls[i]); }catch(e){}
+      work.imgs[i] = sm; work.urls[i] = URL.createObjectURL(sm);
+      var cell = tblDiv.querySelector('.vt-img[data-i="' + i + '"]'); if(cell) cell.innerHTML = imgCell(i); refreshCnt();
+    }
+    function dropImg(i){ if(work.urls[i]) try{ URL.revokeObjectURL(work.urls[i]); }catch(e){} delete work.imgs[i]; delete work.urls[i]; var cell = tblDiv.querySelector('.vt-img[data-i="' + i + '"]'); if(cell) cell.innerHTML = imgCell(i); refreshCnt(); }
+    async function placeFiles(startI, files){   // 從這一列開始，一張一列依序放進去；放完把亮起來的那一列移到下一個空位
+      if(!work) return; var rows = vtRows(), pos = Math.max(0, rows.findIndex(function(r){ return r.i === startI; })), k = 0;
+      files = Array.prototype.filter.call(files, function(f){ return f && /^image\//.test(f.type || ""); });
+      for(; k < files.length && pos + k < rows.length; k++) await setImg(rows[pos + k].i, files[k]);
+      if(files.length > k) toast2("有 " + (files.length - k) + " 張圖片放不下（生詞不夠多），沒有放進去。");
+      var nxt = rows[Math.min(pos + k, rows.length - 1)]; if(nxt){ setActive(nxt.i); var tr = tblDiv.querySelector('tr[data-i="' + nxt.i + '"]'); if(tr && tr.scrollIntoView) tr.scrollIntoView({ block: "nearest" }); }
+    }
+    function toast2(m){ try{ toast(m); }catch(e){ alert(m); } }
+    var fileIn = document.createElement("input"); fileIn.type = "file"; fileIn.accept = "image/*"; fileIn.multiple = true; fileIn.style.display = "none"; modal.appendChild(fileIn);
+    fileIn.onchange = function(){ var fl = fileIn.files; placeFiles(work && work.active, fl); fileIn.value = ""; };
+    function onPaste(e){
+      if(!back.isConnected){ document.removeEventListener("paste", onPaste, true); return; }
+      if(!work || tblDiv.style.display === "none") return;
+      var items = (e.clipboardData && e.clipboardData.items) || [], imgs = [];
+      for(var i = 0; i < items.length; i++){ if(items[i].kind === "file" && /^image\//.test(items[i].type)){ var f = items[i].getAsFile(); if(f) imgs.push(f); } }
+      if(!imgs.length) return;   // 只有文字：照平常貼進輸入框
+      e.preventDefault(); e.stopImmediatePropagation(); placeFiles(work.active, imgs);
+    }
+    document.addEventListener("paste", onPaste, true);
+    tblDiv.addEventListener("click", function(e){
+      var t = e.target;
+      if(t.closest(".vt-back")){ showTable(false); return; }
+      if(t.closest(".vt-files")){ fileIn.click(); return; }
+      var s2 = t.closest(".vt-s"); if(s2){ e.stopPropagation(); window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(s2.dataset.kw || ""), "_blank", "noopener"); return; }
+      var x2 = t.closest(".vt-x"); if(x2){ e.stopPropagation(); dropImg(Number(x2.closest(".vt-img").dataset.i)); return; }
+      var tr = t.closest("tr[data-i]"); if(tr) setActive(Number(tr.dataset.i));
+    });
+    tblDiv.addEventListener("focusin", function(e){ var tr = e.target.closest && e.target.closest("tr[data-i]"); if(tr) setActive(Number(tr.dataset.i)); });
+    tblDiv.addEventListener("input", function(e){ var f = e.target; if(f.classList && f.classList.contains("vt-f") && work){ work.lesson.vocab[Number(f.dataset.i)][f.dataset.f] = f.value; } });
+    tblDiv.addEventListener("dragover", function(e){ if(e.dataTransfer && Array.prototype.some.call(e.dataTransfer.types || [], function(t){ return t === "Files"; })) e.preventDefault(); });
+    tblDiv.addEventListener("drop", function(e){ if(!(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length)) return; e.preventDefault(); var tr = e.target.closest && e.target.closest("tr[data-i]"); placeFiles(tr ? Number(tr.dataset.i) : (work && work.active), e.dataTransfer.files); });
+    if($(".vt-table")) $(".vt-table").onclick = function(){ showTable(true); };
     // 編輯範本：開一份「範本編輯」簡報（一頁示範），照平常方式調整版面
     $(".vt-edit").onclick = function(){
       var tpl = curTpl();
       var secs = getSections(), secId = uid("sec"), order = Object.keys(secs).length, qId = uid("q");
       var sl = vtBuildSlides({ vocab: [VT_SAMPLE] }, [], { mode: "zhuyin", lang: "泰文", sentence: true, hideLearned: false, keepTags: true }, tpl)[0];
-      secs[secId] = { id: secId, title: "✏️ 範本編輯：" + tpl.name, desc: "", type: "board", order: order, collapsed: false, media: [], vtTpl: { id: tpl.builtin ? "" : tpl.id, name: tpl.name },
-        questions: (function(){ var o = {}; o[qId] = { id: qId, order: 0, title: "範本示範頁", desc: "", bgImage: "", gridType: "none", media: [], teacherNote: "這一頁是範本示範頁：把欄位調成想要的版面後，到「插入 → 生詞範本」按「存成範本」。", weight: 1, canvasRatio: Math.round(16 / 9 * 10000) / 10000 }; return o; })() };
+      secs[secId] = { id: secId, title: "✏️ 範本編輯：" + tpl.name, desc: "", type: "board", order: order, collapsed: false, media: [], vtTpl: { id: tpl.builtin ? "" : tpl.id, name: tpl.name, ratio: tpl.ratio || null, fixedSizes: !!tpl.fixedSizes, sentShortMax: tpl.sentShortMax || null, sentLongFs: tpl.sentLongFs || null },
+        questions: (function(){ var o = {}; o[qId] = { id: qId, order: 0, title: "範本示範頁", desc: "", bgImage: "", gridType: "none", media: [], teacherNote: "這一頁是範本示範頁：把欄位調成想要的版面後，到「插入 → 生詞範本」按「存成範本」。", weight: 1, canvasRatio: Math.round((tpl.ratio || 16 / 9) * 10000) / 10000 }; return o; })() };
       var prog = {}; prog[qId] = { texts: sl.texts, shapes: sl.shapes }; if(sl.bgColor) prog[qId].bgColor = sl.bgColor;
       writeSections(secs, qId, prog); back.remove();
     };
@@ -8513,7 +8610,8 @@ window.mmTA = (function(){
       if(!tx.some(function(t){ return t.tpl === "word"; })){ alert("範本裡至少要有「生詞」欄位。請不要刪掉大生詞那個文字方塊。"); return; }
       var name = editing.sec.vtTpl.name, id = editing.sec.vtTpl.id;
       if(asNew || !id){ name = prompt("這個範本要叫什麼名字？", asNew ? name + "（副本）" : (name === "預設（曼米）" ? "我的範本" : name)); if(!name) return; id = uid("vtpl"); }
-      var tpl = { id: id, name: name.trim(), texts: tx, shapes: sh, bgColor: pr.bgColor || "", bgOp: pr.bgOp };
+      var vt0 = editing.sec.vtTpl || {}, qRatio = ((editing.sec.questions || {})[curInfo.question.id] || {}).canvasRatio;
+      var tpl = { id: id, name: name.trim(), texts: tx, shapes: sh, bgColor: pr.bgColor || "", bgOp: pr.bgOp, ratio: vt0.ratio || qRatio || null, fixedSizes: !!vt0.fixedSizes, sentShortMax: vt0.sentShortMax || null, sentLongFs: vt0.sentLongFs || null };
       try{ await vtSaveTemplate(tpl); }catch(e){ alert("存範本失敗：" + (e && e.message || e)); return; }
       try{ localStorage.setItem("mm_vt_tpl", id); }catch(e){}
       var secs = getSections(); if(secs[editing.secId]){ secs[editing.secId].vtTpl = { id: id, name: tpl.name }; secs[editing.secId].title = "✏️ 範本編輯：" + tpl.name; writeSections(secs); }
@@ -8523,7 +8621,7 @@ window.mmTA = (function(){
     if(editing){ $(".vt-save").onclick = function(){ saveFromEditing(false); }; $(".vt-saveas").onclick = function(){ saveFromEditing(true); }; }
     $(".vt-go").disabled = false;
     $(".vt-go").onclick = async function(){
-      var goBtn = this, idx = parseInt(selL.value, 10), lesson = JSON.parse(JSON.stringify(cd[idx])), tpl = curTpl();
+      var goBtn = this, idx = parseInt(selL.value, 10), W0 = (work && work.idx === idx) ? work : null, lesson = JSON.parse(JSON.stringify(W0 ? W0.lesson : cd[idx])), tpl = curTpl();
       var learnedWords = [];
       cd.forEach(function(l){ var before = (vtBookNum(l.book) < vtBookNum(lesson.book)) || (vtBookNum(l.book) === vtBookNum(lesson.book) && Number(l.lesson) < Number(lesson.lesson)); if(before) (l.vocab || []).forEach(function(v){ if(v["生詞"]) learnedWords.push(String(v["生詞"])); }); });
       var opt = { mode: $(".vt-mode").value, lang: $(".vt-lang").value, sentence: $(".vt-sent").checked, hideLearned: $(".vt-hide").checked };
@@ -8554,15 +8652,26 @@ window.mmTA = (function(){
       var secs = getSections(), secId = uid("sec"), order = Object.keys(secs).length;
       var sec = { id: secId, title: "第 " + lesson.lesson + " 課　生詞" + (lesson.title ? "：" + lesson.title : ""), desc: "", type: "board", order: order, collapsed: false, questions: {}, media: [] };
       secs[secId] = sec;
-      var progressMap = {}, firstQ = null;
-      slides.forEach(function(sl, i){
-        var qId = uid("q"); if(!firstQ) firstQ = qId;
-        sec.questions[qId] = { id: qId, order: i, title: sl.title, desc: "", bgImage: "", gridType: "none", media: [], teacherNote: sl.note, weight: 1, canvasRatio: Math.round(16 / 9 * 10000) / 10000 };
+      var progressMap = {}, firstQ = null, ratio = tpl.ratio || 16 / 9, nImg = 0;
+      goBtn.disabled = true;
+      for(var si = 0; si < slides.length; si++){
+        var sl = slides[si], qId = uid("q"); if(!firstQ) firstQ = qId;
+        sec.questions[qId] = { id: qId, order: si, title: sl.title, desc: "", bgImage: "", gridType: "none", media: [], teacherNote: sl.note, weight: 1, canvasRatio: Math.round(ratio * 10000) / 10000 };
         progressMap[qId] = { texts: sl.texts, shapes: sl.shapes }; if(sl.bgColor){ progressMap[qId].bgColor = sl.bgColor; if(sl.bgOp != null) progressMap[qId].bgOp = sl.bgOp; }
-      });
+        var pic = W0 && W0.imgs[sl.vi];
+        if(pic){   // 圖片放進範本的「圖片」位置：在框裡縮放到完整看得到、置中
+          goBtn.textContent = "⏳ 放入圖片 " + (nImg + 1) + "…";
+          var ref1 = await storeMediaBlob(pic), dim = await vtImgDims(pic), slot = sl.slot || { x: 15, y: 22, w: 70, h: 40 };
+          if(ref1){
+            var ar = dim[1] / dim[0], iw = Math.min(slot.w, slot.h / (ar * ratio));
+            progressMap[qId].images = [{ id: uid("im"), src: ref1, ar: Math.round(ar * 1000) / 1000, x: Math.round((slot.x + slot.w / 2) * 10) / 10, y: Math.round((slot.y + slot.h / 2) * 10) / 10, w: Math.round(iw * 10) / 10, step: 0 }]; nImg++;
+          }
+        }
+      }
+      goBtn.disabled = false; goBtn.textContent = "產生投影片";
       writeSections(secs, firstQ, progressMap);
       back.remove();
-      if(aiMsg) alert("✅ 已產生 " + slides.length + " 頁生詞投影片。" + aiMsg);
+      if(aiMsg || nImg) alert("✅ 已產生 " + slides.length + " 頁生詞投影片" + (nImg ? "（其中 " + nImg + " 頁已放入圖片）" : "") + "。" + aiMsg);
     };
   }
   window.__openVocabTemplate = openVocabTemplateDialog; window.__vtAi = vtAiSentences;
