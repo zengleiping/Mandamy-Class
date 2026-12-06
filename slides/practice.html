@@ -8535,7 +8535,7 @@ window.mmTA = (function(){
     function kwOf(v){ return String(v["圖片搜尋關鍵字（英文）"] || v["英文翻譯"] || v["生詞"] || ""); }
     function imgCell(i){
       var u = work.urls[i], kwd = kwOf(work.lesson.vocab[i]);
-      return (u ? '<img src="' + u + '">' : '<span>點這一列<br>再按 Ctrl＋V 貼圖</span>') + '<div class="vt-ib"><a class="vt-s" data-kw="' + escapeHtml(kwd) + '" title="在 Google 圖片搜尋：' + escapeHtml(kwd) + '">🔍</a>' + (u ? '<a class="vt-x" title="移除圖片">✕</a>' : '') + '</div>';
+      return (u ? '<img src="' + u + '">' : '<span>點這一列<br>再按 Ctrl＋V 貼圖</span>') + '<div class="vt-ib"><a class="vt-p" title="複製給 Gemini 的指令（畫一張圖，意思是：這一列的例句）">🍌</a><a class="vt-s" data-kw="' + escapeHtml(kwd) + '" title="在 Google 圖片搜尋：' + escapeHtml(kwd) + '">🔍</a>' + (u ? '<a class="vt-x" title="移除圖片">✕</a>' : '') + '</div>';
     }
     function refreshCnt(){ var el = tblDiv.querySelector(".vt-cnt"); if(el) el.textContent = "已放圖 " + Object.keys(work.imgs).length + " / " + vtRows().length; }
     function renderTable(){
@@ -8568,6 +8568,11 @@ window.mmTA = (function(){
     // ===== 🍌 Gemini 整張圖：一次畫 8 個生詞（綠底）→ 貼回來自動去背、切成一個一個，依序放進各列 =====
     var gem = { open: false, start: 0, n: 8, items: [], sel: -1, pickSheet: false };
     function gemStyle(){ var v = ""; try{ v = localStorage.getItem("mm_vt_gemstyle") || ""; }catch(e){} return v || "按照我喜歡的風格"; }
+    function scenePrompt(i){
+      var v = work.lesson.vocab[i], t = ""; try{ t = localStorage.getItem("mm_vt_scenetpl") || ""; }catch(e){}
+      t = t || "畫一張圖，意思是：{例句}";
+      return t.replace(/\{例句\}/g, String(v["例句（中文）"] || "").trim() || v["生詞"]).replace(/\{生詞\}/g, v["生詞"]).replace(/\{英文\}/g, String(v["例句（英文）"] || v["英文翻譯"] || ""));
+    }
     function gemRows(){ var rows = vtRows(), pos = Math.max(0, rows.findIndex(function(r){ return r.i === gem.start; })); return rows.slice(pos, pos + gem.n); }
     function gemPrompt(){
       var rs = gemRows(), n = rs.length, nr = n > 4 ? 2 : 1, nc = Math.ceil(n / nr);
@@ -8580,7 +8585,9 @@ window.mmTA = (function(){
       box.innerHTML = '<div style="border:1px solid #b9d9a8;background:#f4fbef;border-radius:10px;padding:8px 10px;margin-bottom:8px;">' +
         '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b>🍌 Gemini 整張圖</b><span class="tb-hint" style="margin:0;">從亮起來的那一列開始，共 ' + rs.length + ' 個：' + E(rs.map(function(r){ return r.v["生詞"]; }).join("、")) + '</span><span style="flex:1"></span><button type="button" class="vt-gclose">收起</button></div>' +
         '<div class="tb-hint" style="margin:6px 0 4px;">① 複製提示詞，到 Gemini 貼上（先把你喜歡風格的參考圖給它）→ ② 把畫好的整張圖複製（或存檔），回到這裡按 <b>Ctrl＋V</b>（或拖進來／選檔）→ ③ 自動去掉綠底、切成一個一個，確認順序後按「放進表格」。</div>' +
-        '<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;"><span class="tb-hint" style="margin:0;">風格開頭</span><input class="vt-gstyle" style="flex:1;padding:4px 6px;border:1px solid #ccc;border-radius:6px;font:inherit;" value="' + E(gemStyle()) + '"></div>' +
+        '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;"><span class="tb-hint" style="margin:0;">整張情境圖指令（每列圖片格上的 🍌）</span><input class="vt-gscene" style="flex:1;padding:4px 6px;border:1px solid #ccc;border-radius:6px;font:inherit;" value="' + E((function(){ try{ return localStorage.getItem("mm_vt_scenetpl") || ""; }catch(e){ return ""; } })() || "畫一張圖，意思是：{例句}") + '"></div>' +
+        '<div class="tb-hint" style="margin:0 0 4px;">↑ 要畫完整的一張情境圖時：按那一列圖片格上的 🍌 複製指令 → 到 Gemini 貼上 → 畫好複製圖片 → 回來點那一列按 Ctrl＋V。下面是「一次畫 8 個圖示」用的。</div>' +
+        '<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;"><span class="tb-hint" style="margin:0;">圖示風格開頭</span><input class="vt-gstyle" style="flex:1;padding:4px 6px;border:1px solid #ccc;border-radius:6px;font:inherit;" value="' + E(gemStyle()) + '"></div>' +
         '<textarea class="vt-gprompt" rows="4" style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #ccc;border-radius:6px;font:inherit;">' + E(gemPrompt()) + '</textarea>' +
         '<div style="display:flex;gap:8px;margin:4px 0;flex-wrap:wrap;"><button type="button" class="vt-gcopy">📋 複製提示詞</button><button type="button" class="vt-gopen">開啟 Gemini ↗</button><button type="button" class="vt-gfile">📁 選整張圖檔</button><button type="button" class="vt-gnext">換下一批 8 個 ▶</button></div>' +
         (gem.items.length ? '<div class="tb-hint" style="margin:4px 0;">切出 ' + gem.items.length + ' 個（需要 ' + rs.length + ' 個）。順序不對時，點兩張互換；某張不要就按 ✕。</div><div style="display:flex;gap:8px;flex-wrap:wrap;">' + gem.items.map(function(it, k){ return '<div class="vt-gi" data-k="' + k + '" style="width:104px;text-align:center;cursor:pointer;border:2px solid ' + (gem.sel === k ? "#E8825A" : "#ddd") + ';border-radius:8px;padding:3px;background:#fff;"><div style="height:80px;display:flex;align-items:center;justify-content:center;' + checker + '"><img src="' + it.url + '" style="max-width:100%;max-height:100%;"></div><div style="font-size:13px;font-weight:700;">' + (rs[k] ? E(rs[k].v["生詞"]) : "—") + ' <a class="vt-gdel" data-k="' + k + '" style="color:#c33;">✕</a></div></div>'; }).join("") + '</div><div style="margin-top:6px;"><button type="button" class="vt-gput" style="background:#E8825A;color:#fff;border:0;border-radius:8px;padding:6px 14px;">放進表格</button></div>' : '<div class="vt-gdrop" style="border:2px dashed #b9d9a8;border-radius:8px;padding:10px;text-align:center;color:#6a8a5a;">把 Gemini 畫好的整張圖貼在這裡（Ctrl＋V）或拖進來</div>') + '</div>';
@@ -8663,6 +8670,7 @@ window.mmTA = (function(){
       if(t.closest(".vt-gopen")){ window.open("https://gemini.google.com/app", "_blank", "noopener"); return; }
       if(t.closest(".vt-gfile")){ gem.pickSheet = true; fileIn.click(); return; }
       if(t.closest(".vt-gnext")){ var rr = vtRows(), pp = rr.findIndex(function(r){ return r.i === gem.start; }); var nx2 = rr[Math.min(rr.length - 1, pp + gem.n)]; if(nx2){ gem.start = nx2.i; setActive(nx2.i); } gem.items = []; gem.sel = -1; renderGem(); return; }
+      var pp0 = t.closest(".vt-p"); if(pp0){ e.stopPropagation(); var ri = Number(pp0.closest(".vt-img").dataset.i); setActive(ri); var txt = scenePrompt(ri); try{ navigator.clipboard.writeText(txt); toast2("已複製指令：" + txt.slice(0, 30) + "…　到 Gemini 貼上；畫好後複製圖片，回來按 Ctrl＋V。"); }catch(e3){ prompt("複製這段指令：", txt); } return; }
       var gd = t.closest(".vt-gdel"); if(gd){ e.stopPropagation(); var dk = Number(gd.dataset.k); try{ URL.revokeObjectURL(gem.items[dk].url); }catch(e2){} gem.items.splice(dk, 1); gem.sel = -1; renderGem(); return; }
       var gi = t.closest(".vt-gi"); if(gi){ var k2 = Number(gi.dataset.k); if(gem.sel < 0) gem.sel = k2; else { var tmp = gem.items[gem.sel]; gem.items[gem.sel] = gem.items[k2]; gem.items[k2] = tmp; gem.sel = -1; } renderGem(); return; }
       if(t.closest(".vt-gput")){ (async function(){ var rs = gemRows(); for(var m = 0; m < gem.items.length && m < rs.length; m++) await setImg(rs[m].i, gem.items[m].blob); var all = vtRows(), p2 = all.findIndex(function(r){ return r.i === gem.start; }), nx = all[Math.min(all.length - 1, p2 + gem.items.length)]; if(nx) setActive(nx.i); gem.items = []; gem.sel = -1; renderGem(); toast2("已放進表格。"); })(); return; }
@@ -8671,7 +8679,8 @@ window.mmTA = (function(){
       var tr = t.closest("tr[data-i]"); if(tr) setActive(Number(tr.dataset.i));
     });
     tblDiv.addEventListener("focusin", function(e){ var tr = e.target.closest && e.target.closest("tr[data-i]"); if(tr) setActive(Number(tr.dataset.i)); });
-    tblDiv.addEventListener("input", function(e){ var f = e.target; if(f.classList && f.classList.contains("vt-gstyle")){ try{ localStorage.setItem("mm_vt_gemstyle", f.value); }catch(e2){} var ta = tblDiv.querySelector(".vt-gprompt"); if(ta) ta.value = gemPrompt(); return; } if(f.classList && f.classList.contains("vt-f") && work){ work.lesson.vocab[Number(f.dataset.i)][f.dataset.f] = f.value; } });
+    tblDiv.addEventListener("input", function(e){ var f = e.target; if(f.classList && f.classList.contains("vt-gscene")){ try{ localStorage.setItem("mm_vt_scenetpl", f.value); }catch(e2){} return; }
+      if(f.classList && f.classList.contains("vt-gstyle")){ try{ localStorage.setItem("mm_vt_gemstyle", f.value); }catch(e2){} var ta = tblDiv.querySelector(".vt-gprompt"); if(ta) ta.value = gemPrompt(); return; } if(f.classList && f.classList.contains("vt-f") && work){ work.lesson.vocab[Number(f.dataset.i)][f.dataset.f] = f.value; } });
     tblDiv.addEventListener("dragover", function(e){ if(e.dataTransfer && Array.prototype.some.call(e.dataTransfer.types || [], function(t){ return t === "Files"; })) e.preventDefault(); });
     tblDiv.addEventListener("drop", function(e){ if(!(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length)) return; e.preventDefault(); if(gem.open && e.target.closest && e.target.closest(".vt-gem")){ gemSplit(e.dataTransfer.files[0]); return; } var tr = e.target.closest && e.target.closest("tr[data-i]"); placeFiles(tr ? Number(tr.dataset.i) : (work && work.active), e.dataTransfer.files); });
     if($(".vt-table")) $(".vt-table").onclick = function(){ showTable(true); };
