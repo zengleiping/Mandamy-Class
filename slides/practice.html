@@ -8506,6 +8506,10 @@ window.mmTA = (function(){
     if(!cd.length) $(".vt-go").style.display = "none";
     var selT = $(".vt-tpl"); if(tpls.some(function(t){ return t.id === lastTpl; })) selT.value = lastTpl;
     var selL = $(".vt-lesson"); if(selL && lastLesson < cd.length) selL.value = String(lastLesson);
+    try{   // 從某一課的簡報進來（網址帶 vt=書|課號）：自動選好那一課
+      var vtq = (new URLSearchParams(location.search).get("vt") || "").split("|"), vtb = vtq[0] || "", vtn = String(vtq[1] || "");
+      if(selL && vtn){ var hit = -1; cd.forEach(function(l, i){ if(hit < 0 && String(l.lesson) === vtn && (!vtb || !l.book || String(l.book).indexOf(vtb) >= 0 || vtb.indexOf(String(l.book)) >= 0)) hit = i; }); if(hit >= 0) selL.value = String(hit); }
+    }catch(eVq){}
     function sum(){ if(!selL) return; var l = cd[parseInt(selL.value, 10)]; var nn = (l.vocab || []).filter(function(v){ return v["生詞"]; }).length, noSent = (l.vocab || []).filter(function(v){ return v["生詞"] && !v["例句（中文）"]; }).length; $(".vt-sum").textContent = "會產生 " + nn + " 頁投影片" + (noSent ? "（其中 " + noSent + " 個生詞沒有例句）" : "") + "。"; }
     if(selL){ selL.onchange = sum; sum(); }
     if($(".vt-ai")) $(".vt-ai").onchange = function(){ $(".vt-aibox").style.display = this.checked ? "" : "none"; };
@@ -13990,7 +13994,7 @@ window.mmTA = (function(){
       function takeFrom(sel, closestSel){ var el = qsx(sel); return el ? (closestSel ? el.closest(closestSel) : el) : null; }
       // ---- 常用 ----
       rbGroup("home", "剪貼簿", [rbBtn("📋", "貼上", doPaste, "貼上（Ctrl/⌘+V）"), [rbBtn("✂️", "剪下", function(){ if(doCopy()) deleteSelection(); }, "剪下（Ctrl/⌘+X）"), rbBtn("⧉", "複製", doCopy, "複製（Ctrl/⌘+C）")], itemNode("painter")]);
-      rbGroup("home", "投影片", [rbBtn("➕", "新增<br>投影片", function(){ if(secId()) addBlankSlideToSection(secId()); }, "在這份簡報最後新增一張空白投影片"), [rbBtn("🗂", "版面<br>配置", function(){ openSlideSetupDialog(); }, "投影片設定：大小、背景、範本"), rbBtn("📑", "章節<br>整理", function(){ openSlideSorter(); }, "整理檢視：大縮圖、拖曳重排、章節")]]);
+      rbGroup("home", "投影片", [rbBtn("➕", "新增<br>投影片", function(){ if(secId()) addBlankSlideToSection(secId()); }, "在這份簡報最後新增一張空白投影片"), rbBtn("📚", "生詞<br>簡報", function(){ openVocabTemplateDialog(); }, "生詞簡報：貼圖片、一次產生整課生詞投影片（含 Gemini 畫圖指令）"), [rbBtn("🗂", "版面<br>配置", function(){ openSlideSetupDialog(); }, "投影片設定：大小、背景、範本"), rbBtn("📑", "章節<br>整理", function(){ openSlideSorter(); }, "整理檢視：大縮圖、拖曳重排、章節")]]);
       var fsel = qsx(".text-font-select"), szc = qsx(".board-font-select"), szWrap = szc && szc.closest(".size-combo"), boldB = qsx(".text-bold-btn");
       var colGrid = qsx(".text-popover .color-dot-grid"), colPick = qsx(".text-popover .color-picker-row");
       var colBox = document.createElement("div"); colBox.className = "rb-colors"; if(colGrid) colBox.appendChild(colGrid); if(colPick) colBox.appendChild(colPick); var colMine = qsx(".text-popover .my-colors"); if(colMine) colBox.appendChild(colMine);

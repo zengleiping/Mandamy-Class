@@ -2116,6 +2116,7 @@ function renderLibrary(){
   else if(!key || key.charAt(0) === "_" || !L[key] || (!L[key].unit && (L[key].book || DEFAULT_BOOK) !== cur)) key = S.lib.key = ks[0] || "_none";
   if(editing){
     var src = S.lib.pid ? "slides/practice.html?v=" + MM_V + "&embed=1&project=" + encodeURIComponent(S.lib.pid) : "slides/practice.html?v=" + MM_V + "&embed=1&newproject=" + encodeURIComponent(S.lib.creating ? lessonTitle(S.lib.creating) : "新的簡報");
+    try{ var pkv = key.charAt(0) === "_" ? null : parseKey(key); if(pkv) src += "&vt=" + encodeURIComponent((pkv.book || "") + "|" + pkv.no); }catch(eVt){}   // 讓簡報編輯器知道這是哪一課（生詞簡報範本自動選好這一課）
     html = '<div class="tabs"><button class="tab" data-pback="1">‹ 回' + esc(key.charAt(0) === "_" ? "教材" : lessonTitle(key)) + '</button></div><iframe class="frame" id="fr" src="' + esc(src) + '" allow="microphone; camera; autoplay; clipboard-write"></iframe>';
   } else if(S.lib.vtool){
     // 備課工具：生詞表製作（tools/vocab），開啟後自動帶入這一課的生詞
