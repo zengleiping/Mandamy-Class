@@ -8594,7 +8594,7 @@ window.mmTA = (function(){
     function renderTable(){
       var W = startWork(), rows = vtRows(), E = escapeHtml; if(W.active == null && rows.length) W.active = rows[0].i;
       function inp(r, f, cls){ return '<input class="vt-f ' + (cls || "") + '" data-i="' + r.i + '" data-f="' + E(f) + '" value="' + E(r.v[f] || "") + '">'; }
-      tblDiv.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><button type="button" class="vt-back">← 回設定</button><b>第 ' + E(W.lesson.lesson) + ' 課　生詞圖片與內容表</b><span class="tb-hint vt-cnt" style="margin:0;"></span><span class="tb-hint vt-draftst" style="margin:0;color:#6a8a5a;">💾 修改會自動存成草稿，可以先關掉、晚點再回來貼圖</span><span style="flex:1"></span><button type="button" class="vt-clrdraft" title="清掉這一課的草稿（文字修改與圖片）">🗑 清除草稿</button><button type="button" class="vt-gembtn" title="請 Gemini 把接下來幾個生詞畫在同一張綠底圖上，貼回來後自動切成一個一個">🍌 Gemini 整張圖（一次 8 個）</button><button type="button" class="vt-files">📁 選圖片檔（可多張，依序放進去）</button></div>' +
+      tblDiv.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><button type="button" class="vt-back">← 回設定</button><b>第 ' + E(W.lesson.lesson) + ' 課　生詞圖片與內容表</b><span class="tb-hint vt-cnt" style="margin:0;"></span><span class="tb-hint vt-draftst" style="margin:0;color:#6a8a5a;">💾 修改會自動存成草稿，可以先關掉、晚點再回來貼圖</span><span style="flex:1"></span><button type="button" class="vt-saveback" title="把這裡改的注音、拼音、英文、例句，存回這一課的生詞表（之後匯入、其他簡報看到的就是改過的）">⬆ 存回本課教材</button><button type="button" class="vt-clrdraft" title="清掉這一課的草稿（文字修改與圖片）">🗑 清除草稿</button><button type="button" class="vt-gembtn" title="請 Gemini 把接下來幾個生詞畫在同一張綠底圖上，貼回來後自動切成一個一個">🍌 Gemini 整張圖（一次 8 個）</button><button type="button" class="vt-files">📁 選圖片檔（可多張，依序放進去）</button></div>' +
         '<div class="vt-gem" style="display:none;"></div>' +
         '<div class="tb-hint" style="margin:0 0 6px;">① 點 🔍 到 Google 圖片找圖，右鍵「拷貝圖片」→ ② 回到這裡，<b>點亮要放圖的那一列，按 Ctrl＋V</b>（貼完會自動跳到下一列）。也可以把圖片檔拖進格子。注音、拼音、英文、例句都可以直接改，改的內容只用在這次產生的簡報。' + (tplHasSlot() ? "" : '<br><span style="color:var(--wrong);">⚠ 目前選的範本沒有圖片位置，圖片會放在畫面中間偏上，可能壓到文字；建議回上一頁把「範本」改成「生詞＋圖片」。</span>') + '</div>' +
         '<div style="max-height:58vh;overflow:auto;border:1px solid #e3d6c0;border-radius:10px;"><table class="vt-tbl"><thead><tr><th>#</th><th>生詞</th><th>注音</th><th>拼音</th><th>英文</th><th>圖片</th><th>例句</th><th>例句英文</th></tr></thead><tbody>' +
@@ -8701,6 +8701,26 @@ window.mmTA = (function(){
       return outs;
     }
     window.__vtSplitSheet = vtSplitSheet;
+    // 把表格裡改過的欄位寫回老師的教材庫（只寫有改的欄位、只寫同一個生詞）
+    async function saveBackToBank(){
+      var FIELDS = ["注音", "拼音", "英文翻譯", "例句（中文）", "例句（英文）"], orig = cd[parseInt(selL.value, 10)], changes = [];
+      work.lesson.vocab.forEach(function(v, i){ var o = orig.vocab[i]; if(!o || o["生詞"] !== v["生詞"]) return; FIELDS.forEach(function(f){ var a = String(v[f] || ""), b = String(o[f] || ""); if(a !== b) changes.push({ i: i, f: f, val: a }); }); });
+      if(!changes.length){ toast2("沒有需要存回的修改。"); return; }
+      if(!(currentTeacher && window.db) || window.__vtTestBank){ toast2("目前沒有連上雲端教材庫，無法存回（離線示範模式）。"); return; }
+      if(!confirm("要把 " + changes.length + " 處修改存回「" + vtKeyOf(orig).replace("|", "　第 ") + " 課」的生詞表嗎？\n之後匯入、或其他簡報用到這一課的生詞，看到的都是改過的版本。")) return;
+      try{
+        var snap = await get(ref(db, "teacherVocabBanks/" + currentTeacher.id)), bank = snap.exists() ? snap.val() : null, cdRaw = bank && bank.courseData, keys = Array.isArray(cdRaw) ? cdRaw.map(function(_, k){ return String(k); }) : Object.keys(cdRaw || {});
+        var k0 = keys.filter(function(k){ var l = cdRaw[k]; return l && String(l.lesson) === String(orig.lesson) && String(l.book || "") === String(orig.book || ""); })[0];
+        if(k0 == null) throw new Error("在教材庫找不到這一課");
+        var L0 = cdRaw[k0], vkeys = Array.isArray(L0.vocab) ? L0.vocab.map(function(_, k){ return String(k); }) : Object.keys(L0.vocab || {}), upd = {}, n = 0;
+        changes.forEach(function(c){ var vk = vkeys[c.i], vv = L0.vocab[vk]; if(!vv || vv["生詞"] !== work.lesson.vocab[c.i]["生詞"]) return; upd["teacherVocabBanks/" + currentTeacher.id + "/courseData/" + k0 + "/vocab/" + vk + "/" + c.f] = c.val; n++; });
+        if(!n) throw new Error("教材庫裡這一課的生詞已經跟這裡對不上（可能在別處被改過），請重新開啟");
+        upd["teacherVocabBanks/" + currentTeacher.id + "/updatedAt"] = Date.now();
+        await update(ref(db), upd);
+        changes.forEach(function(c){ orig.vocab[c.i][c.f] = c.val; });
+        toast2("✅ 已把 " + n + " 處修改存回本課教材。");
+      }catch(e){ alert("存回失敗：" + (e && e.message || e)); }
+    }
     var trBusy = {};
     async function retranslate(i, manual){
       var v = work.lesson.vocab[i], zh = String(v["例句（中文）"] || "").trim(); if(!zh || trBusy[i]) return;
@@ -8728,6 +8748,7 @@ window.mmTA = (function(){
       var t = e.target;
       if(t.closest(".vt-back")){ showTable(false); return; }
       if(t.closest(".vt-files")){ gem.pickSheet = false; fileIn.click(); return; }
+      if(t.closest(".vt-saveback")){ saveBackToBank(); return; }
       if(t.closest(".vt-clrdraft")){ if(confirm("清掉這一課的草稿（改過的文字和貼好的圖片）？")){ try{ localStorage.removeItem(draftKey()); var kc = vtKeyOf(cd[parseInt(selL.value, 10)]); Object.keys(work ? work.imgs : {}).forEach(function(ik){ vtIdbOp("readwrite", function(st){ return st.delete(kc + "#" + ik); }).catch(function(){}); }); }catch(e){} work = null; renderTable(); } return; }
       var trb = t.closest(".vt-tr"); if(trb){ retranslate(Number(trb.dataset.i), true); return; }
       if(t.closest(".vt-gembtn")){ gem.open = !gem.open; if(gem.open){ gem.start = work.active != null ? work.active : (vtRows()[0] || {}).i; gem.items = []; gem.sel = -1; } renderGem(); return; }
@@ -20887,6 +20908,7 @@ window.mmTA = (function(){
         // 平台課次頁「為這一課建立」：建一個空專案，通知外層歸到這一課
         var np = { id: uid("proj"), folderId: null, title: newTitle, desc: "", currentQId: null, sections: {} };
         fsData.projects[np.id] = np; saveFS(); window.__embedProject = np.id; openProject(np.id);
+        if(pq.get("vtopen")) setTimeout(function(){ try{ openVocabTemplateDialog(); }catch(eVo){ console.warn(eVo); } }, 600);   // 課次頁「📚 生詞簡報」：直接跳出對話框（課已由 vt= 選好）
         try{ parent.postMessage({ mm: "projectCreated", pid: np.id, title: newTitle }, "*"); }catch(e1){}
         pq.delete("newproject");
       }
