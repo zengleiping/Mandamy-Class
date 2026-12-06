@@ -8431,6 +8431,23 @@ window.mmTA = (function(){
     return out;
   }
   // —— AI 造句（老師自己的 Gemini 金鑰；金鑰只存在這台瀏覽器的 localStorage）——
+  async function vtTranslateZh(zh){   // 單一中文句 → 自然的英文翻譯（用已存的 Gemini 金鑰）
+    var key = ""; try{ key = localStorage.getItem("mm_gemini_key") || ""; }catch(e){}
+    if(!key) throw new Error("NOKEY");
+    var prompt = "請把下面這句台灣華語翻成自然、簡短、適合華語教材的英文句子，只回傳英文翻譯本身，不要任何說明或引號。\n" + zh;
+    var models = ["gemini-flash-latest", "gemini-2.5-flash"], lastErr = "";
+    for(var mi = 0; mi < models.length; mi++){
+      try{
+        var res = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + models[mi] + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+        var data = await res.json();
+        if(!res.ok){ lastErr = (data && data.error && data.error.message) || ("HTTP " + res.status); if(res.status === 404) continue; throw new Error(lastErr); }
+        var txt = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0].text;
+        return String(txt || "").trim().replace(/^["「]|["」]$/g, "");
+      }catch(e){ lastErr = e.message || String(e); if(!/404|not found/i.test(lastErr)) throw e; }
+    }
+    throw new Error(lastErr || "翻譯失敗");
+  }
+  window.__vtTranslateZh = vtTranslateZh;
   async function vtAiSentences(vocabList, learnedWords, lang, level){
     var key = ""; try{ key = localStorage.getItem("mm_gemini_key") || ""; }catch(e){}
     if(!key) throw new Error("還沒有填 Gemini 金鑰");
@@ -8549,7 +8566,7 @@ window.mmTA = (function(){
         '<div class="vt-gem" style="display:none;"></div>' +
         '<div class="tb-hint" style="margin:0 0 6px;">① 點 🔍 到 Google 圖片找圖，右鍵「拷貝圖片」→ ② 回到這裡，<b>點亮要放圖的那一列，按 Ctrl＋V</b>（貼完會自動跳到下一列）。也可以把圖片檔拖進格子。注音、拼音、英文、例句都可以直接改，改的內容只用在這次產生的簡報。' + (tplHasSlot() ? "" : '<br><span style="color:var(--wrong);">⚠ 目前選的範本沒有圖片位置，圖片會放在畫面中間偏上，可能壓到文字；建議回上一頁把「範本」改成「生詞＋圖片」。</span>') + '</div>' +
         '<div style="max-height:58vh;overflow:auto;border:1px solid #e3d6c0;border-radius:10px;"><table class="vt-tbl"><thead><tr><th>#</th><th>生詞</th><th>注音</th><th>拼音</th><th>英文</th><th>圖片</th><th>例句</th><th>例句英文</th></tr></thead><tbody>' +
-        rows.map(function(r, k){ return '<tr data-i="' + r.i + '"' + (W.active === r.i ? ' class="vt-act"' : '') + '><td class="vt-n">' + (k + 1) + '</td><td class="vt-w">' + E(r.v["生詞"]) + '</td><td>' + inp(r, "注音") + '</td><td>' + inp(r, "拼音") + '</td><td>' + inp(r, "英文翻譯") + '</td><td class="vt-ic"><div class="vt-img" data-i="' + r.i + '">' + imgCell(r.i) + '</div></td><td>' + inp(r, "例句（中文）", "vt-wide") + '</td><td>' + inp(r, "例句（英文）", "vt-wide") + '</td></tr>'; }).join("") + '</tbody></table></div>';
+        rows.map(function(r, k){ return '<tr data-i="' + r.i + '"' + (W.active === r.i ? ' class="vt-act"' : '') + '><td class="vt-n">' + (k + 1) + '</td><td class="vt-w">' + E(r.v["生詞"]) + '</td><td>' + inp(r, "注音") + '</td><td>' + inp(r, "拼音") + '</td><td>' + inp(r, "英文翻譯") + '</td><td class="vt-ic"><div class="vt-img" data-i="' + r.i + '">' + imgCell(r.i) + '</div></td><td>' + inp(r, "例句（中文）", "vt-wide") + '</td><td>' + '<div style="display:flex;gap:4px;align-items:center;">' + inp(r, "例句（英文）", "vt-wide") + '<a class="vt-tr" data-i="' + r.i + '" title="用 Gemini 重新翻譯這句中文" style="cursor:pointer;font-size:16px;">🌐</a></div></td></tr>'; }).join("") + '</tbody></table></div>';
       refreshCnt(); if(gem.open) renderGem();
     }
     function showTable(on){ optsDiv.style.display = on ? "none" : ""; tblDiv.style.display = on ? "" : "none"; modal.style.width = on ? "min(1180px,97vw)" : "min(560px,95vw)"; if(on) renderTable(); }
@@ -8650,6 +8667,15 @@ window.mmTA = (function(){
       return outs;
     }
     window.__vtSplitSheet = vtSplitSheet;
+    var trBusy = {};
+    async function retranslate(i, manual){
+      var v = work.lesson.vocab[i], zh = String(v["例句（中文）"] || "").trim(); if(!zh || trBusy[i]) return;
+      var inpEn = tblDiv.querySelector('input[data-i="' + i + '"][data-f="例句（英文）"]'); if(!inpEn) return;
+      trBusy[i] = 1; var old = inpEn.value; inpEn.placeholder = "翻譯中…"; inpEn.style.borderColor = "#E8825A";
+      try{ var en = await vtTranslateZh(zh); if(en && String(work.lesson.vocab[i]["例句（中文）"] || "").trim() === zh){ v["例句（英文）"] = en; inpEn.value = en; inpEn.dataset.edited = "0"; inpEn.style.borderColor = ""; inpEn.title = ""; } }
+      catch(e){ inpEn.value = old; if(e && e.message === "NOKEY"){ inpEn.style.borderColor = "#E8825A"; inpEn.title = "中文改了，英文可能不對；到「回設定 → AI 造句」貼一次 Gemini 金鑰，之後就會自動翻譯"; if(manual) toast2("還沒有 Gemini 金鑰：到「回設定」勾 AI 造句貼一次金鑰，之後改句子會自動翻譯。"); } else { inpEn.style.borderColor = "#E8825A"; toast2("翻譯失敗：" + (e && e.message || e)); } }
+      inpEn.placeholder = ""; delete trBusy[i];
+    }
     function toast2(m){ try{ toast(m); }catch(e){ alert(m); } }
     var fileIn = document.createElement("input"); fileIn.type = "file"; fileIn.accept = "image/*"; fileIn.multiple = true; fileIn.style.display = "none"; modal.appendChild(fileIn);
     fileIn.onchange = function(){ var fl = fileIn.files; if(gem.open && gem.pickSheet){ gem.pickSheet = false; if(fl[0]) gemSplit(fl[0]); } else placeFiles(work && work.active, fl); fileIn.value = ""; };
@@ -8668,6 +8694,7 @@ window.mmTA = (function(){
       var t = e.target;
       if(t.closest(".vt-back")){ showTable(false); return; }
       if(t.closest(".vt-files")){ gem.pickSheet = false; fileIn.click(); return; }
+      var trb = t.closest(".vt-tr"); if(trb){ retranslate(Number(trb.dataset.i), true); return; }
       if(t.closest(".vt-gembtn")){ gem.open = !gem.open; if(gem.open){ gem.start = work.active != null ? work.active : (vtRows()[0] || {}).i; gem.items = []; gem.sel = -1; } renderGem(); return; }
       if(t.closest(".vt-gclose")){ gem.open = false; renderGem(); return; }
       if(t.closest(".vt-gcopy")){ var ta = tblDiv.querySelector(".vt-gprompt"); try{ navigator.clipboard.writeText(ta.value); toast2("已複製提示詞，到 Gemini 貼上。"); }catch(e){ ta.select(); document.execCommand("copy"); } return; }
@@ -8683,7 +8710,11 @@ window.mmTA = (function(){
       var tr = t.closest("tr[data-i]"); if(tr) setActive(Number(tr.dataset.i));
     });
     tblDiv.addEventListener("focusin", function(e){ var tr = e.target.closest && e.target.closest("tr[data-i]"); if(tr) setActive(Number(tr.dataset.i)); });
-    tblDiv.addEventListener("input", function(e){ var f = e.target; if(f.classList && f.classList.contains("vt-gscene")){ try{ localStorage.setItem("mm_vt_scenetpl", f.value); }catch(e2){} return; }
+    tblDiv.addEventListener("change", function(e){   // 中文例句改完（離開輸入格）：自動翻成英文，除非你剛好自己也改了英文
+      var f = e.target; if(!(f.classList && f.classList.contains("vt-f") && f.dataset.f === "例句（中文）") || !work) return;
+      var i = Number(f.dataset.i), en = tblDiv.querySelector('input[data-i="' + i + '"][data-f="例句（英文）"]'); if(en && en.dataset.edited === "1") return; retranslate(i, false);
+    });
+    tblDiv.addEventListener("input", function(e){ var f0 = e.target; if(f0.dataset && f0.dataset.f === "例句（英文）"){ f0.dataset.edited = "1"; f0.style.borderColor = ""; } var f = e.target; if(f.classList && f.classList.contains("vt-gscene")){ try{ localStorage.setItem("mm_vt_scenetpl", f.value); }catch(e2){} return; }
       if(f.classList && f.classList.contains("vt-gstyle")){ try{ localStorage.setItem("mm_vt_gemstyle", f.value); }catch(e2){} var ta = tblDiv.querySelector(".vt-gprompt"); if(ta) ta.value = gemPrompt(); return; } if(f.classList && f.classList.contains("vt-f") && work){ work.lesson.vocab[Number(f.dataset.i)][f.dataset.f] = f.value; } });
     tblDiv.addEventListener("dragover", function(e){ if(e.dataTransfer && Array.prototype.some.call(e.dataTransfer.types || [], function(t){ return t === "Files"; })) e.preventDefault(); });
     tblDiv.addEventListener("drop", function(e){ if(!(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length)) return; e.preventDefault(); if(gem.open && e.target.closest && e.target.closest(".vt-gem")){ gemSplit(e.dataTransfer.files[0]); return; } var tr = e.target.closest && e.target.closest("tr[data-i]"); placeFiles(tr ? Number(tr.dataset.i) : (work && work.active), e.dataTransfer.files); });
