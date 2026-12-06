@@ -8552,6 +8552,30 @@ window.mmTA = (function(){
     }
     function vtRows(){ return work.lesson.vocab.map(function(v, i){ return { v: v, i: i }; }).filter(function(r){ return r.v["生詞"]; }); }
     function startWork(){ var idx = parseInt(selL.value, 10); if(!work || work.idx !== idx) work = { idx: idx, lesson: JSON.parse(JSON.stringify(cd[idx])), imgs: {}, urls: {}, active: null }; return work; }
+    // ---- 草稿：表格裡的修改和已貼的圖片自動存在這台電腦，關掉對話框、重新整理、隔天回來都還在 ----
+    function draftKey(){ return "mm_vt_draft:" + vtKeyOf(cd[parseInt(selL.value, 10)]); }
+    var draftTimer = null;
+    function saveDraft(){
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(function(){
+        if(!work) return;
+        try{
+          var d = { ts: Date.now(), vocab: work.lesson.vocab.map(function(v){ return { w: v["生詞"], zy: v["注音"] || "", py: v["拼音"] || "", en: v["英文翻譯"] || "", zh: v["例句（中文）"] || "", se: v["例句（英文）"] || "" }; }), imgs: work.refs || {}, active: work.active };
+          localStorage.setItem("mm_vt_draft:" + vtKeyOf(work.lesson), JSON.stringify(d));
+          var el = tblDiv.querySelector(".vt-draftst"); if(el) el.textContent = "💾 草稿已自動儲存 " + new Date(d.ts).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
+        }catch(e){ var el2 = tblDiv.querySelector(".vt-draftst"); if(el2) el2.textContent = "⚠ 草稿存不下（空間不足）"; }
+      }, 500);
+    }
+    async function restoreDraft(){
+      var W = work; if(!W || W.restored) return; W.restored = true;
+      var d = null; try{ d = JSON.parse(localStorage.getItem("mm_vt_draft:" + vtKeyOf(W.lesson)) || "null"); }catch(e){}
+      if(!d) return;
+      (d.vocab || []).forEach(function(x, i){ var v = W.lesson.vocab[i]; if(!v || v["生詞"] !== x.w) return; v["注音"] = x.zy; v["拼音"] = x.py; v["英文翻譯"] = x.en; v["例句（中文）"] = x.zh; v["例句（英文）"] = x.se; });
+      W.refs = {}; var n = 0;
+      for(var k in (d.imgs || {})){ try{ var rec = (MO && MO.ok) ? await MO.getMedia(String(d.imgs[k]).replace(/^mm:/, "")) : null; if(rec && rec.blob){ W.imgs[k] = rec.blob; W.urls[k] = URL.createObjectURL(rec.blob); W.refs[k] = d.imgs[k]; n++; } }catch(e){} }
+      if(d.active != null) W.active = d.active;
+      if(n || (d.vocab || []).length) toast2("已載入上次的草稿" + (n ? "（" + n + " 張圖片）" : "") + "。");
+    }
     function tplHasSlot(){ return (curTpl().shapes || []).some(function(x){ return x && x.tpl === "img"; }); }
     function kwOf(v){ return String(v["圖片搜尋關鍵字（英文）"] || v["英文翻譯"] || v["生詞"] || ""); }
     function imgCell(i){
@@ -8562,22 +8586,24 @@ window.mmTA = (function(){
     function renderTable(){
       var W = startWork(), rows = vtRows(), E = escapeHtml; if(W.active == null && rows.length) W.active = rows[0].i;
       function inp(r, f, cls){ return '<input class="vt-f ' + (cls || "") + '" data-i="' + r.i + '" data-f="' + E(f) + '" value="' + E(r.v[f] || "") + '">'; }
-      tblDiv.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><button type="button" class="vt-back">← 回設定</button><b>第 ' + E(W.lesson.lesson) + ' 課　生詞圖片與內容表</b><span class="tb-hint vt-cnt" style="margin:0;"></span><span style="flex:1"></span><button type="button" class="vt-gembtn" title="請 Gemini 把接下來幾個生詞畫在同一張綠底圖上，貼回來後自動切成一個一個">🍌 Gemini 整張圖（一次 8 個）</button><button type="button" class="vt-files">📁 選圖片檔（可多張，依序放進去）</button></div>' +
+      tblDiv.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><button type="button" class="vt-back">← 回設定</button><b>第 ' + E(W.lesson.lesson) + ' 課　生詞圖片與內容表</b><span class="tb-hint vt-cnt" style="margin:0;"></span><span class="tb-hint vt-draftst" style="margin:0;color:#6a8a5a;">💾 修改會自動存成草稿，可以先關掉、晚點再回來貼圖</span><span style="flex:1"></span><button type="button" class="vt-clrdraft" title="清掉這一課的草稿（文字修改與圖片）">🗑 清除草稿</button><button type="button" class="vt-gembtn" title="請 Gemini 把接下來幾個生詞畫在同一張綠底圖上，貼回來後自動切成一個一個">🍌 Gemini 整張圖（一次 8 個）</button><button type="button" class="vt-files">📁 選圖片檔（可多張，依序放進去）</button></div>' +
         '<div class="vt-gem" style="display:none;"></div>' +
         '<div class="tb-hint" style="margin:0 0 6px;">① 點 🔍 到 Google 圖片找圖，右鍵「拷貝圖片」→ ② 回到這裡，<b>點亮要放圖的那一列，按 Ctrl＋V</b>（貼完會自動跳到下一列）。也可以把圖片檔拖進格子。注音、拼音、英文、例句都可以直接改，改的內容只用在這次產生的簡報。' + (tplHasSlot() ? "" : '<br><span style="color:var(--wrong);">⚠ 目前選的範本沒有圖片位置，圖片會放在畫面中間偏上，可能壓到文字；建議回上一頁把「範本」改成「生詞＋圖片」。</span>') + '</div>' +
         '<div style="max-height:58vh;overflow:auto;border:1px solid #e3d6c0;border-radius:10px;"><table class="vt-tbl"><thead><tr><th>#</th><th>生詞</th><th>注音</th><th>拼音</th><th>英文</th><th>圖片</th><th>例句</th><th>例句英文</th></tr></thead><tbody>' +
         rows.map(function(r, k){ return '<tr data-i="' + r.i + '"' + (W.active === r.i ? ' class="vt-act"' : '') + '><td class="vt-n">' + (k + 1) + '</td><td class="vt-w">' + E(r.v["生詞"]) + '</td><td>' + inp(r, "注音") + '</td><td>' + inp(r, "拼音") + '</td><td>' + inp(r, "英文翻譯") + '</td><td class="vt-ic"><div class="vt-img" data-i="' + r.i + '">' + imgCell(r.i) + '</div></td><td>' + inp(r, "例句（中文）", "vt-wide") + '</td><td>' + '<div style="display:flex;gap:4px;align-items:center;">' + inp(r, "例句（英文）", "vt-wide") + '<a class="vt-tr" data-i="' + r.i + '" title="用 Gemini 重新翻譯這句中文" style="cursor:pointer;font-size:16px;">🌐</a></div></td></tr>'; }).join("") + '</tbody></table></div>';
       refreshCnt(); if(gem.open) renderGem();
     }
-    function showTable(on){ optsDiv.style.display = on ? "none" : ""; tblDiv.style.display = on ? "" : "none"; modal.style.width = on ? "min(1180px,97vw)" : "min(560px,95vw)"; if(on) renderTable(); }
+    async function showTable(on){ optsDiv.style.display = on ? "none" : ""; tblDiv.style.display = on ? "" : "none"; modal.style.width = on ? "min(1180px,97vw)" : "min(560px,95vw)"; if(on){ startWork(); await restoreDraft(); renderTable(); } }
     function setActive(i){ if(!work) return; work.active = i; tblDiv.querySelectorAll("tr[data-i]").forEach(function(tr){ tr.classList.toggle("vt-act", Number(tr.dataset.i) === i); }); }
     async function setImg(i, blob){
       var sm = blob; try{ sm = await shrinkImageBlob(blob, { edge: 1600, q: 0.85, webp: true }); }catch(e){}
       if(work.urls[i]) try{ URL.revokeObjectURL(work.urls[i]); }catch(e){}
       work.imgs[i] = sm; work.urls[i] = URL.createObjectURL(sm);
+      try{ if(MO && MO.ok){ work.refs = work.refs || {}; work.refs[i] = "mm:" + (await MO.putMedia(sm, "")); } }catch(e){}
+      saveDraft();
       var cell = tblDiv.querySelector('.vt-img[data-i="' + i + '"]'); if(cell) cell.innerHTML = imgCell(i); refreshCnt();
     }
-    function dropImg(i){ if(work.urls[i]) try{ URL.revokeObjectURL(work.urls[i]); }catch(e){} delete work.imgs[i]; delete work.urls[i]; var cell = tblDiv.querySelector('.vt-img[data-i="' + i + '"]'); if(cell) cell.innerHTML = imgCell(i); refreshCnt(); }
+    function dropImg(i){ if(work.urls[i]) try{ URL.revokeObjectURL(work.urls[i]); }catch(e){} delete work.imgs[i]; delete work.urls[i]; if(work.refs) delete work.refs[i]; saveDraft(); var cell = tblDiv.querySelector('.vt-img[data-i="' + i + '"]'); if(cell) cell.innerHTML = imgCell(i); refreshCnt(); }
     async function placeFiles(startI, files){   // 從這一列開始，一張一列依序放進去；放完把亮起來的那一列移到下一個空位
       if(!work) return; var rows = vtRows(), pos = Math.max(0, rows.findIndex(function(r){ return r.i === startI; })), k = 0;
       files = Array.prototype.filter.call(files, function(f){ return f && /^image\//.test(f.type || ""); });
@@ -8672,7 +8698,7 @@ window.mmTA = (function(){
       var v = work.lesson.vocab[i], zh = String(v["例句（中文）"] || "").trim(); if(!zh || trBusy[i]) return;
       var inpEn = tblDiv.querySelector('input[data-i="' + i + '"][data-f="例句（英文）"]'); if(!inpEn) return;
       trBusy[i] = 1; var old = inpEn.value; inpEn.placeholder = "翻譯中…"; inpEn.style.borderColor = "#E8825A";
-      try{ var en = await vtTranslateZh(zh); if(en && String(work.lesson.vocab[i]["例句（中文）"] || "").trim() === zh){ v["例句（英文）"] = en; inpEn.value = en; inpEn.dataset.edited = "0"; inpEn.style.borderColor = ""; inpEn.title = ""; } }
+      try{ var en = await vtTranslateZh(zh); if(en && String(work.lesson.vocab[i]["例句（中文）"] || "").trim() === zh){ v["例句（英文）"] = en; saveDraft(); inpEn.value = en; inpEn.dataset.edited = "0"; inpEn.style.borderColor = ""; inpEn.title = ""; } }
       catch(e){ inpEn.value = old; if(e && e.message === "NOKEY"){ inpEn.style.borderColor = "#E8825A"; inpEn.title = "中文改了，英文可能不對；到「回設定 → AI 造句」貼一次 Gemini 金鑰，之後就會自動翻譯"; if(manual) toast2("還沒有 Gemini 金鑰：到「回設定」勾 AI 造句貼一次金鑰，之後改句子會自動翻譯。"); } else { inpEn.style.borderColor = "#E8825A"; toast2("翻譯失敗：" + (e && e.message || e)); } }
       inpEn.placeholder = ""; delete trBusy[i];
     }
@@ -8694,6 +8720,7 @@ window.mmTA = (function(){
       var t = e.target;
       if(t.closest(".vt-back")){ showTable(false); return; }
       if(t.closest(".vt-files")){ gem.pickSheet = false; fileIn.click(); return; }
+      if(t.closest(".vt-clrdraft")){ if(confirm("清掉這一課的草稿（改過的文字和貼好的圖片）？")){ try{ localStorage.removeItem(draftKey()); }catch(e){} work = null; renderTable(); } return; }
       var trb = t.closest(".vt-tr"); if(trb){ retranslate(Number(trb.dataset.i), true); return; }
       if(t.closest(".vt-gembtn")){ gem.open = !gem.open; if(gem.open){ gem.start = work.active != null ? work.active : (vtRows()[0] || {}).i; gem.items = []; gem.sel = -1; } renderGem(); return; }
       if(t.closest(".vt-gclose")){ gem.open = false; renderGem(); return; }
@@ -8715,7 +8742,7 @@ window.mmTA = (function(){
       var i = Number(f.dataset.i), en = tblDiv.querySelector('input[data-i="' + i + '"][data-f="例句（英文）"]'); if(en && en.dataset.edited === "1") return; retranslate(i, false);
     });
     tblDiv.addEventListener("input", function(e){ var f0 = e.target; if(f0.dataset && f0.dataset.f === "例句（英文）"){ f0.dataset.edited = "1"; f0.style.borderColor = ""; } var f = e.target; if(f.classList && f.classList.contains("vt-gscene")){ try{ localStorage.setItem("mm_vt_scenetpl", f.value); }catch(e2){} return; }
-      if(f.classList && f.classList.contains("vt-gstyle")){ try{ localStorage.setItem("mm_vt_gemstyle", f.value); }catch(e2){} var ta = tblDiv.querySelector(".vt-gprompt"); if(ta) ta.value = gemPrompt(); return; } if(f.classList && f.classList.contains("vt-f") && work){ work.lesson.vocab[Number(f.dataset.i)][f.dataset.f] = f.value; } });
+      if(f.classList && f.classList.contains("vt-gstyle")){ try{ localStorage.setItem("mm_vt_gemstyle", f.value); }catch(e2){} var ta = tblDiv.querySelector(".vt-gprompt"); if(ta) ta.value = gemPrompt(); return; } if(f.classList && f.classList.contains("vt-f") && work){ work.lesson.vocab[Number(f.dataset.i)][f.dataset.f] = f.value; saveDraft(); } });
     tblDiv.addEventListener("dragover", function(e){ if(e.dataTransfer && Array.prototype.some.call(e.dataTransfer.types || [], function(t){ return t === "Files"; })) e.preventDefault(); });
     tblDiv.addEventListener("drop", function(e){ if(!(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length)) return; e.preventDefault(); if(gem.open && e.target.closest && e.target.closest(".vt-gem")){ gemSplit(e.dataTransfer.files[0]); return; } var tr = e.target.closest && e.target.closest("tr[data-i]"); placeFiles(tr ? Number(tr.dataset.i) : (work && work.active), e.dataTransfer.files); });
     if($(".vt-table")) $(".vt-table").onclick = function(){ showTable(true); };
