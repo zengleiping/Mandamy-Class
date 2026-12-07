@@ -8425,15 +8425,19 @@ window.mmTA = (function(){
     if(top.querySelector(".vt-files, .vt-img")) return null;   // 生詞圖片表有自己的貼上（貼到選中的那一列）
     var inputs = Array.prototype.slice.call(top.querySelectorAll('input[type="file"]')).filter(function(i){ return /image|^$/.test(i.accept || ""); });
     if(!inputs.length) return null;
-    if(mmLastFileInput && inputs.indexOf(mmLastFileInput) >= 0 && Date.now() - mmLastFileInputAt < 180000) return mmLastFileInput;
-    var media = inputs.filter(function(i){ return /media/.test(i.id || i.className || ""); })
-      .filter(function(i){ var sec = i.closest("details"); return !sec || sec.open; });
-    return media[0] || inputs[0];
+    // 檔案欄位本身都是隱藏的：看它所在的區塊有沒有顯示（例如沒在用的「白板圖片」「寫漢字圖片」區塊是隱藏的，不能貼到那裡）
+    var shown = function(i){ var p = i.parentElement; return !!(p && p.getClientRects().length); };
+    var folded = function(i){ var d = i.closest("details"); return !!(d && !d.open && d.getClientRects().length); };   // 收在「⚙️ 更多選項」裡：貼上時自動展開
+    var isMedia = function(i){ return /media/.test(i.id || i.className || ""); };
+    if(mmLastFileInput && inputs.indexOf(mmLastFileInput) >= 0 && Date.now() - mmLastFileInputAt < 180000 && (shown(mmLastFileInput) || folded(mmLastFileInput))){ if(folded(mmLastFileInput)) mmLastFileInput.closest("details").open = true; return mmLastFileInput; }
+    var pick = inputs.filter(function(i){ return isMedia(i) && shown(i); })[0] || inputs.filter(function(i){ return !isMedia(i) && shown(i); })[0] || inputs.filter(function(i){ return isMedia(i) && folded(i); })[0];
+    if(pick && folded(pick)) pick.closest("details").open = true;
+    return pick || null;
   }
   document.addEventListener("paste", function(e){
     if(isStudent || e.defaultPrevented || !e.clipboardData) return;
-    var inp = mmOpenDialogFileInput(); if(!inp) return;
     var files = mmPasteImageFiles(e.clipboardData); if(!files.length) return;   // 剪貼簿是文字：照平常貼到輸入框
+    var inp = mmOpenDialogFileInput(); if(!inp) return;
     e.preventDefault(); e.stopPropagation();
     try{
       var dt = new DataTransfer(); files.forEach(function(f){ if(inp.multiple || !dt.items.length) dt.items.add(f); });
