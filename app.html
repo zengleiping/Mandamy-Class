@@ -1652,6 +1652,38 @@ async function applyVocabAdd(fx){
   await fbUpdate("teacherVocabBanks/" + t, { courseData: cd, updatedAt: Date.now(), updatedBy: S.teacher.name || t });
   await syncLessonIndex();
 }
+// 合併考卷：以新版考卷為底，把原版（老師已經貼了圖的）填空大題整份搬進來取代新版的填空大題；原版其他有附圖的題目另放一大題（不計分），原版不動
+async function applyProjectMerge(fx){
+  var t = S.teacher.id, base = "teacherLibraries/" + t + "/projects/", key = lkey(fx.book || DEFAULT_BOOK, fx.lesson);
+  var idx = (((S.plat.lessons || {})[key] || {}).projects) || {}, baseId = null, re = fx.titleRe ? new RegExp(fx.titleRe) : null;
+  Object.keys(idx).forEach(function(pid){ if(pid === fx.newId) return; if(pid === fx.baseId) baseId = pid; else if(!baseId && re && re.test(String((idx[pid] || {}).title || ""))) baseId = pid; });
+  if(!baseId) throw new Error("base exam not found");
+  if(await fbGet(base + fx.newId + "/id")) return;   // 已經合併過
+  var old = await fbGet(base + baseId); if(!old || !old.sections) throw new Error("base empty");
+  var r = await fetch(fx.addFile + "?v=" + MM_V, { cache: "no-store" }); if(!r.ok) throw new Error("new exam file missing");
+  var nw = await r.json(), merged = JSON.parse(JSON.stringify(nw));
+  merged.id = fx.newId; merged.title = fx.newTitle || merged.title; if(old.folderId) merged.folderId = old.folderId;
+  function qList(sec){ var qs = sec.questions || {}; return Object.keys(qs).map(function(k){ return qs[k]; }).sort(function(a, b){ return (a.order || 0) - (b.order || 0); }); }
+  var oldSecs = Object.keys(old.sections).map(function(k){ return old.sections[k]; }).sort(function(a, b){ return (a.order || 0) - (b.order || 0); });
+  var oldFill = oldSecs.filter(function(x){ return x.type === "fill"; })[0];
+  var newFillId = Object.keys(merged.sections).filter(function(k){ return merged.sections[k].type === "fill"; })[0];
+  if(oldFill && newFillId){
+    var ns = merged.sections[newFillId], pts = 0; qList(ns).forEach(function(q){ pts += Number(q.weight) || 0; });
+    var oq = qList(oldFill), each = oq.length ? Math.round(pts / oq.length * 10) / 10 : 1, qs2 = {};
+    oq.forEach(function(q, i){ var c = JSON.parse(JSON.stringify(q)); c.order = i; c.weight = each; qs2[c.id] = c; });
+    ns.questions = qs2; if(oldFill.media) ns.media = JSON.parse(JSON.stringify(oldFill.media));
+    ns.title = ns.title.replace(/（[^）]*）/, "（看圖，每題 " + each + " 分）");
+  }
+  // 原版其他有附圖的題目：另外放一大題（不計分），老師再決定要不要留
+  var extra = {}, nOrd = Object.keys(merged.sections).length;
+  oldSecs.forEach(function(sec){ if(sec === oldFill) return; var hit = qList(sec).filter(function(q){ return q.media && (Array.isArray(q.media) ? q.media.length : Object.keys(q.media).length); }); if(!hit.length) return;
+    var sid = "se_old_" + (sec.id || nOrd), qs3 = {}; hit.forEach(function(q, i){ var c = JSON.parse(JSON.stringify(q)); c.order = i; c.weight = 0; qs3[c.id] = c; });
+    extra[sid] = { id: sid, title: "第 " + (++nOrd) + " 大題：原版有附圖的題目（" + (sec.title || "") + "，不計分，請決定要不要保留）", type: sec.type, order: nOrd - 1, questions: qs3 }; });
+  Object.keys(extra).forEach(function(k){ merged.sections[k] = extra[k]; });
+  await fbSet(base + fx.newId, merged);
+  var lm = (S.plat.lessonMap || {})[baseId]; if(lm){ S.plat.lessonMap[fx.newId] = lm; await fbSet("teacherPlatform/" + t + "/lessonMap/" + fx.newId, lm); }
+  try{ await syncLessonIndex(); }catch(e){}
+}
 // 修正已經存在的生詞欄位／課文注音：只有目前的內容還和 from 一模一樣（老師沒改過）才換成 to
 async function applyVocabSet(fx){
   var bid = fx.book || (fx.bookTitle ? findBookByTitle(fx.bookTitle) : DEFAULT_BOOK); if(!bid) return;
@@ -1696,6 +1728,7 @@ async function applyContentFixes(){
     if(fx.kind === "projectEdit"){ try{ await applyProjectEdit(fx); }catch(e){ console.warn("projectEdit", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabSet"){ try{ await applyVocabSet(fx); }catch(e){ console.warn("vocabSet", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabFill"){ try{ await applyVocabFill(fx); }catch(e){ console.warn("vocabFill", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
+    if(fx.kind === "projectMerge"){ try{ await applyProjectMerge(fx); }catch(e){ console.warn("projectMerge", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabAdd"){ try{ await applyVocabAdd(fx); }catch(e){ console.warn("vocabAdd", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     var tl = {}; try{ tl = (await fbGet(base + "/transList")) || {}; }catch(e){ continue; }
     var touched = {};
