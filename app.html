@@ -724,7 +724,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261208-0430";
+var MM_BUILD = "20261208-0435";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -7567,6 +7567,47 @@ function cpFlat(proj){
   });
   return out;
 }
+// 比對一頁題目的內容（不看排序、隱藏等上課時會變的欄位；空值、null 都當作沒有）
+function cpQSig(q){
+  var skip = { id: 1, order: 1, hidden: 1, qselHidden: 1, updatedAt: 1 };
+  function c(v, top){
+    if(v === null || v === undefined || v === "" || v === false) return undefined;
+    if(Array.isArray(v)){ var a = v.map(function(x){ return c(x); }).filter(function(x){ return x !== undefined; }); return a.length ? a : undefined; }
+    if(typeof v === "object"){ var o = {}, n = 0; Object.keys(v).sort().forEach(function(k){ if(top && skip[k]) return; var x = c(v[k]); if(x !== undefined){ o[k] = x; n++; } }); return n ? o : undefined; }
+    return v;
+  }
+  try{ return JSON.stringify(c(q, true) || {}); }catch(e){ return ""; }
+}
+// 打開班級的投影片／練習題時：教材區（通用版）改過、這個班的存檔還是舊的，就在上方提醒，一鍵挑出改過的頁更新
+var CC_STALE = {};
+async function ccCheckStale(pid, rid){
+  var cid = S.sel && S.sel.c; if(!cid || !rid || !S.teacher || (S.live && S.live.on)) return;
+  var key = cid + "|" + pid, now = Date.now();
+  if(CC_STALE[key] && CC_STALE[key].dismissed) return;
+  if(CC_STALE[key] && now - CC_STALE[key].at < 60000){ ccShowStale(pid, CC_STALE[key].n); return; }
+  CC_STALE[key] = { at: now, n: 0 };
+  var ms, rp;
+  try{ var r = await Promise.all([fbGet("teacherLibraries/" + S.teacher.id + "/projects/" + pid + "/sections"), fbGet("rooms/" + rid + "/project/sections")]); ms = r[0]; rp = r[1]; }catch(e){ return; }
+  if(!ms || !rp) return;
+  // 對應方式和「只更新部分頁面」一樣：同編號對同編號，對不上的照頁序
+  var M = cpFlat({ sections: ms }), R = cpFlat({ sections: rp }), inRoom = {}, Mset = {}, used = {}, n = 0;
+  R.forEach(function(x){ inRoom[x.qid] = x; }); M.forEach(function(m){ Mset[m.qid] = 1; });
+  var tg = M.map(function(m){ var t = inRoom[m.qid] || null; if(t) used[t.qid] = 1; return t; });
+  tg.forEach(function(t, i){ if(t) return; var c = R[i]; if(c && !Mset[c.qid] && !used[c.qid]){ tg[i] = c; used[c.qid] = 1; } });
+  M.forEach(function(m, i){ if(!tg[i] || cpQSig(m.q) !== cpQSig(tg[i].q)) n++; });
+  CC_STALE[key].n = n;
+  if(S.sub === pid && S.sel && S.sel.c === cid) ccShowStale(pid, n);
+}
+function ccShowStale(pid, n){
+  var old = document.getElementById("ccstale"); if(old) old.remove();
+  if(!n || (S.live && S.live.on) || S.sub !== pid) return;
+  if(!document.getElementById("fr")) return;
+  var bar = document.createElement("div"); bar.id = "ccstale";
+  bar.style.cssText = "position:fixed;z-index:900;top:150px;left:50%;transform:translateX(-50%);width:min(640px,94vw);box-sizing:border-box;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:#FFF4DE;color:#5a3d00;border:1.5px solid #F2C77B;box-shadow:0 6px 20px rgba(0,0,0,.15);font-size:15px;";
+  bar.innerHTML = '<span style="flex:1;min-width:220px;">📝 教材區有 <b>' + n + '</b> 頁改過（例如新加的圖片），這個班上課用的存檔還是舊的。</span><button type="button" class="btn sm primary" data-cc="go">看看要更新哪幾頁</button><button type="button" class="btn sm" data-cc="no" title="這次先不更新（重新整理後會再提醒）">先不要</button>';
+  bar.onclick = function(e){ var b = e.target.closest("[data-cc]"); if(!b) return; var k = (S.sel && S.sel.c) + "|" + pid; if(b.dataset.cc === "no"){ CC_STALE[k] = Object.assign(CC_STALE[k] || {}, { dismissed: true }); bar.remove(); return; } bar.remove(); delete CC_STALE[k]; classPartialUpdate(pid, { changed: true }); };
+  document.body.appendChild(bar);
+}
 function cpIds(pr){ var o = {}; ["texts", "images", "shapes", "tables"].forEach(function(k){ arrOf(pr && pr[k]).forEach(function(x){ if(x && x.id) o[x.id] = 1; }); }); return o; }
 // ---------- 通用教材有頁面不見了：從班級存檔（含「重建」之前的舊存檔）把不見的頁面補回通用教材 ----------
 // 只「補」不「蓋」：通用教材現有的頁面一頁都不會動（只會重排頁序）；補之前先把整份通用教材備份一份到 teacherPlatform/{老師}/masterRescueBackup/{簡報}。
@@ -7676,7 +7717,7 @@ async function classRescueMaster(pid){
     }catch(er){ console.error("classRescueMaster write", er); alert("補回失敗：" + (er && (er.code || er.message) || er) + "\n\n什麼都還沒有被改動（失敗在寫入之前或寫入中，請重新整理後檢查通用教材）。"); b.disabled = false; b.textContent = "補回選取的頁面"; }
   };
 }
-async function classPartialUpdate(pid){
+async function classPartialUpdate(pid, opts){
   var cid = S.sel && S.sel.c, cur = cid && S.classRooms && S.classRooms[cid] && S.classRooms[cid][pid], rid = cur && cur.room;
   if(!rid){ alert("這個班還沒有這份教材的存檔，下次打開會自動用最新的通用教材建立，不需要部分更新。"); return; }
   if(S.live && S.live.on){ alert("上課中不能更新，請先結束上課。"); return; }
@@ -7701,11 +7742,13 @@ async function classPartialUpdate(pid){
     r.isNew = !r.tgt; r.notes = !!(rp && arrOf(rp.strokes).length);
   });
   var gone = R.filter(function(x){ return !usedRoom[x.qid] && !Mset[x.qid]; });
+  rows.forEach(function(r){ r.changed = r.isNew || cpQSig(r.x.q) !== cpQSig(r.tgt.q); });
+  if(opts && opts.changed) rows.forEach(function(r){ if(r.changed) picked[r.x.qid] = true; });
   function draw(){
     d.innerHTML = '<form method="dialog" onsubmit="return false;" class="rec-form"><h3>↻ 只更新部分頁面</h3><p class="note" style="margin:0 0 6px;">勾選的頁面會換成通用教材最新的內容（<b>那幾頁班級的筆記也會被蓋掉</b>）；沒勾的頁面維持這個班原本的內容與筆記。</p>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;"><button type="button" class="btn sm" data-p="all">全選</button><button type="button" class="btn sm" data-p="none">全不選</button><button type="button" class="btn sm" data-p="new">只選班級存檔沒有的新頁</button><span class="note">從第</span><input type="number" id="cp-from" min="1" max="' + M.length + '" style="width:64px;"><span class="note">頁到最後</span><button type="button" class="btn sm" data-p="from">選取</button></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;"><button type="button" class="btn sm" data-p="all">全選</button><button type="button" class="btn sm" data-p="none">全不選</button><button type="button" class="btn sm" data-p="new">只選班級存檔沒有的新頁</button><button type="button" class="btn sm" data-p="chg" title="題目內容（含圖片、文字、答案）和教材區不一樣的頁">只選教材區改過的頁</button><span class="note">從第</span><input type="number" id="cp-from" min="1" max="' + M.length + '" style="width:64px;"><span class="note">頁到最後</span><button type="button" class="btn sm" data-p="from">選取</button></div>' +
       '<div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 8px;">' + rows.map(function(r){
-        return '<label style="display:flex;gap:8px;align-items:center;padding:3px 0;font-weight:400;"><input type="checkbox" data-q="' + esc(r.x.qid) + '"' + (picked[r.x.qid] ? " checked" : "") + '><span style="min-width:46px;color:var(--ink-soft);">第 ' + r.x.n + ' 頁</span><span style="flex:1;">' + esc((r.x.q.title || "").slice(0, 40)) + '</span>' + (r.isNew ? '<span class="chip" style="background:#DFF0D8;">新頁</span>' : '') + (r.byPos ? '<span class="chip" style="background:#E3ECF7;" title="這一頁的編號和通用版不同，照頁序對應到班級存檔的第 ' + (R.indexOf(r.tgt) + 1) + ' 頁">依頁序對應</span>' : '') + (r.notes ? '<span class="chip" style="background:#FBEBC8;">有班級筆記</span>' : '') + '</label>';
+        return '<label style="display:flex;gap:8px;align-items:center;padding:3px 0;font-weight:400;"><input type="checkbox" data-q="' + esc(r.x.qid) + '"' + (picked[r.x.qid] ? " checked" : "") + '><span style="min-width:46px;color:var(--ink-soft);">第 ' + r.x.n + ' 頁</span><span style="flex:1;">' + esc((r.x.q.title || "").slice(0, 40)) + '</span>' + (r.isNew ? '<span class="chip" style="background:#DFF0D8;">新頁</span>' : (r.changed ? '<span class="chip" style="background:#FCE8C8;" title="教材區的這一頁和班級存檔不一樣">教材區改過</span>' : '')) + (r.byPos ? '<span class="chip" style="background:#E3ECF7;" title="這一頁的編號和通用版不同，照頁序對應到班級存檔的第 ' + (R.indexOf(r.tgt) + 1) + ' 頁">依頁序對應</span>' : '') + (r.notes ? '<span class="chip" style="background:#FBEBC8;">有班級筆記</span>' : '') + '</label>';
       }).join("") + '</div>' +
       (gone.length ? '<label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:400;"><input type="checkbox" id="cp-rm"> 同時刪除通用教材已經沒有的 ' + gone.length + ' 頁（班級存檔裡還留著）</label>' : '') +
       '<div class="note" id="cp-sum" style="margin-top:6px;"></div>' +
@@ -7721,6 +7764,7 @@ async function classPartialUpdate(pid){
     if(a === "all"){ rows.forEach(function(r){ picked[r.x.qid] = true; }); draw(); return; }
     if(a === "none"){ picked = {}; draw(); return; }
     if(a === "new"){ picked = {}; rows.forEach(function(r){ if(r.isNew) picked[r.x.qid] = true; }); draw(); return; }
+    if(a === "chg"){ picked = {}; rows.forEach(function(r){ if(r.changed) picked[r.x.qid] = true; }); draw(); return; }
     if(a === "from"){ var f = Number(document.getElementById("cp-from").value) || 0; if(f < 1) return; rows.forEach(function(r){ picked[r.x.qid] = r.x.n >= f; }); draw(); return; }
     var base = "rooms/" + rid + "/";
     if(a === "undo"){
@@ -7852,6 +7896,7 @@ async function openClassQsel(pid){
 }
 function lessonHtmlFrame(src){ return '<iframe class="frame" id="fr" src="' + esc(src + (S.focus ? "&nochrome=1" : "")) + '" allow="microphone; camera; autoplay; clipboard-write; clipboard-read"></iframe>'; }
 function renderLessonCommon(no, open, teacher, liveStudent){
+  var ccOld = document.getElementById("ccstale"); if(ccOld) ccOld.remove();
   var tabs = tabsFor(open, teacher);
   if(!tabs.length){ return { html: '<div class="empty"><p class="note">這一課目前沒有開放任何內容。</p></div>', tabs: tabs }; }
   if(!S.tab || !tabs.some(function(t){ return t[0] === S.tab; })) S.tab = tabs[0][0];
@@ -7906,6 +7951,7 @@ function renderLessonCommon(no, open, teacher, liveStudent){
         var rjoin = (S.live && S.live.on && S.live.room && S.live.roomProject === S.sub) ? S.live.room : todayClassRoom(S.sub);   // 今天這個班已經用這份簡報上過課：回到同一個房間，課堂筆記都還在
         // 從上次停的那一頁開始：直到今天這個班開了房間為止（開始上課會重新載入，房間開了之後就照房間的頁數）
         var jq = (!rjoin && S.jumpQ && S.jumpQ.pid === S.sub && S.sel && S.jumpQ.c === S.sel.c) ? "&q=" + encodeURIComponent(S.jumpQ.q) : ""; if(rjoin) S.jumpQ = null;
+        if(rjoin && !(S.live && S.live.on)){ var ccPid = S.sub, ccRid = rjoin; setTimeout(function(){ ccCheckStale(ccPid, ccRid); }, 1200); }
         frame = lessonHtmlFrame("slides/practice.html?v=" + MM_V + "&embed=1&project=" + encodeURIComponent(S.sub) + "&focus=" + kind + (rjoin ? "&room=" + encodeURIComponent(rjoin) : "") + (S.sel && S.sel.c ? "&classcopy=1" : jq));
       }
     } else if(liveStudent){
