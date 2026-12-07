@@ -1610,6 +1610,17 @@ async function applyVocabFill(fx){
   await fbUpdate("teacherVocabBanks/" + t, { courseData: cd, updatedAt: Date.now(), updatedBy: S.teacher.name || t });
   await syncLessonIndex();
 }
+// 新增生詞到已經匯入的課：已經有的詞不動，缺的才加（補充生詞等）；那一課還沒匯入就丟例外，下次登入再試
+async function applyVocabAdd(fx){
+  var bid = fx.book || (fx.bookTitle ? findBookByTitle(fx.bookTitle) : DEFAULT_BOOK); if(!bid) return;
+  var t = S.teacher.id, bank = await fbGet("teacherVocabBanks/" + t), cd = arrOf(bank && bank.courseData);
+  var L = cd.filter(function(x){ return x && (x.book || DEFAULT_BOOK) === bid && Number(x.lesson) === Number(fx.lesson); })[0]; if(!L) throw new Error("lesson not imported yet");
+  var vs = arrOf(L.vocab), have = {}, n = 0; vs.forEach(function(v){ if(v) have[String(v["生詞"] || "").trim()] = 1; });
+  (fx.rows || []).forEach(function(r){ var w = String(r["生詞"] || "").trim(); if(!w || have[w]) return; vs.push(JSON.parse(JSON.stringify(r))); have[w] = 1; n++; });
+  if(!n) return; L.vocab = vs;
+  await fbUpdate("teacherVocabBanks/" + t, { courseData: cd, updatedAt: Date.now(), updatedBy: S.teacher.name || t });
+  await syncLessonIndex();
+}
 // 修正已經存在的生詞欄位／課文注音：只有目前的內容還和 from 一模一樣（老師沒改過）才換成 to
 async function applyVocabSet(fx){
   var bid = fx.book || (fx.bookTitle ? findBookByTitle(fx.bookTitle) : DEFAULT_BOOK); if(!bid) return;
@@ -1650,6 +1661,7 @@ async function applyContentFixes(){
     if(fx.kind === "projectEdit"){ try{ await applyProjectEdit(fx); }catch(e){ console.warn("projectEdit", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabSet"){ try{ await applyVocabSet(fx); }catch(e){ console.warn("vocabSet", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabFill"){ try{ await applyVocabFill(fx); }catch(e){ console.warn("vocabFill", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
+    if(fx.kind === "vocabAdd"){ try{ await applyVocabAdd(fx); }catch(e){ console.warn("vocabAdd", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     var tl = {}; try{ tl = (await fbGet(base + "/transList")) || {}; }catch(e){ continue; }
     var touched = {};
     (fx.items || []).forEach(function(it){
@@ -7376,7 +7388,7 @@ function gameFrameHtml(id){ return '<iframe class="frame" id="fr" src="' + esc("
 function gameWords(key){
   var pk = parseKey(key); if(!pk) return [];
   var l = (S.bank || []).filter(function(x){ return (x.book || DEFAULT_BOOK) === pk.book && Number(x.lesson) === pk.no; })[0];
-  return arrOf(l && l.vocab).map(function(v){ v = v || {}; var tr = {}; if(v["英文翻譯"]) tr.en = String(v["英文翻譯"]).trim(); if(v["泰文翻譯"]) tr.th = String(v["泰文翻譯"]).trim(); return { w: String(v["生詞"] || "").trim(), p: String(v["拼音"] || "").trim(), zy: String(v["注音"] || "").trim(), tr: tr, e: String(v["Emoji／圖示"] || "").trim(), pic: String(v["圖片"] || "").trim() }; }).filter(function(x){ return x.w; });
+  return arrOf(l && l.vocab).filter(function(v){ return !(v && String(v["補充"] || "") === "是"); }).map(function(v){ v = v || {}; var tr = {}; if(v["英文翻譯"]) tr.en = String(v["英文翻譯"]).trim(); if(v["泰文翻譯"]) tr.th = String(v["泰文翻譯"]).trim(); return { w: String(v["生詞"] || "").trim(), p: String(v["拼音"] || "").trim(), zy: String(v["注音"] || "").trim(), tr: tr, e: String(v["Emoji／圖示"] || "").trim(), pic: String(v["圖片"] || "").trim() }; }).filter(function(x){ return x.w; });
 }
 async function gameCtx(){
   var G = S.gameCtx || {}, sel = G.sel || null, cls = sel ? getCls(sel) : null;
