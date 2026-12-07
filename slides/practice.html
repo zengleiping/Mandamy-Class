@@ -20723,13 +20723,24 @@ window.mmTA = (function(){
     });
     return { projects: projects.length, questions: qn };
   }
-  function askOfflineConflict(rec, cloudData){
+  function libContentHash(d){ var c = Object.assign({}, d || {}); delete c.__rev; delete c.__ph; delete c.__phRev; delete c.__phMeta; return MO.canonHash(c); }
+  function askOfflineConflict(rec, cloudData, dif){
     return new Promise(function(resolve){
       var dlg = document.getElementById("offline-conflict-dialog");
       var o = summarizeFS(rec.fsData), c = summarizeFS(cloudData);
+      // 列出「到底哪裡不一樣」：離線版跟雲端版比，改了哪幾份簡報、哪幾題
+      var dh = "";
+      if(dif && (dif.projects.length || dif.folders.length)){
+        var st = { changed: "✏️ 內容不同", added: "➕ 只有離線版有", removed: "➖ 只有雲端版有" };
+        dh = '<div style="margin-top:10px;max-height:38vh;overflow:auto;border-top:1px solid rgba(0,0,0,.1);padding-top:8px;"><b>不一樣的地方（離線版跟雲端版比）：</b>' +
+          dif.projects.slice(0, 12).map(function(pp){ return '<div style="margin-top:6px;"><b>' + escapeHtml(pp.title || "（未命名）") + '</b>　' + st[pp.status] + (pp.lines && pp.lines.length ? '<div style="font-size:13px;color:var(--ink-soft);">' + pp.lines.slice(0, 4).map(escapeHtml).join("<br>") + (pp.lines.length > 4 ? "<br>…還有 " + (pp.lines.length - 4) + " 處" : "") + '</div>' : (pp.status === "changed" ? '<div style="font-size:13px;color:var(--ink-soft);">（作答、設定等細節不同）</div>' : '')) + '</div>'; }).join("") +
+          (dif.projects.length > 12 ? '<div style="margin-top:6px;">…還有 ' + (dif.projects.length - 12) + ' 份</div>' : '') +
+          (dif.folders.length ? '<div style="margin-top:6px;">' + dif.folders.map(escapeHtml).join("<br>") + '</div>' : '') +
+          '<div style="margin-top:8px;font-size:13px;color:var(--ink-soft);">看不出要哪一份時，選「用雲端版」比較安全；離線版會留在版本記錄，之後可以再拿回來。</div></div>';
+      }
       document.getElementById("offline-conflict-summary").innerHTML =
         '📴 <b>離線版 Offline copy</b>（最後編輯 ' + fmtTime(rec.savedAt) + '）：' + o.projects + ' 個課程、' + o.questions + ' 小題<br>' +
-        '☁️ <b>雲端版 Cloud copy</b>：' + c.projects + ' 個課程、' + c.questions + ' 小題';
+        '☁️ <b>雲端版 Cloud copy</b>：' + c.projects + ' 個課程、' + c.questions + ' 小題' + dh;
       var done = false;
       function finish(choice){ if(done) return; done = true; closeModalDialog(dlg); resolve(choice); }
       document.getElementById("btn-conflict-use-cloud").onclick = function(){ finish("cloud"); };
@@ -20748,11 +20759,18 @@ window.mmTA = (function(){
     try{
       var rec = await MO.getLib(key);
       if(rec && rec.dirty && rec.fsData && rec.fsData.folders && rec.fsData.projects){
-        var same = MO.canonHash(rec.fsData) === MO.canonHash(cloudData);
+        // 比內容就好：版號（__rev）、指紋表這些系統欄位不一樣，不算「內容不同」（以前常常因為這樣跳出看不出差異的選擇）
+        var same = libContentHash(rec.fsData) === libContentHash(cloudData);
+        var dif = same ? null : diffLibraries(cloudData, rec.fsData);
+        if(!same && dif && !dif.projects.length && !dif.folders.length){
+          // 只有小設定不同（例如最近用過的顏色）：不用問，直接用雲端版；離線那份照樣留在版本記錄
+          await MO.addVersion(key, "離線期間的版本（" + fmtTime(rec.savedAt) + "，只有小設定不同）", rec.fsData, true);
+          same = true;
+        }
         if(!same){
           await MO.addVersion(key, "離線期間的版本（" + fmtTime(rec.savedAt) + "）", rec.fsData, true);
           await MO.addVersion(key, "雲端版（對帳前）", cloudData, true);
-          var choice = await askOfflineConflict(rec, cloudData);
+          var choice = await askOfflineConflict(rec, cloudData, dif);
           if(choice === "offline"){
             wantedOffline = true;
             var off = migrateFS(JSON.parse(JSON.stringify(rec.fsData)));
