@@ -5050,9 +5050,15 @@ window.mmTA = (function(){
   // 存在 roomStudentSnapshots/lib_{老師}/__media/{key}（跟上課房間的備用圖片同一個做法，學生看到才下載、下載過的存在學生的裝置裡），
   // 參照寫成 mm:key@rtdb:lib_{老師}；__idx 記每張的大小，算用量、清理用。只放圖片（音檔、影片太大，仍只存在這台電腦，請改用 YouTube）。
   var LIB_DB_CAP = 400000000;   // 資料庫總共 1GB，這裡最多用 400MB（以資料網址字數算）
-  function storageDown(){ try{ var t = Number(localStorage.getItem("mm_storage_down") || 0); return !!t && Date.now() - t < 6 * 3600 * 1000; }catch(e){ return false; } }
+  // 免費的 Spark 方案根本沒有 Storage：試過一次失敗就記住 7 天（以前只記 6 小時，幾乎每次打開都要再白等一輪）
+  function storageDown(){ try{ var t = Number(localStorage.getItem("mm_storage_down") || 0); return !!t && Date.now() - t < 7 * 24 * 3600 * 1000; }catch(e){ return false; } }
+  // Storage 上傳加上逾時：Storage 沒開通時，Firebase 會默默重試好幾分鐘才放棄，畫面就卡在「已完成 1 / 33」。25 秒沒好就當作不能用。
+  function stUpload(sr, blob, meta){
+    var tm; var to = new Promise(function(_, rej){ tm = setTimeout(function(){ var e = new Error("雲端檔案儲存（Storage）25 秒沒有回應"); e.code = "storage/timeout"; rej(e); }, 25000); });
+    return Promise.race([window.storageApi.uploadBytes(sr, blob, meta), to]).then(function(v){ clearTimeout(tm); return v; }, function(e){ clearTimeout(tm); if(e && e.code === "storage/timeout") markStorageDown(true); throw e; });
+  }
   function markStorageDown(on){ try{ if(on) localStorage.setItem("mm_storage_down", String(Date.now())); else localStorage.removeItem("mm_storage_down"); }catch(e){} }
-  function isStorageFatal(e){ var c = (e && e.code) || "", m = (e && e.message) || ""; return /quota-exceeded|unauthorized|unauthenticated|retry-limit|bucket-not-found|project-not-found|invalid-argument/.test(c) || /\b40[23]\b|quota|billing|upgrade|blaze/i.test(m); }
+  function isStorageFatal(e){ var c = (e && e.code) || "", m = (e && e.message) || ""; return /storage\/timeout|quota-exceeded|unauthorized|unauthenticated|retry-limit|bucket-not-found|project-not-found|invalid-argument/.test(c) || /\b40[23]\b|quota|billing|upgrade|blaze/i.test(m); }
   function libNs(){ return "lib_" + currentTeacher.id; }
   async function libDbUsage(){
     try{ var sn = await get(ref(db, "roomStudentSnapshots/" + libNs() + "/__idx")), v = sn.val() || {}, n = 0, tot = 0; Object.keys(v).forEach(function(k){ n++; tot += Number(v[k]) || 0; }); return { n: n, bytes: tot, idx: v }; }catch(e){ return null; }
@@ -5121,7 +5127,7 @@ window.mmTA = (function(){
                 try{
                   var sr = window.storageApi.ref(window.storageApi.storage, "teacherMedia/" + currentTeacher.id + "/" + j.key);
                   var upBlob = await shrinkImageBlob(rec.blob);
-                  await window.storageApi.uploadBytes(sr, upBlob, { contentType: upBlob.type || rec.type || "application/octet-stream", cacheControl: "public, max-age=31536000" });
+                  await stUpload(sr, upBlob, { contentType: upBlob.type || rec.type || "application/octet-stream", cacheControl: "public, max-age=31536000" });
                   gotUrl = await window.storageApi.getDownloadURL(sr);
                 }catch(se){ if(isStorageFatal(se)){ markStorageDown(true); noteMediaErr(se); } else throw se; }
               }
@@ -5159,7 +5165,7 @@ window.mmTA = (function(){
       if(rec.blob.size > 29 * 1024 * 1024){ toast("這個影片有 " + (rec.blob.size / 1048576).toFixed(0) + " MB，太大了，學生端無法同步。請改用「▶ YouTube」貼網址，全班可同步播放。"); return; }
       toast("正在把影片傳給學生…（" + (rec.blob.size / 1048576).toFixed(1) + " MB）");
       var sr = window.storageApi.ref(window.storageApi.storage, "teacherMedia/" + ((currentTeacher && currentTeacher.id) || "room") + "/" + r.key);
-      await window.storageApi.uploadBytes(sr, rec.blob, { contentType: rec.blob.type || rec.type || "application/octet-stream", cacheControl: "public, max-age=31536000" });
+      await stUpload(sr, rec.blob, { contentType: rec.blob.type || rec.type || "application/octet-stream", cacheControl: "public, max-age=31536000" });
       var url = await window.storageApi.getDownloadURL(sr);
       var md = Object.assign({}, (getProgress(qId) || {}).mediaData || {}); md[mediaId] = "mm:" + r.key + "@" + url;
       writeProgress(qId, { mediaData: md });
@@ -5185,12 +5191,12 @@ window.mmTA = (function(){
     try{
       var rec = (MO && MO.ok) ? await MO.getMedia(r.key) : null;
       if(!rec || !rec.blob) return val;                       // 這台電腦沒有這個檔案（在別台電腦匯入的）
-      if(window.storageApi && currentTeacher && navigator.onLine !== false){
+      if(window.storageApi && currentTeacher && navigator.onLine !== false && !storageDown()){
         try{
           var upBlob = kind === "img" ? await shrinkImageBlob(rec.blob) : rec.blob;
           if(upBlob.size < 29 * 1024 * 1024){
             var sr = window.storageApi.ref(window.storageApi.storage, "teacherMedia/" + currentTeacher.id + "/" + r.key);
-            await window.storageApi.uploadBytes(sr, upBlob, { contentType: upBlob.type || rec.type || "application/octet-stream", cacheControl: "public, max-age=31536000" });
+            await stUpload(sr, upBlob, { contentType: upBlob.type || rec.type || "application/octet-stream", cacheControl: "public, max-age=31536000" });
             out = "mm:" + r.key + "@" + await window.storageApi.getDownloadURL(sr);
           }
         }catch(e){ noteMediaErr(e); }
