@@ -7388,7 +7388,7 @@ function gameFrameHtml(id){ return '<iframe class="frame" id="fr" src="' + esc("
 function gameWords(key){
   var pk = parseKey(key); if(!pk) return [];
   var l = (S.bank || []).filter(function(x){ return (x.book || DEFAULT_BOOK) === pk.book && Number(x.lesson) === pk.no; })[0];
-  return arrOf(l && l.vocab).filter(function(v){ return !(v && String(v["補充"] || "") === "是"); }).map(function(v){ v = v || {}; var tr = {}; if(v["英文翻譯"]) tr.en = String(v["英文翻譯"]).trim(); if(v["泰文翻譯"]) tr.th = String(v["泰文翻譯"]).trim(); return { w: String(v["生詞"] || "").trim(), p: String(v["拼音"] || "").trim(), zy: String(v["注音"] || "").trim(), tr: tr, e: String(v["Emoji／圖示"] || "").trim(), pic: String(v["圖片"] || "").trim() }; }).filter(function(x){ return x.w; });
+  return arrOf(l && l.vocab).map(function(v){ v = v || {}; var tr = {}; if(v["英文翻譯"]) tr.en = String(v["英文翻譯"]).trim(); if(v["泰文翻譯"]) tr.th = String(v["泰文翻譯"]).trim(); return { w: String(v["生詞"] || "").trim(), p: String(v["拼音"] || "").trim(), zy: String(v["注音"] || "").trim(), tr: tr, e: String(v["Emoji／圖示"] || "").trim(), pic: String(v["圖片"] || "").trim(), s: String(v["補充"] || "") === "是" ? 1 : 0 }; }).filter(function(x){ return x.w; });
 }
 async function gameCtx(){
   var G = S.gameCtx || {}, sel = G.sel || null, cls = sel ? getCls(sel) : null;

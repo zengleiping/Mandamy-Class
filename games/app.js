@@ -28,7 +28,8 @@
   }
 
   // ---------- 出題範圍 ----------
-  function lessonsSel(){ var L = G.cfg.lessons || {}; return G.ctx.lessons.map(function(l){ return Object.assign({}, l, { pct: Number(L[l.key]) || 0 }); }).filter(function(l){ return l.pct > 0; }); }
+  function visWords(l){ return (l.words || []).filter(function(w){ return !w.s || G.cfg.supp; }); }   // 補充生詞（w.s）：老師勾「加入補充生詞」才會出題
+  function lessonsSel(){ var L = G.cfg.lessons || {}; return G.ctx.lessons.map(function(l){ return Object.assign({}, l, { words: visWords(l), pct: Number(L[l.key]) || 0 }); }).filter(function(l){ return l.pct > 0 && l.words.length; }); }
   function poolFor(seed){ return MG.applyTr(MG.buildPool(lessonsSel().map(cloneLesson), G.cfg.sample, seed || 1, G.cfg.cap), G.trStore); }
   function cloneLesson(l){ return Object.assign({}, l, { words: l.words.map(function(w){ return Object.assign({}, w, { tr: Object.assign({}, w.tr) }); }) }); }
   function presetFrom(key){
@@ -110,8 +111,8 @@
     var pctOpts = function(v){ var s = ""; for(var p = 0; p <= 100; p += 10) s += '<option value="' + p + '"' + (p === v ? " selected" : "") + '>' + (p ? p + "%" : "不用") + '</option>'; return s; };
     var selL = lessonsSel(), cnts = MG.poolCounts(selL, c.cap), cntOf = {}; selL.forEach(function(l, i){ cntOf[l.key] = cnts[i]; });
     var rows = ctx.lessons.map(function(l){
-      var pct = Number(c.lessons[l.key]) || 0, n = l.words.length;
-      return '<label class="sc-row' + (pct ? " on" : "") + '"><input type="checkbox" data-lk="' + MG.esc(l.key) + '"' + (pct ? " checked" : "") + '><span class="t" title="' + MG.esc(l.title) + '">' + MG.esc(l.title) + '</span><span class="n note">' + n + ' 個</span><select data-lp="' + MG.esc(l.key) + '">' + pctOpts(pct) + '</select><span class="note">抽 ' + (cntOf[l.key] || 0) + ' 個</span></label>';
+      var pct = Number(c.lessons[l.key]) || 0, n = visWords(l).length, ns = (l.words || []).filter(function(w){ return w.s; }).length;
+      return '<label class="sc-row' + (pct ? " on" : "") + '"><input type="checkbox" data-lk="' + MG.esc(l.key) + '"' + (pct ? " checked" : "") + '><span class="t" title="' + MG.esc(l.title) + '">' + MG.esc(l.title) + '</span><span class="n note">' + n + ' 個' + (ns && !c.supp ? '（不含補充 ' + ns + '）' : '') + '</span><select data-lp="' + MG.esc(l.key) + '">' + pctOpts(pct) + '</select><span class="note">抽 ' + (cntOf[l.key] || 0) + ' 個</span></label>';
     }).join("");
     var sum = MG.buildPool(selL, "fixed", 1, c.cap).length;
     var recent = ctx.recent && ctx.lessons.some(function(l){ return l.key === ctx.recent; }) ? ctx.recent : (ctx.lessons[ctx.lessons.length - 1] || {}).key;
@@ -197,6 +198,7 @@
       (c.game === "find" ? '' : '<div class="mg-panel"><h3>出題範圍 <span class="note">勾選課次，設定每一課抽幾成的生詞</span></h3>' +
       '<div class="mg-row" style="margin-bottom:10px;"><span class="note">從最近一課往前：100%、80%、60%、40%、20%</span><select class="mg-sel" id="sc-rec" style="max-width:280px;">' + recOpts + '</select><button class="mg-btn sm" id="sc-preset">套用</button><button class="mg-btn sm ghost" id="sc-clear">全部不用</button><button class="mg-btn sm" id="sc-custom" title="不用教材的生詞，自己輸入想考的詞語">✏️ 自己輸入生詞</button></div>' +
       (rows ? '<div class="sc-list"><div class="sc-row head"><span></span><span>課次</span><span class="n">生詞</span><span>抽幾成</span><span></span></div>' + rows + '</div>' : '<p class="note">這個班的教材還沒有生詞。</p>') +
+      (ctx.lessons.some(function(l){ return (l.words || []).some(function(w){ return w.s; }); }) ? '<label class="mg-row" style="margin-top:10px;cursor:pointer;"><input type="checkbox" data-supp="1"' + (c.supp ? ' checked' : '') + '><b>加入補充生詞</b><span class="note">老師補充給程度較好學生的詞（例如動物），不要求全班都會；勾選後上面選的課次也會出補充生詞</span></label>' : '') +
       '<div class="mg-row" style="margin-top:10px;"><span>抽題方式</span>' + seg("sample", c.sample, [["fixed", "固定（照課本順序取前面的）"], ["random", "隨機（每次不一樣）"]]) + '</div><div class="mg-row" style="margin-top:8px;"><span>一局最多</span>' + seg("cap", c.cap, [[10, "10 個"], [20, "20 個"], [30, "30 個"], [50, "50 個"], [0, "不限"]]) + '<span class="note">超過時每一課照比例一起減少</span><span class="grow" style="flex:1"></span><span class="sc-sum">共 ' + sum + ' 個生詞</span></div></div>') +
       (c.game === "find" ? '' : '<div class="mg-panel"><h3>讀音 <span class="note">遊戲裡顯示注音、拼音，或兩個一起（班上有人學注音、有人學拼音時用）</span></h3>' + seg("phon", c.phon || "zy", [["zy", "注音"], ["py", "拼音"], ["both", "注音＋拼音（同時顯示）"]]) + '</div>') +
       (c.game === "find" ? '' : '<div class="mg-panel"><h3>翻譯語言 <span class="note">配對的翻譯、Blast 的意思都用這個語言</span></h3><div class="mg-row"><select class="mg-sel" id="lang">' + langOpts + '</select><button class="mg-btn sm" id="tr-edit">檢查／修改翻譯、拼音、圖片</button><span class="note" id="tr-miss"></span></div></div>') +
@@ -240,6 +242,7 @@
     };
     app.onchange = function(e){
       var t = e.target;
+      if(t.dataset.supp){ G.cfg.supp = !!t.checked; saveCfg(); viewSetup(); return; }
       if(t.dataset.lk){ var k = t.dataset.lk; if(t.checked) G.cfg.lessons[k] = G.cfg.lessons[k] || 100; else delete G.cfg.lessons[k]; saveCfg(); viewSetup(); return; }
       if(t.dataset.lp){ var p = Number(t.value); if(p) G.cfg.lessons[t.dataset.lp] = p; else delete G.cfg.lessons[t.dataset.lp]; saveCfg(); viewSetup(); return; }
       if(t.dataset.num){ var v = Math.round(Number(t.value)); if(isNaN(v)) return; v = MG.clamp(v, Number(t.min), Number(t.max)); t.value = v; setPath(t.dataset.num, v); saveCfg(); return; }
