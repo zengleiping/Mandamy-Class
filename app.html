@@ -723,7 +723,38 @@ function viewLogin(msg){
 // ---------- 老師：載入平台資料 ----------
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
-var MM_V = String(Math.floor(Date.now() / 600000));
+// 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
+var MM_BUILD = "20261208-0314";
+var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
+(function(){
+  var chip = null, bar = null, busy = false;
+  function vUrl(v){ var u = location.pathname + (location.search ? location.search.replace(/([?&])_v=[^&]*&?/, "$1").replace(/[?&]$/, "") : ""); u += (u.indexOf("?") >= 0 ? "&" : "?") + "_v=" + encodeURIComponent(v); return u + location.hash; }
+  function ensureChip(){
+    if(chip || !document.body) return; chip = document.createElement("div");
+    chip.style.cssText = "position:fixed;left:8px;bottom:6px;z-index:60;font-size:11.5px;color:#8a7b70;background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.08);border-radius:10px;padding:1px 8px;cursor:pointer;user-select:none;";
+    chip.title = "目前的版本。點一下檢查有沒有新版"; chip.textContent = "版本 " + MM_BUILD.slice(4); chip.onclick = function(){ check(true); }; document.body.appendChild(chip);
+  }
+  function showBar(j){
+    if(bar) return; bar = document.createElement("div");
+    bar.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99998;max-width:92vw;background:#E8825A;color:#fff;padding:10px 18px;border-radius:12px;font-size:15px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.3);cursor:pointer;";
+    bar.innerHTML = '🔄 <b>有新版本了</b>' + (j.note ? '：' + String(j.note).replace(/[<>&]/g, "") : "") + '　<u>按這裡更新</u>（只會重新載入頁面，資料不會不見）';
+    bar.onclick = function(){ location.href = vUrl(j.v); }; document.body.appendChild(bar);
+  }
+  async function check(manual){
+    if(busy) return; busy = true;
+    try{
+      var r = await fetch("version.json?x=" + Date.now(), { cache: "no-store" }); if(!r.ok) throw new Error("HTTP " + r.status);
+      var j = await r.json(); ensureChip();
+      if(j && j.v && j.v !== MM_BUILD) showBar(j);
+      else if(manual){ try{ toast("✅ 已經是最新版（" + MM_BUILD.slice(4) + "）"); }catch(e){ alert("已經是最新版"); } }
+    }catch(e){ if(manual){ try{ toast("檢查版本失敗，請確認網路。"); }catch(e2){} } }
+    busy = false;
+  }
+  window.mmCheckVersion = check;
+  setTimeout(function(){ check(false); }, 4000);
+  setInterval(function(){ if(!document.hidden) check(false); }, 180000);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) setTimeout(function(){ check(false); }, 800); });
+})();
 var TR = { open: false, list: {}, un: null, langs: null, show: null, opacity: 1, box: null, btn: null, sync: "local", tCache: {}, pyLoaded: null };
 var TR_LANGS = [["en", "English", "en"], ["th", "ภาษาไทย 泰文", "th"], ["ja", "日本語 日文", "ja"]];
 function trLoad(){
