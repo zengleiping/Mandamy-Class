@@ -5011,7 +5011,7 @@ window.mmTA = (function(){
         var u = await libDbUsage();
         if(u && u.n){
           var box = document.createElement("div"); box.style.cssText = "margin-top:10px;padding-top:8px;border-top:1px solid rgba(0,0,0,.15);font-size:14.5px;";
-          box.innerHTML = '🗄 你所有簡報存在資料庫的圖片：<b>' + u.n + '</b> 張，約 <b>' + (u.bytes / 1000000).toFixed(1) + ' MB</b>（上限 ' + Math.round(LIB_DB_CAP / 1000000) + ' MB；資料庫總額度 1 GB，還有其他資料要用）<div style="margin-top:6px;"><button type="button" class="ms-clean">清掉沒在用的圖片</button></div>';
+          box.innerHTML = '🗄 你所有簡報存在資料庫的圖片：<b>' + u.n + '</b> 張，約 <b>' + (u.bytes / 1000000).toFixed(1) + ' MB</b>，另有便利貼／圖片表的雲端備份約 <b>' + ((await cbBytes()) / 1000000).toFixed(1) + ' MB</b>（上限 ' + Math.round(LIB_DB_CAP / 1000000) + ' MB；資料庫總額度 1 GB，還有學生作答等其他資料要用，真實總用量請看 Firebase 主控台）<div style="margin-top:6px;"><button type="button" class="ms-clean">清掉沒在用的圖片</button></div>';
           body.appendChild(box);
           box.querySelector(".ms-clean").onclick = async function(){
             var used = {}; try{ collectMediaSlots(fsData).forEach(function(sl){ var r = parseMediaRef(sl.get()); if(r && r.url && r.url.indexOf("rtdb:lib_") === 0) used[r.key] = 1; }); }catch(e){ alert("讀取失敗，沒有清理任何東西。"); return; }
@@ -5056,6 +5056,37 @@ window.mmTA = (function(){
   async function libDbUsage(){
     try{ var sn = await get(ref(db, "roomStudentSnapshots/" + libNs() + "/__idx")), v = sn.val() || {}, n = 0, tot = 0; Object.keys(v).forEach(function(k){ n++; tot += Number(v[k]) || 0; }); return { n: n, bytes: tot, idx: v }; }catch(e){ return null; }
   }
+  // ===== 雲端備份（便利貼、生詞圖片表草稿）：存在老師自己的資料庫節點，換電腦／清掉瀏覽器資料也找得回來 =====
+  // 路徑：teacherPlatform/{老師}/cloudBackup/{種類}/{編號}；cloudBackupIdx 記每份的大小（算用量、警告用）
+  function cbOk(){ try{ if(window.__cbFake) return true; return !!(currentTeacher && window.db && !isOfflineMode && !isStudent && navigator.onLine !== false); }catch(e){ return false; } }
+  function cbSafe(x){ return String(x).replace(/[^0-9A-Za-z_\-\u4e00-\u9fff]/g, "_").slice(0, 110); }
+  function cbPath(kind, id){ return "teacherPlatform/" + currentTeacher.id + "/cloudBackup/" + kind + "/" + cbSafe(id); }
+  function cbIdxPath(kind, id){ return "teacherPlatform/" + currentTeacher.id + "/cloudBackupIdx/" + kind + "/" + cbSafe(id); }
+  async function cbPut(kind, id, val, bytes){
+    if(!cbOk()) return false;
+    if(window.__cbFake) return window.__cbFake.put(kind + "/" + cbSafe(id), val == null ? null : JSON.stringify(val));   // 測試用
+    try{ await set(ref(db, cbPath(kind, id)), val); await set(ref(db, cbIdxPath(kind, id)), val == null ? null : (bytes || 0)); return true; }
+    catch(e){ console.warn("[mm] 雲端備份失敗", kind, e); return false; }
+  }
+  async function cbGet(kind, id){ if(!cbOk()) return null; if(window.__cbFake){ var fv = await window.__cbFake.get(kind + "/" + cbSafe(id)); return fv ? JSON.parse(fv) : null; } try{ var sn = await get(ref(db, cbPath(kind, id))); return sn.exists() ? sn.val() : null; }catch(e){ return null; } }
+  async function cbBytes(){
+    if(!cbOk()) return 0;
+    try{ var sn = await get(ref(db, "teacherPlatform/" + currentTeacher.id + "/cloudBackupIdx")), t = 0; (function w(o){ if(o && typeof o === "object") Object.keys(o).forEach(function(k){ w(o[k]); }); else t += Number(o) || 0; })(sn.val()); return t; }
+    catch(e){ return 0; }
+  }
+  // 資料庫用量：App 自己存進去的圖片＋備份加總，跟上限（LIB_DB_CAP）比。Firebase 整體的真實用量（含學生作答等）App 讀不到，要到 Firebase 主控台看。
+  async function dbUsageInfo(){ var u = await libDbUsage(), cb = await cbBytes(); return { n: u ? u.n : 0, lib: u ? u.bytes : 0, backup: cb, total: (u ? u.bytes : 0) + cb }; }
+  async function checkDbUsage(force){
+    if(!cbOk()) return;
+    var day = new Date().toISOString().slice(0, 10), seen = ""; try{ seen = localStorage.getItem("mm_dbwarn_day") || ""; }catch(e){}
+    if(!force && seen === day) return;
+    var i = await dbUsageInfo(), pct = i.total / LIB_DB_CAP; if(pct < 0.7) return;
+    try{ localStorage.setItem("mm_dbwarn_day", day); }catch(e){}
+    var bar = document.createElement("div"); bar.style.cssText = "position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99999;max-width:92vw;background:" + (pct >= 0.9 ? "#B23B32" : "#C2670A") + ";color:#fff;padding:10px 38px 10px 16px;border-radius:12px;font-size:15px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.3);";
+    bar.innerHTML = '⚠ 你放在資料庫的圖片與備份已用 <b>' + (i.total / 1000000).toFixed(0) + ' MB</b>，是上限 ' + Math.round(LIB_DB_CAP / 1000000) + ' MB 的 <b>' + Math.round(pct * 100) + '%</b>。' + (pct >= 0.9 ? "快滿了，新的圖片可能存不進去。" : "") + '<br>請到簡報裡「圖片與音檔上傳狀態」按「清掉沒在用的圖片」，或刪掉不要的舊簡報。<a style="position:absolute;right:12px;top:8px;cursor:pointer;font-size:18px;">✕</a>';
+    bar.querySelector("a").onclick = function(){ bar.remove(); }; document.body.appendChild(bar);
+  }
+  (function(){ var tries = 0, tm = setInterval(function(){ tries++; if(cbOk()){ clearInterval(tm); setTimeout(function(){ checkDbUsage(false).catch(function(){}); }, 7000); } else if(tries > 60) clearInterval(tm); }, 3000); })();
   async function putLibMediaRtdb(key, blob, usage){
     var sm = await shrinkImageBlob(blob, { edge: 900, q: 0.7, always: true, webp: true });
     if(!sm || !/^image\//.test(sm.type || "")) return null;
@@ -8568,21 +8599,56 @@ window.mmTA = (function(){
         if(!work) return;
         try{
           var d = { ts: Date.now(), vocab: work.lesson.vocab.map(function(v){ return { w: v["生詞"], zy: v["注音"] || "", py: v["拼音"] || "", en: v["英文翻譯"] || "", zh: v["例句（中文）"] || "", se: v["例句（英文）"] || "" }; }), imgs: Object.keys(work.imgs || {}), active: work.active };
-          localStorage.setItem("mm_vt_draft:" + vtKeyOf(work.lesson), JSON.stringify(d));
+          localStorage.setItem("mm_vt_draft:" + vtKeyOf(work.lesson), JSON.stringify(d)); work.draftTs = d.ts; vtCloudSoon();
           if(!work.imgFail) draftSt("💾 草稿已自動儲存（含 " + Object.keys(work.imgs || {}).length + " 張圖）" + new Date(d.ts).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" }));
         }catch(e){ draftSt("⚠ 草稿存不下（空間不足）", true); }
       }, 500);
     }
+    var vtCloudT = null;
+    function cloudSt(msg, bad){ var el = tblDiv.querySelector(".vt-cloudst"); if(el){ el.textContent = msg; el.style.color = bad ? "#c33" : "#3a6ea5"; } }
+    function vtCloudSoon(){ if(!cbOk()) return; clearTimeout(vtCloudT); cloudSt("☁ 準備備份到雲端…"); vtCloudT = setTimeout(vtCloudPush, 4000); }
+    async function vtCloudPush(){
+      var W = work; if(!W || !cbOk()) return; var lk = vtKeyOf(W.lesson); W.cloud = W.cloud || {};
+      try{
+        var idxs = Object.keys(W.imgs || {});
+        for(var a = 0; a < idxs.length; a++){ var i = idxs[a]; if(W.cloud[i] === W.imgs[i]) continue;
+          var sm = await shrinkImageBlob(W.imgs[i], { edge: 1000, q: 0.8, always: true, webp: true }), du = await blobToDataUrl(sm);
+          if(!(await cbPut("vtimg", lk + "_" + i, du, du.length))) throw new Error("圖片 " + i); W.cloud[i] = W.imgs[i]; }
+        for(var ci in W.cloud){ if(!W.imgs[ci]){ await cbPut("vtimg", lk + "_" + ci, null); delete W.cloud[ci]; } }
+        var d = { ts: W.draftTs || Date.now(), active: W.active == null ? null : W.active, imgs: idxs.join(","), vocab: W.lesson.vocab.map(function(v){ return { w: v["生詞"], zy: v["注音"] || "", py: v["拼音"] || "", en: v["英文翻譯"] || "", zh: v["例句（中文）"] || "", se: v["例句（英文）"] || "" }; }) };
+        if(!(await cbPut("vt", lk, d, JSON.stringify(d).length))) throw new Error("文字");
+        cloudSt("☁ 已備份到雲端（" + idxs.length + " 張圖）" + new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" }));
+      }catch(e){ cloudSt("⚠ 雲端備份沒成功（" + (e && e.message || e) + "），稍後會再試", true); setTimeout(function(){ if(work === W) vtCloudSoon(); }, 30000); }
+    }
+    async function vtCloudDelete(lessonKey, W){
+      if(!cbOk()) return; try{ var d = await cbGet("vt", lessonKey), ids = d && d.imgs ? String(d.imgs).split(",") : []; for(var k = 0; k < ids.length; k++) if(ids[k] !== "") await cbPut("vtimg", lessonKey + "_" + ids[k], null); await cbPut("vt", lessonKey, null); }catch(e){}
+    }
     async function restoreDraft(){
       var W = work; if(!W || W.restored) return; W.restored = true;
       var d = null; try{ d = JSON.parse(localStorage.getItem("mm_vt_draft:" + vtKeyOf(W.lesson)) || "null"); }catch(e){}
-      if(!d) return;
+      if(!d){ await restoreFromCloud(W, 0); return; }
+      W.draftTs = d.ts;
       (d.vocab || []).forEach(function(x, i){ var v = W.lesson.vocab[i]; if(!v || v["生詞"] !== x.w) return; v["注音"] = x.zy; v["拼音"] = x.py; v["英文翻譯"] = x.en; v["例句（中文）"] = x.zh; v["例句（英文）"] = x.se; });
       var n = 0, lost = 0, kk = vtKeyOf(W.lesson);
       for(var q = 0; q < (d.imgs || []).length; q++){ var k = d.imgs[q]; try{ var bl = await vtIdbOp("readonly", function(st){ return st.get(kk + "#" + k); }); if(bl){ W.imgs[k] = bl; W.urls[k] = URL.createObjectURL(bl); n++; } else lost++; }catch(e){ lost++; } }
       if(lost) toast2("草稿裡有 " + lost + " 張圖片讀不回來（可能被瀏覽器清掉了），要請你重貼。");
       if(d.active != null) W.active = d.active;
       if(n || (d.vocab || []).length) toast2("已載入上次的草稿" + (n ? "（" + n + " 張圖片）" : "") + "。");
+      await restoreFromCloud(W, d.ts || 0);
+    }
+    // 雲端有比這台電腦更新的備份（例如在另一台電腦做的），或這台電腦沒有草稿：用雲端的；否則照常，並把這台的草稿補備份到雲端
+    async function restoreFromCloud(W, localTs){
+      if(!cbOk()) return;
+      var lk = vtKeyOf(W.lesson), cl = await cbGet("vt", lk);
+      if(!cl || !(Number(cl.ts) > localTs)){ if(Object.keys(W.imgs).length || localTs) vtCloudSoon(); return; }
+      (cl.vocab || []).forEach(function(x, i){ var v = W.lesson.vocab[i]; if(!v || v["生詞"] !== x.w) return; v["注音"] = x.zy; v["拼音"] = x.py; v["英文翻譯"] = x.en; v["例句（中文）"] = x.zh; v["例句（英文）"] = x.se; });
+      var ids = cl.imgs ? String(cl.imgs).split(",").filter(function(z){ return z !== ""; }) : [], n = 0; W.cloud = {};
+      Object.keys(W.imgs).forEach(function(k){ if(ids.indexOf(k) < 0){ try{ URL.revokeObjectURL(W.urls[k]); }catch(e){} delete W.imgs[k]; delete W.urls[k]; } });
+      for(var q = 0; q < ids.length; q++){ var i = ids[q]; try{ var du = await cbGet("vtimg", lk + "_" + i); if(!du) continue; var bl = await (await fetch(du)).blob(); if(W.urls[i]) try{ URL.revokeObjectURL(W.urls[i]); }catch(e){} W.imgs[i] = bl; W.urls[i] = URL.createObjectURL(bl); W.cloud[i] = bl; n++;
+        try{ await vtIdbOp("readwrite", function(st){ return st.put(bl, lk + "#" + i); }); }catch(e){} }catch(e){} }
+      if(cl.active != null) W.active = cl.active; W.draftTs = Number(cl.ts);
+      try{ localStorage.setItem("mm_vt_draft:" + lk, JSON.stringify({ ts: W.draftTs, vocab: cl.vocab || [], imgs: Object.keys(W.imgs), active: W.active })); }catch(e){}
+      toast2("已從雲端備份載入草稿（" + n + " 張圖片）。");
     }
     function tplHasSlot(){ return (curTpl().shapes || []).some(function(x){ return x && x.tpl === "img"; }); }
     function kwOf(v){ return String(v["圖片搜尋關鍵字（英文）"] || v["英文翻譯"] || v["生詞"] || ""); }
@@ -8594,12 +8660,12 @@ window.mmTA = (function(){
     function renderTable(){
       var W = startWork(), rows = vtRows(), E = escapeHtml; if(W.active == null && rows.length) W.active = rows[0].i;
       function inp(r, f, cls){ return '<input class="vt-f ' + (cls || "") + '" data-i="' + r.i + '" data-f="' + E(f) + '" value="' + E(r.v[f] || "") + '">'; }
-      tblDiv.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><button type="button" class="vt-back">← 回設定</button><b>第 ' + E(W.lesson.lesson) + ' 課　生詞圖片與內容表</b><span class="tb-hint vt-cnt" style="margin:0;"></span><span class="tb-hint vt-draftst" style="margin:0;color:#6a8a5a;">💾 修改會自動存成草稿，可以先關掉、晚點再回來貼圖</span><span style="flex:1"></span><button type="button" class="vt-saveback" title="把這裡改的注音、拼音、英文、例句，存回這一課的生詞表（之後匯入、其他簡報看到的就是改過的）">⬆ 存回本課教材</button><button type="button" class="vt-clrdraft" title="清掉這一課的草稿（文字修改與圖片）">🗑 清除草稿</button><button type="button" class="vt-gembtn" title="請 Gemini 把接下來幾個生詞畫在同一張綠底圖上，貼回來後自動切成一個一個">🍌 Gemini 整張圖（一次 8 個）</button><button type="button" class="vt-files">📁 選圖片檔（可多張，依序放進去）</button></div>' +
+      tblDiv.innerHTML = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><button type="button" class="vt-back">← 回設定</button><b>第 ' + E(W.lesson.lesson) + ' 課　生詞圖片與內容表</b><span class="tb-hint vt-cnt" style="margin:0;"></span><span class="tb-hint vt-draftst" style="margin:0;color:#6a8a5a;">💾 修改會自動存成草稿，可以先關掉、晚點再回來貼圖</span><span class="tb-hint vt-cloudst" style="margin:0;color:#3a6ea5;"></span><span style="flex:1"></span><button type="button" class="vt-saveback" title="把這裡改的注音、拼音、英文、例句，存回這一課的生詞表（之後匯入、其他簡報看到的就是改過的）">⬆ 存回本課教材</button><button type="button" class="vt-clrdraft" title="清掉這一課的草稿（文字修改與圖片）">🗑 清除草稿</button><button type="button" class="vt-gembtn" title="請 Gemini 把接下來幾個生詞畫在同一張綠底圖上，貼回來後自動切成一個一個">🍌 Gemini 整張圖（一次 8 個）</button><button type="button" class="vt-files">📁 選圖片檔（可多張，依序放進去）</button></div>' +
         '<div class="vt-gem" style="display:none;"></div>' +
         '<div class="tb-hint" style="margin:0 0 6px;">① 點 🔍 到 Google 圖片找圖，右鍵「拷貝圖片」→ ② 回到這裡，<b>點亮要放圖的那一列，按 Ctrl＋V</b>（貼完會自動跳到下一列）。也可以把圖片檔拖進格子。注音、拼音、英文、例句都可以直接改，改的內容只用在這次產生的簡報。' + (tplHasSlot() ? "" : '<br><span style="color:var(--wrong);">⚠ 目前選的範本沒有圖片位置，圖片會放在畫面中間偏上，可能壓到文字；建議回上一頁把「範本」改成「生詞＋圖片」。</span>') + '</div>' +
         '<div style="max-height:58vh;overflow:auto;border:1px solid #e3d6c0;border-radius:10px;"><table class="vt-tbl"><thead><tr><th>#</th><th>生詞</th><th>注音</th><th>拼音</th><th>英文</th><th>圖片</th><th>例句</th><th>例句英文</th></tr></thead><tbody>' +
         rows.map(function(r, k){ return '<tr data-i="' + r.i + '"' + (W.active === r.i ? ' class="vt-act"' : '') + '><td class="vt-n">' + (k + 1) + '</td><td class="vt-w">' + E(r.v["生詞"]) + '</td><td>' + inp(r, "注音") + '</td><td>' + inp(r, "拼音") + '</td><td>' + inp(r, "英文翻譯") + '</td><td class="vt-ic"><div class="vt-img" data-i="' + r.i + '">' + imgCell(r.i) + '</div></td><td>' + inp(r, "例句（中文）", "vt-wide") + '</td><td>' + '<div style="display:flex;gap:4px;align-items:center;">' + inp(r, "例句（英文）", "vt-wide") + '<a class="vt-tr" data-i="' + r.i + '" title="用 Gemini 重新翻譯這句中文" style="cursor:pointer;font-size:16px;">🌐</a></div></td></tr>'; }).join("") + '</tbody></table></div>';
-      refreshCnt(); if(gem.open) renderGem();
+      refreshCnt(); if(gem.open) renderGem(); if(cbOk()) cloudSt("☁ 雲端備份已開啟");
     }
     async function showTable(on){ optsDiv.style.display = on ? "none" : ""; tblDiv.style.display = on ? "" : "none"; modal.style.width = on ? "min(1180px,97vw)" : "min(560px,95vw)"; if(on){ startWork(); await restoreDraft(); renderTable(); } }
     function setActive(i){ if(!work) return; work.active = i; tblDiv.querySelectorAll("tr[data-i]").forEach(function(tr){ tr.classList.toggle("vt-act", Number(tr.dataset.i) === i); }); }
@@ -8749,7 +8815,7 @@ window.mmTA = (function(){
       if(t.closest(".vt-back")){ showTable(false); return; }
       if(t.closest(".vt-files")){ gem.pickSheet = false; fileIn.click(); return; }
       if(t.closest(".vt-saveback")){ saveBackToBank(); return; }
-      if(t.closest(".vt-clrdraft")){ if(confirm("清掉這一課的草稿（改過的文字和貼好的圖片）？")){ try{ localStorage.removeItem(draftKey()); var kc = vtKeyOf(cd[parseInt(selL.value, 10)]); Object.keys(work ? work.imgs : {}).forEach(function(ik){ vtIdbOp("readwrite", function(st){ return st.delete(kc + "#" + ik); }).catch(function(){}); }); }catch(e){} work = null; renderTable(); } return; }
+      if(t.closest(".vt-clrdraft")){ if(confirm("清掉這一課的草稿（改過的文字和貼好的圖片）？\n雲端的備份也會一起清掉。")){ try{ vtCloudDelete(vtKeyOf(cd[parseInt(selL.value, 10)])); localStorage.removeItem(draftKey()); var kc = vtKeyOf(cd[parseInt(selL.value, 10)]); Object.keys(work ? work.imgs : {}).forEach(function(ik){ vtIdbOp("readwrite", function(st){ return st.delete(kc + "#" + ik); }).catch(function(){}); }); }catch(e){} work = null; renderTable(); } return; }
       var trb = t.closest(".vt-tr"); if(trb){ retranslate(Number(trb.dataset.i), true); return; }
       if(t.closest(".vt-gembtn")){ gem.open = !gem.open; if(gem.open){ gem.start = work.active != null ? work.active : (vtRows()[0] || {}).i; gem.items = []; gem.sel = -1; } renderGem(); return; }
       if(t.closest(".vt-gclose")){ gem.open = false; renderGem(); return; }
@@ -11778,10 +11844,20 @@ window.mmTA = (function(){
     function projKey(){ var p = null; try{ p = getActiveProject(); }catch(e){} return (p && p.id) || activeRoomId || "p"; }
     function skey(q){ return "mm_notes_v1:" + projKey() + ":" + q; }
     function load(q){ try{ var a = JSON.parse(localStorage.getItem(skey(q)) || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
-    var quotaWarned = false;
-    function flush(){ if(!shown) return; try{ if(list.length) localStorage.setItem(skey(shown), JSON.stringify(list)); else localStorage.removeItem(skey(shown)); }catch(e){ if(!quotaWarned){ quotaWarned = true; try{ alert("這台裝置的儲存空間不夠，便利貼（尤其是圖片）可能存不下來。\n可以刪掉一些舊的便利貼圖片，或把圖片縮小。"); }catch(er){} } } }
+    var quotaWarned = false, nDirty = false, nCbT = {};
+    function cloudSoon(q, pk, json){   // 編輯後 6 秒把這一頁的便利貼備份到雲端（換電腦、清掉瀏覽器資料都找得回來）
+      if(isStudent) return; var k = pk + "_" + q; clearTimeout(nCbT[k]);
+      nCbT[k] = setTimeout(function(){ cbPut("notes", k, { ts: Date.now(), j: json }, json.length).then(function(ok){ if(!ok && cbOk() && json.length > 3500000) toast("這一頁的便利貼太大（圖片太多），沒辦法備份到雲端。"); }); }, 6000);
+    }
+    async function hydrateNotes(q, pk){   // 這台電腦沒有這一頁的便利貼、雲端有備份：自動找回來
+      var v = await cbGet("notes", pk + "_" + q); if(!v || !v.j) return;
+      if(shown !== q || projKey() !== pk || list.length || nDirty) return;
+      var arr; try{ arr = JSON.parse(v.j); }catch(e){ return; } if(!Array.isArray(arr) || !arr.length) return;
+      list = arr; arr.forEach(build); try{ localStorage.setItem(skey(q), v.j); }catch(e){} toast("已從雲端備份找回這一頁的 " + arr.length + " 張便利貼。");
+    }
+    function flush(){ if(!shown) return; try{ if(list.length) localStorage.setItem(skey(shown), JSON.stringify(list)); else localStorage.removeItem(skey(shown)); if(nDirty){ nDirty = false; cloudSoon(shown, projKey(), JSON.stringify(list)); } }catch(e){ if(!quotaWarned){ quotaWarned = true; try{ alert("這台裝置的儲存空間不夠，便利貼（尤其是圖片）可能存不下來。\n可以刪掉一些舊的便利貼圖片，或把圖片縮小。"); }catch(er){} } } }
     var pubT = 0, studentSig = null;
-    function save(){ clearTimeout(saveT); saveT = setTimeout(flush, 250); clearTimeout(pubT); pubT = setTimeout(publish, 900); }
+    function save(){ nDirty = true; clearTimeout(saveT); saveT = setTimeout(flush, 250); clearTimeout(pubT); pubT = setTimeout(publish, 900); }
     // 「給學生看」的便利貼：開著課堂（房間）時，把標了 👁 的便利貼放到房間資料，學生端唯讀顯示（只有幾百個字，流量很小）
     function inLive(){ try{ return !!(inRoom() && roomRole === "teacher"); }catch(e){ return false; } }
     var imgShared = {};   // 這個房間已經上傳過的便利貼圖片（key → 短參照），同一張圖不重傳
@@ -12089,9 +12165,10 @@ window.mmTA = (function(){
     function show(q){
       if(isStudent){ showStudent(q); return; }
       if(q === shown) return;
-      flush(); clear(); shown = q || null; list = shown ? load(shown) : [];
+      flush(); clear(); shown = q || null; list = shown ? load(shown) : []; nDirty = false;
       var l = ensureLauncher(); l.style.display = shown ? "" : "none";
       list.forEach(build);
+      try{ if(shown && !list.length && localStorage.getItem(skey(shown)) === null && cbOk()) hydrateNotes(shown, projKey()); }catch(eH){}
     }
     document.addEventListener("pointerdown", function(e){ Object.keys(els).forEach(function(k){ var o = els[k]; if(o.editing && !o.el.contains(e.target)) o.exit(); }); }, true);   // 點便利貼以外的地方＝編輯完成
     window.addEventListener("resize", function(){ list.forEach(function(n){ var o = els[n.id]; if(o){ pos(n, o.el); if(o.redraw) o.redraw(); } }); });
