@@ -724,7 +724,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261208-0448";
+var MM_BUILD = "20261208-0453";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -1924,7 +1924,7 @@ function navSnap(){
     return { k: "t", sel: S.sel ? { s: S.sel.s, t: S.sel.t || null, c: S.sel.c || null } : null, lesson: S.lesson || null, tab: S.tab || null, sub: S.sub || null,
       hw: S.hw ? { view: S.hw.view || "list", id: S.hw.id || null, from: S.hw.from || null, to: S.hw.to || null } : null,
       rec: S.rec ? { view: S.rec.edit !== undefined ? null : (S.rec.view || null), filter: S.rec.filter || null, label: S.rec.label || null, student: S.rec.student || null } : null,
-      lib: S.lib ? { book: S.lib.book || null, key: S.lib.key || null, bank: !!S.lib.bank, pid: S.lib.pid || null, tidy: !!S.lib.tidy } : null, day: S.day || null, settings: !!S.settings, grades: !!S.grades, ctab: S.ctab || null, act: S.act ? { cls: S.act.cls || null, lesson: S.act.lesson || null, run: S.act.run || null } : null, classes: !!S.classes };
+      lib: S.lib ? { book: S.lib.book || null, key: S.lib.key || null, bank: !!S.lib.bank, pid: S.lib.pid || null, tidy: !!S.lib.tidy, vcards: S.lib.vcards || null, vtool: !!S.lib.vtool } : null, day: S.day || null, settings: !!S.settings, grades: !!S.grades, ctab: S.ctab || null, act: S.act ? { cls: S.act.cls || null, lesson: S.act.lesson || null, run: S.act.run || null } : null, classes: !!S.classes };
   }
   return { k: "s", lesson: S.lesson || null, tab: S.tab || null, sub: S.sub || null, hwOpen: S.hwOpen || null, leaveOpen: !!S.leaveOpen, roomJoin: S.roomJoin || null, examOpen: S.examOpen || null };
 }
@@ -2180,6 +2180,7 @@ function renderLibrary(){
   if(key == null && S.lib.lesson != null){ key = S.lib.key = lkey(cur, S.lib.lesson); }
   if(tidy){ if(["_un", "_sug", "_trash"].indexOf(key) < 0 || (key === "_trash" && !trashN)) key = S.lib.key = nsug ? "_sug" : unk.length ? "_un" : trashN ? "_trash" : "_sug"; }
   else if(!key || key.charAt(0) === "_" || !L[key] || (!L[key].unit && (L[key].book || DEFAULT_BOOK) !== cur)) key = S.lib.key = ks[0] || "_none";
+  try{ saveHash(); }catch(eSh){}   // 記住現在在教材區的哪裡（正在編輯哪份簡報）：重新整理或更新版本後回到同一個畫面
   if(editing){
     var src = S.lib.pid ? "slides/practice.html?v=" + MM_V + "&embed=1&project=" + encodeURIComponent(S.lib.pid) : "slides/practice.html?v=" + MM_V + "&embed=1&newproject=" + encodeURIComponent(S.lib.creating ? lessonTitle(S.lib.creating) + (S.lib.vtopen ? "　生詞簡報" : "") : "新的簡報");
     if(S.lib.vtopen && !S.lib.pid) src += "&vtopen=1";
