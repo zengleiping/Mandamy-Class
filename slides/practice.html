@@ -630,6 +630,8 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .mimg-edit .mimg-bar{position:absolute;top:8px;right:8px;display:none;gap:4px;align-items:center;background:rgba(255,255,255,.94);border:1px solid rgba(0,0,0,.12);border-radius:10px;padding:3px 6px;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:14px;z-index:3;}
   .mimg-edit .mimg-bar button{border:0;background:var(--surface-2);border-radius:7px;padding:3px 9px;font-size:15px;font-weight:700;cursor:pointer;color:var(--ink);}
   .mimg-edit .mimg-pct{min-width:42px;text-align:center;color:var(--ink-soft);font-weight:700;}
+  .mimg-edit .mimg-sep{width:1px;align-self:stretch;background:rgba(0,0,0,.15);margin:0 2px;}
+  .mimg-edit .mimg-bar{top:auto;right:auto;bottom:100%;left:50%;transform:translateX(-50%);flex-wrap:nowrap;white-space:nowrap;}   /* 工具列浮在圖片正上方，圖片再小也不會被擋住 */
   .mimg-edit .mimg-handle{position:absolute;right:-7px;bottom:-7px;width:18px;height:18px;border-radius:50%;background:var(--seal,#e07a5f);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:nwse-resize;display:none;z-index:3;touch-action:none;}
   .mimg-edit:hover{outline:2px dashed rgba(224,122,95,.6);outline-offset:3px;border-radius:14px;}
   .mimg-edit:hover .mimg-bar, .mimg-edit:hover .mimg-handle{display:flex;}
@@ -11922,12 +11924,141 @@ window.mmTA = (function(){
     if(w){ el.style.width = w + "%"; img.style.width = "100%"; img.style.maxWidth = "none"; img.style.maxHeight = "none"; }
     else { el.style.width = ""; img.style.width = ""; img.style.maxWidth = ""; img.style.maxHeight = ""; }
   }
+  // ---- 題目圖片的裁剪／去背：處理完輸出成新的圖片（原圖留在 srcOrig，可以「還原原圖」）----
+  async function mmImgLoad(src){
+    var url = await refToDataUrl(src); if(!url){ alert("這張圖片讀不進來（可能是外部網站的圖片，不讓我們處理）。"); return null; }
+    var img = new Image(); img.src = url; try{ await img.decode(); }catch(_){ alert("這張圖片讀不進來。"); return null; }
+    var sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), W = Math.max(1, Math.round(img.naturalWidth * sc)), H = Math.max(1, Math.round(img.naturalHeight * sc));
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H; cv.getContext("2d", { willReadFrequently: true }).drawImage(img, 0, 0, W, H);
+    return { cv: cv, W: W, H: H, jpg: /^data:image\/jpe?g/i.test(url) };
+  }
+  function mmModal(title, hint, width){
+    var back = document.createElement("div"); back.className = "tb-modal-back";
+    var modal = document.createElement("div"); modal.className = "tb-modal"; modal.style.width = width || "min(760px,96vw)"; back.appendChild(modal);
+    modal.innerHTML = '<h3>' + title + '</h3><div class="tb-hint">' + hint + '</div>';
+    document.body.appendChild(back); return { back: back, modal: modal };
+  }
+  function mmModalBtns(modal, okText){
+    var r = document.createElement("div"); r.style.cssText = "display:flex;gap:8px;justify-content:flex-end;margin-top:10px;";
+    r.innerHTML = '<button type="button" class="tb-row mm-no" style="cursor:pointer;margin:0;padding:6px 14px;">取消</button><button type="button" class="tb-row mm-ok" style="cursor:pointer;margin:0;padding:6px 16px;background:var(--seal,#e07a5f);color:#fff;font-weight:700;border:0;">' + okText + '</button>';
+    modal.appendChild(r); return r;
+  }
+  async function mmImgCropDialog(src){
+    var L = await mmImgLoad(src); if(!L) return null;
+    return new Promise(function(done){
+      var M = mmModal("✂ 裁剪圖片", "拖曳框的四邊或四角決定要留下的範圍，拖框的中間可以整個移動。");
+      var stage = document.createElement("div"); stage.style.cssText = "position:relative;display:inline-block;max-width:100%;line-height:0;user-select:none;touch-action:none;";
+      var wrapS = document.createElement("div"); wrapS.style.cssText = "text-align:center;background:#eee;border-radius:8px;padding:12px;overflow:hidden;"; wrapS.appendChild(stage); M.modal.appendChild(wrapS);
+      L.cv.style.cssText = "max-width:100%;max-height:56vh;display:block;"; stage.appendChild(L.cv);
+      var c = { l: 0, t: 0, r: 0, b: 0 };   // 各邊切掉的比例
+      var box = document.createElement("div"); box.style.cssText = "position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.45);outline:2px solid #fff;cursor:move;";
+      stage.appendChild(box);
+      ["nw","n","ne","e","se","s","sw","w"].forEach(function(h){
+        var d = document.createElement("div"); d.dataset.h = h;
+        var pos = { n: "left:50%;top:0;", s: "left:50%;top:100%;", e: "left:100%;top:50%;", w: "left:0;top:50%;", nw: "left:0;top:0;", ne: "left:100%;top:0;", se: "left:100%;top:100%;", sw: "left:0;top:100%;" }[h];
+        d.style.cssText = "position:absolute;" + pos + "width:16px;height:16px;margin:-8px 0 0 -8px;background:#fff;border:2px solid var(--seal,#e07a5f);border-radius:4px;cursor:" + (h.length === 2 ? (h === "nw" || h === "se" ? "nwse" : "nesw") : (h === "n" || h === "s" ? "ns" : "ew")) + "-resize;";
+        box.appendChild(d);
+      });
+      function draw(){ box.style.left = c.l * 100 + "%"; box.style.top = c.t * 100 + "%"; box.style.width = (1 - c.l - c.r) * 100 + "%"; box.style.height = (1 - c.t - c.b) * 100 + "%"; }
+      draw();
+      box.onpointerdown = function(e){
+        e.preventDefault(); box.setPointerCapture(e.pointerId);
+        var h = e.target.dataset.h || "move", r = stage.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, s0 = Object.assign({}, c), MIN = 0.04;
+        box.onpointermove = function(ev){
+          var dx = (ev.clientX - x0) / r.width, dy = (ev.clientY - y0) / r.height;
+          if(h === "move"){ var w = 1 - s0.l - s0.r, hh = 1 - s0.t - s0.b; c.l = Math.max(0, Math.min(1 - w, s0.l + dx)); c.r = 1 - w - c.l; c.t = Math.max(0, Math.min(1 - hh, s0.t + dy)); c.b = 1 - hh - c.t; }
+          else {
+            if(/w/.test(h)) c.l = Math.max(0, Math.min(1 - s0.r - MIN, s0.l + dx));
+            if(/e/.test(h)) c.r = Math.max(0, Math.min(1 - s0.l - MIN, s0.r - dx));
+            if(/n/.test(h)) c.t = Math.max(0, Math.min(1 - s0.b - MIN, s0.t + dy));
+            if(/s/.test(h)) c.b = Math.max(0, Math.min(1 - s0.t - MIN, s0.b - dy));
+          }
+          draw();
+        };
+        box.onpointerup = box.onpointercancel = function(){ box.onpointermove = box.onpointerup = box.onpointercancel = null; };
+      };
+      var btns = mmModalBtns(M.modal, "✓ 裁剪");
+      function close(v){ M.back.remove(); done(v); }
+      btns.querySelector(".mm-no").onclick = function(){ close(null); };
+      btns.querySelector(".mm-ok").onclick = function(){
+        var x = Math.round(c.l * L.W), y = Math.round(c.t * L.H), w = Math.max(1, Math.round((1 - c.l - c.r) * L.W)), h = Math.max(1, Math.round((1 - c.t - c.b) * L.H));
+        if(x === 0 && y === 0 && w >= L.W && h >= L.H){ close(null); return; }
+        var o = document.createElement("canvas"); o.width = w; o.height = h; var ox = o.getContext("2d");
+        if(L.jpg){ ox.fillStyle = "#fff"; ox.fillRect(0, 0, w, h); }
+        ox.drawImage(L.cv, x, y, w, h, 0, 0, w, h);
+        try{ close(L.jpg ? o.toDataURL("image/jpeg", 0.9) : o.toDataURL("image/png")); }catch(er){ alert("這張圖片不能裁剪（外部網站的圖片）。"); close(null); }
+      };
+    });
+  }
+  async function mmImgRmbgDialog(src){
+    var L = await mmImgLoad(src); if(!L) return null;
+    var W = L.W, H = L.H, sd; try{ sd = L.cv.getContext("2d").getImageData(0, 0, W, H).data; }catch(er){ alert("這張圖片不能去背（外部網站的圖片）。"); return null; }
+    return new Promise(function(done){
+      var M = mmModal("🪄 去背", "點一下圖片上想去掉的背景（例如白底、天空），顏色接近又相連的地方會變透明；背景有好幾種顏色就多點幾處。滑桿越大，去掉的顏色範圍越廣。");
+      var st = document.createElement("div"); st.style.cssText = "background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:8px;text-align:center;max-height:52vh;overflow:auto;";
+      var dcv = document.createElement("canvas"); dcv.width = W; dcv.height = H; dcv.style.cssText = "max-width:100%;max-height:50vh;cursor:crosshair;"; st.appendChild(dcv); M.modal.appendChild(st);
+      var ctl = document.createElement("div"); ctl.style.cssText = "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 0;font-size:14.5px;";
+      ctl.innerHTML = '<span style="font-weight:700;">範圍</span><input type="range" class="r-tol" min="5" max="140" value="40" style="width:150px;"><b class="r-tv">40</b><label><input type="checkbox" class="r-soft" checked> 邊緣柔化</label><button type="button" class="tb-row r-auto" style="cursor:pointer;margin:0;padding:4px 12px;">從四周自動找背景</button><button type="button" class="tb-row r-clr" style="cursor:pointer;margin:0;padding:4px 12px;">重來</button>';
+      M.modal.appendChild(ctl);
+      var dcx = dcv.getContext("2d"), mask = new Uint8Array(W * H), seeds = [], tol = 40, soft = true;
+      function dist(i, r, g, b){ var dr = sd[i] - r, dg = sd[i + 1] - g, db = sd[i + 2] - b; return Math.sqrt(dr * dr + dg * dg + db * db); }
+      function compute(){
+        mask.fill(0);
+        seeds.forEach(function(sp){
+          var i0 = (sp.y * W + sp.x) * 4, r = sd[i0], g = sd[i0 + 1], b = sd[i0 + 2], stack = [sp.y * W + sp.x];
+          if(mask[stack[0]]) return;
+          while(stack.length){
+            var pi = stack.pop(); if(mask[pi]) continue;
+            var ii = pi * 4; if(sd[ii + 3] < 8 || dist(ii, r, g, b) > tol) continue;
+            mask[pi] = 1; var x = pi % W, y = (pi - x) / W;
+            if(x > 0) stack.push(pi - 1); if(x < W - 1) stack.push(pi + 1); if(y > 0) stack.push(pi - W); if(y < H - 1) stack.push(pi + W);
+          }
+        });
+      }
+      function paint(){
+        var out = dcx.createImageData(W, H), od = out.data; od.set(sd);
+        for(var pi = 0; pi < W * H; pi++){
+          if(mask[pi]){ od[pi * 4 + 3] = 0; continue; }
+          if(soft){ var x = pi % W, y = (pi - x) / W; if((x > 0 && mask[pi - 1]) || (x < W - 1 && mask[pi + 1]) || (y > 0 && mask[pi - W]) || (y < H - 1 && mask[pi + W])) od[pi * 4 + 3] = Math.round(sd[pi * 4 + 3] * 0.5); }
+        }
+        dcx.putImageData(out, 0, 0);
+      }
+      function refresh(){ compute(); paint(); }
+      paint();
+      dcv.addEventListener("click", function(e){
+        var r = dcv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * W), y = Math.floor((e.clientY - r.top) / r.height * H);
+        if(x < 0 || y < 0 || x >= W || y >= H) return; seeds.push({ x: x, y: y }); refresh();
+      });
+      ctl.querySelector(".r-tol").oninput = function(e){ tol = Number(e.target.value); ctl.querySelector(".r-tv").textContent = tol; if(seeds.length) refresh(); };
+      ctl.querySelector(".r-soft").onchange = function(e){ soft = e.target.checked; paint(); };
+      ctl.querySelector(".r-clr").onclick = function(){ seeds = []; refresh(); };
+      ctl.querySelector(".r-auto").onclick = function(){
+        seeds = []; var n = 24;
+        for(var k = 0; k < n; k++){ var tx = Math.round((W - 1) * k / (n - 1)), ty = Math.round((H - 1) * k / (n - 1)); seeds.push({ x: tx, y: 0 }, { x: tx, y: H - 1 }, { x: 0, y: ty }, { x: W - 1, y: ty }); }
+        refresh();
+      };
+      var btns = mmModalBtns(M.modal, "✓ 套用");
+      function close(v){ M.back.remove(); done(v); }
+      btns.querySelector(".mm-no").onclick = function(){ close(null); };
+      btns.querySelector(".mm-ok").onclick = function(){
+        if(!seeds.length){ close(null); return; }
+        // 把四周透明的空白切掉，圖片只留看得到的部分
+        var id = dcx.getImageData(0, 0, W, H).data, x0 = W, y0 = H, x1 = -1, y1 = -1;
+        for(var yy = 0; yy < H; yy++) for(var xx = 0; xx < W; xx++) if(id[(yy * W + xx) * 4 + 3] > 12){ if(xx < x0) x0 = xx; if(xx > x1) x1 = xx; if(yy < y0) y0 = yy; if(yy > y1) y1 = yy; }
+        if(x1 < 0){ alert("整張圖都被去掉了，請把「範圍」調小一點再試。"); return; }
+        var pad = 2; x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(W - 1, x1 + pad); y1 = Math.min(H - 1, y1 + pad);
+        var o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext("2d").drawImage(dcv, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+        close(o.toDataURL("image/png"));
+      };
+    });
+  }
   function mmImgResizable(el, m, row){
     if(m.w) mmImgApplyW(el, m.w);
     if(isStudent || inRoom()) return;   // 上課的班級存檔、學生端：只顯示，不能調
     el.classList.add("mimg-edit");
     var bar = document.createElement("div"); bar.className = "mimg-bar";
-    bar.innerHTML = '<button type="button" data-z="-" title="縮小">－</button><span class="mimg-pct"></span><button type="button" data-z="+" title="放大">＋</button><button type="button" data-z="0" title="回到原本的自動大小">↺ 還原</button>';
+    function barHtml(){ return '<button type="button" data-z="-" title="縮小">－</button><span class="mimg-pct"></span><button type="button" data-z="+" title="放大">＋</button><button type="button" data-z="0" title="回到原本的自動大小">↺ 大小</button><span class="mimg-sep"></span><button type="button" data-z="crop" title="裁剪：拖曳框的四邊／四角，決定要留下的範圍">✂ 裁剪</button><button type="button" data-z="rmbg" title="去背：點一下想去掉的背景顏色">🪄 去背</button>' + (m.srcOrig ? '<button type="button" data-z="orig" title="把裁剪、去背都還原成原本的圖片">還原原圖</button>' : ''); }
+    bar.innerHTML = barHtml();
     var hd = document.createElement("div"); hd.className = "mimg-handle"; hd.title = "拖曳調整圖片大小";
     el.appendChild(bar); el.appendChild(hd);
     var pct = bar.querySelector(".mimg-pct");
@@ -11935,9 +12066,13 @@ window.mmTA = (function(){
     function show(){ pct.textContent = m.w ? m.w + "%" : "自動"; }
     function save(){ show(); try{ saveFS(); }catch(e){ console.warn(e); } }
     show();
-    bar.onclick = function(e){
+    async function setSrc(nu){ if(!nu) return; if(!m.srcOrig) m.srcOrig = m.src; m.src = nu; el.querySelector("img").src = nu; bar.innerHTML = barHtml(); pct = bar.querySelector(".mimg-pct"); save(); }
+    bar.onclick = async function(e){
       var b = e.target.closest("[data-z]"); if(!b) return; e.stopPropagation();
       var z = b.dataset.z;
+      if(z === "crop"){ setSrc(await mmImgCropDialog(m.src)); return; }
+      if(z === "rmbg"){ setSrc(await mmImgRmbgDialog(m.src)); return; }
+      if(z === "orig"){ if(!m.srcOrig || !confirm("把這張圖的裁剪、去背都還原成原本的圖片？")) return; m.src = m.srcOrig; delete m.srcOrig; el.querySelector("img").src = m.src; bar.innerHTML = barHtml(); pct = bar.querySelector(".mimg-pct"); save(); return; }
       if(z === "0") delete m.w; else m.w = Math.max(10, Math.min(100, Math.round(cur() / 5) * 5 + (z === "+" ? 5 : -5)));
       mmImgApplyW(el, m.w); save();
     };
