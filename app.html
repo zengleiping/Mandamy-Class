@@ -1675,11 +1675,15 @@ async function applyVocabSet(fx){
 function fixSame(a, b){ function norm(x){ if(Array.isArray(x)) return x.map(norm); if(x && typeof x === "object"){ var o = {}; Object.keys(x).sort().forEach(function(k){ o[k] = norm(x[k]); }); return o; } return x == null ? null : x; } return JSON.stringify(norm(a)) === JSON.stringify(norm(b)); }
 async function applyProjectEdit(fx){
   var base = "teacherLibraries/" + S.teacher.id + "/projects/" + fx.projectId, n = 0;
-  if(!(await fbGet(base + "/id"))) return;
+  var proj = await fbGet(base); if(!proj || !proj.id) return;
+  // 一次讀整份、一次寫回（大量題目修正時不要一題一題讀寫）
+  function getAt(o, path){ var ps = path.split("/"); for(var i = 0; i < ps.length; i++){ if(o == null) return undefined; o = o[ps[i]]; } return o; }
+  var upd = {};
   for(var i = 0; i < (fx.edits || []).length; i++){
-    var e = fx.edits[i], cur = await fbGet(base + "/" + e.path);
-    if(fixSame(cur, e.from)){ await fbSet(base + "/" + e.path, e.to); n++; }
+    var e = fx.edits[i], cur = getAt(proj, e.path);
+    if(fixSame(cur, e.from)){ upd[e.path] = e.to; n++; }
   }
+  if(n) await fbUpdate(base, upd);
   return n;
 }
 async function applyContentFixes(){
