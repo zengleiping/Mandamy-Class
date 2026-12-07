@@ -626,6 +626,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .media-audio{width:260px;height:36px;}
   .media-video{max-width:320px;max-height:220px;border-radius:10px;border:1.5px solid rgba(28,33,30,0.12);}
   .media-block.media-plain{background:none;border:0;padding:0;}
+  .stage-bottom-nav{ display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-top:24px; padding-top:12px; border-top:1px dashed rgba(28,33,30,.12); }
   .mimg-edit{position:relative;}
   .mimg-edit .mimg-bar{position:absolute;top:8px;right:8px;display:none;gap:4px;align-items:center;background:rgba(255,255,255,.94);border:1px solid rgba(0,0,0,.12);border-radius:10px;padding:3px 6px;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:14px;z-index:3;}
   .mimg-edit .mimg-bar button{border:0;background:var(--surface-2);border-radius:7px;padding:3px 9px;font-size:15px;font-weight:700;cursor:pointer;color:var(--ink);}
@@ -1644,10 +1645,13 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .question-item-btn.is-hidden-q .q-hide-btn{ opacity:1; color:var(--seal); }
   /* 題目列（不是投影片縮圖列）：「移動／隱藏」不再浮在上面（側欄窄時會蓋住「編輯／刪除」），改成排在同一列、「編輯／刪除」的左邊，滑鼠移上去才出現 */
   .question-item-btn:not([data-slide-row]) .q-item-left{ overflow:hidden; min-width:46px; }
-  .question-item-btn:not([data-slide-row]) .q-move-btn, .question-item-btn:not([data-slide-row]) .q-hide-btn{ position:static; transform:none; box-shadow:none; background:none; flex:none; font-size:12px; padding:2px 3px; margin:0; }
-  .question-item-btn:not([data-slide-row]):hover .q-action-btns{ gap:0; } .question-item-btn:not([data-slide-row]):hover .q-action-btns .row-del{ padding:2px 3px !important; font-size:12px !important; }
-  .question-item-btn:not([data-slide-row]):hover .drag-handle-icon{ display:none; }
-  .question-item-btn:not([data-slide-row]):hover .q-item-left{ min-width:26px; }
+  /* 題目列（滑鼠移上去時）：編輯／刪除維持原本的位置和大小（每一列都對齊，不會點錯）；移動／隱藏縮小、靠左，排在題號後面 */
+  .question-item-btn:not([data-slide-row]) .q-move-btn, .question-item-btn:not([data-slide-row]) .q-hide-btn{ position:static; transform:none; box-shadow:none; background:none; flex:none; font-size:10.5px; font-weight:600; padding:1px 3px; margin:0; opacity:.8; }
+  .question-item-btn:not([data-slide-row]) .q-move-btn:hover, .question-item-btn:not([data-slide-row]) .q-hide-btn:hover{ opacity:1; text-decoration:underline; }
+  .question-item-btn:not([data-slide-row]) .q-action-btns{ margin-left:auto; }
+  .question-item-btn:not([data-slide-row]):hover .q-item-left{ flex:none; min-width:0; }
+  .question-item-btn:not([data-slide-row]):hover .q-item-title, .question-item-btn:not([data-slide-row]):hover .drag-handle-icon{ display:none; }
+  .question-item-btn:not([data-slide-row]) .q-index-badge, .question-item-btn:not([data-slide-row]) .drag-handle-icon{ flex:none; }
   .question-item-btn:not([data-slide-row]):hover .q-weight-tag{ display:none; }
   body.teach-mode .section-head-actions button:not(.btn-sorter):not(.btn-hide-sec){ display:none !important; }
   .slide-ctx{ position:fixed; z-index:99999; min-width:210px; background:#fff; border:1px solid var(--line,#ddd); border-radius:10px; box-shadow:0 8px 28px rgba(0,0,0,.22); padding:6px; font-size:14px; }
@@ -12638,6 +12642,18 @@ window.mmTA = (function(){
     else if(sec.type === "hanzi") renderHanziBoard(q, boardArea);
     else if(sec.type === "bingo") renderBingoBoard(q, boardArea);
     else if(sec.type === "thermo") renderThermoBoard(q, boardArea);
+
+    // 題目最下面也放一組「上一題／下一題」：看完選項不用再捲回最上面換題（小白板／生字練習是全版面畫布，不放）
+    if(!compactEdit && !isCanvasSec(sec) && sec.type !== "hanzi"){
+      var navGrp = navBar.querySelector(".nav-page-group");
+      if(navGrp){
+        var botNav = navGrp.cloneNode(true); botNav.classList.add("stage-bottom-nav");
+        var bp = botNav.querySelector(".btn-prev-q"), bn = botNav.querySelector(".btn-next-q");
+        if(bp && !bp.disabled) bp.onclick = navBar.querySelector(".btn-prev-q").onclick;
+        if(bn && !bn.disabled) bn.onclick = navBar.querySelector(".btn-next-q").onclick;
+        stageEl.appendChild(botNav);
+      }
+    }
 
     applyStageZoom(currentZoomRatio);
   }
