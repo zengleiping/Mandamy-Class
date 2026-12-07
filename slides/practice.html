@@ -17246,6 +17246,16 @@ window.mmTA = (function(){
       bindSizeCombo(fontSelect.closest(".size-combo"), function(n){
         if(applySpanFromUi("fs", n)) return;
         boardState.fontSize = n;
+        // 用選取工具同時選了好幾個文字框（或含文字框的群組）：全部一起改成這個字級
+        var multiT = (boardState.tool === "select" && selSet.length && expandGroups(selSet).length >= 2) ? expandGroups(selSet).filter(function(it){ return it.k === "text"; }).map(function(it){ return texts.find(function(x){ return x.id === it.id; }); }).filter(Boolean) : [];
+        if(multiT.length){
+          snapshotForUndo();
+          multiT.forEach(function(t){ t.fontSize = n; mmStripSpans(t, ["fs"]); });
+          writeProgress(q.id, { texts: texts });
+          renderTexts();
+          if(typeof renderSelection === "function") renderSelection();
+          return;
+        }
         if(activeSelectedTextId){
           var selObj = texts.find(function(item){ return item.id === activeSelectedTextId; });
           if(selObj){
