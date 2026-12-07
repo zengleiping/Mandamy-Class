@@ -639,6 +639,23 @@ function memberRange(m){
   var txt = contiguous && arr.length > 1 ? "第 " + arr[0] + "–" + arr[arr.length - 1] + " 課" : "第 " + arr.join("、") + " 課";
   return (multiBooks() ? bookTitle(bks[0]) + " " : "") + txt;
 }
+// 圖片庫（slides/practice.html?gallery=1）：告訴它每份簡報屬於哪一課；點了某一頁就到教材區打開那份簡報
+function galleryMsg(e){
+  var L = S.plat.lessons || {};
+  if(e.data.mm === "galleryReady"){
+    var map = {}, n = 0, order = [];
+    bookIds().forEach(function(b){ order = order.concat(lessonsOfBook(b)); }); order = order.concat(unitKeys());
+    Object.keys(L).forEach(function(k){ if(order.indexOf(k) < 0) order.push(k); });
+    order.forEach(function(k){ n++; Object.keys((L[k] && L[k].projects) || {}).forEach(function(pid){ if(!map[pid]) map[pid] = { key: k, title: lessonTitle(k), sort: n }; }); });
+    try{ e.source.postMessage({ mm: "galleryLessons", map: map }, "*"); }catch(er){}
+    return;
+  }
+  var pid = String(e.data.pid || ""); if(!pid) return;
+  var key = Object.keys(L).filter(function(k){ return L[k].projects && L[k].projects[pid]; })[0] || (S.lib && S.lib.key) || null;
+  var pk = key ? parseKey(key) : null;
+  S.lib = { book: (pk && pk.book) || (S.lib && S.lib.book) || DEFAULT_BOOK, key: key, pid: pid, q: e.data.qid || null };
+  renderLibrary();
+}
 function lessonTitle(key){
   var l = (S.plat.lessons || {})[key];
   if(l && l.unit) return "📚 複習：" + (l.title || "") + "（" + memberRange(l.members) + "）";
@@ -724,7 +741,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261208-0455";
+var MM_BUILD = "20261208-0504";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -1957,7 +1974,7 @@ function navSnap(){
     return { k: "t", sel: S.sel ? { s: S.sel.s, t: S.sel.t || null, c: S.sel.c || null } : null, lesson: S.lesson || null, tab: S.tab || null, sub: S.sub || null,
       hw: S.hw ? { view: S.hw.view || "list", id: S.hw.id || null, from: S.hw.from || null, to: S.hw.to || null } : null,
       rec: S.rec ? { view: S.rec.edit !== undefined ? null : (S.rec.view || null), filter: S.rec.filter || null, label: S.rec.label || null, student: S.rec.student || null } : null,
-      lib: S.lib ? { book: S.lib.book || null, key: S.lib.key || null, bank: !!S.lib.bank, pid: S.lib.pid || null, tidy: !!S.lib.tidy, vcards: S.lib.vcards || null, vtool: !!S.lib.vtool } : null, day: S.day || null, settings: !!S.settings, grades: !!S.grades, ctab: S.ctab || null, act: S.act ? { cls: S.act.cls || null, lesson: S.act.lesson || null, run: S.act.run || null } : null, classes: !!S.classes };
+      lib: S.lib ? { book: S.lib.book || null, key: S.lib.key || null, bank: !!S.lib.bank, pid: S.lib.pid || null, tidy: !!S.lib.tidy, vcards: S.lib.vcards || null, vtool: !!S.lib.vtool, gallery: !!S.lib.gallery } : null, day: S.day || null, settings: !!S.settings, grades: !!S.grades, ctab: S.ctab || null, act: S.act ? { cls: S.act.cls || null, lesson: S.act.lesson || null, run: S.act.run || null } : null, classes: !!S.classes };
   }
   return { k: "s", lesson: S.lesson || null, tab: S.tab || null, sub: S.sub || null, hwOpen: S.hwOpen || null, leaveOpen: !!S.leaveOpen, roomJoin: S.roomJoin || null, examOpen: S.examOpen || null };
 }
@@ -2217,8 +2234,11 @@ function renderLibrary(){
   if(editing){
     var src = S.lib.pid ? "slides/practice.html?v=" + MM_V + "&embed=1&project=" + encodeURIComponent(S.lib.pid) : "slides/practice.html?v=" + MM_V + "&embed=1&newproject=" + encodeURIComponent(S.lib.creating ? lessonTitle(S.lib.creating) + (S.lib.vtopen ? "　生詞簡報" : "") : "新的簡報");
     if(S.lib.vtopen && !S.lib.pid) src += "&vtopen=1";
+    if(S.lib.pid && S.lib.q) src += "&q=" + encodeURIComponent(S.lib.q);   // 從圖片庫點過來：直接翻到那一頁
     try{ var pkv = key.charAt(0) === "_" ? null : parseKey(key); if(pkv) src += "&vt=" + encodeURIComponent((pkv.book || "") + "|" + pkv.no); }catch(eVt){}   // 讓簡報編輯器知道這是哪一課（生詞簡報範本自動選好這一課）
     html = '<div class="tabs"><button class="tab" data-pback="1">‹ 回' + esc(key.charAt(0) === "_" ? "教材" : lessonTitle(key)) + '</button></div><iframe class="frame" id="fr" src="' + esc(src) + '" allow="microphone; camera; autoplay; clipboard-write"></iframe>';
+  } else if(S.lib.gallery){
+    html = '<div class="tabs"><button class="tab" data-pback="1">‹ 回教材</button><span class="note" style="align-self:center;margin-left:8px;">我的圖片庫：點一張圖可以複製、下載，或直接打開用到它的那一頁</span></div><iframe class="frame" id="fr" src="' + esc("slides/practice.html?v=" + MM_V + "&embed=1&gallery=1") + '" allow="clipboard-write; clipboard-read"></iframe>';
   } else if(S.lib.vcards){
     // 卡片檢視：跟班級上課時看到的生詞・語法・課文一樣，老師可以直接在卡片上 ✏️ 修改、換圖片（存回教材）
     var vsub = S.lib.vcards, lpc = lessonParam(key); embedBankSet(lessonBookOf(key));
@@ -2249,7 +2269,7 @@ function renderLibrary(){
     bids.forEach(function(bk){ var sr = bookSeries(bk) || "__own"; if(gi[sr] == null){ gi[sr] = grp.length; grp.push({ sr: sr, ids: [] }); } grp[gi[sr]].ids.push(bk); });
     var tabsHtml = grp.map(function(g){ return '<span class="lib-grp" data-dgrp="' + esc(g.sr) + '"><span class="lib-grp-t">' + (g.sr === "__own" ? '自編教材' : esc(g.sr)) + '</span>' + g.ids.map(function(bk){ return '<button class="tab' + (!tidy && bk === cur ? ' on' : '') + '" data-libbook="' + esc(bk) + '" data-dbook="' + esc(bk) + '" draggable="true" title="按住拖曳：調整順序、移到別的系列">' + esc(g.sr === "__own" ? bookTitle(bk) : bookShort(bk)) + '</button>'; }).join("") + '</span>'; }).join("");
     html = '<div class="tabs lib-tabs"><button class="tab" data-libback="1">‹ 返回</button>' + tabsHtml +
-      '<span style="margin-left:auto;display:flex;gap:2px;flex-wrap:wrap;"><button class="tab" data-libimp="1" title="匯入別的老師分享的課次檔案">⬆ 匯入課次</button><button class="tab' + (tidy ? ' on' : '') + '" data-libtidy="1">🧹 整理' + (tidyN ? ' <span class="chip" style="background:#FBEBC8;">' + tidyN + '</span>' : '') + '</button><button class="tab" data-libadd="1">＋ 新增教材</button>' + (tidy ? '' : '<button class="tab" data-libren="1">⚙️ 教材設定</button>' + (cur === DEFAULT_BOOK ? '<button class="tab" data-libhide="1">隱藏這本</button>' : '<button class="tab" data-libdel="1" style="color:#B23B32;">刪除教材</button>')) + (hiddenN ? '<button class="tab" data-libunhide="1">已隱藏（' + hiddenN + '）</button>' : '') + '</span></div>' +
+      '<span style="margin-left:auto;display:flex;gap:2px;flex-wrap:wrap;"><button class="tab" data-libgal="1" title="課程庫裡所有圖片：按課次／簡報／日期找，或輸入關鍵字搜尋">🖼 我的圖片</button><button class="tab" data-libimp="1" title="匯入別的老師分享的課次檔案">⬆ 匯入課次</button><button class="tab' + (tidy ? ' on' : '') + '" data-libtidy="1">🧹 整理' + (tidyN ? ' <span class="chip" style="background:#FBEBC8;">' + tidyN + '</span>' : '') + '</button><button class="tab" data-libadd="1">＋ 新增教材</button>' + (tidy ? '' : '<button class="tab" data-libren="1">⚙️ 教材設定</button>' + (cur === DEFAULT_BOOK ? '<button class="tab" data-libhide="1">隱藏這本</button>' : '<button class="tab" data-libdel="1" style="color:#B23B32;">刪除教材</button>')) + (hiddenN ? '<button class="tab" data-libunhide="1">已隱藏（' + hiddenN + '）</button>' : '') + '</span></div>' +
       '<div class="lib-wrap">' + nav + '<div class="lib-pane">' + pane + '</div></div>';
   }
   shell(html, { flush: true }); setCrumb([]);
@@ -2362,6 +2382,7 @@ function renderLibrary(){
     if(b.dataset.pback){ S.lib = { book: cur, key: key, tidy: tidy }; await syncLessonIndex(); renderLibrary(); return; }
     if(b.dataset.pdel){ await libDeleteProject(b.dataset.pdel); renderLibrary(); return; }
     if(b.dataset.lesexp){ libExportLesson(b.dataset.lesexp); return; }
+    if(b.dataset.libgal){ S.lib = { book: cur, key: key, gallery: true }; renderLibrary(); return; }
     if(b.dataset.libimp){ var fi = document.createElement("input"); fi.type = "file"; fi.accept = ".json,application/json"; fi.onchange = async function(){ if(!fi.files[0]) return; var nk2 = await libImportLesson(fi.files[0], cur); if(nk2) S.lib = { book: cur, key: nk2 }; renderLibrary(); }; fi.click(); return; }
     if(b.dataset.lesdel){ if(await libDeleteLesson(b.dataset.lesdel)) S.lib = { book: cur }; renderLibrary(); return; }
     if(b.dataset.trestore){ await libRestoreProject(b.dataset.trestore); renderLibrary(); return; }
@@ -8424,6 +8445,7 @@ window.addEventListener("message", function(e){
 });
 // 簡報頁（iframe）為這一課建好專案：歸到這一課（不重新載入 iframe，編輯器繼續用）
 window.addEventListener("message", function(e){
+  if(S.teacher && e.data && (e.data.mm === "galleryReady" || e.data.mm === "galleryOpen")){ galleryMsg(e); return; }
   if(!S.teacher || !e.data || e.data.mm !== "projectCreated") return;
   var pid = e.data.pid;
   if(S.lib && S.lib.creating != null){
