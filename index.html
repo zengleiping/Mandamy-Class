@@ -3365,7 +3365,7 @@ window.addEventListener('message', e=>{
 function vPicTools(v){
   if(!VPIC_TEACHER) return '';
   const has = !!String(v['圖片'] || '').trim();
-  return `<div class="vimg-tools"><button type="button" class="vimg-up" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">${has ? '換圖片' : '上傳圖片'}</button>${has ? `<button type="button" class="vimg-rm" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">移除</button>` : ''}</div>`;
+  return `<div class="vimg-tools"><button type="button" class="vimg-up" title="選圖片檔；也可以把滑鼠移到這張卡片上，直接按 Ctrl／⌘＋V 貼上" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">${has ? '換圖片' : '上傳圖片'}</button>${has ? `<button type="button" class="vimg-rm" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">移除</button>` : ''}</div>`;
 }
 function vPicSet(word, lesson, url){
   VOCAB.forEach(x=>{ if(x['生詞'] === word && String(x['課別']) === String(lesson)){ if(url) x['圖片'] = url; else delete x['圖片']; } });
@@ -3383,15 +3383,45 @@ document.addEventListener('click', e=>{
     window.parent.postMessage({ mm: 'vocabImg', word, lesson, book, remove: true }, '*');
     return;
   }
+  VPIC_PASTE = { word, lesson, t: Date.now() };   // 按了「上傳圖片」之後取消選檔，也可以直接 Ctrl+V 貼上
   const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*';
   fi.onchange = ()=>{
     const f = fi.files && fi.files[0]; if(!f) return;
     if(!/^image\//.test(f.type)){ alert('請選圖片檔'); return; }
-    vPicSet(word, lesson, URL.createObjectURL(f));
-    window.parent.postMessage({ mm: 'vocabImg', word, lesson, book, file: f }, '*');
+    vPicApply(word, lesson, f);
   };
   fi.click();
 }, true);
+function vPicApply(word, lesson, f){
+  const book = new URLSearchParams(location.search).get('book') || '';
+  vPicSet(word, lesson, URL.createObjectURL(f));
+  window.parent.postMessage({ mm: 'vocabImg', word, lesson, book, file: f }, '*');
+}
+// 直接貼上圖片：滑鼠移到某張生詞卡上（或剛按過那張的「上傳圖片」），按 Ctrl／⌘＋V，就把剪貼簿裡的圖片換成那個生詞的圖
+let VPIC_PASTE = null, VPIC_HOVER = null;
+document.addEventListener('pointerover', e=>{
+  if(!VPIC_TEACHER) return;
+  const card = e.target.closest && e.target.closest('.vocab-card, .card');
+  const b = card && card.querySelector('.vimg-up');
+  VPIC_HOVER = b ? { word: b.dataset.vw, lesson: b.dataset.vl, card } : null;
+  // 生詞卡在平台的框框（iframe）裡：滑鼠移進卡片時把鍵盤焦點拉進來，Ctrl+V 才會送到這裡（老師正在別處打字時不搶）
+  if(b && !document.hasFocus()){
+    try{ const pa = window.parent.document.activeElement; if(pa && (pa.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(pa.tagName))) return; }catch(er){}
+    try{ window.focus(); }catch(er){}
+  }
+});
+document.addEventListener('paste', e=>{
+  if(!VPIC_TEACHER) return;
+  const ae = document.activeElement; if(ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
+  const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
+  const it = items.find(x => x.kind === 'file' && /^image\//.test(x.type)); if(!it) return;
+  const tgt = VPIC_HOVER || (VPIC_PASTE && Date.now() - VPIC_PASTE.t < 120000 ? VPIC_PASTE : null);
+  if(!tgt){ return; }
+  const f = it.getAsFile(); if(!f) return;
+  e.preventDefault();
+  vPicApply(tgt.word, tgt.lesson, f);
+  VPIC_PASTE = null;
+});
 window.addEventListener('message', e=>{
   const d = e.data; if(!d || (d.mm !== 'vocabImgSaved' && d.mm !== 'vocabImgFail')) return;
   if(d.mm === 'vocabImgSaved') vPicSet(d.word, d.lesson, d.url);
@@ -3460,7 +3490,8 @@ function renderVocab(){
     if(isSupp(v) && !(i > 0 && isSupp(list[i-1]) && list[i-1]['課別'] === v['課別'])){
       const hd = document.createElement('div');
       hd.className = 'supp-head';
-      hd.innerHTML = '🌱 第' + v['課別'] + '課　補充生詞<span class="note"> 老師上課時補充給程度較好的學生，不要求全班都要會；在課堂活動選課次時可以勾「＋補充生詞」加入</span>';
+      hd.innerHTML = '🌱 第' + v['課別'] + '課　補充生詞';
+      hd.title = '老師上課時補充給程度較好的學生，不要求全班都要會；在課堂活動選課次時可以勾「＋補充生詞」加入';
       wrap.appendChild(hd);
     }
     const card = document.createElement('div');
