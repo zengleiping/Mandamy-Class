@@ -625,6 +625,12 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .media-image{max-width:260px;max-height:200px;border-radius:10px;border:1.5px solid rgba(28,33,30,0.12);object-fit:contain;}
   .media-audio{width:260px;height:36px;}
   .media-video{max-width:320px;max-height:220px;border-radius:10px;border:1.5px solid rgba(28,33,30,0.12);}
+  .media-block.media-plain{background:none;border:0;padding:0;}
+  .media-plain .media-items-row{justify-content:center;gap:16px;}
+  .media-plain .media-item{max-width:100%;}
+  .media-plain .media-image{max-width:min(100%,760px);max-height:48vh;border:0;border-radius:14px;}
+  .media-plain .media-items-row:has(.media-item:nth-child(2)) .media-image{max-width:min(100%,420px);max-height:36vh;}
+  .media-plain .media-video{max-width:min(100%,760px);max-height:48vh;}
 
   .board-area{ position:relative; width:100%; margin:0 auto; }
 
@@ -11910,18 +11916,15 @@ window.mmTA = (function(){
     if(!secMedia.length && !qMedia.length && !hasTts) return null;
     var wrap = document.createElement("div"); wrap.className = "stage-media-wrap";
     if(secMedia.length){
-      var secBlock = document.createElement("div"); secBlock.className = "media-block";
-      var secLabel = document.createElement("div"); secLabel.className = "media-block-label"; secLabel.textContent = "🔊 共用媒體 Shared Media";
-      secBlock.appendChild(secLabel);
+      // 學生不需要看到「共用媒體／本題媒體」這些字和外框：圖片直接放大、置中，下面接清楚的題目
+      var secBlock = document.createElement("div"); secBlock.className = "media-block media-plain";
       var secItems = document.createElement("div"); secItems.className = "media-items-row";
       secMedia.forEach(function(m){ secItems.appendChild(renderMediaItem(m)); });
       secBlock.appendChild(secItems);
       wrap.appendChild(secBlock);
     }
     if(qMedia.length){
-      var qBlock = document.createElement("div"); qBlock.className = "media-block";
-      var qLabel = document.createElement("div"); qLabel.className = "media-block-label"; qLabel.textContent = "📎 本題媒體 Question Media";
-      qBlock.appendChild(qLabel);
+      var qBlock = document.createElement("div"); qBlock.className = "media-block media-plain";
       var qItems = document.createElement("div"); qItems.className = "media-items-row";
       qMedia.forEach(function(m){ qItems.appendChild(renderMediaItem(m)); });
       qBlock.appendChild(qItems);
