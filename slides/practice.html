@@ -10913,6 +10913,27 @@ window.mmTA = (function(){
       ttsSetStatus("✅ 已產生音檔（" + Math.round(blob.size / 1024) + " KB），儲存題目後學生就能聽到。");
     }catch(e){ editorTtsSrc = ""; var nOk = Object.keys(TTS_SEG_CACHE).length; ttsSetStatus("產生音檔失敗（" + (e.message || e) + "）。語音伺服器可能還在啟動或暫時忙碌，請過 1 分鐘再按一次「產生音檔」" + (nOk ? "（已經做好的段落會保留，不用重做）" : "") + "。如果不重試，儲存後學生會改用自己裝置的語音播放。"); }
   }
+  // 題目存著文字＋聲音設定、但沒有音檔（例如匯入的練習題）：播放時用題目自己存的聲音（預設曉臻）向語音伺服器產生，不要退回裝置內建的聲音
+  var TTS_Q_CACHE = {};
+  async function ttsSynthStored(tts, onStatus){
+    var srv = ttsServerUrl(); if(!srv) throw new Error("NOSRV");
+    var text = String(tts.text || "").trim(), rate = tts.rate || 1, gap = tts.gap != null ? Number(tts.gap) : 0.6, ck = JSON.stringify([text, rate, tts.voice || "", tts.mode || "", tts.spkN || "", tts.spk || "", gap]);
+    if(TTS_Q_CACHE[ck]) return TTS_Q_CACHE[ck];
+    var sv = { m: ttsMode, n: ttsSpkCount, s: ttsSpkMap };
+    try{
+      ttsMode = tts.mode === "dialog" ? "dialog" : "single"; ttsSpkCount = tts.spkN || 2; ttsSpkMap = tts.spk ? JSON.parse(JSON.stringify(tts.spk)) : {};
+      var dlg = ttsParseDialog(text), lines = dlg ? dlg.segs.map(function(sg){ return { text: sg.text, voice: ttsSpkVoice(sg.label, dlg.labels.indexOf(sg.label)) }; }) : [{ text: text, voice: tts.voice || "zh-TW-HsiaoChenNeural" }];
+      var parts = []; lines.forEach(function(ln, li){ var pcs = ttsSplitPauses(ln.text); pcs.forEach(function(pc, k){ parts.push({ text: pc.text, voice: ln.voice, pause: pc.pause + ((dlg && k === pcs.length - 1 && li < lines.length - 1) ? gap : 0) }); }); });
+      var ctl = new AbortController(), tm = setTimeout(function(){ ctl.abort(); }, 240000), bufs = [], nSay = parts.filter(function(x){ return x.text; }).length, done = 0;
+      for(var pi = 0; pi < parts.length; pi++){
+        if(parts[pi].text){ done++; if(onStatus) onStatus(nSay > 1 ? "產生中（" + done + "／" + nSay + "）…" : "產生中…"); bufs.push(await ttsFetchSeg(srv, parts[pi].text, rate, parts[pi].voice, ctl.signal, function(n){ if(onStatus) onStatus("伺服器忙碌，重試中（" + n + "）…"); })); }
+        var sil = ttsSilence(parts[pi].pause); if(sil && pi < parts.length - 1) bufs.push(sil);
+      }
+      clearTimeout(tm);
+      var blob = new Blob(bufs, { type: "audio/mpeg" }); if(blob.size > 900000) throw new Error("音檔太大");
+      var out = { blob: blob, url: URL.createObjectURL(blob) }; TTS_Q_CACHE[ck] = out; return out;
+    } finally { ttsMode = sv.m; ttsSpkCount = sv.n; ttsSpkMap = sv.s; }
+  }
   document.getElementById("f-tts-rate").oninput = function(){ document.getElementById("f-tts-rate-val").textContent = ttsRateNow().toFixed(2).replace(/0$/, "") + "x"; };
   document.getElementById("f-tts-text").onchange = function(){ if(ttsServerUrl() && !editorTtsRec) ttsGenerate(true); };
   var ttsSpkT = 0; document.getElementById("f-tts-text").addEventListener("input", function(){ clearTimeout(ttsSpkT); ttsSpkT = setTimeout(ttsSpkRender, 300); });
@@ -11799,7 +11820,21 @@ window.mmTA = (function(){
         var ta = document.createElement("audio"); ta.className = "media-audio"; ta.controls = true; ta.src = q.tts.src; ta.preload = "auto"; tBlock.appendChild(ta);
       } else {
         var tb = document.createElement("button"); tb.type = "button"; tb.className = "btn"; tb.textContent = "▶ 播放聽力 Play";
-        tb.onclick = function(){ ttsSpeak(q.tts.text, q.tts.rate || 1); };
+        var ttsAudioEl = null;
+        tb.onclick = async function(){
+          try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+          if(ttsAudioEl){ try{ ttsAudioEl.pause(); }catch(e){} ttsAudioEl = null; }
+          if(!ttsServerUrl()){ ttsSpeak(q.tts.text, q.tts.rate || 1); return; }
+          var lab0 = tb.textContent; tb.disabled = true; tb.textContent = "⏳ 準備聲音…";
+          try{
+            var syn = await ttsSynthStored(q.tts, function(m){ tb.textContent = "⏳ " + m; });
+            ttsAudioEl = new Audio(syn.url); ttsAudioEl.play();
+            if(!isStudent){   // 老師按過一次就把音檔存進這一題：之後學生、換電腦都是同一個聲音，不用再產生
+              try{ var secsP = getSections(), sP = secsP[sec.id], qP = sP && sP.questions && sP.questions[q.id]; if(qP && qP.tts && !qP.tts.src){ qP.tts.src = await blobToDataUrl(syn.blob); qP.tts.key = "auto"; writeSections(secsP); } }catch(eP){ console.warn("聽力音檔存回題目失敗", eP); }
+            }
+          }catch(eS){ ttsSpeak(q.tts.text, q.tts.rate || 1); if(eS && eS.message !== "NOSRV") toast("語音伺服器暫時連不上，這次先用裝置內建的聲音播放（不是曉臻）。過一分鐘再按一次通常就好了。"); }
+          tb.disabled = false; tb.textContent = lab0;
+        };
         var tb2 = document.createElement("button"); tb2.type = "button"; tb2.className = "btn"; tb2.style.marginLeft = "8px"; tb2.textContent = "↺ 重播 Replay";
         tb2.onclick = tb.onclick;
         var ts = document.createElement("button"); ts.type = "button"; ts.className = "btn"; ts.style.marginLeft = "8px"; ts.textContent = "⏹ 停止";
