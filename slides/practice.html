@@ -1627,6 +1627,11 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .question-item-btn.is-hidden-q .q-move-btn{ right:98px; }
   .question-item-btn:hover .q-hide-btn, .question-item-btn.is-hidden-q .q-hide-btn{ display:inline-block; }
   .question-item-btn.is-hidden-q .q-hide-btn{ opacity:1; color:var(--seal); }
+  /* 題目列（不是投影片縮圖列）：側欄窄的時候，「移動／隱藏」放在題名的位置（序號右邊），不要蓋住右邊的「編輯／刪除」；×2 配分標籤也不要溢出蓋到按鈕 */
+  .question-item-btn:not([data-slide-row]) .q-item-left{ overflow:hidden; }
+  .question-item-btn:not([data-slide-row]):hover .q-item-title, .question-item-btn:not([data-slide-row]):hover .q-weight-tag{ visibility:hidden; }
+  .question-item-btn:not([data-slide-row]) .q-move-btn, .question-item-btn:not([data-slide-row]).is-hidden-q .q-move-btn{ right:auto; left:66px; top:50%; transform:translateY(-50%); }
+  .question-item-btn:not([data-slide-row]) .q-hide-btn{ right:auto; left:112px; top:50%; transform:translateY(-50%); }
   body.teach-mode .section-head-actions button:not(.btn-sorter):not(.btn-hide-sec){ display:none !important; }
   .slide-ctx{ position:fixed; z-index:99999; min-width:210px; background:#fff; border:1px solid var(--line,#ddd); border-radius:10px; box-shadow:0 8px 28px rgba(0,0,0,.22); padding:6px; font-size:14px; }
   .slide-ctx-h{ padding:4px 10px 6px; color:var(--ink-soft,#777); font-size:12.5px; border-bottom:1px solid var(--line,#eee); margin-bottom:4px; }
@@ -8365,6 +8370,43 @@ window.mmTA = (function(){
       e.clipboardData.setData("text/plain", info.question.title || "");
     }
   });
+  // ===== 整個編輯系統都能 ⌘／Ctrl＋V 貼圖片（不用先存檔再選檔）=====
+  // 有打開的編輯視窗（題目、大題、選項…）時：剪貼簿裡有圖片，就交給那個視窗的「選檔」欄位，跟按「新增媒體」選了檔案一樣。
+  // 視窗裡有好幾個圖片欄位時，用最近按過的那一個（例如某個選項的 🖼），不然用「本題媒體／大題媒體」。
+  var mmLastFileInput = null, mmLastFileInputAt = 0;
+  document.addEventListener("click", function(e){ var t = e.target; if(t && t.tagName === "INPUT" && t.type === "file"){ mmLastFileInput = t; mmLastFileInputAt = Date.now(); } }, true);
+  function mmVisible(el){ return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length)); }
+  function mmImgFileFromHtml(h){ var m = /<img[^>]+src=["'](data:image\/[^"']+)["']/i.exec(h || ""); if(!m) return null; try{ var parts = m[1].split(","), mime = (/data:([^;]+)/.exec(parts[0]) || [])[1] || "image/png", bin = atob(parts[1]), u8 = new Uint8Array(bin.length); for(var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new File([u8], "paste." + (mime.split("/")[1] || "png"), { type: mime }); }catch(er){ return null; } }
+  function mmPasteImageFiles(cd){
+    var out = []; if(!cd) return out;
+    Array.prototype.forEach.call(cd.items || [], function(it){ if(it.kind === "file" && /^(image|audio|video)\//.test(it.type)){ var f = it.getAsFile(); if(f) out.push(new File([f], f.name && f.name !== "image.png" ? f.name : "貼上的圖片_" + new Date().toTimeString().slice(0, 8).replace(/:/g, "") + "." + ((f.type.split("/")[1]) || "png"), { type: f.type })); } });
+    if(!out.length){ var f2 = mmImgFileFromHtml(cd.getData && cd.getData("text/html")); if(f2) out.push(f2); }
+    return out;
+  }
+  function mmOpenDialogFileInput(){
+    var dlgs = Array.prototype.slice.call(document.querySelectorAll("dialog[open], .tb-modal-back, .modal-back")).filter(mmVisible);
+    if(!dlgs.length) return null;
+    var top = dlgs[dlgs.length - 1];
+    if(top.querySelector(".vt-files, .vt-img")) return null;   // 生詞圖片表有自己的貼上（貼到選中的那一列）
+    var inputs = Array.prototype.slice.call(top.querySelectorAll('input[type="file"]')).filter(function(i){ return /image|^$/.test(i.accept || ""); });
+    if(!inputs.length) return null;
+    if(mmLastFileInput && inputs.indexOf(mmLastFileInput) >= 0 && Date.now() - mmLastFileInputAt < 180000) return mmLastFileInput;
+    var media = inputs.filter(function(i){ return /media/.test(i.id || i.className || ""); })
+      .filter(function(i){ var sec = i.closest("details"); return !sec || sec.open; });
+    return media[0] || inputs[0];
+  }
+  document.addEventListener("paste", function(e){
+    if(isStudent || e.defaultPrevented || !e.clipboardData) return;
+    var inp = mmOpenDialogFileInput(); if(!inp) return;
+    var files = mmPasteImageFiles(e.clipboardData); if(!files.length) return;   // 剪貼簿是文字：照平常貼到輸入框
+    e.preventDefault(); e.stopPropagation();
+    try{
+      var dt = new DataTransfer(); files.forEach(function(f){ if(inp.multiple || !dt.items.length) dt.items.add(f); });
+      inp.files = dt.files;
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+      try{ toast("已貼上圖片"); }catch(er){}
+    }catch(er){ console.warn("[mm] 貼上圖片失敗", er); }
+  }, true);
   document.addEventListener("paste", function(e){
     if(isStudent || !slideListArmed || isEditableEl(e.target) || !e.clipboardData) return;
     var tok = e.clipboardData.getData("application/x-mandamy-slide");
@@ -15123,6 +15165,8 @@ window.mmTA = (function(){
         if(e.clipboardData){
           e.clipboardData.setData("application/x-mandamy-obj", tok);
           e.clipboardData.setData("text/plain", sel.kind === "text" ? sel.obj.text : "");
+          // 圖片：也附上一份圖片（網頁片段），平台別的地方（生詞卡編輯）也能貼上
+          if(sel.kind === "image"){ try{ var ie = cWrap.querySelector('.board-image[data-img-id="' + sel.obj.id + '"]'); if(ie && ie.naturalWidth){ var kk = Math.min(1, 1600 / Math.max(ie.naturalWidth, ie.naturalHeight)), cv2 = document.createElement("canvas"); cv2.width = Math.round(ie.naturalWidth * kk); cv2.height = Math.round(ie.naturalHeight * kk); cv2.getContext("2d").drawImage(ie, 0, 0, cv2.width, cv2.height); e.clipboardData.setData("text/html", '<img src="' + cv2.toDataURL("image/png") + '">'); } }catch(er){} }
         }
         if(isCut) deleteSelectedObj();
       };
@@ -18409,12 +18453,30 @@ window.mmTA = (function(){
       if(kinds.stroke){ localSelfSeq++; patch.strokes = strokes; patch.strokesRevSeq = localSelfSeq; patch.strokesRevBy = deviceInstanceId; redrawStrokes(); }
       writeProgress(q.id, patch); renderTexts(); renderSelection();
     }
-    function copySelection(){
+    function copySelection(noSys){
       var items = expandGroups(selSet); if(!items.length) return false;
       var clip = { items: [], groups: [] };
       items.forEach(function(it){ var o = selItemObj(it); if(o) clip.items.push({ k: it.k, data: JSON.parse(JSON.stringify(o)), oldId: it.id }); });
       groups.forEach(function(g){ if(g.members.every(function(m){ return items.some(function(x){ return sameItem(x, m); }); })) clip.groups.push(g.members.map(function(m){ return m.id; })); });
-      window.__mmSelClip = clip; window.__mmSelClipN = 0; return true;
+      window.__mmSelClip = clip; window.__mmSelClipN = 0;
+      // 選到圖片時，同時放一份到電腦的系統剪貼簿：在平台別的地方（生詞卡、Gemini、Word…）也能 ⌘／Ctrl＋V 貼上這張圖
+      if(!noSys){ var imIt = items.find(function(it){ return it.k === "image"; }); if(imIt) copyImageToSystemClipboard(imIt.id); }
+      return true;
+    }
+    function copyImageToSystemClipboard(id){
+      try{
+        var el = cWrap.querySelector('.board-image[data-img-id="' + id + '"]');
+        if(!el || !el.naturalWidth || !navigator.clipboard || !window.ClipboardItem) return;
+        var pngP = new Promise(function(res, rej){
+          try{
+            var w = el.naturalWidth, h = el.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h));
+            var cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+            cv.getContext("2d").drawImage(el, 0, 0, cv.width, cv.height);
+            cv.toBlob(function(b){ if(b) res(b); else rej(new Error("toBlob")); }, "image/png");
+          }catch(er){ rej(er); }
+        });
+        navigator.clipboard.write([new ClipboardItem({ "image/png": pngP })]).catch(function(er){ console.warn("[mm] 圖片放不進系統剪貼簿", er); });
+      }catch(e){ console.warn("[mm] copy image", e); }
     }
     function pasteSelClip(offsetPct){
       var clip = window.__mmSelClip; if(!clip || !clip.items.length) return false;
@@ -18444,7 +18506,7 @@ window.mmTA = (function(){
       selSet = made; renderTexts(); renderSelection();
       return true;
     }
-    function duplicateSelection(){ if(copySelection()) pasteSelClip(3); }
+    function duplicateSelection(){ if(copySelection(true)) pasteSelClip(3); }
     // ===== 右鍵選單：剪下／複製／貼上／貼上圖片／刪除（圖片還有裁剪、去背） =====
     var ctxMenuEl = null;
     function closeObjCtx(){ if(ctxMenuEl){ ctxMenuEl.remove(); ctxMenuEl = null; document.removeEventListener("pointerdown", ctxOutside, true); document.removeEventListener("keydown", ctxKey, true); } }
