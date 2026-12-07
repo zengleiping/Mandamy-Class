@@ -49,6 +49,25 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
 .vedit-btn{ position:absolute; right:88px; top:14px; z-index:3; width:30px; height:30px; border-radius:50%; border:1.5px solid var(--border,#ddd); background:var(--card,#fff); cursor:pointer; font-size:14px; opacity:0; transition:opacity .15s; padding:0; }
 .card:hover .vedit-btn, .vedit-btn:focus{ opacity:1; }
 .vedit-btn:hover{ border-color:var(--brand,#E8825A); }
+.vedit-full{ position:fixed; inset:0; z-index:99999; background:var(--bg,#FBF7F1); display:flex; flex-direction:column; }
+.vf-top{ display:flex; align-items:center; gap:10px; padding:10px 16px; border-bottom:1px solid #e6dccf; background:#fff; flex-wrap:wrap; }
+.vf-top b{ font-size:18px; } .vf-note{ font-size:13px; color:#6B5F55; }
+.vf-top button, .vf-imgbtns button{ font:inherit; font-weight:700; padding:7px 16px; border-radius:10px; border:1.5px solid #d8cfc2; background:#fff; cursor:pointer; }
+.vf-top .primary{ background:#E8825A; color:#fff; border-color:#E8825A; }
+.vf-main{ flex:1; display:flex; min-height:0; }
+.vf-stage{ flex:1; overflow:auto; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; border:3px dashed transparent; }
+.vf-stage.drag{ border-color:#E8825A; background:#FFF1E8; }
+.vf-zoom{ zoom:1.7; } .vf-card{ width:340px; cursor:default !important; position:relative; }
+.vf-card .vedit-btn, .vf-card .vimg-tools, .vf-card .speak-btn{ pointer-events:none; } .vf-card .vedit-btn{ display:none; }
+.vf-hint{ margin-top:14px; font-size:13px; color:#8a7d70; text-align:center; }
+.vf-side{ width:min(400px,42vw); overflow:auto; padding:14px 16px; background:#fff; border-left:1px solid #e6dccf; }
+.vf-side label{ display:block; font-size:13px; font-weight:700; color:#6B5F55; margin:8px 0 3px; }
+.vf-side input, .vf-side textarea{ width:100%; box-sizing:border-box; padding:7px 9px; border:1.5px solid #d8cfc2; border-radius:8px; font:inherit; font-size:15px; }
+.vf-img{ border:1.5px solid #eee3d6; border-radius:12px; padding:10px; text-align:center; }
+.vf-imgprev img{ max-width:100%; max-height:150px; border-radius:8px; }
+.vf-imgbtns{ display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:8px; } .vf-imgbtns button{ padding:5px 10px; font-size:13px; }
+.vf-imgmsg{ font-size:12.5px; color:#B05A2A; margin-top:6px; min-height:1em; }
+@media (max-width:760px){ .vf-main{ flex-direction:column; } .vf-side{ width:auto; border-left:none; } .vf-zoom{ zoom:1.1; } }
 .vedit-back{ position:fixed; inset:0; background:rgba(40,34,30,.5); z-index:99999; display:flex; align-items:center; justify-content:center; padding:12px; }
 .vedit-box{ background:#fff; border-radius:16px; padding:18px 20px; width:min(560px,96vw); max-height:92vh; overflow:auto; box-shadow:0 20px 40px rgba(0,0,0,.3); }
 .vedit-box h3{ margin:0 0 8px; font-size:18px; }
@@ -3163,34 +3182,95 @@ const VPIC_TEACHER = (function(){ try{ const q = new URLSearchParams(location.se
 // 老師在生詞卡上直接修正生詞內容（只有老師帳號、嵌在平台裡才看得到；學生看不到、平台也會再檢查一次身分）
 function vEditBtn(v){
   if(!VPIC_TEACHER) return '';
-  return `<button type="button" class="vedit-btn" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}" title="修改這個生詞（存回教材）">✏️</button>`;
+  return `<button type="button" class="vedit-btn" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}" title="編輯卡片：放大這張卡片，改文字、換圖片（存回教材）">✏️</button>`;
 }
 const VEDIT_FIELDS = [['生詞','生詞'],['注音','注音（字與字之間空格）'],['拼音','拼音'],['詞性','詞性'],['英文翻譯','英文翻譯'],['泰文翻譯','泰文翻譯'],['例句（中文）','例句（中文）'],['例句（英文）','例句（英文）'],['例句（泰文）','例句（泰文）']];
 let vEditPending = null;
+// 從剪貼簿／貼上事件拿圖片：有圖片檔就用；Gemini、網頁常常只複製到「網頁片段（<img src>）」或圖片網址，也試著把它抓下來
+async function vImgFromUrl(u){
+  if(!u) return null;
+  try{ const r = await fetch(u, { mode: 'cors' }); if(!r.ok) return null; const bl = await r.blob(); return /^image\//.test(bl.type) ? new File([bl], 'paste.' + (bl.type.split('/')[1] || 'png'), { type: bl.type }) : null; }catch(e){ return null; }
+}
+function vImgSrcFromHtml(h){ const m = /<img[^>]+src=["']([^"']+)["']/i.exec(h || ''); return m ? m[1].replace(/&amp;/g, '&') : ''; }
+async function vImgFromDataTransfer(dt){
+  if(!dt) return null;
+  const items = Array.from(dt.items || []);
+  const fi = items.find(x => x.kind === 'file' && /^image\//.test(x.type)); if(fi){ const f = fi.getAsFile(); if(f) return f; }
+  const html = dt.getData && dt.getData('text/html'), txt = dt.getData && dt.getData('text/plain');
+  const u = vImgSrcFromHtml(html) || (/^(https?:|data:image)/.test((txt || '').trim()) ? txt.trim() : '');
+  return u ? await vImgFromUrl(u) : null;
+}
+async function vImgFromClipboardApi(){
+  const items = await navigator.clipboard.read();
+  for(const it of items){ const t = it.types.find(x => /^image\//.test(x)); if(t){ const bl = await it.getType(t); return new File([bl], 'paste.' + (t.split('/')[1] || 'png'), { type: t }); } }
+  for(const it of items){
+    if(it.types.includes('text/html')){ const h = await (await it.getType('text/html')).text(); const f = await vImgFromUrl(vImgSrcFromHtml(h)); if(f) return f; }
+    if(it.types.includes('text/plain')){ const tx = (await (await it.getType('text/plain')).text()).trim(); if(/^(https?:|data:image)/.test(tx)){ const f = await vImgFromUrl(tx); if(f) return f; } }
+  }
+  return null;
+}
+// ✏️ 編輯卡片：整個畫面只編輯這一張，左邊是「放大的卡片」（跟上課時長得一樣，打字馬上看到結果），右邊改內容、換圖片
+let VEDIT_OPEN = false;
 function openVocabEdit(word, lesson){
   const v = VOCAB.find(x => x['生詞'] === word && String(x['課別']) === String(lesson)); if(!v) return;
-  const back = document.createElement('div'); back.className = 'vedit-back';
-  back.innerHTML = `<div class="vedit-box"><h3>✏️ 修改生詞（第${escAttr(lesson)}課）</h3><div class="note" style="font-size:13px;color:#6B5F55;">改完會存回教材，所有班級、學生都會看到修正後的內容。</div>` +
+  const tmp = Object.assign({}, v); let newImg = null, rmImg = false, imgUrl = null;
+  const back = document.createElement('div'); back.className = 'vedit-full';
+  back.innerHTML = `<div class="vf-top"><b>✏️ 編輯卡片</b><span class="vf-note">第${escAttr(lesson)}課・改完按「儲存」會存回教材，所有班級、學生都會看到修正後的內容</span><span style="flex:1"></span><button type="button" data-a="cancel">取消</button><button type="button" class="primary" data-a="save">儲存</button></div>
+    <div class="vf-main"><div class="vf-stage"><div class="vf-zoom"><div class="card vf-card"></div></div><div class="vf-hint">↑ 學生看到的樣子（放大顯示）。可以把圖片直接拖到卡片上，或按 ⌘／Ctrl＋V 貼上</div></div>
+    <div class="vf-side"><div class="vf-img"><div class="vf-imgprev"></div><div class="vf-imgbtns"><button type="button" data-a="paste">📋 貼上圖片</button><button type="button" data-a="file">📁 選圖片檔</button><button type="button" data-a="rmimg">✕ 拿掉圖片</button></div><div class="vf-imgmsg"></div></div>` +
     VEDIT_FIELDS.map(([k, lab])=>{ const long = k.startsWith('例句'); return `<label>${lab}</label>` + (long ? `<textarea data-k="${k}" rows="2">${escAttr(v[k]||'')}</textarea>` : `<input data-k="${k}" type="text" value="${escAttr(v[k]||'')}">`); }).join('') +
-    `<div class="vedit-row"><button type="button" data-a="py" title="依上面的注音重新產生拼音">↻ 依注音產生拼音</button><button type="button" data-a="cancel">取消</button><button type="button" class="primary" data-a="save">儲存</button></div></div>`;
-  document.body.appendChild(back);
+    `<div class="vedit-row" style="justify-content:flex-start"><button type="button" data-a="py" title="依上面的注音重新產生拼音">↻ 依注音產生拼音</button></div></div></div>`;
+  document.body.appendChild(back); VEDIT_OPEN = true;
+  const cardEl = back.querySelector('.vf-card'), msg = back.querySelector('.vf-imgmsg');
   const val = k => back.querySelector(`[data-k="${k}"]`).value.trim();
-  back.addEventListener('mousedown', e=>{ if(e.target === back) back.remove(); });
-  back.addEventListener('click', e=>{
+  function draw(){
+    VEDIT_FIELDS.forEach(([k])=>{ tmp[k] = val(k); });
+    if(rmImg) delete tmp['圖片']; else if(imgUrl) tmp['圖片'] = imgUrl; else if(v['圖片']) tmp['圖片'] = v['圖片'];
+    try{ cardEl.innerHTML = vocabCardInnerHtml(tmp); }catch(e){ cardEl.textContent = '預覽失敗：' + e.message; }
+    const u = String(tmp['圖片'] || ''); back.querySelector('.vf-imgprev').innerHTML = u ? `<img src="${escAttr(u)}" alt="">` : `<span style="font-size:42px">${escAttr(v['Emoji／圖示'] || '✨')}</span><div style="font-size:12px;color:#8a7d70">目前沒有圖片（顯示 Emoji）</div>`;
+  }
+  function setImg(f){ if(!f) return false; newImg = f; rmImg = false; if(imgUrl && imgUrl.startsWith('blob:')) URL.revokeObjectURL(imgUrl); imgUrl = URL.createObjectURL(f); msg.textContent = '✓ 已換上新圖片（按「儲存」才會存起來）'; draw(); return true; }
+  function close(){ VEDIT_OPEN = false; back.remove(); document.removeEventListener('paste', onPaste, true); }
+  async function onPaste(e){
+    const f = await vImgFromDataTransfer(e.clipboardData);
+    if(f){ e.preventDefault(); setImg(f); }
+    else if(!(document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) msg.textContent = '剪貼簿裡沒有圖片：請在圖片上按右鍵 →「複製圖片」再貼（不是「複製圖片網址」）';
+  }
+  document.addEventListener('paste', onPaste, true);
+  back.addEventListener('input', draw);
+  const stage = back.querySelector('.vf-stage');
+  stage.addEventListener('dragover', e=>{ e.preventDefault(); stage.classList.add('drag'); });
+  stage.addEventListener('dragleave', ()=> stage.classList.remove('drag'));
+  stage.addEventListener('drop', async e=>{ e.preventDefault(); stage.classList.remove('drag'); const f = await vImgFromDataTransfer(e.dataTransfer); if(!setImg(f)) msg.textContent = '拖進來的不是圖片'; });
+  back.addEventListener('click', async e=>{
     const b = e.target.closest('[data-a]'); if(!b) return; const a = b.dataset.a;
-    if(a === 'cancel'){ back.remove(); return; }
-    if(a === 'py'){ const py = String(val('注音')).split(/\s+/).filter(Boolean).map(zyToPy).join(''); if(py) back.querySelector('[data-k="拼音"]').value = py; return; }
+    if(a === 'cancel'){ close(); return; }
+    if(a === 'py'){ const py = String(val('注音')).split(/\s+/).filter(Boolean).map(zyToPy).join(''); if(py){ back.querySelector('[data-k="拼音"]').value = py; draw(); } return; }
+    if(a === 'file'){ const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.onchange = ()=>{ const f = fi.files && fi.files[0]; if(f && /^image\//.test(f.type)) setImg(f); }; fi.click(); return; }
+    if(a === 'rmimg'){ newImg = null; rmImg = true; imgUrl = null; msg.textContent = '已拿掉圖片，會改顯示 Emoji（按「儲存」才生效）'; draw(); return; }
+    if(a === 'paste'){
+      msg.textContent = '讀取剪貼簿中…';
+      try{ const f = await vImgFromClipboardApi(); if(!setImg(f)) msg.textContent = '剪貼簿裡找不到圖片：請在圖片上按右鍵 →「複製圖片」（不是「複製圖片網址」），再按一次。或直接按 ⌘／Ctrl＋V。'; }
+      catch(er){ msg.textContent = '瀏覽器不讓網頁直接讀剪貼簿，請直接按 ⌘＋V（Windows：Ctrl＋V）貼上。'; }
+      return;
+    }
     if(a === 'save'){
-      const patch = {}; VEDIT_FIELDS.forEach(([k])=>{ const nv = val(k); if(nv !== String(v[k]||'')) patch[k] = nv; });
       if(!val('生詞')){ alert('生詞不能空白'); return; }
-      if(!Object.keys(patch).length){ back.remove(); return; }
-      const prev = {}; Object.keys(patch).forEach(k => { prev[k] = v[k]; });
-      Object.assign(v, patch);
-      vEditPending = { word: patch['生詞'] || word, oldWord: word, lesson, prev };
-      window.parent.postMessage({ mm: 'vocabEdit', oldWord: word, lesson, book: new URLSearchParams(location.search).get('book') || '', patch }, '*');
-      back.remove(); try{ render(); }catch(err){}
+      const patch = {}; VEDIT_FIELDS.forEach(([k])=>{ const nv = val(k); if(nv !== String(v[k]||'')) patch[k] = nv; });
+      const book = new URLSearchParams(location.search).get('book') || '';
+      const sendImg = (w)=>{ if(newImg) vPicApply(w, lesson, newImg); else if(rmImg && v['圖片']){ vPicSet(w, lesson, ''); window.parent.postMessage({ mm: 'vocabImg', word: w, lesson, book, remove: true }, '*'); } };
+      if(Object.keys(patch).length){
+        const prev = {}; Object.keys(patch).forEach(k => { prev[k] = v[k]; });
+        Object.assign(v, patch);
+        vEditPending = { word: patch['生詞'] || word, oldWord: word, lesson, prev, after: (newImg || rmImg) ? sendImg : null };
+        window.parent.postMessage({ mm: 'vocabEdit', oldWord: word, lesson, book, patch }, '*');
+        try{ render(); }catch(err){}
+      } else sendImg(word);
+      close();
     }
   });
+  draw();
+  setTimeout(()=>{ const f = back.querySelector('[data-k="生詞"]'); if(f) f.focus(); }, 50);
 }
 document.addEventListener('click', e=>{
   const b = e.target.closest && e.target.closest('.vedit-btn'); if(!b) return;
@@ -3198,6 +3278,7 @@ document.addEventListener('click', e=>{
 }, true);
 window.addEventListener('message', e=>{
   const d = e.data; if(!d || (d.mm !== 'vocabEditSaved' && d.mm !== 'vocabEditFail')) return;
+  if(d.mm === 'vocabEditSaved' && vEditPending && vEditPending.after){ const pe = vEditPending; pe.after(pe.word); pe.after = null; }
   if(d.mm === 'vocabEditFail' && vEditPending){
     const pe = vEditPending, v = VOCAB.find(x => x['生詞'] === pe.word && String(x['課別']) === String(pe.lesson));
     if(v){ Object.keys(pe.prev).forEach(k => { if(pe.prev[k] === undefined) delete v[k]; else v[k] = pe.prev[k]; }); try{ render(); }catch(err){} }
@@ -3363,11 +3444,7 @@ window.addEventListener('message', e=>{
   } else { setTimeout(()=>share(true), 2500); }
   setInterval(()=>{ try{ sync(); }catch(e){} }, 600);
 })();
-function vPicTools(v){
-  if(!VPIC_TEACHER) return '';
-  const has = !!String(v['圖片'] || '').trim();
-  return `<div class="vimg-tools"><button type="button" class="vimg-pst" title="先在別的地方「複製圖片」，再按這裡貼上（或把滑鼠停在卡片上按 Ctrl／⌘＋V）" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">📋 貼上圖片</button><button type="button" class="vimg-up" title="從電腦選一個圖片檔" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">📁 ${has ? '換圖片檔' : '選圖片檔'}</button>${has ? `<button type="button" class="vimg-rm" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">移除</button>` : ''}</div>`;
-}
+function vPicTools(v){ return ''; }   // 換圖片改在「✏️ 編輯卡片」的大畫面裡做（也可以滑鼠停在卡片上按 Ctrl／⌘＋V）
 function vPicSet(word, lesson, url){
   VOCAB.forEach(x=>{ if(x['生詞'] === word && String(x['課別']) === String(lesson)){ if(url) x['圖片'] = url; else delete x['圖片']; } });
   try{ render(); }catch(e){}
@@ -3398,20 +3475,6 @@ function vPicApply(word, lesson, f){
   vPicSet(word, lesson, URL.createObjectURL(f));
   window.parent.postMessage({ mm: 'vocabImg', word, lesson, book, file: f }, '*');
 }
-// 「📋 貼上圖片」按鈕：讀剪貼簿裡的圖片（第一次瀏覽器會問要不要允許讀取剪貼簿，按「允許」）
-document.addEventListener('click', async e=>{
-  const b = e.target.closest && e.target.closest('.vimg-pst'); if(!b) return;
-  e.stopPropagation(); e.preventDefault();
-  try{
-    if(!navigator.clipboard || !navigator.clipboard.read) throw new Error('nosupport');
-    const items = await navigator.clipboard.read();
-    for(const it of items){ const t = it.types.find(x => /^image\//.test(x)); if(t){ const bl = await it.getType(t); vPicApply(b.dataset.vw, b.dataset.vl, new File([bl], 'paste.' + (t.split('/')[1] || 'png'), { type: t })); return; } }
-    alert('剪貼簿裡沒有圖片。\n請先在圖片上按右鍵 →「複製圖片」，再按一次「📋 貼上圖片」。');
-  }catch(er){
-    VPIC_PASTE = { word: b.dataset.vw, lesson: b.dataset.vl, t: Date.now() };
-    alert('瀏覽器不讓網頁直接讀剪貼簿。\n請現在直接按 ⌘＋V（Windows：Ctrl＋V），圖片就會放到「' + b.dataset.vw + '」。');
-  }
-}, true);
 // 直接貼上圖片：滑鼠移到某張生詞卡上（或剛按過那張的「上傳圖片」），按 Ctrl／⌘＋V，就把剪貼簿裡的圖片換成那個生詞的圖
 let VPIC_PASTE = null, VPIC_HOVER = null;
 document.addEventListener('pointerover', e=>{
@@ -3425,15 +3488,13 @@ document.addEventListener('pointerover', e=>{
     try{ window.focus(); }catch(er){}
   }
 });
-document.addEventListener('paste', e=>{
-  if(!VPIC_TEACHER) return;
+document.addEventListener('paste', async e=>{
+  if(!VPIC_TEACHER || VEDIT_OPEN) return;
   const ae = document.activeElement; if(ae && (ae.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) return;
-  const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
-  const it = items.find(x => x.kind === 'file' && /^image\//.test(x.type)); if(!it) return;
   const tgt = VPIC_HOVER || (VPIC_PASTE && Date.now() - VPIC_PASTE.t < 120000 ? VPIC_PASTE : null);
-  if(!tgt){ return; }
-  const f = it.getAsFile(); if(!f) return;
+  if(!tgt) return;
   e.preventDefault();
+  const f = await vImgFromDataTransfer(e.clipboardData); if(!f) return;
   vPicApply(tgt.word, tgt.lesson, f);
   VPIC_PASTE = null;
 });
