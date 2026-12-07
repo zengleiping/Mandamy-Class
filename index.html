@@ -39,7 +39,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
 .card-top .emoji img.vimg{ width:64px; height:64px; }
 .fc-emoji img.vimg{ width:min(180px,40vw); height:min(180px,40vw); margin:0 auto; }
 .flip-emoji img.vimg{ width:70%; height:70%; margin:0 auto; }
-.vimg-tools{ position:absolute; left:0; top:-38px; display:flex; gap:4px; opacity:0; transition:opacity .15s; z-index:3; white-space:nowrap; }
+.vimg-tools{ position:absolute; left:-4px; top:-4px; display:flex; flex-direction:column; align-items:flex-start; gap:3px; opacity:0; transition:opacity .15s; z-index:3; white-space:nowrap; }
 .supp-head{ grid-column:1 / -1; margin:14px 0 2px; padding:8px 12px; border-radius:12px; background:#EDE7F6; color:#4527A0; font-weight:800; }
 .supp-head .note{ font-weight:400; font-size:13px; color:#5E35B1; }
 .supp-chip{ display:inline-block; margin-left:4px; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:700; background:#EDE7F6; color:#5E35B1; border:1px solid #B39DDB; }
@@ -3158,7 +3158,8 @@ function vPicHtml(v){
   return (v && v['Emoji／圖示']) || '✨';
 }
 // 在平台裡打開的老師畫面（不是學生）：生詞卡上可以上傳／更換／移除圖片
-const VPIC_TEACHER = (function(){ try{ const q = new URLSearchParams(location.search); return !!q.get('embed') && q.get('role') !== 'student' && window.parent !== window && !q.get('activity'); }catch(e){ return false; } })();
+// lock=1：上課中，生詞卡固定不能改（不顯示 ✏️、換圖片、貼上）
+const VPIC_TEACHER = (function(){ try{ const q = new URLSearchParams(location.search); return !!q.get('embed') && q.get('role') !== 'student' && window.parent !== window && !q.get('activity') && !q.get('lock'); }catch(e){ return false; } })();
 // 老師在生詞卡上直接修正生詞內容（只有老師帳號、嵌在平台裡才看得到；學生看不到、平台也會再檢查一次身分）
 function vEditBtn(v){
   if(!VPIC_TEACHER) return '';
@@ -3365,7 +3366,7 @@ window.addEventListener('message', e=>{
 function vPicTools(v){
   if(!VPIC_TEACHER) return '';
   const has = !!String(v['圖片'] || '').trim();
-  return `<div class="vimg-tools"><button type="button" class="vimg-up" title="選圖片檔；也可以把滑鼠移到這張卡片上，直接按 Ctrl／⌘＋V 貼上" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">${has ? '換圖片' : '上傳圖片'}</button>${has ? `<button type="button" class="vimg-rm" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">移除</button>` : ''}</div>`;
+  return `<div class="vimg-tools"><button type="button" class="vimg-pst" title="先在別的地方「複製圖片」，再按這裡貼上（或把滑鼠停在卡片上按 Ctrl／⌘＋V）" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">📋 貼上圖片</button><button type="button" class="vimg-up" title="從電腦選一個圖片檔" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">📁 ${has ? '換圖片檔' : '選圖片檔'}</button>${has ? `<button type="button" class="vimg-rm" data-vw="${escAttr(v['生詞'])}" data-vl="${escAttr(v['課別'])}">移除</button>` : ''}</div>`;
 }
 function vPicSet(word, lesson, url){
   VOCAB.forEach(x=>{ if(x['生詞'] === word && String(x['課別']) === String(lesson)){ if(url) x['圖片'] = url; else delete x['圖片']; } });
@@ -3397,6 +3398,20 @@ function vPicApply(word, lesson, f){
   vPicSet(word, lesson, URL.createObjectURL(f));
   window.parent.postMessage({ mm: 'vocabImg', word, lesson, book, file: f }, '*');
 }
+// 「📋 貼上圖片」按鈕：讀剪貼簿裡的圖片（第一次瀏覽器會問要不要允許讀取剪貼簿，按「允許」）
+document.addEventListener('click', async e=>{
+  const b = e.target.closest && e.target.closest('.vimg-pst'); if(!b) return;
+  e.stopPropagation(); e.preventDefault();
+  try{
+    if(!navigator.clipboard || !navigator.clipboard.read) throw new Error('nosupport');
+    const items = await navigator.clipboard.read();
+    for(const it of items){ const t = it.types.find(x => /^image\//.test(x)); if(t){ const bl = await it.getType(t); vPicApply(b.dataset.vw, b.dataset.vl, new File([bl], 'paste.' + (t.split('/')[1] || 'png'), { type: t })); return; } }
+    alert('剪貼簿裡沒有圖片。\n請先在圖片上按右鍵 →「複製圖片」，再按一次「📋 貼上圖片」。');
+  }catch(er){
+    VPIC_PASTE = { word: b.dataset.vw, lesson: b.dataset.vl, t: Date.now() };
+    alert('瀏覽器不讓網頁直接讀剪貼簿。\n請現在直接按 ⌘＋V（Windows：Ctrl＋V），圖片就會放到「' + b.dataset.vw + '」。');
+  }
+}, true);
 // 直接貼上圖片：滑鼠移到某張生詞卡上（或剛按過那張的「上傳圖片」），按 Ctrl／⌘＋V，就把剪貼簿裡的圖片換成那個生詞的圖
 let VPIC_PASTE = null, VPIC_HOVER = null;
 document.addEventListener('pointerover', e=>{

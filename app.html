@@ -724,7 +724,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261208-0402";
+var MM_BUILD = "20261208-0408";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -2185,6 +2185,11 @@ function renderLibrary(){
     if(S.lib.vtopen && !S.lib.pid) src += "&vtopen=1";
     try{ var pkv = key.charAt(0) === "_" ? null : parseKey(key); if(pkv) src += "&vt=" + encodeURIComponent((pkv.book || "") + "|" + pkv.no); }catch(eVt){}   // 讓簡報編輯器知道這是哪一課（生詞簡報範本自動選好這一課）
     html = '<div class="tabs"><button class="tab" data-pback="1">‹ 回' + esc(key.charAt(0) === "_" ? "教材" : lessonTitle(key)) + '</button></div><iframe class="frame" id="fr" src="' + esc(src) + '" allow="microphone; camera; autoplay; clipboard-write"></iframe>';
+  } else if(S.lib.vcards){
+    // 卡片檢視：跟班級上課時看到的生詞・語法・課文一樣，老師可以直接在卡片上 ✏️ 修改、換圖片（存回教材）
+    var vsub = S.lib.vcards, lpc = lessonParam(key); embedBankSet(lessonBookOf(key));
+    html = '<div class="tabs"><button class="tab" data-bankback="1">‹ 回' + esc(lessonTitle(key)) + '</button>' + [["vocab","生詞"],["grammar","語法"],["text","課文"]].map(function(t){ return '<button class="tab' + (t[0] === vsub ? ' on' : '') + '" data-vcards="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '</div>' +
+      (lpc ? lessonHtmlFrame("index.html?v=" + MM_V + "&embed=1&" + lpc + "&tab=" + vsub) : '<div class="empty"><p class="note">這本教材還沒有生詞庫。</p></div>');
   } else if(S.lib.vtool){
     // 備課工具：生詞表製作（tools/vocab），開啟後自動帶入這一課的生詞
     html = '<div class="tabs"><button class="tab" data-bankback="1">‹ 回' + esc(lessonTitle(key)) + '</button><span class="note" style="align-self:center;margin-left:8px;">生詞表製作：已帶入這一課的生詞，整理好可以「存回本課教材」或匯出 Word、PPT、字卡</span></div>' +
@@ -2315,6 +2320,7 @@ function renderLibrary(){
       return;
     }
     if(b.dataset.vtool){ S.lib = { book: cur, key: key, vtool: true }; renderLibrary(); return; }
+    if(b.dataset.vcards){ S.lib = { book: cur, key: key, vcards: b.dataset.vcards === "1" ? "vocab" : b.dataset.vcards }; renderLibrary(); return; }
     if(b.dataset.bankback){ S.lib = { book: cur, key: key }; await syncLessonIndex(); renderLibrary(); return; }
     if(b.dataset.pe){ S.lib = { book: cur, key: key, pid: b.dataset.pe, tidy: tidy }; renderLibrary(); return; }
     if(b.dataset.pnew != null){ S.lib = { book: cur, key: key, creating: b.dataset.pnew, tidy: tidy }; renderLibrary(); return; }
@@ -2531,7 +2537,7 @@ async function libImportLesson(file, cur){
 function libLessonHtml(key){
   var L = S.plat.lessons || {}, l = L[key] || {}, c = lessonCounts(key), ps = l.projects || {}, pids = Object.keys(ps), dup = libDupSet();
   var h = '<div class="head-row" style="margin-bottom:10px;"><div style="flex:1;"><h2>' + esc(lessonTitle(key)) + '</h2></div>' + (l.unit ? '' : '<button class="btn sm" data-lesren="' + esc(key) + '">改課名</button> <button class="btn sm" data-lesnonum="' + esc(key) + '" title="複習卷、考卷這類沒有課次的內容：不顯示「第 N 課」，只顯示名稱">' + (l.noNum ? "顯示課次數字" : "不顯示課次數字") + '</button> <button class="btn sm" data-lesnum="' + esc(key) + '" title="把這一課換成別的課次編號（生詞・語法・課文、簡報、練習題、班級進度都會跟著搬過去）">改課次</button> <button class="btn sm" data-lesexp="' + esc(key) + '" title="把這一課的生詞・語法・課文和簡報、練習打包成一個檔案，可以傳給別的老師">⬇ 匯出這一課</button> <button class="btn sm danger" data-lesdel="' + esc(key) + '" title="沒有內容的課才能刪">刪除這一課</button>') + '</div>';
-  h += '<div class="panel"><div class="lh" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><h3 style="margin:0;flex:1;">📖 生詞・語法・課文</h3>' + (l.unit ? '' : '' + stdSelectHtml() + '<button class="btn sm" data-vtool="1" title="把這一課的生詞整理成生詞表：自動補拼音／注音、英文、TOCFL／HSK 級別，加例句、挖空練習，匯出 Word、PPT、字卡">生詞表製作</button> <button class="btn sm primary" data-bank="1">編輯生詞・語法・課文</button>') + '</div>' +
+  h += '<div class="panel"><div class="lh" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><h3 style="margin:0;flex:1;">📖 生詞・語法・課文</h3>' + (l.unit ? '' : '' + stdSelectHtml() + '<button class="btn sm" data-vtool="1" title="把這一課的生詞整理成生詞表：自動補拼音／注音、英文、TOCFL／HSK 級別，加例句、挖空練習，匯出 Word、PPT、字卡">生詞表製作</button> <button class="btn sm" data-vcards="1" title="用上課時看到的卡片樣子瀏覽生詞・語法・課文，可以直接按 ✏️ 修改、換圖片">🗂 卡片檢視</button> <button class="btn sm primary" data-bank="1">編輯生詞・語法・課文</button>') + '</div>' +
     '<div class="tools" style="margin-top:8px;"><span class="chip">生詞 ' + c.vocab + '</span><span class="chip">語法 ' + c.grammar + '</span><span class="chip">課文 ' + c.text + '</span></div>' + (l.unit ? '<p class="note" style="margin:6px 0 0;">複習單元的生詞・語法・課文是 ' + esc(memberRange(l.members)) + ' 的合計，請到各課編輯。</p>' : (c.vocab + c.grammar + c.text ? '' : '<p class="note" style="margin:6px 0 0;">這一課還沒有生詞・語法・課文。按右上角開始編輯，或用 Excel 匯入。</p>')) + '</div>';
   h += '<div class="panel"><div class="lh" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><h3 style="margin:0;flex:1;">🖥️ 簡報與練習（' + pids.length + '）</h3><button class="btn sm" data-pnewvt="' + esc(key) + '" title="開一份新簡報，直接跳出生詞簡報對話框、選好這一課">📚 生詞簡報</button><button class="btn sm" data-pnew="' + esc(key) + '">＋ 新增簡報／測驗</button></div>' +
     (pids.length ? '<p class="note" style="margin:0 0 8px;">每一份右邊的「📦 移到」選單，可以把簡報或練習題搬到別的課、別本教材（選「＋ 新增一課…」可以直接開新的一課）。</p>' + pids.map(function(pid){ return libProjRow(pid, ps[pid], key, dup[pid]); }).join("") : '<p class="note" style="margin:6px 0 0;">這一課還沒有簡報或測驗。</p>') + '</div>';
@@ -7860,7 +7866,7 @@ function renderLessonCommon(no, open, teacher, liveStudent){
     if(!S.sub || !subs.some(function(s){ return s[0] === S.sub; })) S.sub = subs[0][0];
     sub = liveStudent ? '' : '<div class="subbar">' + subs.map(function(s){ return '<button class="tab' + (s[0] === S.sub ? ' on' : '') + '" data-sub="' + s[0] + '" style="padding:5px 14px;font-size:15px;">' + s[1] + '</button>'; }).join("") + (teacher && parseKey(no) ? '<button class="tab" data-editlib="1" style="padding:5px 14px;font-size:15px;margin-left:auto;">編輯這一課教材</button>' : '') + '</div>';
     var lp = lessonParam(no); embedBankSet(lessonBookOf(no));
-    frame = lp ? lessonHtmlFrame("index.html?v=" + MM_V + "&embed=1&" + lp + "&tab=" + S.sub + role) : '<div class="empty"><p class="note">這本教材還沒有生詞庫，所以這裡暫時沒有內容。<br>之後會開放你新增自己的教材內容。</p></div>';
+    frame = lp ? lessonHtmlFrame("index.html?v=" + MM_V + "&embed=1&" + lp + "&tab=" + S.sub + role + (teacher && S.live && S.live.on ? "&lock=1" : "")) : '<div class="empty"><p class="note">這本教材還沒有生詞庫，所以這裡暫時沒有內容。<br>之後會開放你新增自己的教材內容。</p></div>';
   } else if(S.tab === "bingo"){
     frame = '<div class="bingo-root" id="bingo-root"></div>';
     setTimeout(function(){ bingoMount(teacher); }, 0);
