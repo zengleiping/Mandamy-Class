@@ -13048,7 +13048,11 @@ window.mmTA = (function(){
       var ftb = container.querySelector("#btn-fs-trans"); if(ftb) ftb.remove();
       if(container.parentNode === document.body) originalParent.appendChild(container);
       updateBtn();
-      requestAnimationFrame(refit);
+      // 放映時畫布外會被「裁掉」（clip-path）。退出後如果沒重算就會殘留一條細縫、整片空白（只看到左邊一小條）：
+      // 這裡先清掉，再在版面（iframe 從全螢幕縮回來）穩定的前後各重算一次
+      function unclip(){ try{ var sa = container.querySelector(".canvas-stage-area"); if(sa && !canvasFullscreen) sa.style.clipPath = ""; }catch(e){} }
+      unclip(); requestAnimationFrame(refit);
+      [80, 300, 800, 1800].forEach(function(ms){ setTimeout(function(){ unclip(); if(!canvasFullscreen) refit(); }, ms); });
     }
     function endPresent(){ if(canvasFsPrevEdit){ canvasFsPrevEdit = false; enter("edit"); } else exit(); }
     if(toggleBtn) toggleBtn.onclick = function(e){
@@ -14571,6 +14575,7 @@ window.mmTA = (function(){
           if(!document.body.contains(cWrap)){ clearInterval(wd); return; }
           if(document.hidden) return;
           var lr = layout.getBoundingClientRect(); if(!lr.width || !lr.height) return;   // 整個被藏起來：等顯示了再算
+          try{ if(typeof applyPresentClip === "function") applyPresentClip(); }catch(eC){}   // 裁切範圍每秒對一次：不在放映就清掉，放映中就用最新尺寸重算（避免殘留舊的裁切）
           var av = computeAvail(), w = av[0], h = w / BOARD_ASPECT_RATIO;
           if(h > av[1]){ h = av[1]; w = h * BOARD_ASPECT_RATIO; }
           var aw = cWrap.offsetWidth, ah = cWrap.offsetHeight;
