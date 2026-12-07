@@ -626,6 +626,30 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .media-audio{width:260px;height:36px;}
   .media-video{max-width:320px;max-height:220px;border-radius:10px;border:1.5px solid rgba(28,33,30,0.12);}
   .media-block.media-plain{background:none;border:0;padding:0;}
+  .gal-wrap{ position:fixed; inset:0; z-index:15000; background:var(--paper,#faf6f0); display:flex; flex-direction:column; }
+  .gal-top{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:14px 20px; border-bottom:1px solid rgba(0,0,0,.08); background:var(--surface,#fff); }
+  .gal-top h2{ margin:0; font-size:20px; }
+  .gal-q{ flex:1; min-width:240px; padding:9px 12px; border-radius:10px; border:1.5px solid rgba(0,0,0,.15); font-size:15px; }
+  .gal-views{ display:flex; border:1.5px solid rgba(0,0,0,.12); border-radius:10px; overflow:hidden; }
+  .gal-views button{ border:0; background:none; padding:7px 12px; font-size:14px; font-weight:700; cursor:pointer; color:var(--ink-soft); }
+  .gal-views button.on{ background:var(--seal,#e07a5f); color:#fff; }
+  .gal-count{ font-size:13.5px; color:var(--ink-soft); }
+  .gal-body{ flex:1; overflow:auto; padding:6px 20px 40px; }
+  .gal-gh{ font-weight:800; font-size:16px; margin:18px 0 8px; } .gal-gh span{ font-size:12.5px; color:var(--ink-soft); font-weight:600; }
+  .gal-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .gal-card{ display:flex; flex-direction:column; gap:3px; border:1.5px solid rgba(0,0,0,.08); background:var(--surface,#fff); border-radius:12px; padding:6px; cursor:pointer; text-align:left; font:inherit; }
+  .gal-card:hover{ border-color:var(--seal,#e07a5f); box-shadow:0 3px 10px rgba(0,0,0,.1); }
+  .gal-im{ height:110px; display:flex; align-items:center; justify-content:center; background:repeating-conic-gradient(#f1f1f1 0 25%,#fff 0 50%) 0 0/14px 14px; border-radius:8px; overflow:hidden; }
+  .gal-im img{ max-width:100%; max-height:100%; object-fit:contain; } .gal-im img.gal-broken{ display:none; }
+  .gal-cap{ font-size:13px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .gal-sub{ font-size:12px; color:var(--ink-soft); }
+  .gal-empty{ padding:40px; text-align:center; color:var(--ink-soft); }
+  .gal-detail{ width:min(760px,96vw) !important; }
+  .gal-big{ text-align:center; background:repeating-conic-gradient(#f1f1f1 0 25%,#fff 0 50%) 0 0/16px 16px; border-radius:10px; } .gal-big img{ max-width:100%; max-height:50vh; }
+  .gal-acts{ display:flex; gap:8px; margin:10px 0; }
+  .gal-uses-h{ font-weight:700; font-size:14px; margin:6px 0; }
+  .gal-uses{ display:flex; flex-direction:column; gap:6px; max-height:28vh; overflow:auto; }
+  .gal-use{ display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; text-align:left; border:1px solid rgba(0,0,0,.1); background:var(--surface-2,#f6f1ea); border-radius:9px; padding:7px 10px; cursor:pointer; font:inherit; font-size:14px; }
+  .gal-use:hover{ border-color:var(--seal,#e07a5f); } .gal-use span{ color:var(--ink-soft); font-size:13px; } .gal-use .gal-l{ color:var(--seal,#e07a5f); font-weight:700; }
   .stage-bottom-nav{ display:flex; justify-content:flex-end; align-items:center; gap:10px; margin-top:24px; padding-top:12px; border-top:1px dashed rgba(28,33,30,.12); }
   .mimg-edit{position:relative;}
   .mimg-edit .mimg-bar{position:absolute;top:8px;right:8px;display:none;gap:4px;align-items:center;background:rgba(255,255,255,.94);border:1px solid rgba(0,0,0,.12);border-radius:10px;padding:3px 6px;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:14px;z-index:3;}
@@ -21386,6 +21410,155 @@ window.mmTA = (function(){
     });
     if(target) setCurrentQ(target);
   }
+  // ===== 🖼 我的圖片庫：課程庫裡所有用到的圖片（投影片上的圖、底圖、題目圖片、大題共用圖片），可以按課次／簡報／日期瀏覽、用關鍵字找 =====
+  // 平台「教材 › 🖼 我的圖片」用 ?embed=1&gallery=1 打開；平台會用 postMessage 傳來每份簡報屬於哪一課（galleryLessons）
+  var GAL = { lessons: {}, el: null, view: "lesson", q: "", items: [], sel: null };
+  function galStrip(s){ return String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(); }
+  function galKey(src){
+    var r = parseMediaRef(src); if(r) return "m:" + r.key;
+    if(src.indexOf("data:") === 0) return "d:" + src.length + ":" + src.slice(40, 90) + src.slice(-60);
+    return "u:" + src;
+  }
+  function galCollect(){
+    var map = {}, projects = (fsData && fsData.projects) || {};
+    function add(src, use){
+      if(typeof src !== "string" || !src) return;
+      if(src.indexOf("data:") === 0 && src.indexOf("data:image") !== 0) return;
+      var k = galKey(src), it = map[k] || (map[k] = { key: k, src: src, uses: [], date: 0 });
+      it.uses.push(use);
+    }
+    Object.keys(projects).forEach(function(pid){
+      var pj = projects[pid]; if(!pj || !pj.sections) return;
+      var prog = pj.progress || {}, n = 0, ptitle = pj.title || "未命名";
+      Object.keys(pj.sections).sort(function(a, b){ return (pj.sections[a].order || 0) - (pj.sections[b].order || 0); }).forEach(function(sid){
+        var sec = pj.sections[sid] || {}, qs = sec.questions || {}, stitle = galStrip(sec.title);
+        var qids = Object.keys(qs).sort(function(a, b){ return (qs[a].order || 0) - (qs[b].order || 0); });
+        (sec.media || []).forEach(function(m){ if(m && m.type === "image") add(m.src, { pid: pid, ptitle: ptitle, sid: sid, stitle: stitle, qid: qids[0] || null, n: n + 1, where: "大題共用圖片", ctx: stitle + " " + galStrip(sec.instruction || sec.desc) + " " + (m.name || "") }); });
+        qids.forEach(function(qid){
+          n++;
+          var q = qs[qid] || {}, pp = prog[qid] || {}, isDeck = sec.type === "board";
+          var txt = [q.title, q.prompt, q.passage, q.desc, q.teacherNote].map(galStrip).join(" ");
+          (pp.texts || []).forEach(function(t){ if(t) txt += " " + galStrip(t.text || t.html); });
+          (q.options || []).forEach(function(o){ txt += " " + galStrip(typeof o === "string" ? o : (o && (o.text || o.label))); });
+          var base = { pid: pid, ptitle: ptitle, sid: sid, stitle: stitle, qid: qid, n: n, deck: isDeck, qtitle: galStrip(q.title) };
+          function u(where, extra){ return Object.assign({}, base, { where: where, ctx: stitle + " " + txt + " " + (extra || "") }); }
+          add(q.bgImage, u("背景圖")); add(pp.bgImage, u("背景圖"));
+          (pp.images || []).forEach(function(im){ if(im) add(im.src, u(isDeck ? "投影片上的圖" : "題目上的圖", im.name || im.alt)); });
+          (q.media || []).forEach(function(m){ if(m && m.type === "image") add(m.src, u("題目圖片", m.name)); });
+        });
+      });
+    });
+    return Object.keys(map).map(function(k){ return map[k]; });
+  }
+  function galLessonOf(pid){ return GAL.lessons[pid] || null; }
+  async function galDates(items){
+    if(!MO || !MO.ok || !MO.getMedia) return;
+    await Promise.all(items.map(function(it){
+      var r = parseMediaRef(it.src); if(!r) return null;
+      return Promise.race([MO.getMedia(r.key), new Promise(function(res){ setTimeout(res, 1500); })]).then(function(rec){ if(rec && rec.savedAt) it.date = rec.savedAt; }).catch(function(){});
+    }));
+  }
+  function galMatch(it, q){
+    if(!q) return true;
+    var hay = it.uses.map(function(u){ var L = galLessonOf(u.pid); return [u.ptitle, u.where, u.ctx, L ? L.title : ""].join(" "); }).join(" ").toLowerCase();
+    return q.toLowerCase().split(/\s+/).filter(Boolean).every(function(w){ return hay.indexOf(w) >= 0; });
+  }
+  function galGroups(list){
+    var groups = {}, order = [];
+    function put(gk, label, sortKey, it){ if(!groups[gk]){ groups[gk] = { label: label, sort: sortKey, items: [] }; order.push(gk); } if(groups[gk].items.indexOf(it) < 0) groups[gk].items.push(it); }
+    list.forEach(function(it){
+      if(GAL.view === "date"){
+        if(!it.date){ put("zz", "沒有日期（較早的圖片，或不是在這台電腦加進來的）", "9999", it); return; }
+        var d = new Date(it.date), ym = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+        put(ym, d.getFullYear() + " 年 " + (d.getMonth() + 1) + " 月", String(99999999 - (d.getFullYear() * 100 + d.getMonth())), it);
+      } else if(GAL.view === "proj"){
+        it.uses.forEach(function(u){ put(u.pid, "📁 " + u.ptitle, u.ptitle, it); });
+      } else {
+        it.uses.forEach(function(u){ var L = galLessonOf(u.pid); if(L) put("L" + L.key, L.title, (L.sort != null ? String(1e6 + L.sort) : "") + L.title, it); else put("none", "還沒歸到課次的簡報", "~~~", it); });
+      }
+    });
+    if(GAL.view === "date") list.forEach(function(){});
+    return order.map(function(k){ return groups[k]; }).sort(function(a, b){ return a.sort < b.sort ? -1 : a.sort > b.sort ? 1 : 0; });
+  }
+  var galObs = null;
+  function galThumb(img, it){
+    if(!galObs) galObs = new IntersectionObserver(function(es){ es.forEach(function(e){ if(!e.isIntersecting) return; galObs.unobserve(e.target); var t = e.target; resolveMediaSrc(t.__src, "").then(function(u){ if(u) t.src = u; else t.classList.add("gal-broken"); }).catch(function(){ t.classList.add("gal-broken"); }); }); }, { rootMargin: "300px" });
+    img.__src = it.src; galObs.observe(img);
+  }
+  function galDraw(){
+    var box = GAL.el.querySelector(".gal-body"), list = GAL.items.filter(function(it){ return galMatch(it, GAL.q); });
+    GAL.el.querySelector(".gal-count").textContent = GAL.q ? "找到 " + list.length + " 張" : "共 " + list.length + " 張圖片";
+    box.innerHTML = "";
+    if(!list.length){ box.innerHTML = '<div class="gal-empty">' + (GAL.q ? "找不到符合「" + escapeHtml(GAL.q) + "」的圖片。可以試試簡報名稱、課次、或那一頁上的字。" : "課程庫裡還沒有圖片。") + '</div>'; return; }
+    galGroups(list).forEach(function(g){
+      var h = document.createElement("div"); h.className = "gal-gh"; h.innerHTML = escapeHtml(g.label) + ' <span>' + g.items.length + '</span>'; box.appendChild(h);
+      var grid = document.createElement("div"); grid.className = "gal-grid"; box.appendChild(grid);
+      g.items.forEach(function(it){
+        var c = document.createElement("button"); c.type = "button"; c.className = "gal-card";
+        var u0 = it.uses[0], L = galLessonOf(u0.pid);
+        c.title = it.uses.map(function(u){ return u.ptitle + " › 第 " + u.n + (u.deck ? " 頁" : " 題") + "（" + u.where + "）"; }).join("\n");
+        c.innerHTML = '<div class="gal-im"><img alt=""></div><div class="gal-cap">' + escapeHtml(GAL.view === "lesson" && L ? u0.ptitle : (L ? L.title : u0.ptitle)) + '</div><div class="gal-sub">第 ' + u0.n + (u0.deck ? " 頁" : " 題") + (it.uses.length > 1 ? "・用在 " + it.uses.length + " 處" : "") + '</div>';
+        galThumb(c.querySelector("img"), it);
+        c.onclick = function(){ galDetail(it); };
+        grid.appendChild(c);
+      });
+    });
+  }
+  async function galBlob(it){ var u = await resolveMediaSrc(it.src, ""); if(!u) throw new Error("讀不到圖片"); var r = await fetch(u); return await r.blob(); }
+  async function galPng(bl){
+    if(bl.type === "image/png") return bl;
+    var im = new Image(), u = URL.createObjectURL(bl); im.src = u; await im.decode();
+    var cv = document.createElement("canvas"); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext("2d").drawImage(im, 0, 0); URL.revokeObjectURL(u);
+    return await new Promise(function(r){ cv.toBlob(r, "image/png"); });
+  }
+  function galDetail(it){
+    var d = document.createElement("div"); d.className = "tb-modal-back";
+    var m = document.createElement("div"); m.className = "tb-modal gal-detail"; d.appendChild(m);
+    m.innerHTML = '<div class="gal-big"><img alt=""></div><div class="gal-acts"><button type="button" class="btn btn-sm btn-primary" data-g="copy">📋 複製圖片</button><button type="button" class="btn btn-sm" data-g="dl">⬇ 下載</button><button type="button" class="btn btn-sm" data-g="close" style="margin-left:auto;">關閉</button></div>' +
+      '<div class="gal-uses-h">用在這些地方（點一下打開那一頁）</div><div class="gal-uses">' + it.uses.map(function(u, i){ var L = galLessonOf(u.pid); return '<button type="button" class="gal-use" data-u="' + i + '"><b>' + escapeHtml(u.ptitle) + '</b>' + (L ? '<span class="gal-l">' + escapeHtml(L.title) + '</span>' : '') + '<span>' + escapeHtml(u.stitle || "") + '・第 ' + u.n + (u.deck ? " 頁" : " 題") + '・' + u.where + '</span></button>'; }).join("") + '</div>';
+    document.body.appendChild(d);
+    resolveMediaSrc(it.src, "").then(function(u){ if(u) m.querySelector(".gal-big img").src = u; });
+    d.addEventListener("click", async function(e){
+      if(e.target === d){ d.remove(); return; }
+      var b = e.target.closest("[data-g],[data-u]"); if(!b) return;
+      if(b.dataset.g === "close"){ d.remove(); return; }
+      if(b.dataset.g === "copy"){
+        try{ var bl = galBlob(it).then(galPng); await navigator.clipboard.write([new ClipboardItem({ "image/png": bl })]); toast("已複製圖片，可以到別的地方 ⌘V 貼上"); }
+        catch(er){ console.warn(er); alert("複製失敗：" + (er && er.message || er) + "\n可以改用「下載」。"); }
+        return;
+      }
+      if(b.dataset.g === "dl"){
+        try{ var bl2 = await galBlob(it), a = document.createElement("a"), ext = (bl2.type.split("/")[1] || "png").replace("jpeg", "jpg"); a.href = URL.createObjectURL(bl2); a.download = ((it.uses[0] && it.uses[0].ptitle) || "圖片") + "-第" + (it.uses[0] ? it.uses[0].n : 1) + "頁." + ext; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+        catch(er2){ alert("下載失敗：" + (er2 && er2.message || er2)); }
+        return;
+      }
+      if(b.dataset.u != null){
+        var u = it.uses[Number(b.dataset.u)];
+        if(window.parent !== window){ try{ parent.postMessage({ mm: "galleryOpen", pid: u.pid, qid: u.qid }, "*"); }catch(er3){} }
+        else { d.remove(); GAL.el.remove(); openProject(u.pid); if(u.qid) setCurrentQ(u.qid); }
+      }
+    });
+  }
+  async function openGallery(){
+    if(GAL.el) GAL.el.remove();
+    var el = document.createElement("div"); el.className = "gal-wrap"; GAL.el = el;
+    el.innerHTML = '<div class="gal-top"><h2>🖼 我的圖片庫</h2><input type="search" class="gal-q" placeholder="輸入關鍵字：簡報名稱、課次、那一頁上的字…（空白隔開可以同時找好幾個詞）"><div class="gal-views"><button type="button" data-v="lesson">按課次</button><button type="button" data-v="proj">按簡報</button><button type="button" data-v="date">按日期</button></div><span class="gal-count"></span></div><div class="gal-body"><div class="gal-empty">整理圖片中…</div></div>';
+    document.body.appendChild(el);
+    function syncViews(){ el.querySelectorAll("[data-v]").forEach(function(b){ b.classList.toggle("on", b.dataset.v === GAL.view); }); }
+    el.querySelector(".gal-views").onclick = function(e){ var b = e.target.closest("[data-v]"); if(!b) return; GAL.view = b.dataset.v; syncViews(); galDraw(); };
+    var tm = null; el.querySelector(".gal-q").oninput = function(e){ clearTimeout(tm); tm = setTimeout(function(){ GAL.q = e.target.value.trim(); galDraw(); }, 200); };
+    syncViews();
+    GAL.items = galCollect();
+    galDraw();
+    await galDates(GAL.items);
+    GAL.items.sort(function(a, b){ return (b.date || 0) - (a.date || 0); });
+    galDraw();
+  }
+  window.addEventListener("message", function(e){
+    var d = e.data; if(!d || d.mm !== "galleryLessons") return;
+    GAL.lessons = d.map || {}; if(GAL.el) galDraw();
+  });
+  window.__openGallery = openGallery;
   async function enterAppAfterLogin(){
     setTimeout(slimLibraryInBackground, 2500);
     // 班級存檔：平台記著的房間如果已經不在了，就當作還沒有存檔，下面會重新建一份
@@ -21413,6 +21586,7 @@ window.mmTA = (function(){
         try{ parent.postMessage({ mm: "projectCreated", pid: np.id, title: newTitle }, "*"); }catch(e1){}
         pq.delete("newproject");
       }
+      if(pq.get("gallery") && !isStudent){ document.body.classList.add("gallery-mode"); openGallery(); try{ parent.postMessage({ mm: "galleryReady" }, "*"); }catch(eG){} }
       var wantProj = pq.get("project");
       if(wantProj && fsData.projects && fsData.projects[wantProj] && !urlRoom){
         window.__embedProject = wantProj; openProject(wantProj);
