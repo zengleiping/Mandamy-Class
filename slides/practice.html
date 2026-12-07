@@ -626,6 +626,13 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .media-audio{width:260px;height:36px;}
   .media-video{max-width:320px;max-height:220px;border-radius:10px;border:1.5px solid rgba(28,33,30,0.12);}
   .media-block.media-plain{background:none;border:0;padding:0;}
+  .mimg-edit{position:relative;}
+  .mimg-edit .mimg-bar{position:absolute;top:8px;right:8px;display:none;gap:4px;align-items:center;background:rgba(255,255,255,.94);border:1px solid rgba(0,0,0,.12);border-radius:10px;padding:3px 6px;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:14px;z-index:3;}
+  .mimg-edit .mimg-bar button{border:0;background:var(--surface-2);border-radius:7px;padding:3px 9px;font-size:15px;font-weight:700;cursor:pointer;color:var(--ink);}
+  .mimg-edit .mimg-pct{min-width:42px;text-align:center;color:var(--ink-soft);font-weight:700;}
+  .mimg-edit .mimg-handle{position:absolute;right:-7px;bottom:-7px;width:18px;height:18px;border-radius:50%;background:var(--seal,#e07a5f);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:nwse-resize;display:none;z-index:3;touch-action:none;}
+  .mimg-edit:hover{outline:2px dashed rgba(224,122,95,.6);outline-offset:3px;border-radius:14px;}
+  .mimg-edit:hover .mimg-bar, .mimg-edit:hover .mimg-handle{display:flex;}
   .media-plain .media-items-row{justify-content:center;gap:16px;}
   .media-plain .media-item{max-width:100%;}
   .media-plain .media-image{max-width:min(100%,760px);max-height:48vh;border:0;border-radius:14px;}
@@ -11909,6 +11916,38 @@ window.mmTA = (function(){
     return wrap;
   }
 
+  // 題目圖片的大小：m.w＝佔題目區寬度的百分比（沒有設定＝自動）。老師在教材區可以直接在題目畫面上拖右下角調整，或按 －／＋
+  function mmImgApplyW(el, w){
+    var img = el.querySelector("img"); if(!img) return;
+    if(w){ el.style.width = w + "%"; img.style.width = "100%"; img.style.maxWidth = "none"; img.style.maxHeight = "none"; }
+    else { el.style.width = ""; img.style.width = ""; img.style.maxWidth = ""; img.style.maxHeight = ""; }
+  }
+  function mmImgResizable(el, m, row){
+    if(m.w) mmImgApplyW(el, m.w);
+    if(isStudent || inRoom()) return;   // 上課的班級存檔、學生端：只顯示，不能調
+    el.classList.add("mimg-edit");
+    var bar = document.createElement("div"); bar.className = "mimg-bar";
+    bar.innerHTML = '<button type="button" data-z="-" title="縮小">－</button><span class="mimg-pct"></span><button type="button" data-z="+" title="放大">＋</button><button type="button" data-z="0" title="回到原本的自動大小">↺ 還原</button>';
+    var hd = document.createElement("div"); hd.className = "mimg-handle"; hd.title = "拖曳調整圖片大小";
+    el.appendChild(bar); el.appendChild(hd);
+    var pct = bar.querySelector(".mimg-pct");
+    function cur(){ if(m.w) return m.w; var a = el.getBoundingClientRect().width, b = row.getBoundingClientRect().width; return b ? Math.round(a / b * 100) : 50; }
+    function show(){ pct.textContent = m.w ? m.w + "%" : "自動"; }
+    function save(){ show(); try{ saveFS(); }catch(e){ console.warn(e); } }
+    show();
+    bar.onclick = function(e){
+      var b = e.target.closest("[data-z]"); if(!b) return; e.stopPropagation();
+      var z = b.dataset.z;
+      if(z === "0") delete m.w; else m.w = Math.max(10, Math.min(100, Math.round(cur() / 5) * 5 + (z === "+" ? 5 : -5)));
+      mmImgApplyW(el, m.w); save();
+    };
+    hd.onpointerdown = function(e){
+      e.preventDefault(); e.stopPropagation(); hd.setPointerCapture(e.pointerId);
+      var r0 = el.getBoundingClientRect(), rw = row.getBoundingClientRect().width || 1;
+      hd.onpointermove = function(ev){ var w = Math.round((ev.clientX - r0.left) / rw * 100); m.w = Math.max(10, Math.min(100, w)); mmImgApplyW(el, m.w); show(); };
+      hd.onpointerup = hd.onpointercancel = function(){ hd.onpointermove = hd.onpointerup = hd.onpointercancel = null; save(); };
+    };
+  }
   function renderMediaBlock(sec, q){
     var secMedia = (sec.media || []).filter(Boolean);
     var qMedia = (q.media || []).filter(Boolean);
@@ -11919,14 +11958,14 @@ window.mmTA = (function(){
       // 學生不需要看到「共用媒體／本題媒體」這些字和外框：圖片直接放大、置中，下面接清楚的題目
       var secBlock = document.createElement("div"); secBlock.className = "media-block media-plain";
       var secItems = document.createElement("div"); secItems.className = "media-items-row";
-      secMedia.forEach(function(m){ secItems.appendChild(renderMediaItem(m)); });
+      secMedia.forEach(function(m){ var el = renderMediaItem(m); secItems.appendChild(el); if(m.type === "image") mmImgResizable(el, m, secItems); });
       secBlock.appendChild(secItems);
       wrap.appendChild(secBlock);
     }
     if(qMedia.length){
       var qBlock = document.createElement("div"); qBlock.className = "media-block media-plain";
       var qItems = document.createElement("div"); qItems.className = "media-items-row";
-      qMedia.forEach(function(m){ qItems.appendChild(renderMediaItem(m)); });
+      qMedia.forEach(function(m){ var el = renderMediaItem(m); qItems.appendChild(el); if(m.type === "image") mmImgResizable(el, m, qItems); });
       qBlock.appendChild(qItems);
       wrap.appendChild(qBlock);
     }
