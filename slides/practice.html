@@ -4510,6 +4510,39 @@ window.mmTA = (function(){
     try{ if(MO && MO.ok && !window.__solo) await MO.addVersion(currentLibKey(), "被擋下的版本（另一個分頁已更新過，" + fmtTime(Date.now()) + "）", JSON.parse(JSON.stringify(fsData)), true); }catch(e){}
     if(!quiet) libStaleNotice();
   }
+  // ---- 只傳「有改過的」那幾份（2026-12-08）----
+  // 以前每次存檔都把整份課程庫（十幾 MB）寫回雲端，每次開啟只要雲端版號變了就整份重新下載，所以「③ 讀取你的課程庫」常常等好幾分鐘。
+  // 現在：雲端多存一份「每份簡報的指紋」（__ph：簡報 id → 內容指紋）和它對應的版號（__phRev）。
+  //   存檔：只上傳指紋變了的簡報＋其他小設定（資料夾等），一起更新指紋表。
+  //   讀取：指紋表的版號＝雲端現在的版號，才用「這台電腦的備份」裡指紋一樣的簡報、只下載不一樣的；版號對不上（例如平台或舊分頁直接改過）就照舊整份下載，不會讀到舊內容。
+  var LIB_SYS_KEYS = { projects: 1, __rev: 1, __ph: 1, __phRev: 1, __phMeta: 1 };
+  var libSent = null;   // 雲端目前有的內容指紋：{ p: { 簡報id: 指紋 }, meta: [其他鍵] }；null＝不確定（下次存檔整份寫）
+  function libStripSys(d){ if(d){ delete d.__ph; delete d.__phRev; delete d.__phMeta; } return d; }
+  function libFingerprints(d){
+    var p = {}, projs = (d && d.projects) || {};
+    Object.keys(projs).forEach(function(pid){ if(projs[pid]) p[pid] = MO.canonHash(projs[pid]); });
+    var meta = Object.keys(d || {}).filter(function(k){ return !LIB_SYS_KEYS[k]; });
+    return { p: p, meta: meta };
+  }
+  function libCanIncr(){ return !!(MO && MO.canonHash && typeof update === "function"); }
+  async function libWriteCloud(tid){
+    if(!libCanIncr()){ await set(ref(db, "teacherLibraries/" + tid), fsData); libSent = null; return; }
+    var fp = libFingerprints(fsData), phRev = fsData.__rev != null ? Number(fsData.__rev) : null;
+    if(!libSent){
+      var full = Object.assign({}, fsData); full.__ph = fp.p; full.__phRev = phRev; full.__phMeta = fp.meta;
+      await set(ref(db, "teacherLibraries/" + tid), full);
+    } else {
+      var upd = {}, projs = fsData.projects || {}, n = 0;
+      Object.keys(fp.p).forEach(function(pid){ if(libSent.p[pid] !== fp.p[pid]){ upd["projects/" + pid] = projs[pid]; n++; } });
+      Object.keys(libSent.p).forEach(function(pid){ if(!fp.p[pid]){ upd["projects/" + pid] = null; n++; } });
+      fp.meta.forEach(function(k){ upd[k] = fsData[k] === undefined ? null : fsData[k]; });
+      (libSent.meta || []).forEach(function(k){ if(fp.meta.indexOf(k) < 0) upd[k] = null; });
+      upd.__ph = fp.p; upd.__phRev = phRev; upd.__phMeta = fp.meta;
+      await update(ref(db, "teacherLibraries/" + tid), upd);
+      if(n) console.info("[mm] 只上傳有改過的 " + n + " 份簡報");
+    }
+    libSent = fp;
+  }
   function cloudSaveFS(quiet){
     if(libBlocked){ cloudUploadFailed = true; if(!quiet) libStaleNotice(); return; }
     if(libSaveBusy){ libSaveWaiting = true; if(!quiet) libLoudWaiting = true; return; }   // 前一次還沒寫完：等它寫完再用最新內容寫一次（連續多次存檔合併成一次）
@@ -4529,7 +4562,7 @@ window.mmTA = (function(){
           if(!res.committed){ await libStale(!loud); throw { code: "mm/stale" }; }
           if(!res.skipped){ libBaseRev = mine + 1; fsData.__rev = libBaseRev; }
         }
-        await set(ref(db, "teacherLibraries/" + tid), fsData);
+        await libWriteCloud(tid);
         pendingCloudUploads = Math.max(0, pendingCloudUploads - 1); cloudUploadFailed = false; libLastErr = ""; lastCloudSyncAt = Date.now();
         scheduleLibMirror(1500); // 雲端確認收到了：把本機鏡像更新成「已同步」
       }catch(err){
@@ -20627,29 +20660,57 @@ window.mmTA = (function(){
     // 快速路徑：這台電腦有一份「已同步、沒有未上傳修改」的備份，而且備份的版號跟雲端現在的版號一樣＝雲端沒有人改過，
     // 就直接用備份，不必把整份課程庫再下載一次（課程庫大的時候，這是「開簡報要等很久」和下載流量的主要來源）。
     // 版號只要有一點不一樣（別的分頁／裝置存過、平台改過、備份還沒同步完…）就照舊完整下載，所以不會讀到舊內容。
+    var base = "teacherLibraries/" + teacherId, fast = null;
     try{
       if(MO && MO.ok){
-        var fast = await MO.getLib("teacher:" + teacherId);
-        if(fast && !fast.dirty && fast.fsData && fast.fsData.folders && fast.fsData.projects && Number(fast.fsData.__rev) > 0){
-          var rsnap = await get(ref(db, "teacherLibraries/" + teacherId + "/__rev"));
+        fast = await MO.getLib("teacher:" + teacherId);
+        if(!(fast && !fast.dirty && fast.fsData && fast.fsData.folders && fast.fsData.projects)) fast = null;
+        if(fast && Number(fast.fsData.__rev) > 0){
+          var rsnap = await get(ref(db, base + "/__rev"));
           if(rsnap.exists() && Number(rsnap.val()) === Number(fast.fsData.__rev)){
             libBaseRev = Number(rsnap.val()); lastCloudSyncAt = Date.now(); cloudUploadFailed = false;
             try{ MO.requestPersist(); }catch(e){}
             console.info("[mm] 課程庫版號沒變，直接使用這台電腦的備份（沒有重新下載）rev=" + libBaseRev);
+            libStripSys(fast.fsData); libSent = libCanIncr() ? libFingerprints(fast.fsData) : null;
             return migrateFS(fast.fsData);
           }
         }
       }
     }catch(fe){ console.warn("[mm] 快速載入沒成功，改用完整下載", fe); }
-    var snap = await get(ref(db, "teacherLibraries/" + teacherId));
+    // 部分下載：雲端的指紋表跟雲端版號一致時，備份裡指紋一樣的簡報直接用，只下載不一樣的
+    try{
+      if(fast && libCanIncr()){
+        var gs = await Promise.all(["__rev", "__phRev", "__ph", "__phMeta"].map(function(k){ return get(ref(db, base + "/" + k)); }));
+        var rev = gs[0].val(), phRev = gs[1].val(), ph = gs[2].val() || null, mk0 = gs[3].val() || [], metaKeys = Array.isArray(mk0) ? mk0.filter(Boolean) : Object.keys(mk0).map(function(k){ return mk0[k]; });
+        if(rev != null && phRev != null && Number(rev) === Number(phRev) && ph){
+          var out = { projects: {} }, cache = fast.fsData.projects || {}, need = [];
+          Object.keys(ph).forEach(function(pid){ if(cache[pid] && MO.canonHash(cache[pid]) === ph[pid]) out.projects[pid] = cache[pid]; else need.push(pid); });
+          var mv = await Promise.all(metaKeys.map(function(k){ return get(ref(db, base + "/" + k)); }));
+          metaKeys.forEach(function(k, i){ var v = mv[i].val(); if(v !== null && v !== undefined) out[k] = v; });
+          var pv = await Promise.all(need.map(function(pid){ return get(ref(db, base + "/projects/" + pid)); }));
+          need.forEach(function(pid, i){ var v = pv[i].val(); if(v) out.projects[pid] = v; });
+          var again = await get(ref(db, base + "/__rev"));
+          if(Number(again.val()) === Number(rev) && out.folders){
+            out.__rev = Number(rev); libBaseRev = Number(rev); lastCloudSyncAt = Date.now(); cloudUploadFailed = false;
+            libSent = { p: ph, meta: metaKeys };
+            console.info("[mm] 課程庫只下載了有變的 " + need.length + " 份（共 " + Object.keys(ph).length + " 份）rev=" + rev);
+            return migrateFS(out);
+          }
+          console.info("[mm] 讀取途中雲端又更新了，改用完整下載");
+        }
+      }
+    }catch(ie){ console.warn("[mm] 部分下載沒成功，改用完整下載", ie); }
+    var snap = await get(ref(db, base));
     var data = snap.exists() ? snap.val() : null;
     libBaseRev = (data && Number(data.__rev)) || 0;   // 記下讀進來的雲端版號（存檔時用來確認沒有被別的分頁改過）
+    libStripSys(data);
     if(!data || !data.folders || !data.projects){
       data = freshDefaultFS();
-      try{ await set(ref(db, "teacherLibraries/" + teacherId), data); }catch(e){}
-    }
+      try{ await set(ref(db, base), data); }catch(e){} libSent = null;
+    } else libSent = libCanIncr() ? libFingerprints(data) : null;   // 剛下載的＝雲端現況（在任何修改之前算指紋）
     return await reconcileWithOffline(teacherId, migrateFS(data));
   }
+
 
   /* ---- 2026-10-01 離線教課：回到網路時，把「離線期間的修改」跟雲端版本對帳 ----
      規則（老師的要求）：本機與雲端內容不同，一律詢問要用哪一份，絕對不自動覆蓋。
@@ -20696,7 +20757,7 @@ window.mmTA = (function(){
             wantedOffline = true;
             var off = migrateFS(JSON.parse(JSON.stringify(rec.fsData)));
             off.__rev = (libBaseRev || 0) + 1;
-            await set(ref(db, "teacherLibraries/" + teacherId), off); libBaseRev = off.__rev;
+            await set(ref(db, "teacherLibraries/" + teacherId), off); libBaseRev = off.__rev; libSent = null;
             chosen = off; wantedOffline = false;
           }
         }
@@ -20793,7 +20854,7 @@ window.mmTA = (function(){
         if(parsed){
           if(parsed && parsed.folders && parsed.projects && Object.keys(parsed.projects).length){
             fsData = migrateFS(parsed);
-            await set(ref(db, "teacherLibraries/" + currentTeacher.id), fsData); libBaseRev = 0;
+            await set(ref(db, "teacherLibraries/" + currentTeacher.id), fsData); libBaseRev = 0; libSent = null;
             seeded = true;
           }
         }
