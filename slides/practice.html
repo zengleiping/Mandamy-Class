@@ -18123,6 +18123,39 @@ window.mmTA = (function(){
           bar.appendChild(tc);
         }
       }
+      // 文字框底色：直接在浮動列上選（單選或多選文字框都可以）
+      var bgTexts = items.filter(function(x){ return x.k === "text"; }).map(function(x){ return texts.find(function(t){ return t.id === x.id; }); }).filter(Boolean);
+      if(bgTexts.length && !presentLock()){
+        var t0 = bgTexts[0];
+        var bgb = document.createElement("button"); bgb.type = "button"; bgb.className = "sb-bgbtn"; bgb.title = "文字框底色";
+        bgb.innerHTML = '<span style="display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:4px;border:1.5px solid rgba(28,33,30,.35);background:' + (t0.bgOn ? (function(h, o){ h = /^#[0-9a-fA-F]{6}$/.test(h || "") ? h : "#FFF3B0"; return "rgba(" + parseInt(h.substr(1,2),16) + "," + parseInt(h.substr(3,2),16) + "," + parseInt(h.substr(5,2),16) + "," + o + ")"; })(t0.bgColor, t0.bgOp == null ? 1 : t0.bgOp) : "repeating-linear-gradient(45deg,#fff 0 3px,#ddd 3px 6px)") + ';"></span>底色';
+        bgb.onclick = function(ev){
+          ev.stopPropagation();
+          var old = document.querySelector(".sb-bgpop"); if(old){ old.remove(); return; }
+          var pop = document.createElement("div"); pop.className = "sb-bgpop";
+          var br = bgb.getBoundingClientRect();
+          pop.style.cssText = "position:fixed;z-index:20050;width:262px;box-sizing:border-box;left:" + Math.max(8, Math.min(br.left, window.innerWidth - 272)) + "px;top:" + (br.bottom + 6) + "px;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:10px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;";
+          var cols = ["#FFFFFF", "#FFF3B0", "#FFE0E0", "#DDEEFF", "#DFF2DF", "#EFE6FF", "#F2F2F2", "#2A333C"];
+          pop.innerHTML = '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><button type="button" data-bgc="none" title="不要底色" style="width:26px;height:26px;border-radius:6px;border:1.5px solid rgba(28,33,30,.3);background:repeating-linear-gradient(45deg,#fff 0 3px,#ddd 3px 6px);cursor:pointer;"></button>' +
+            cols.map(function(c){ return '<button type="button" data-bgc="' + c + '" title="' + c + '" style="width:26px;height:26px;border-radius:6px;border:1.5px solid rgba(28,33,30,.3);background:' + c + ';cursor:pointer;"></button>'; }).join("") +
+            '<input type="color" class="sb-bgcol" title="自訂底色" value="' + (/^#[0-9a-fA-F]{6}$/.test(t0.bgColor || "") ? t0.bgColor : "#FFF3B0") + '" style="width:30px;height:26px;padding:0;border:none;background:none;cursor:pointer;"></div>' +
+            '<label style="display:flex;align-items:center;gap:6px;white-space:nowrap;">透明度<input type="range" class="sb-bgop" min="10" max="100" step="5" value="' + Math.round((t0.bgOp == null ? 1 : t0.bgOp) * 100) + '" style="flex:1;"><b class="sb-bgopv">' + Math.round((t0.bgOp == null ? 1 : t0.bgOp) * 100) + '%</b></label>';
+          document.body.appendChild(pop);
+          var snap = false;
+          function apply(col){
+            if(!snap){ snapshotForUndo(); snap = true; }
+            var op = Number(pop.querySelector(".sb-bgop").value) / 100;
+            bgTexts.forEach(function(t){ if(col === "none"){ delete t.bgOn; delete t.bgColor; delete t.bgOp; } else { t.bgOn = true; t.bgColor = col; t.bgOp = op; } });
+            writeProgress(q.id, { texts: texts }); renderTexts(); renderSelection();
+          }
+          pop.addEventListener("pointerdown", function(e2){ e2.stopPropagation(); });
+          pop.onclick = function(e2){ e2.stopPropagation(); var b2 = e2.target.closest("[data-bgc]"); if(!b2) return; apply(b2.dataset.bgc); pop.remove(); };
+          pop.querySelector(".sb-bgcol").oninput = function(e2){ apply(e2.target.value); };
+          pop.querySelector(".sb-bgop").oninput = function(e2){ pop.querySelector(".sb-bgopv").textContent = e2.target.value + "%"; var c0 = bgTexts[0].bgOn ? bgTexts[0].bgColor : "#FFF3B0"; apply(c0); };
+          setTimeout(function(){ document.addEventListener("pointerdown", function cl(e3){ if(!pop.contains(e3.target)){ pop.remove(); document.removeEventListener("pointerdown", cl, true); } }, true); }, 0);
+        };
+        var tcBox = bar.querySelector(".sb-text"); (tcBox || bar).appendChild(bgb);
+      }
       // 單選一張圖片：旋轉把手（拖曳）＋ 浮動列上的角度、寬高（公分）
       if(items.length === 1 && items[0].k === "image" && !presentLock()){
         var rIm = images.find(function(x){ return x.id === items[0].id; });
