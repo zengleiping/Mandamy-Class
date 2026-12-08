@@ -741,7 +741,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261208-0504";
+var MM_BUILD = "20261208-1106";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -7627,11 +7627,45 @@ function cpQSig(q){
   var skip = { id: 1, order: 1, hidden: 1, qselHidden: 1, updatedAt: 1 };
   function c(v, top){
     if(v === null || v === undefined || v === "" || v === false) return undefined;
+    if(typeof v === "string" && v.indexOf("mm:") === 0) return v.split("@")[0];   // 同一張圖：班級存檔裡可能多了雲端位置（@…），不算改過
     if(Array.isArray(v)){ var a = v.map(function(x){ return c(x); }).filter(function(x){ return x !== undefined; }); return a.length ? a : undefined; }
     if(typeof v === "object"){ var o = {}, n = 0; Object.keys(v).sort().forEach(function(k){ if(top && skip[k]) return; var x = c(v[k]); if(x !== undefined){ o[k] = x; n++; } }); return n ? o : undefined; }
     return v;
   }
   try{ return JSON.stringify(c(q, true) || {}); }catch(e){ return ""; }
+}
+var CP_SEED_KEYS = ["texts", "images", "shapes", "tables", "groups", "medias", "mediaData", "gridType", "canvasRatio", "bgColor", "bgOp", "bgImage"];
+function cpSeed(pr){ var o = {}; CP_SEED_KEYS.forEach(function(k){ if(pr && pr[k] !== undefined && pr[k] !== null && !(Array.isArray(pr[k]) && !pr[k].length)) o[k] = pr[k]; }); return o; }
+// 投影片縮圖：請畫面上的簡報 iframe（slides/practice.html）幫忙畫，一次一張
+var CP_TH = { n: 0, cb: {}, queue: [], busy: false };
+window.addEventListener("message", function(e){ var d = e.data; if(!d || d.mm !== "thumbRes") return; var f = CP_TH.cb[d.id]; if(f){ delete CP_TH.cb[d.id]; f(d.url || ""); } });
+function cpThumb(q, prog, w){
+  return new Promise(function(res){ CP_TH.queue.push({ q: q, prog: prog, w: w, res: res }); cpThumbPump(); });
+}
+function cpThumbPump(){
+  if(CP_TH.busy) return; var job = CP_TH.queue.shift(); if(!job) return;
+  var fr = document.getElementById("fr"), win = fr && fr.contentWindow;
+  if(!win || !/practice\.html/.test(fr.getAttribute("src") || "")){ job.res(""); cpThumbPump(); return; }
+  CP_TH.busy = true; var id = "t" + (++CP_TH.n), done = false;
+  function fin(u){ if(done) return; done = true; CP_TH.busy = false; job.res(u); cpThumbPump(); }
+  CP_TH.cb[id] = fin; setTimeout(function(){ delete CP_TH.cb[id]; fin(""); }, 15000);
+  try{ win.postMessage({ mm: "thumbReq", id: id, q: job.q, prog: job.prog, w: job.w }, "*"); }catch(er){ fin(""); }
+}
+// 題目（不是投影片）哪裡不一樣：列出改過的欄位，文字欄位顯示舊→新
+function cpQDiff(a, b){
+  var names = { title: "標題", prompt: "題目", passage: "閱讀文本", options: "選項", answer: "答案", answers: "答案", media: "圖片／媒體", teacherNote: "老師備注", words: "詞語", pairs: "配對", bgImage: "底圖", tts: "聽力語音", desc: "說明" };
+  var ks = {}; Object.keys(a || {}).concat(Object.keys(b || {})).forEach(function(k){ ks[k] = 1; });
+  var out = [];
+  Object.keys(ks).forEach(function(k){
+    if({ id: 1, order: 1, hidden: 1, qselHidden: 1, updatedAt: 1 }[k]) return;
+    if(cpQSig({ x: (a || {})[k] }) === cpQSig({ x: (b || {})[k] })) return;
+    var nm = names[k] || k, av = (a || {})[k], bv = (b || {})[k];
+    if((typeof av === "string" || av == null) && (typeof bv === "string" || bv == null) && String(av || "").length < 120 && String(bv || "").length < 120 && !/^(data:|mm:|https?:)/.test(String(av || "") + String(bv || "")))
+      out.push('<b>' + esc(nm) + '</b>：<span style="text-decoration:line-through;color:#B23B32;">' + esc(av || "（空）") + '</span> → <span style="color:#2E7D32;">' + esc(bv || "（空）") + '</span>');
+    else if(k === "media"){ var na = arrOf(av).length, nb = arrOf(bv).length; out.push('<b>' + nm + '</b>：' + (na === nb ? "換了／調整過（" + nb + " 個）" : na + " 個 → " + nb + " 個")); }
+    else out.push('<b>' + esc(nm) + '</b>改過');
+  });
+  return out;
 }
 // 打開班級的投影片／練習題時：教材區（通用版）改過、這個班的存檔還是舊的，就在上方提醒，一鍵挑出改過的頁更新
 var CC_STALE = {};
@@ -7777,13 +7811,14 @@ async function classPartialUpdate(pid, opts){
   if(!rid){ alert("這個班還沒有這份教材的存檔，下次打開會自動用最新的通用教材建立，不需要部分更新。"); return; }
   if(S.live && S.live.on){ alert("上課中不能更新，請先結束上課。"); return; }
   var d = document.getElementById("cpdlg"); if(!d){ d = document.createElement("dialog"); d.id = "cpdlg"; document.body.appendChild(d); }
-  d.style.width = "min(680px,96vw)"; d.innerHTML = '<div class="rec-form"><p class="note">讀取中…</p></div>'; d.showModal();
+  d.style.width = "min(860px,96vw)"; d.innerHTML = '<div class="rec-form"><p class="note">讀取中…</p></div>'; d.showModal();
+  if(!document.getElementById("cp-css")){ var cs = document.createElement("style"); cs.id = "cp-css"; cs.textContent = ".cp-row{border-bottom:1px solid var(--line);padding:4px 0}.cp-row:last-child{border-bottom:0}.cp-cmp{display:flex;gap:8px;align-items:center;margin:2px 0 6px 28px;flex-wrap:wrap}.cp-th{display:flex;flex-direction:column;gap:2px}.cp-thl{font-size:12px;color:var(--ink-soft);font-weight:700}.cp-th img{width:240px;max-height:170px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:zoom-in}.cp-thw{width:240px;height:120px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:6px;font-size:12.5px;color:var(--ink-soft)}.cp-arrow{font-size:20px;color:var(--ink-soft)}.cp-diff{margin:0 0 6px 28px;font-size:13.5px;line-height:1.6;background:var(--surface-2,#f6f1ea);border-radius:8px;padding:6px 10px}"; document.head.appendChild(cs); }
   var t = S.teacher.id, master, roomProj, roomProg, backup;
   try{
     master = await fbGet("teacherLibraries/" + t + "/projects/" + pid); roomProj = await fbGet("rooms/" + rid + "/project"); roomProg = {};
     backup = await fbGet("teacherPlatform/" + t + "/classPartialBackup/" + cid + "/" + pid);
     // 不一次讀整個存檔的進度（可能很大）：只逐頁讀筆跡，用來標示哪些頁有班級筆記
-    await Promise.all(cpFlat(roomProj).map(function(x){ return fbGet("rooms/" + rid + "/sharedProgress/" + x.qid + "/strokes").then(function(v){ if(v) roomProg[x.qid] = { strokes: v }; }).catch(function(){}); }));
+    await Promise.all(cpFlat(roomProj).map(function(x){ return fbGet("rooms/" + rid + "/sharedProgress/" + x.qid).then(function(v){ if(v) roomProg[x.qid] = v; }).catch(function(){}); }));   // 整頁讀：比較內容、畫縮圖都要用
   }catch(e){ console.error("classPartialUpdate read", e); d.close(); alert("讀取失敗：" + (e && (e.code || e.message) || e) + "\n\n請檢查網路；如果 Firebase 用量已超過上限，也會讀不到。"); return; }
   if(!master || !roomProj){ d.close(); toast("找不到通用教材或這個班的存檔"); return; }
   var M = cpFlat(master), R = cpFlat(roomProj), inRoom = {}; R.forEach(function(x){ inRoom[x.qid] = x; });
@@ -7797,23 +7832,48 @@ async function classPartialUpdate(pid, opts){
     r.isNew = !r.tgt; r.notes = !!(rp && arrOf(rp.strokes).length);
   });
   var gone = R.filter(function(x){ return !usedRoom[x.qid] && !Mset[x.qid]; });
-  rows.forEach(function(r){ r.changed = r.isNew || cpQSig(r.x.q) !== cpQSig(r.tgt.q); });
+  rows.forEach(function(r){
+    var sec = (master.sections || {})[r.x.sid] || {}; r.deck = sec.type === "board";
+    r.changed = r.isNew || cpQSig(r.x.q) !== cpQSig(r.tgt.q) || (r.deck && cpQSig(cpSeed(mp[r.x.qid])) !== cpQSig(cpSeed(roomProg[r.tgt.qid])));
+    if(r.changed && !r.isNew && !r.deck) r.diff = cpQDiff(r.tgt.q, r.x.q);
+  });
+  var thC = {};
+  function thKey(r, side){ return side + "|" + r.x.qid; }
+  function thHtml(r, side){ var u = thC[thKey(r, side)]; return '<div class="cp-th"><div class="cp-thl">' + (side === "old" ? "這個班現在" : "教材區新版") + '</div>' + (u ? '<img src="' + esc(u) + '" data-big="1">' : '<div class="cp-thw">' + (u === "" ? "（畫不出縮圖）" : "縮圖產生中…") + '</div>') + '</div>'; }
+  function cmpHtml(r){
+    if(!r.changed) return "";
+    if(r.deck) return '<div class="cp-cmp" data-cmp="' + esc(r.x.qid) + '">' + (r.isNew ? "" : thHtml(r, "old") + '<div class="cp-arrow">→</div>') + thHtml(r, "new") + '</div>';
+    if(r.diff && r.diff.length) return '<div class="cp-diff">' + r.diff.join("<br>") + '</div>';
+    return "";
+  }
+  function thFill(){
+    rows.forEach(function(r){
+      if(!r.changed || !r.deck) return;
+      [["old", r.tgt && r.tgt.q, r.tgt && roomProg[r.tgt.qid]], ["new", r.x.q, mp[r.x.qid]]].forEach(function(t){
+        if(!t[1]) return; var k = thKey(r, t[0]); if(k in thC) return; thC[k] = null;
+        cpThumb(Object.assign({}, t[1], { id: (t[0] === "old" ? r.tgt.qid : r.x.qid) }), t[0] === "old" ? (t[2] || {}) : cpSeed(t[2]), 360).then(function(u){
+          thC[k] = u; var box = d.querySelector('[data-cmp="' + (window.CSS && CSS.escape ? CSS.escape(r.x.qid) : r.x.qid) + '"]'); if(box) box.innerHTML = (r.isNew ? "" : thHtml(r, "old") + '<div class="cp-arrow">→</div>') + thHtml(r, "new");
+        });
+      });
+    });
+  }
   if(opts && opts.changed) rows.forEach(function(r){ if(r.changed) picked[r.x.qid] = true; });
   function draw(){
     d.innerHTML = '<form method="dialog" onsubmit="return false;" class="rec-form"><h3>↻ 只更新部分頁面</h3><p class="note" style="margin:0 0 6px;">勾選的頁面會換成通用教材最新的內容（<b>那幾頁班級的筆記也會被蓋掉</b>）；沒勾的頁面維持這個班原本的內容與筆記。</p>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;"><button type="button" class="btn sm" data-p="all">全選</button><button type="button" class="btn sm" data-p="none">全不選</button><button type="button" class="btn sm" data-p="new">只選班級存檔沒有的新頁</button><button type="button" class="btn sm" data-p="chg" title="題目內容（含圖片、文字、答案）和教材區不一樣的頁">只選教材區改過的頁</button><span class="note">從第</span><input type="number" id="cp-from" min="1" max="' + M.length + '" style="width:64px;"><span class="note">頁到最後</span><button type="button" class="btn sm" data-p="from">選取</button></div>' +
-      '<div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 8px;">' + rows.map(function(r){
-        return '<label style="display:flex;gap:8px;align-items:center;padding:3px 0;font-weight:400;"><input type="checkbox" data-q="' + esc(r.x.qid) + '"' + (picked[r.x.qid] ? " checked" : "") + '><span style="min-width:46px;color:var(--ink-soft);">第 ' + r.x.n + ' 頁</span><span style="flex:1;">' + esc((r.x.q.title || "").slice(0, 40)) + '</span>' + (r.isNew ? '<span class="chip" style="background:#DFF0D8;">新頁</span>' : (r.changed ? '<span class="chip" style="background:#FCE8C8;" title="教材區的這一頁和班級存檔不一樣">教材區改過</span>' : '')) + (r.byPos ? '<span class="chip" style="background:#E3ECF7;" title="這一頁的編號和通用版不同，照頁序對應到班級存檔的第 ' + (R.indexOf(r.tgt) + 1) + ' 頁">依頁序對應</span>' : '') + (r.notes ? '<span class="chip" style="background:#FBEBC8;">有班級筆記</span>' : '') + '</label>';
+      '<div style="max-height:56vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 8px;">' + rows.map(function(r){
+        return '<div class="cp-row"><label style="display:flex;gap:8px;align-items:center;padding:3px 0;font-weight:400;"><input type="checkbox" data-q="' + esc(r.x.qid) + '"' + (picked[r.x.qid] ? " checked" : "") + '><span style="min-width:46px;color:var(--ink-soft);">第 ' + r.x.n + ' 頁</span><span style="flex:1;">' + esc((r.x.q.title || "").slice(0, 40)) + '</span>' + (r.isNew ? '<span class="chip" style="background:#DFF0D8;">新頁</span>' : (r.changed ? '<span class="chip" style="background:#FCE8C8;" title="教材區的這一頁和班級存檔不一樣">教材區改過</span>' : '')) + (r.byPos ? '<span class="chip" style="background:#E3ECF7;" title="這一頁的編號和通用版不同，照頁序對應到班級存檔的第 ' + (R.indexOf(r.tgt) + 1) + ' 頁">依頁序對應</span>' : '') + (r.notes ? '<span class="chip" style="background:#FBEBC8;">有班級筆記</span>' : '') + '</label>' + cmpHtml(r) + '</div>';
       }).join("") + '</div>' +
       (gone.length ? '<label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:400;"><input type="checkbox" id="cp-rm"> 同時刪除通用教材已經沒有的 ' + gone.length + ' 頁（班級存檔裡還留著）</label>' : '') +
       '<div class="note" id="cp-sum" style="margin-top:6px;"></div>' +
       '<div class="row">' + (backup ? '<button type="button" class="btn" data-p="undo" title="把上一次部分更新蓋掉的頁面還原">↩ 復原上次部分更新</button>' : '') + '<button type="button" class="btn" data-p="cancel">取消</button><button type="button" class="btn primary" data-p="go">更新勾選的頁面</button></div></form>';
-    sum();
+    sum(); thFill();
   }
   function sum(){ var n = Object.keys(picked).filter(function(k){ return picked[k]; }).length, w = rows.filter(function(r){ return picked[r.x.qid] && r.notes; }).length, el = document.getElementById("cp-sum"); if(el) el.textContent = "已選 " + n + " 頁" + (w ? "，其中 " + w + " 頁有班級筆記會被蓋掉" : ""); }
   draw();
   d.onchange = function(e){ var q = e.target && e.target.dataset && e.target.dataset.q; if(q){ picked[q] = e.target.checked; sum(); } };
   d.onclick = async function(e){
+    if(e.target.dataset && e.target.dataset.big){ var lb = document.createElement("div"); lb.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;cursor:zoom-out;"; lb.innerHTML = '<img src="' + esc(e.target.src) + '" style="max-width:92vw;max-height:90vh;background:#fff;border-radius:8px;">'; lb.onclick = function(){ lb.remove(); }; d.appendChild(lb); return; }
     var b = e.target.closest("[data-p]"); if(!b) return; var a = b.dataset.p;
     if(a === "cancel"){ d.close(); return; }
     if(a === "all"){ rows.forEach(function(r){ picked[r.x.qid] = true; }); draw(); return; }
