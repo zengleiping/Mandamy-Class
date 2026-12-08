@@ -8270,8 +8270,8 @@ window.mmTA = (function(){
       }, function(){ done(null); });
     });
   }
-  function drawSlideThumb(q, cb, W0, asCanvas, live){
-    var prog0 = getProgress(q.id) || {}, rvl = prog0.revealStep || 0;
+  function drawSlideThumb(q, cb, W0, asCanvas, live, progOverride){
+    var prog0 = progOverride || getProgress(q.id) || {}, rvl = prog0.revealStep || 0;
     var prog = live ? Object.assign({}, prog0) : prog0;
     if(live){ ["texts", "images", "shapes", "tables"].forEach(function(k){ if(prog[k]) prog[k] = prog[k].filter(function(o){ return (o.step || 0) <= rvl; }); }); }
     var bg = prog.bgImage || q.bgImage || "";
@@ -21559,6 +21559,13 @@ window.mmTA = (function(){
     GAL.lessons = d.map || {}; if(GAL.el) galDraw();
   });
   window.__openGallery = openGallery;
+  // 平台「只更新部分頁面」：請這裡幫忙畫任一頁的縮圖（班級存檔的舊版、教材區的新版），讓老師比較差在哪
+  window.addEventListener("message", function(e){
+    var d = e.data; if(!d || d.mm !== "thumbReq" || !d.q || isStudent) return;
+    var src = e.source;
+    try{ drawSlideThumb(d.q, function(url){ try{ src.postMessage({ mm: "thumbRes", id: d.id, url: url || "" }, "*"); }catch(er){} }, d.w || 240, false, false, d.prog || {}); }
+    catch(er){ try{ src.postMessage({ mm: "thumbRes", id: d.id, url: "" }, "*"); }catch(er2){} }
+  });
   async function enterAppAfterLogin(){
     setTimeout(slimLibraryInBackground, 2500);
     // 班級存檔：平台記著的房間如果已經不在了，就當作還沒有存檔，下面會重新建一份
