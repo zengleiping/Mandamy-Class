@@ -788,10 +788,19 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   .dialogue-line{ display:flex; gap:14px; padding:12px 0; border-bottom:1px solid var(--border); align-items:baseline; }
   .dialogue-line:last-child{ border-bottom:none; }
   .dialogue-line.with-zy{ align-items:flex-start; padding:18px 0; }
-  .dialogue-speaker{ flex:none; width:88px; font-weight:800; color:var(--accent); font-size:17px; text-align:right; }
+  .dialogue-speaker{ flex:none; width:calc(88px * var(--tz, 1)); font-weight:800; color:var(--accent); font-size:calc(17px * var(--tz, 1)); text-align:right; }
   .dialogue-line.with-zy .dialogue-speaker{ padding-top:10px; }
-  .dialogue-text{ font-size:20px; line-height:1.7; font-weight:600; }
-  .dialogue-text.with-zy{ font-size:22px; line-height:3.6; }
+  .dialogue-text{ font-size:calc(20px * var(--tz, 1)); line-height:1.7; font-weight:600; flex:1; min-width:0; overflow-wrap:anywhere; }
+  .dialogue-text.with-zy{ font-size:calc(22px * var(--tz, 1)); line-height:3.6; }
+  /* 課文字級：老師自己調（A－／A＋），字放大後卡片跟著變寬、句子自動換行 */
+  .text-card{ --tz:1; }
+  .text-card.tz-big{ max-width:min(96vw, calc(880px * var(--tz))); }
+  .text-title{ font-size:calc(22px * var(--tz, 1)) !important; }
+  .text-zoom{ display:inline-flex; align-items:center; gap:4px; background:var(--card-alt); border-radius:999px; padding:3px; }
+  .text-zoom button{ font-family:inherit; border:none; background:var(--card); color:var(--ink); font-weight:800; border-radius:999px; padding:6px 12px; cursor:pointer; font-size:15px; box-shadow:var(--shadow); }
+  .text-zoom button:hover{ background:var(--nav-hover); }
+  .text-zoom .tz-v{ min-width:48px; text-align:center; font-size:14px; font-weight:700; color:var(--ink-soft); cursor:pointer; }
+  .text-title-right{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .dialogue-text.with-zy .zy-plain{ display:inline-block; }
   .dialogue-line .speak-btn{ align-self:center; }
   .dialogue-line.speaking{ background:var(--accent-soft); border-radius:10px; margin:0 -14px; padding-left:14px; padding-right:14px; }
@@ -3931,11 +3940,16 @@ function renderTextView(){
     <div class="text-card" data-ink="t:${entry.lesson}:${textIndex}:card">
       <div class="text-title-row">
         <div class="text-title">第${entry.lesson}課・${entry.title}</div>
-        <button type="button" class="text-play-btn" id="textPlayAllBtn">▶ 播放整段</button>
+        <div class="text-title-right">
+          <span class="text-zoom" title="課文字的大小（會記在這台電腦）"><button type="button" data-tz="-">A－</button><span class="tz-v" data-tz="0" title="按一下回到 100%">${Math.round(textZoomGet() * 100)}%</span><button type="button" data-tz="+">A＋</button></span>
+          <button type="button" class="text-play-btn" id="textPlayAllBtn">▶ 播放整段</button>
+        </div>
       </div>
       ${linesHtml}
     </div>
   `;
+  textZoomApply(wrap);
+  wrap.querySelectorAll('[data-tz]').forEach(function(b){ b.addEventListener('click', function(ev){ ev.stopPropagation(); var z = textZoomGet(), k = b.dataset.tz; z = k === '0' ? 1 : Math.max(0.8, Math.min(3, Math.round((z + (k === '+' ? 0.1 : -0.1)) * 10) / 10)); textZoomSet(z); textZoomApply(wrap); }); });
   if(texts.length > 1){
     wrap.querySelectorAll('.text-subtab').forEach(btn=>{
       btn.addEventListener('click', ()=>{
@@ -3946,6 +3960,13 @@ function renderTextView(){
   }
 }
 
+function textZoomGet(){ try{ var v = Number(localStorage.getItem('mm_text_zoom')); return v >= 0.8 && v <= 3 ? v : 1; }catch(e){ return 1; } }
+function textZoomSet(v){ try{ localStorage.setItem('mm_text_zoom', String(v)); }catch(e){} }
+function textZoomApply(wrap){
+  var z = textZoomGet(), card = wrap && wrap.querySelector('.text-card'); if(!card) return;
+  card.style.setProperty('--tz', String(z)); card.classList.toggle('tz-big', z > 1);
+  var v = wrap.querySelector('.tz-v'); if(v) v.textContent = Math.round(z * 100) + '%';
+}
 function renderActivities(){
   document.getElementById('activitiesPickerView').style.display = activityTab ? 'none' : 'grid';
   document.getElementById('activityBackToolbar').style.display = activityTab ? 'flex' : 'none';
