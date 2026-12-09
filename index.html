@@ -3849,7 +3849,25 @@ function renderFocus(){
   document.getElementById('focusNextBtn').addEventListener('click', focusNext);
   document.getElementById('focusMenuBtn').addEventListener('click', exitFocus);
   if(focusType === 'writing') setupWritingDetail(item);
+  fitFocusCard();
 }
+// 放大單一生詞／語法卡：依畫面大小整張等比例放大（旁邊空間很大時字不要那麼小），最多放大到 2.4 倍，並保留下方「上一個／下一個」的位置
+function fitFocusCard(){
+  const wrap = document.getElementById('focusView');
+  const card = wrap && wrap.querySelector('.focus-card');
+  if(!card || card.classList.contains('wide') || !wrap.offsetParent) return;
+  card.style.zoom = '1';
+  const r = card.getBoundingClientRect(), nav = wrap.querySelector('.focus-nav');
+  if(!r.width || !r.height) return;
+  const availW = wrap.clientWidth * 0.94;
+  const top = Math.max(0, r.top + (window.scrollY || 0) - (window.scrollY || 0));
+  const availH = window.innerHeight - top - (nav ? nav.offsetHeight + 40 : 80);
+  const sc = Math.max(1, Math.min(2.4, availW / r.width, availH / r.height));
+  card.style.zoom = String(Math.round(sc * 100) / 100);
+  // 圖片晚一點才載入、高度會變：載完再算一次
+  card.querySelectorAll('img').forEach(function(im){ if(!im.complete) im.addEventListener('load', function(){ fitFocusCard(); }, { once: true }); });
+}
+window.addEventListener('resize', function(){ clearTimeout(window.__fitT); window.__fitT = setTimeout(fitFocusCard, 120); });
 
 function getTextsForLesson(lesson){
   return LESSON_TEXTS.filter(t=>t.lesson===lesson);
