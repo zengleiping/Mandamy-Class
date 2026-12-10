@@ -741,7 +741,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261210-1519";
+var MM_BUILD = "20261211-0340";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -784,7 +784,13 @@ function trLoadPinyin(){
   TR.pyLoaded = new Promise(function(res){
     if(window.pinyinPro){ res(true); return; }
     var s = document.createElement("script"); s.src = "slides/vendor/pinyin-pro.js";
-    s.onload = function(){ try{ if(window.pinyinPro && pinyinPro.customPinyin) pinyinPro.customPinyin({ "妳": "nǐ" }); }catch(e){} res(!!window.pinyinPro); };
+    // 讀音判斷：教育部簡編本優先、重編本補充（mm-moe-pinyin.js），再加台灣讀音手動修正表（mm-tw-pinyin.js）
+    s.onload = function(){
+      try{ if(window.pinyinPro && pinyinPro.customPinyin) pinyinPro.customPinyin({ "妳": "nǐ" }); }catch(e){}
+      var m = document.createElement("script"); m.src = "slides/vendor/mm-moe-pinyin.js";
+      m.onload = m.onerror = function(){ var t = document.createElement("script"); t.src = "slides/vendor/mm-tw-pinyin.js"; t.onload = t.onerror = function(){ res(!!window.pinyinPro); }; document.head.appendChild(t); };
+      document.head.appendChild(m);
+    };
     s.onerror = function(){ res(false); }; document.head.appendChild(s);
   });
   return TR.pyLoaded;

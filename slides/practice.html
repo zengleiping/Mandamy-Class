@@ -62,6 +62,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     }
   } catch(e){}
 </script>
+<script src="vendor/mm-moe-pinyin.js"></script>
 <script src="vendor/mm-tw-pinyin.js"></script>
 <!-- pdf.js：小白板大題「匯入簡報」用，把老師上傳的 PDF（簡報軟體另存新檔／匯出成 PDF）每一頁
      轉成一張圖片，各自變成一題小白板小題（背景圖），這樣就能沿用既有的小白板畫記功能，不用
@@ -3195,7 +3196,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   /* ---- 「離線就緒」檢查：頁面＋函式庫都在快取裡 ---- */
   function checkAssetsReady(){
     if(!("caches" in window)) return Promise.resolve(false);
-    var need = ["practice.html", "vendor/pdf.worker.min.js", "vendor/pinyin-pro.js", "vendor/mm-tw-pinyin.js", "vendor/hanzi-writer.min.js", "vendor/xlsx.full.min.js", "vendor/pdf.min.js", "vendor/html2canvas.min.js", "vendor/jszip.min.js"];
+    var need = ["practice.html", "vendor/pdf.worker.min.js", "vendor/pinyin-pro.js", "vendor/mm-moe-pinyin.js", "vendor/mm-tw-pinyin.js", "vendor/hanzi-writer.min.js", "vendor/xlsx.full.min.js", "vendor/pdf.min.js", "vendor/html2canvas.min.js", "vendor/jszip.min.js"];
     return Promise.all(need.map(function(u){ return caches.match(u, { ignoreSearch: true }).then(function(h){ return !!h; }); }))
       .then(function(rs){ return rs.every(Boolean); }).catch(function(){ return false; });
   }
