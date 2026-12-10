@@ -741,7 +741,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261210-1401";
+var MM_BUILD = "20261210-1519";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -3837,7 +3837,9 @@ function renderRecPreview(){
       stus.filter(function(st){ return st && (st.name || stTotal(st)); }).map(function(st){ return '<tr><td><b>' + esc(st.name || "") + '</b>' + (st.absent ? ' <span class="note">缺席</span>' : '') + '</td>' + RUBRIC.map(function(x){ return '<td>' + (st[x.key] == null ? '<span class="note">—</span>' : esc(st[x.key])) + '</td>'; }).join("") + '<td><b>' + (st.absent ? "—" : stTotal(st)) + '</b></td></tr>'; }).join("") + '</tbody></table></div>' + stus.filter(function(st){ return st && (st.comment || (st.detail && Object.keys(st.detail).length)); }).map(function(st){ return '<div class="rv-cm"><div class="rv-cmh">' + esc(st.name || "（未填姓名）") + ' 的評語</div>' + (st.comment ? rteShow(st.commentHtml, st.comment) : '') + (st.detail ? '<div class="rv-dt">' + RUBRIC.filter(function(r){ return st.detail[r.key]; }).map(function(r){ return '<div><b>' + r.label + '</b>　' + esc(st.detail[r.key]) + '</div>'; }).join("") + '</div>' : '') + '</div>'; }).join("") : '<p class="note">沒有填學生表現。</p>') + '</div>';
   }
   html += '<div class="panel"><h3 style="margin-top:0;">新生詞　<span class="note" style="font-weight:400;">' + vocab.length + ' 個</span></h3>' + (vocab.length ? recVocabListHtml(vocab, false, true) : '<p class="note">沒有新生詞。</p>') + '</div>';
-  if(shots.length) html += '<div class="panel"><h3 style="margin-top:0;">課程截圖</h3><div class="tools">' + shots.map(function(u, i){ return '<img src="' + u + '" data-r="pshot" data-i="' + i + '" style="width:120px;height:120px;object-fit:cover;border-radius:10px;cursor:zoom-in;border:1px solid var(--line);">'; }).join("") + '</div></div>';
+  html += '<div class="panel"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;"><h3 style="margin:0;">課程截圖　<span class="note" style="font-weight:400;">' + shots.length + ' 張</span></h3><span style="flex:1;"></span><button class="btn sm" data-r="shotmgr">🗂 管理截圖（放大檢查／刪除）</button></div>' +
+    '<div class="tools">' + shots.map(function(u, i){ return '<img src="' + u + '" data-r="pshot" data-i="' + i + '" style="width:120px;height:120px;object-fit:cover;border-radius:10px;cursor:zoom-in;border:1px solid var(--line);">'; }).join("") +
+    '<div data-r="shotmgr" style="width:120px;height:120px;border:2px dashed #E8A87C;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#B5651D;background:#FFF8F2;cursor:pointer;font-size:13px;text-align:center;line-height:1.5;"><span style="font-size:26px;">＋</span>貼上截圖<br><span class="note">Ctrl+V</span></div></div></div>';
   html += '<div class="panel"><h3 style="margin-top:0;">備註</h3><div style="white-space:pre-wrap;">' + (r.notes ? esc(r.notes) : '<span class="note">（沒有備註）</span>') + '</div></div>';
   shell(html); setCrumb([]);
   document.getElementById("main").onclick = function(e){
@@ -3845,8 +3847,33 @@ function renderRecPreview(){
     if(a === "edit"){ openRecordEdit(id); }
     else if(a === "back"){ S.rec = { filter: S.rec.filter }; render(); }
     else if(a === "pshot"){ albLightbox(shots.map(function(u){ return { url: u }; }), Number(b.dataset.i)); }
+    else if(a === "shotmgr"){ recShotMgrPreview(id); }
   };
 }
+// 預覽頁：開管理視窗，關掉時有改動就直接存回雲端
+function recShotMgrPreview(id){
+  shotManager(S.rec.shots || [], async function(list, dirty){
+    if(!dirty) return;
+    try{ await fbSet("teacherPlatform/" + S.teacher.id + "/recordShots/" + id, list.length ? list : null); S.rec.shots = list; toast("截圖已儲存（" + list.length + " 張）"); }
+    catch(er){ toast("截圖儲存失敗，請再試一次"); }
+    if(S.rec && S.rec.preview === id) renderRecPreview();
+  });
+}
+// 編輯頁：改動先放進草稿，按「儲存」時一起存
+function recShotMgrEdit(){
+  recSync(); shotManager(S.rec.shots || [], function(list, dirty){ if(!dirty) return; S.rec.shots = list; recAutosave(); renderRecEditor(); });
+}
+// 預覽頁／編輯頁沒在打字時直接 Ctrl+V：打開管理視窗並把圖片加進去
+document.addEventListener("paste", function(e){
+  var inEd = !!(S.rec && S.rec.draft && document.getElementById("rf-class"));
+  if(!S.rec || !(S.rec.preview || inEd) || document.getElementById("shotmgr")) return;
+  var t = e.target; if(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  var it = (e.clipboardData && e.clipboardData.items) || [], fs = [];
+  for(var i = 0; i < it.length; i++){ if(it[i].kind === "file" && /^image\//.test(it[i].type)){ var f = it[i].getAsFile(); if(f) fs.push(f); } }
+  if(!fs.length) return; e.preventDefault();
+  if(inEd) recShotMgrEdit(); else recShotMgrPreview(S.rec.preview);
+  setTimeout(function(){ var m = document.getElementById("shotmgr"); if(!m) return; var dt = new DataTransfer(); fs.forEach(function(f){ dt.items.add(f); }); m.firstChild.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true })); }, 0);
+});
 async function openRecordEdit(id, slotForFill){
   var r = JSON.parse(JSON.stringify(recMap()[id])); if(!r.students || !r.students.length) r.students = [blankStudent("")]; r.vocab = Array.isArray(r.vocab) ? r.vocab : (r.vocab ? Object.keys(r.vocab).map(function(k){ return r.vocab[k]; }) : []); if(!Array.isArray(r.students)) r.students = Object.keys(r.students).map(function(k){ return r.students[k]; });
   var shots = []; try{ shots = (await fbGet("teacherPlatform/" + S.teacher.id + "/recordShots/" + id)) || []; }catch(e){}
@@ -4440,7 +4467,7 @@ function renderRecEditorBase(){
     }).join("") + (d.mode === "group" ? '<button class="btn sm" data-r="addstu">新增學生</button>' : '') + '</div>' +
     '<label>新生詞　<span class="note" style="font-weight:400;">' + d.vocab.length + ' 個</span></label>' + recVocabListHtml(d.vocab, !!S.rec.edit) +
     '<div class="rv-add"><input type="text" id="rf-vw" placeholder="生詞"><input type="text" id="rf-vs" placeholder="拼音／注音／翻譯（選填，用 · 分開）"><button class="btn sm" data-r="addvoc">加入</button></div>' +
-    '<label>課程截圖</label><div class="tools" style="margin-bottom:6px;">' + shots.map(function(u, i){ return '<span style="position:relative;"><img src="' + u + '" data-r="showshot" data-i="' + i + '" style="width:84px;height:84px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--line);"><button class="btn sm" data-r="rmshot" data-i="' + i + '" style="position:absolute;top:2px;right:2px;padding:1px 6px;">✕</button></span>'; }).join("") + '<button class="btn sm" data-r="addshot">加入截圖</button> <button class="btn sm" data-r="slidecontent" title="讀今天停留過的簡報頁上的文字，對照這幾課的生詞與語法，把上到的生詞、語法、教學環節填進「本次教材進度」和生詞清單">📖 依簡報整理上課內容</button><button class="btn sm" data-r="autoshots" title="把這堂課那天你在簡報上停留過的頁面自動截圖加進來（需要是在這台電腦上課、這個班的簡報存檔還在）">📸 自動截今天的簡報</button><input type="file" id="rf-shot" accept="image/*" multiple style="display:none;"></div>' +
+    '<label>課程截圖</label><div class="tools" style="margin-bottom:6px;">' + shots.map(function(u, i){ return '<span style="position:relative;"><img src="' + u + '" data-r="showshot" data-i="' + i + '" style="width:84px;height:84px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--line);"><button class="btn sm" data-r="rmshot" data-i="' + i + '" style="position:absolute;top:2px;right:2px;padding:1px 6px;">✕</button></span>'; }).join("") + '<button class="btn sm" data-r="shotmgr" title="放大檢查、勾選刪除，也可以直接 Ctrl+V 貼上">🗂 管理／貼上截圖</button> <button class="btn sm" data-r="addshot">加入截圖</button> <button class="btn sm" data-r="slidecontent" title="讀今天停留過的簡報頁上的文字，對照這幾課的生詞與語法，把上到的生詞、語法、教學環節填進「本次教材進度」和生詞清單">📖 依簡報整理上課內容</button><button class="btn sm" data-r="autoshots" title="把這堂課那天你在簡報上停留過的頁面自動截圖加進來（需要是在這台電腦上課、這個班的簡報存檔還在）">📸 自動截今天的簡報</button><input type="file" id="rf-shot" accept="image/*" multiple style="display:none;"></div>' +
     '<label>備註（今天有什麼特殊的事？）</label><textarea id="rf-notes" rows="3" placeholder="例如：學生今天生日、發音特別容易搞混的字…">' + esc(d.notes) + '</textarea></div>';
   shell(html); setCrumb([]);
   var main = document.getElementById("main");
@@ -4476,6 +4503,7 @@ function renderRecEditorBase(){
       if(okm){ d.vocab = (recMap()[S.rec.edit].vocab || []).slice(); toast("已移到新的課堂記錄"); renderRecEditor(); }
     }
     else if(a === "addshot"){ document.getElementById("rf-shot").click(); }
+    else if(a === "shotmgr"){ recShotMgrEdit(); }
     else if(a === "rmshot"){ S.rec.shots.splice(i, 1); renderRecEditor(); }
     else if(a === "slidecontent"){
       recSync(); var sk = recDraftKey(); if(!sk){ toast("找不到這堂課的班級或日期"); return; }
@@ -4493,7 +4521,7 @@ function renderRecEditorBase(){
       if(!got.length) toast("沒有找到今天上過的簡報頁（要在這台電腦上課，而且在簡報上停留超過 4 秒的頁才會被記到）");
       else toast("已加入 " + got.length + " 張截圖");
     }
-    else if(a === "showshot"){ var w2 = window.open(); if(w2){ w2.document.write('<img src="' + S.rec.shots[i] + '" style="max-width:100%;">'); } }
+    else if(a === "showshot"){ albLightbox(S.rec.shots.map(function(u){ return { url: u }; }), i); }
     else if(a === "save"){ await saveRecord(); }
     else if(a === "del"){
       if(!confirm("刪除這筆課堂記錄？")) return; var id = S.rec.edit;
@@ -4511,6 +4539,65 @@ function renderRecEditorBase(){
       else localStorage.removeItem(recBackupKey());
     }
   }catch(e){}
+}
+// ---------- 課程截圖管理：大圖檢查、勾選／全選刪除、Ctrl+V 直接貼上新增 ----------
+function shotManager(shots, onDone){
+  var list = shots.slice(), sel = {}, last = -1, sz = 0; try{ sz = Number(localStorage.getItem("mm_shotmgr_sz")) || 0; }catch(e){}
+  var SZ = [170, 240, 340], dirty = false;
+  var ov = document.createElement("div"); ov.id = "shotmgr"; ov.style.cssText = "position:fixed;inset:0;z-index:9990;background:rgba(30,25,20,.55);display:flex;align-items:center;justify-content:center;";
+  var box = document.createElement("div"); box.style.cssText = "background:var(--card,#fff);border-radius:16px;width:min(1180px,96vw);height:min(860px,92vh);display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;";
+  ov.appendChild(box);
+  function nsel(){ return Object.keys(sel).filter(function(k){ return sel[k]; }).length; }
+  async function addFiles(fs){
+    var n = 0; for(var i = 0; i < fs.length; i++){ if(!/^image\//.test(fs[i].type)) continue; try{ list.push(await shrinkImage(fs[i])); n++; }catch(er){} }
+    if(n){ dirty = true; toast("已加入 " + n + " 張"); draw(); var g = box.querySelector(".sm-grid"); if(g) g.scrollTop = g.scrollHeight; }
+    else toast("剪貼簿裡沒有圖片");
+  }
+  function draw(){
+    var k = nsel();
+    box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line,#eee);">' +
+      '<b style="font-size:17px;margin-right:6px;">課程截圖（' + list.length + ' 張）</b>' +
+      '<button class="btn sm" data-s="all">' + (k && k === list.length ? "取消全選" : "全選") + '</button>' +
+      '<button class="btn sm" data-s="del" ' + (k ? 'style="background:#E5484D;color:#fff;border-color:#E5484D;"' : 'disabled') + '>🗑 刪除選取' + (k ? "（" + k + "）" : "") + '</button>' +
+      '<span style="flex:1;"></span>' +
+      '<span class="note">大小</span><button class="btn sm' + (sz === 0 ? " primary" : "") + '" data-s="sz" data-v="0">小</button><button class="btn sm' + (sz === 1 ? " primary" : "") + '" data-s="sz" data-v="1">中</button><button class="btn sm' + (sz === 2 ? " primary" : "") + '" data-s="sz" data-v="2">大</button>' +
+      '<button class="btn sm" data-s="file">📁 從檔案加入</button><button class="btn primary" data-s="done">完成</button></div>' +
+      '<div class="sm-paste" style="margin:12px 18px 0;padding:12px;border:2px dashed #E8A87C;border-radius:12px;text-align:center;color:#B5651D;background:#FFF8F2;cursor:pointer;" data-s="clip" tabindex="0">📋 按 <b>Ctrl+V</b>（Mac 按 <b>⌘V</b>）直接貼上截圖，或把圖片拖進來　·　點這裡也可以從剪貼簿貼上</div>' +
+      '<div class="sm-grid" style="flex:1;overflow:auto;padding:14px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(' + SZ[sz] + 'px,1fr));gap:12px;align-content:start;">' +
+      (list.length ? list.map(function(u, i){ var on = !!sel[i]; return '<div data-s="tile" data-i="' + i + '" style="position:relative;border-radius:10px;overflow:hidden;cursor:pointer;border:3px solid ' + (on ? '#E8743B' : 'transparent') + ';background:#f4f1ec;' + (on ? '' : 'box-shadow:0 0 0 1px var(--line,#ddd);') + '">' +
+        '<img src="' + u + '" style="width:100%;aspect-ratio:4/3;object-fit:contain;display:block;background:#fff;">' +
+        '<span style="position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:6px;background:' + (on ? '#E8743B' : 'rgba(255,255,255,.9)') + ';border:2px solid ' + (on ? '#E8743B' : '#bbb') + ';color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px;">' + (on ? '✓' : '') + '</span>' +
+        '<button data-s="zoom" data-i="' + i + '" title="放大檢查" style="position:absolute;top:6px;right:6px;border:0;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;width:30px;height:30px;cursor:zoom-in;font-size:15px;">🔍</button>' +
+        '<span style="position:absolute;bottom:6px;right:8px;font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:1px 7px;border-radius:99px;">' + (i + 1) + '</span></div>'; }).join("")
+        : '<div class="note" style="grid-column:1/-1;text-align:center;padding:60px 0;">還沒有截圖，直接按 Ctrl+V 貼上吧</div>') +
+      '</div><div class="note" style="padding:8px 18px 12px;">點圖片＝勾選（按住 Shift 可一次選一段）　·　🔍 或雙擊＝放大檢查（左右鍵換張）　·　Delete 鍵刪除選取</div>' +
+      '<input type="file" accept="image/*" multiple style="display:none;">';
+    var fi = box.querySelector('input[type=file]'); fi.onchange = function(){ var f = Array.prototype.slice.call(fi.files); fi.value = ""; addFiles(f); };
+  }
+  function close(){ document.removeEventListener("paste", onPaste, true); document.removeEventListener("keydown", onKey, true); ov.remove(); if(onDone) onDone(list, dirty); }
+  function delSel(){ var k = nsel(); if(!k) return; if(!confirm("刪除選取的 " + k + " 張截圖？")) return; list = list.filter(function(u, i){ return !sel[i]; }); sel = {}; last = -1; dirty = true; draw(); }
+  function onPaste(e){ var it = (e.clipboardData && e.clipboardData.items) || [], fs = []; for(var i = 0; i < it.length; i++){ if(it[i].kind === "file"){ var f = it[i].getAsFile(); if(f) fs.push(f); } } if(fs.length){ e.preventDefault(); e.stopPropagation(); addFiles(fs); } }
+  function onKey(e){ if(document.getElementById("alb-lb")) return; if(e.key === "Escape"){ e.stopPropagation(); close(); } else if((e.key === "Delete" || e.key === "Backspace") && nsel()){ e.preventDefault(); delSel(); } else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a"){ e.preventDefault(); list.forEach(function(u, i){ sel[i] = true; }); draw(); } }
+  box.addEventListener("click", async function(e){
+    var b = e.target.closest("[data-s]"); if(!b) return; var a = b.dataset.s, i = Number(b.dataset.i);
+    if(a === "done") close();
+    else if(a === "all"){ var all = nsel() === list.length && list.length; sel = {}; if(!all) list.forEach(function(u, j){ sel[j] = true; }); draw(); }
+    else if(a === "del") delSel();
+    else if(a === "sz"){ sz = Number(b.dataset.v); try{ localStorage.setItem("mm_shotmgr_sz", sz); }catch(er){} draw(); }
+    else if(a === "file") box.querySelector('input[type=file]').click();
+    else if(a === "zoom"){ e.stopPropagation(); albLightbox(list.map(function(u){ return { url: u }; }), i); }
+    else if(a === "clip"){
+      try{ var items = await navigator.clipboard.read(), fs = []; for(var x = 0; x < items.length; x++){ var t = items[x].types.filter(function(y){ return /^image\//.test(y); })[0]; if(t){ var bl = await items[x].getType(t); fs.push(new File([bl], "paste.png", { type: t })); } } addFiles(fs); }
+      catch(er){ toast("請直接按 Ctrl+V（Mac 按 ⌘V）貼上"); }
+    }
+    else if(a === "tile"){ if(e.shiftKey && last >= 0){ var lo = Math.min(last, i), hi = Math.max(last, i), v = !sel[i]; for(var j = lo; j <= hi; j++) sel[j] = v; } else sel[i] = !sel[i]; last = i; draw(); }
+  });
+  box.addEventListener("dblclick", function(e){ var t = e.target.closest('[data-s="tile"]'); if(t){ var i = Number(t.dataset.i); albLightbox(list.map(function(u){ return { url: u }; }), i); } });
+  box.addEventListener("dragover", function(e){ e.preventDefault(); });
+  box.addEventListener("drop", function(e){ e.preventDefault(); addFiles(Array.prototype.slice.call(e.dataTransfer.files || [])); });
+  ov.addEventListener("click", function(e){ if(e.target === ov) close(); });
+  document.addEventListener("paste", onPaste, true); document.addEventListener("keydown", onKey, true);
+  document.body.appendChild(ov); draw();
 }
 function shrinkImage(file){
   return new Promise(function(resolve, reject){
