@@ -1340,6 +1340,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
     <button data-lang="zhuyin">中文＋注音</button>
     <button data-lang="zhuyinpy">中文＋注音＋拼音</button>
   </div>
+  <span class="text-zoom" id="vgZoom" title="字的大小（生詞、語法各自記在這台電腦）"><button type="button" data-vz="-">A－</button><span class="tz-v" data-vz="0" title="按一下回到 100%">100%</span><button type="button" data-vz="+">A＋</button><button type="button" class="tz-reset" data-vz="0" title="回到原本大小">↺ 100%</button></span>
 </div>
 
 <div class="toolbar" id="writingToolbar" style="display:none;">
@@ -3871,7 +3872,9 @@ function fitFocusCard(){
   const availW = wrap.clientWidth * 0.94;
   const top = Math.max(0, r.top + (window.scrollY || 0) - (window.scrollY || 0));
   const availH = window.innerHeight - top - (nav ? nav.offsetHeight + 40 : 80);
-  const sc = Math.max(1, Math.min(2.4, availW / r.width, availH / r.height));
+  const fit = Math.max(1, Math.min(2.4, availW / r.width, availH / r.height));
+  const uz = (focusType === 'vocab' || focusType === 'grammar') ? vgZoomGet(focusType) : 1;   // 老師自己調的 A－／A＋ 再乘上去
+  const sc = Math.max(0.6, Math.min(4, fit * uz));
   card.style.zoom = String(Math.round(sc * 100) / 100);
   // 圖片晚一點才載入、高度會變：載完再算一次
   card.querySelectorAll('img').forEach(function(im){ if(!im.complete) im.addEventListener('load', function(){ fitFocusCard(); }, { once: true }); });
@@ -3941,7 +3944,7 @@ function renderTextView(){
       <div class="text-title-row">
         <div class="text-title">第${entry.lesson}課・${entry.title}</div>
         <div class="text-title-right">
-          <span class="text-zoom" title="課文字的大小（會記在這台電腦）"><button type="button" data-tz="-">A－</button><span class="tz-v" data-tz="0" title="按一下回到 100%">${Math.round(textZoomGet() * 100)}%</span><button type="button" data-tz="+">A＋</button></span>
+          <span class="text-zoom" title="課文字的大小（會記在這台電腦）"><button type="button" data-tz="-">A－</button><span class="tz-v" data-tz="0" title="按一下回到 100%">${Math.round(textZoomGet() * 100)}%</span><button type="button" data-tz="+">A＋</button><button type="button" class="tz-reset" data-tz="0" title="回到原本大小">↺ 100%</button></span>
           <button type="button" class="text-play-btn" id="textPlayAllBtn">▶ 播放整段</button>
         </div>
       </div>
@@ -3966,7 +3969,26 @@ function textZoomApply(wrap){
   var z = textZoomGet(), card = wrap && wrap.querySelector('.text-card'); if(!card) return;
   card.style.setProperty('--tz', String(z)); card.classList.toggle('tz-big', z > 1);
   var v = wrap.querySelector('.tz-v'); if(v) v.textContent = Math.round(z * 100) + '%';
+  var rs = wrap.querySelector('.tz-reset'); if(rs) rs.style.display = Math.abs(z - 1) < 0.001 ? 'none' : '';
 }
+// 生詞、語法的字級（A－／A＋）：整塊等比例放大，卡片會自動少排幾欄、換到下一列
+function vgKind(){ return (focusType === 'vocab' || focusType === 'grammar') ? focusType : state.tab; }
+function vgZoomGet(k){ try{ var v = Number(localStorage.getItem('mm_' + (k || vgKind()) + '_zoom')); return v >= 0.6 && v <= 3 ? v : 1; }catch(e){ return 1; } }
+function vgZoomSet(k, v){ try{ localStorage.setItem('mm_' + k + '_zoom', String(v)); }catch(e){} }
+function vgZoomApply(){
+  var k = vgKind(), z = vgZoomGet(k), box = document.getElementById('vgZoom');
+  if(box){ box.style.display = (k === 'vocab' || k === 'grammar') ? '' : 'none'; box.querySelector('.tz-v').textContent = Math.round(z * 100) + '%'; box.querySelector('.tz-reset').style.display = Math.abs(z - 1) < 0.001 ? 'none' : ''; }
+  var vv = document.getElementById('vocabView'), gv = document.getElementById('grammarView');
+  if(vv) vv.style.zoom = String(vgZoomGet('vocab')); if(gv) gv.style.zoom = String(vgZoomGet('grammar'));
+  if(focusType) fitFocusCard();
+}
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('[data-vz]'); if(!b) return;
+  var k = vgKind(); if(k !== 'vocab' && k !== 'grammar') return;
+  var z = vgZoomGet(k), a = b.dataset.vz;
+  z = a === '0' ? 1 : Math.max(0.6, Math.min(3, Math.round((z + (a === '+' ? 0.1 : -0.1)) * 10) / 10));
+  vgZoomSet(k, z); vgZoomApply();
+});
 function renderActivities(){
   document.getElementById('activitiesPickerView').style.display = activityTab ? 'none' : 'grid';
   document.getElementById('activityBackToolbar').style.display = activityTab ? 'flex' : 'none';
@@ -5166,7 +5188,7 @@ function render(){
     if(focusType === 'vocab' || focusType === 'writing') document.getElementById('hanziModeToolbar').style.display = 'flex';
     if(focusType === 'vocab' || focusType === 'grammar') document.getElementById('mainToolbar').style.display = 'flex';
     if(focusType === 'writing') document.getElementById('writingToolbar').style.display = 'flex';
-    renderFocus();
+    renderFocus(); vgZoomApply();
     return;
   }
 
@@ -5175,7 +5197,7 @@ function render(){
     if(hanziMode === 'vocab'){
       document.getElementById('vocabView').style.display = 'grid';
       document.getElementById('mainToolbar').style.display = 'flex';
-      renderVocab();
+      renderVocab(); vgZoomApply();
     } else {
       document.getElementById('writingView').style.display = 'grid';
       document.getElementById('writingToolbar').style.display = 'flex';
@@ -5184,7 +5206,7 @@ function render(){
   } else if(state.tab === 'grammar'){
     document.getElementById('grammarView').style.display = 'flex';
     document.getElementById('mainToolbar').style.display = 'flex';
-    renderGrammar();
+    renderGrammar(); vgZoomApply();
   } else if(state.tab === 'text'){
     document.getElementById('textView').style.display = 'block';
     document.getElementById('textToolbar').style.display = 'flex';
