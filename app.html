@@ -1754,6 +1754,18 @@ async function applyProjectStripLang(fx){
   if(n) await fbUpdate(base, upd);
   return n;
 }
+async function applyProjectRemove(fx){
+  var t = S.teacher.id, n = 0;
+  for(var i = 0; i < (fx.projectIds || []).length; i++){
+    var id = fx.projectIds[i]; if(!/^proj_yl\d\d$/.test(id)) continue;   // 只處理自己產生的暫時專案
+    var have = await fbGet("teacherLibraries/" + t + "/projects/" + id + "/id"); if(!have) continue;
+    await fbSet("teacherLibraries/" + t + "/projects/" + id, null);
+    try{ await fbSet("teacherPlatform/" + t + "/lessonMap/" + id, null); }catch(e){}
+    if(S.plat.lessonMap) delete S.plat.lessonMap[id]; n++;
+  }
+  if(n){ try{ await syncLessonIndex(); }catch(e){} }
+  return n;
+}
 async function applyProjectEdit(fx){
   var base = "teacherLibraries/" + S.teacher.id + "/projects/" + fx.projectId, n = 0;
   var proj = await fbGet(base); if(!proj || !proj.id) return;
@@ -1775,6 +1787,7 @@ async function applyContentFixes(){
   for(var f = 0; f < list.fixes.length; f++){
     var fx = list.fixes[f]; if(!fx || !fx.id || done[fx.id]) continue;
     if(fx.kind === "projectStripLang"){ try{ await applyProjectStripLang(fx); }catch(e){ console.warn("projectStripLang", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
+    if(fx.kind === "projectRemove"){ try{ await applyProjectRemove(fx); }catch(e){ console.warn("projectRemove", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "projectEdit"){ try{ await applyProjectEdit(fx); }catch(e){ console.warn("projectEdit", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabSet"){ try{ await applyVocabSet(fx); }catch(e){ console.warn("vocabSet", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabFill"){ try{ await applyVocabFill(fx); }catch(e){ console.warn("vocabFill", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
