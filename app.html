@@ -741,7 +741,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261209-1653";
+var MM_BUILD = "20261210-1200";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -1722,6 +1722,32 @@ async function applyVocabSet(fx){
 }
 // 已經加進測驗庫的練習題，之後的修改：每個欄位只有在老師沒改過（跟原本一模一樣）時才換成新版
 function fixSame(a, b){ function norm(x){ if(Array.isArray(x)) return x.map(norm); if(x && typeof x === "object"){ var o = {}; Object.keys(x).sort().forEach(function(k){ o[k] = norm(x[k]); }); return o; } return x == null ? null : x; } return JSON.stringify(norm(a)) === JSON.stringify(norm(b)); }
+// 把練習題裡「只有英文／泰文」的行拿掉；標題、選項後面接的英文／泰文也去掉（只留中文）
+function stripForeignText(str, trailing){
+  var CJK = /[\u3100-\u312f\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/, FOR = /[A-Za-z\u0e00-\u0e7f]/;
+  if(typeof str !== "string" || !FOR.test(str)) return str;
+  var lines = str.split("\n").filter(function(l){ return !(FOR.test(l) && !CJK.test(l)); });
+  if(!lines.length) return str;
+  if(trailing) lines = lines.map(function(l){ return CJK.test(l) ? l.replace(/\s*[\(（]?[A-Za-z\u0e00-\u0e7f][^\u3100-\u312f\u4e00-\u9fff]*$/, "") : l; });
+  var out = lines.join("\n").replace(/\s+$/, "");
+  return out || str;
+}
+async function applyProjectStripLang(fx){
+  var base = "teacherLibraries/" + S.teacher.id + "/projects/" + fx.projectId, n = 0;
+  var proj = await fbGet(base); if(!proj || !proj.id) return 0;
+  var upd = {}, KEYS = { title: 1, prompt: 1, passage: 1, leftLabel: 1, rightLabel: 1, text: 1, left: 1, right: 1, desc: 1 }, TRAIL = { title: 1, leftLabel: 1, rightLabel: 1, text: 1, left: 1, right: 1, desc: 1 };
+  function walk(o, path){
+    if(!o || typeof o !== "object") return;
+    Object.keys(o).forEach(function(k){
+      var v = o[k], pp = path ? path + "/" + k : k;
+      if(typeof v === "string"){ if(KEYS[k]){ var nv = stripForeignText(v, !!TRAIL[k]); if(nv !== v){ upd[pp] = nv; n++; } } }
+      else if(k !== "media" && k !== "tts" && k !== "words" && k !== "alts") walk(v, pp);
+    });
+  }
+  walk(proj.sections, "sections"); ["title", "desc"].forEach(function(k){ if(typeof proj[k] === "string"){ var nv = stripForeignText(proj[k], true); if(nv !== proj[k]){ upd[k] = nv; n++; } } });
+  if(n) await fbUpdate(base, upd);
+  return n;
+}
 async function applyProjectEdit(fx){
   var base = "teacherLibraries/" + S.teacher.id + "/projects/" + fx.projectId, n = 0;
   var proj = await fbGet(base); if(!proj || !proj.id) return;
@@ -1742,6 +1768,7 @@ async function applyContentFixes(){
   var base = "teacherPlatform/" + S.teacher.id, done = ((S.plat.meta || {}).fixesApplied) || {}, nWords = 0, nRec = 0;
   for(var f = 0; f < list.fixes.length; f++){
     var fx = list.fixes[f]; if(!fx || !fx.id || done[fx.id]) continue;
+    if(fx.kind === "projectStripLang"){ try{ await applyProjectStripLang(fx); }catch(e){ console.warn("projectStripLang", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "projectEdit"){ try{ await applyProjectEdit(fx); }catch(e){ console.warn("projectEdit", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabSet"){ try{ await applyVocabSet(fx); }catch(e){ console.warn("vocabSet", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabFill"){ try{ await applyVocabFill(fx); }catch(e){ console.warn("vocabFill", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
