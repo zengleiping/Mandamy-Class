@@ -450,6 +450,8 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   }
 
   .q-item-left{ display:flex; align-items:center; gap:7px; min-width:0; flex:1; pointer-events:none; }
+  .question-item-btn.multi-sel, .question-item-btn.multi-sel:hover, body .section-body .question-item-btn.multi-sel{ background:#FFE9D6 !important; box-shadow:inset 0 0 0 3px #E8743B !important; border-color:#E8743B !important; }
+  #slide-multi-tip{ position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:20000; background:#3B2A20; color:#fff; padding:8px 16px; border-radius:99px; font-size:14px; box-shadow:0 6px 20px rgba(0,0,0,.25); pointer-events:none; white-space:nowrap; }
   .q-item-left *{ pointer-events:none; }
   .q-pr{ flex:none; min-width:22px; height:20px; padding:0 5px; border-radius:99px; border:1.5px dashed rgba(28,33,30,.28); color:var(--ink-soft); font-size:12px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; line-height:1; }
   .q-pr.on{ border-style:solid; border-color:#4C7A5E; background:#E4F2E8; color:#2f6a49; }
@@ -8442,12 +8444,16 @@ window.mmTA = (function(){
     var found = findSectionForQuestion(info.question.id);
     if(!found || found.sec.type !== "board") return;
     e.preventDefault();
-    var tok = uid("slideclip");
-    slideClipboard = { token: tok, q: JSON.parse(JSON.stringify(info.question)), prog: JSON.parse(JSON.stringify(getProgress(info.question.id) || {})) };
+    var tok = uid("slideclip"), ids = slideSelectedIds(found.secId), sq = getSections()[found.secId].questions;
+    var items = ids.map(function(id){ return { q: JSON.parse(JSON.stringify(sq[id])), prog: JSON.parse(JSON.stringify(getProgress(id) || {})) }; });
+    slideClipboard = { token: tok, q: items[0].q, prog: items[0].prog, items: items };
+    // 也存在這台電腦，換到別一課的簡報（頁面重新載入）還能貼上
+    try{ localStorage.setItem("mm_slide_clip", JSON.stringify(slideClipboard)); }catch(er){ try{ localStorage.removeItem("mm_slide_clip"); }catch(er2){} }
     if(e.clipboardData){
       e.clipboardData.setData("application/x-mandamy-slide", tok);
-      e.clipboardData.setData("text/plain", info.question.title || "");
+      e.clipboardData.setData("text/plain", items.map(function(it){ return it.q.title || ""; }).join("\n"));
     }
+    if(!slideCutting) try{ toast("已複製 " + items.length + " 張投影片，到要放的位置按 Ctrl＋V（⌘V）貼上"); }catch(er){}
   });
   // ===== 整個編輯系統都能 ⌘／Ctrl＋V 貼圖片（不用先存檔再選檔）=====
   // 有打開的編輯視窗（題目、大題、選項…）時：剪貼簿裡有圖片，就交給那個視窗的「選檔」欄位，跟按「新增媒體」選了檔案一樣。
@@ -8493,13 +8499,100 @@ window.mmTA = (function(){
   document.addEventListener("paste", function(e){
     if(isStudent || !slideListArmed || isEditableEl(e.target) || !e.clipboardData) return;
     var tok = e.clipboardData.getData("application/x-mandamy-slide");
-    if(!tok || !slideClipboard || slideClipboard.token !== tok) return;
+    if(!tok) return;
+    var clip = (slideClipboard && slideClipboard.token === tok) ? slideClipboard : null;
+    if(!clip){ try{ var ls = JSON.parse(localStorage.getItem("mm_slide_clip") || "null"); if(ls && ls.token === tok) clip = slideClipboard = ls; }catch(er){} }
+    if(!clip) return;
     var info = getCurrentQInfo(); if(!info) return;
     var found = findSectionForQuestion(info.question.id);
     if(!found || found.sec.type !== "board") return;
     e.preventDefault();
-    insertSlideCopy(found.secId, info.question.id, slideClipboard.q, slideClipboard.prog);
+    var sel = slideSelectedIds(found.secId), keys = getSortedQuestionKeys(found.sec);
+    insertSlidesAt(found.secId, keys.indexOf(sel[sel.length - 1]) + 1, clipItems(clip));
   });
+  function clipItems(clip){ return (clip && clip.items && clip.items.length) ? clip.items : (clip && clip.q ? [{ q: clip.q, prog: clip.prog }] : []); }
+  // 一次插入好幾張（貼上多張用），插完全部選起來
+  function insertSlidesAt(secId, idx, items){
+    var secs = getSections(); var sec = secs[secId]; if(!sec || !items.length) return;
+    var keys = getSortedQuestionKeys(sec), at = Math.max(0, Math.min(idx, keys.length)), newIds = [];
+    if(!sec.questions) sec.questions = {};
+    items.forEach(function(it, n){
+      var clone = JSON.parse(JSON.stringify(it.q)), newId = uid("q"); clone.id = newId;
+      var prog = JSON.parse(JSON.stringify(it.prog || {}));
+      ["revealStep", "strokesRevSeq", "strokesRevBy", "lastEvent", "wrongFlash", "mediaState"].forEach(function(k){ delete prog[k]; });
+      keys.splice(at + n, 0, newId); sec.questions[newId] = clone; newIds.push(newId);
+      if(Object.keys(prog).length) writeProgress(newId, prog);
+    });
+    keys.forEach(function(k, i){ sec.questions[k].order = i; });
+    slideListArmed = true;
+    slideMulti = { secId: secId, ids: {} }; if(newIds.length > 1) newIds.forEach(function(id){ slideMulti.ids[id] = true; });
+    writeSections(secs, newIds[0]);
+    try{ toast("已貼上 " + newIds.length + " 張投影片"); }catch(er){}
+  }
+  /* ===== 左邊投影片清單多選（像 PowerPoint）：⌘／Ctrl＋點＝加選／取消、Shift＋點＝選一段、⌘／Ctrl＋A＝全選；
+     選好後 ⌘／Ctrl＋C 複製、⌘／Ctrl＋X 剪下、⌘／Ctrl＋V 貼在目前選取的後面（可以貼到別一課的簡報）、Delete 一次刪除 ===== */
+  var slideMulti = { secId: null, ids: {} }, slideCutting = false;
+  function slideMultiClear(){ if(Object.keys(slideMulti.ids).length){ slideMulti = { secId: null, ids: {} }; slideMultiPaint(); } }
+  function slideSelectedIds(secId){
+    var sec = getSections()[secId]; if(!sec) return [];
+    var keys = getSortedQuestionKeys(sec);
+    var picked = slideMulti.secId === secId ? keys.filter(function(k){ return slideMulti.ids[k]; }) : [];
+    if(picked.length) return picked;
+    var info = getCurrentQInfo(); return info && keys.indexOf(info.question.id) >= 0 ? [info.question.id] : [];
+  }
+  function slideMultiClick(secId, qId, range){
+    var sec = getSections()[secId]; if(!sec) return;
+    var info = getCurrentQInfo(), cur = info ? info.question.id : null, keys = getSortedQuestionKeys(sec);
+    if(slideMulti.secId !== secId){ slideMulti = { secId: secId, ids: {} }; }
+    if(!Object.keys(slideMulti.ids).length && cur && keys.indexOf(cur) >= 0) slideMulti.ids[cur] = true;
+    if(range){
+      var a = keys.indexOf(slideMulti.anchor || cur), b = keys.indexOf(qId); if(a < 0) a = b;
+      slideMulti.ids = {}; keys.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(function(k){ slideMulti.ids[k] = true; });
+    } else {
+      if(slideMulti.ids[qId]) delete slideMulti.ids[qId]; else slideMulti.ids[qId] = true;
+      slideMulti.anchor = qId;
+    }
+    slideListArmed = true;
+    slideMultiPaint();
+  }
+  function slideMultiPaint(){
+    var n = 0, ids = slideMulti.ids, secs = getSections(), sec = slideMulti.secId && secs[slideMulti.secId];
+    if(sec) Object.keys(ids).forEach(function(k){ if(!sec.questions || !sec.questions[k]) delete ids[k]; });
+    document.querySelectorAll("[data-slide-row]").forEach(function(r){ var on = !!ids[r.getAttribute("data-qid")]; r.classList.toggle("multi-sel", on); if(on) n++; });
+    var tip = document.getElementById("slide-multi-tip");
+    if(n > 1){
+      if(!tip){ tip = document.createElement("div"); tip.id = "slide-multi-tip"; document.body.appendChild(tip); }
+      tip.innerHTML = '已選 <b>' + n + '</b> 張　⌘／Ctrl＋C 複製・⌘／Ctrl＋X 剪下・Delete 刪除・Esc 取消';
+      tip.style.display = "";
+    } else if(tip) tip.style.display = "none";
+  }
+  document.addEventListener("keydown", function(e){
+    if(isStudent || !slideListArmed || isEditableEl(e.target)) return;
+    var info = getCurrentQInfo(); if(!info) return;
+    var found = findSectionForQuestion(info.question.id); if(!found || found.sec.type !== "board") return;
+    var k = (e.key || "").toLowerCase(), mod = e.metaKey || e.ctrlKey;
+    if(e.key === "Escape" && Object.keys(slideMulti.ids).length){ slideMultiClear(); return; }
+    if(mod && k === "a"){ e.preventDefault(); slideMulti = { secId: found.secId, ids: {} }; getSortedQuestionKeys(found.sec).forEach(function(id){ slideMulti.ids[id] = true; }); slideMultiPaint(); return; }
+    if(mod && k === "x"){
+      e.preventDefault();
+      var ids = slideSelectedIds(found.secId); if(!ids.length) return;
+      var secs = getSections(), sec = secs[found.secId], keys = getSortedQuestionKeys(sec);
+      if(ids.length >= keys.length && Object.keys(secs).length <= 1){ alert("至少要留一張投影片，不能全部剪下。"); return; }
+      slideCutting = true; try{ document.execCommand("copy"); }catch(er){} slideCutting = false;
+      if(!slideClipboard || clipItems(slideClipboard).length !== ids.length) return;
+      deleteSlidesNow(found.secId, ids);
+      try{ toast("已剪下 " + ids.length + " 張，到要放的位置（也可以是別一課的簡報）按 Ctrl＋V（⌘V）貼上"); }catch(er){}
+    }
+  });
+  function deleteSlidesNow(secId, ids){
+    var secs = getSections(), sec = secs[secId]; if(!sec) return;
+    var keys = getSortedQuestionKeys(sec), first = keys.indexOf(ids[0]);
+    ids.forEach(function(id){ delete sec.questions[id]; try{ delete slideThumbCache[id]; }catch(er){} });
+    var rest = getSortedQuestionKeys(sec); rest.forEach(function(k, i){ sec.questions[k].order = i; });
+    slideMulti = { secId: null, ids: {} };
+    var nb = rest[Math.min(first, rest.length - 1)] || null; if(!nb){ var all = getAllQuestionsList(); nb = all.length ? all[0].question.id : null; }
+    writeSections(secs, nb);
+  }
   /* ===== 生詞簡報範本：從教材庫某一課一次產生整課生詞投影片（每個生詞一頁） =====
      範本（母片）＝一頁示範投影片：每個「欄位」是一個帶標籤的文字方塊（生詞、拼音、英文、第二語言、例句…），
      其餘文字／圖案是每頁都照樣複製的裝飾。老師可以「編輯範本」：開一頁示範投影片，照平常方式搬動、縮放、改字級顏色、
@@ -9100,6 +9193,9 @@ window.mmTA = (function(){
   document.addEventListener("contextmenu", function(e){
     if(isStudent || !e.target.closest) return;
     var body = e.target.closest(".section-body[data-board-sec]"); if(!body) return;
+    // Mac 上 Control＋點一下會變成右鍵：點在投影片上時當作「加選」，不跳選單
+    var crow = e.target.closest("[data-slide-row]");
+    if(crow && e.ctrlKey && e.button === 0){ e.preventDefault(); slideMultiClick(body.getAttribute("data-board-sec"), crow.getAttribute("data-qid"), e.shiftKey); return; }
     var rows = [].slice.call(body.querySelectorAll("[data-slide-row]")); if(!rows.length) return;
     e.preventDefault(); closeSlideCtx();
     var secId = body.getAttribute("data-board-sec"), idx = rows.length;
@@ -9110,7 +9206,9 @@ window.mmTA = (function(){
     var items = [{ t: "＋ 在這裡新增空白投影片", f: function(){ insertBlankSlideAt(secId, idx); } }];
     if(prevRow) items.push({ t: "⧉ 複製前一張（貼到這裡）", f: function(){ var id = prevRow.getAttribute("data-qid"); if(sec.questions[id]) insertSlideCopyAt(secId, idx, sec.questions[id], getProgress(id) || {}); } });
     if(nextRow) items.push({ t: "⧉ 複製後一張（貼到這裡）", f: function(){ var id = nextRow.getAttribute("data-qid"); if(sec.questions[id]) insertSlideCopyAt(secId, idx, sec.questions[id], getProgress(id) || {}); } });
-    if(slideClipboard && slideClipboard.q) items.push({ t: "📋 貼上剛複製的投影片", f: function(){ insertSlideCopyAt(secId, idx, slideClipboard.q, slideClipboard.prog); } });
+    if(!slideClipboard){ try{ slideClipboard = JSON.parse(localStorage.getItem("mm_slide_clip") || "null"); }catch(er){} }
+    var clipN = clipItems(slideClipboard).length;
+    if(clipN) items.push({ t: "📋 貼上剛複製的投影片" + (clipN > 1 ? "（" + clipN + " 張）" : ""), f: function(){ insertSlidesAt(secId, idx, clipItems(slideClipboard)); } });
     var m = document.createElement("div"); m.className = "slide-ctx";
     m.innerHTML = '<div class="slide-ctx-h">在第 ' + idx + ' 張和第 ' + (idx + 1) + ' 張之間</div>';
     if(!prevRow) m.firstChild.textContent = "放在第一張前面"; else if(!nextRow) m.firstChild.textContent = "放在最後一張後面";
@@ -9174,6 +9272,13 @@ window.mmTA = (function(){
     var found = findSectionForQuestion(info.question.id);
     if(!found || found.sec.type !== "board") return;
     e.preventDefault();
+    var mids = slideSelectedIds(found.secId);
+    if(mids.length > 1){
+      var nAll = getSortedQuestionKeys(found.sec).length;
+      if(mids.length >= nAll && Object.keys(getSections()).length <= 1){ alert("至少要留一張投影片。"); return; }
+      if(!confirm("確定刪除選取的 " + mids.length + " 張投影片？\n（可以到「版本記錄」還原）")) return;
+      deleteSlidesNow(found.secId, mids); return;
+    }
     deleteQuestionById(found.secId, info.question.id);
   });
 
@@ -10048,6 +10153,8 @@ window.mmTA = (function(){
               var prb = e.target.closest(".q-pr");
               if(prb){ e.stopPropagation(); var onNow = prb.classList.contains("on"); try{ window.parent.postMessage({ mm: "practicedToggle", qid: qId, on: !onNow }, "*"); }catch(er){} return; }
               if(e.target.closest(".q-action-btns")) return;
+              if(sec.type === "board" && !isStudent && (e.metaKey || e.ctrlKey || e.shiftKey)){ e.preventDefault(); slideMultiClick(secId, qId, e.shiftKey); return; }
+              slideMultiClear();
               setCurrentQ(qId);
             };
 
@@ -10080,6 +10187,7 @@ window.mmTA = (function(){
       }
       sectionTreeListEl.appendChild(block);
     });
+    slideMultiPaint();
   }
 
   /* ================== 新增／編輯大題彈窗 ================== */
