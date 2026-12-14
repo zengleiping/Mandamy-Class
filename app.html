@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261214-1700";
+var MM_BUILD = "20261214-2000";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -1792,6 +1792,13 @@ async function applyProjectTextCenter(fx){
   }
   return total;
 }
+async function applySectionReplace(fx){
+  var base = "teacherLibraries/" + S.teacher.id + "/projects/" + fx.projectId;
+  var cur = await fbGet(base + "/sections/" + fx.sectionId); if(!cur) return 0;
+  if(fx.requireType && cur.type !== fx.requireType) return 0;     // 已經改過了就不動
+  var ord = cur.order != null ? cur.order : fx.section.order, sec = JSON.parse(JSON.stringify(fx.section)); sec.order = ord;
+  await fbSet(base + "/sections/" + fx.sectionId, sec); return 1;
+}
 async function applyProjectEdit(fx){
   var base = "teacherLibraries/" + S.teacher.id + "/projects/" + fx.projectId, n = 0;
   var proj = await fbGet(base); if(!proj || !proj.id) return;
@@ -1815,6 +1822,7 @@ async function applyContentFixes(){
     if(fx.kind === "projectStripLang"){ try{ await applyProjectStripLang(fx); }catch(e){ console.warn("projectStripLang", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "projectRemove"){ try{ await applyProjectRemove(fx); }catch(e){ console.warn("projectRemove", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "projectTextCenter"){ try{ await applyProjectTextCenter(fx); }catch(e){ console.warn("projectTextCenter", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
+    if(fx.kind === "sectionReplace"){ try{ await applySectionReplace(fx); }catch(e){ console.warn("sectionReplace", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "projectEdit"){ try{ await applyProjectEdit(fx); }catch(e){ console.warn("projectEdit", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabSet"){ try{ await applyVocabSet(fx); }catch(e){ console.warn("vocabSet", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabFill"){ try{ await applyVocabFill(fx); }catch(e){ console.warn("vocabFill", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
