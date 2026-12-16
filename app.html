@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261216-2146";
+var MM_BUILD = "20261216-2200";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -6863,6 +6863,7 @@ document.addEventListener("click", function(e){
 });
 // ---------- 老師：渲染 ----------
 function render(){
+  try{ verTrack(); }catch(e){}
   if(!S.teacher) return;
   if(S.hw && (!S.sel || !S.sel.c)) S.hw = null;
   saveHash();
@@ -7793,7 +7794,7 @@ function lessonDeckMenu(no, kind, btn){
   var curPid = S.tab === kind ? (S.sub && pids.indexOf(S.sub) >= 0 ? S.sub : pids[0]) : null;
   var items = pids.map(function(p){ var on = p === curPid; return '<button type="button" class="tab-dd-item' + (on ? ' on' : '') + '" data-ddtab="' + kind + '" data-ddsub="' + esc(p) + '">' + (on ? '✓ ' : '') + esc(ps[p].title || "（未命名）") + '</button>'; }).join("");
   var qst = (curPid && kind === "quiz") ? (((((getCls(S.sel) || {}).lessonOpen || {})[no] || {}).qsel || {})[curPid] || {}).mode : null;
-  var acts = curPid ? (kind === "quiz" ? '<div class="tab-dd-sep"></div><button type="button" class="tab-dd-item sm" data-ddact="qsel" data-kind="quiz" data-ddpid="' + esc(curPid) + '" title="這份練習題只出部分題目；也可以讓每位學生各自檢討不同的題目（學生自習時只會看到自己的題目）">🎯 選題（' + (qst === "same" ? "全班同一組" : qst === "each" ? "每位學生不同" : "目前：全部題目") + '）</button>' : '') + '<div class="tab-dd-sep"></div><button type="button" class="tab-dd-item sm" data-ddact="partial" data-ddpid="' + esc(curPid) + '" title="只選幾頁用最新的通用教材更新，沒選的頁面維持這個班原本的內容與筆記">↻ 只更新部分頁面…</button><button type="button" class="tab-dd-item sm" data-ddact="resync" data-ddpid="' + esc(curPid) + '" title="通用教材改過之後，想讓這個班用最新版時按這個。這個班目前的筆記和自己改過的內容會收起來（不會刪掉）">↻ 用最新的通用教材重建這個班的存檔</button>' + (function(){ var r0 = S.sel && S.sel.c && S.classRooms && S.classRooms[S.sel.c] && S.classRooms[S.sel.c][curPid]; return r0 && r0.old && Object.keys(r0.old).length ? '<button type="button" class="tab-dd-item sm" data-ddact="restore" data-ddpid="' + esc(curPid) + '" title="按了「重建」之後想找回舊的存檔（筆記和班級改過的內容）">⏪ 還原到之前的存檔…</button>' : ""; })() + '<button type="button" class="tab-dd-item sm" data-ddact="editmaster" data-ddpid="' + esc(curPid) + '" title="通用教材只能在教材區編輯">✎ 到教材區編輯通用版</button><button type="button" class="tab-dd-item sm" data-ddact="rescue" data-ddpid="' + esc(curPid) + '" title="通用教材有頁面不見了：從各班的存檔（含重建前的舊存檔）把不見的頁面補回通用教材；只補不蓋，補之前先備份">🛟 補回通用教材遺失的頁面…</button>' : '';
+  var acts = curPid ? (kind === "quiz" ? '<div class="tab-dd-sep"></div><button type="button" class="tab-dd-item sm" data-ddact="qsel" data-kind="quiz" data-ddpid="' + esc(curPid) + '" title="這份練習題只出部分題目；也可以讓每位學生各自檢討不同的題目（學生自習時只會看到自己的題目）">🎯 選題（' + (qst === "same" ? "全班同一組" : qst === "each" ? "每位學生不同" : "目前：全部題目") + '）</button>' : '') + '<div class="tab-dd-sep"></div><button type="button" class="tab-dd-item sm" data-ddact="partial" data-ddpid="' + esc(curPid) + '" title="只選幾頁用最新的通用教材更新，沒選的頁面維持這個班原本的內容與筆記">↻ 只更新部分頁面…</button><button type="button" class="tab-dd-item sm" data-ddact="resync" data-ddpid="' + esc(curPid) + '" title="通用教材改過之後，想讓這個班用最新版時按這個。這個班目前的筆記和自己改過的內容會收起來（不會刪掉）">↻ 用最新的通用教材重建這個班的存檔</button><button type="button" class="tab-dd-item sm" data-ddact="restore" data-ddpid="' + esc(curPid) + '" title="存版本、挑一個以前的版本還原（包含按「重建」之前的舊存檔）">🕘 版本與還原…</button><button type="button" class="tab-dd-item sm" data-ddact="editmaster" data-ddpid="' + esc(curPid) + '" title="通用教材只能在教材區編輯">✎ 到教材區編輯通用版</button><button type="button" class="tab-dd-item sm" data-ddact="rescue" data-ddpid="' + esc(curPid) + '" title="通用教材有頁面不見了：從各班的存檔（含重建前的舊存檔）把不見的頁面補回通用教材；只補不蓋，補之前先備份">🛟 補回通用教材遺失的頁面…</button>' : '';
   return '<span class="tab-dd">' + btn.replace('</button>', ' <span class="tab-dd-arrow">▾</span></button>') + '<div class="tab-dd-menu">' + lessonSwitchHtml(no) + items + acts + '</div></span>';
 }
 // 班級存檔／通用教材的動作（從分頁下拉選單或「這一課還沒有簡報」按鈕）
@@ -7808,23 +7809,7 @@ async function classDeckAction(act, pid, kind){
   if(act === "qsel"){ openClassQsel(pid); return; }
   if(act === "partial"){ classPartialUpdate(pid); return; }
   if(act === "rescue"){ classRescueMaster(pid); return; }
-  if(act === "restore"){
-    if(S.live && S.live.on){ alert("上課中不能還原，請先結束上課。"); return; }
-    var rc = S.sel && S.sel.c && S.classRooms && S.classRooms[S.sel.c] && S.classRooms[S.sel.c][pid];
-    var ots = rc && rc.old ? Object.keys(rc.old).filter(function(k){ return rc.old[k]; }).sort().reverse() : [];
-    if(!ots.length){ alert("這個班沒有可以還原的舊存檔。"); return; }
-    var fmt = function(ts){ var d0 = new Date(Number(ts)); return (d0.getMonth() + 1) + "/" + d0.getDate() + " " + pad2(d0.getHours()) + ":" + pad2(d0.getMinutes()); };
-    var lines = ots.map(function(k, i){ return (i + 1) + ". " + fmt(k) + " 重建之前的存檔"; }).join("\n");
-    var ans = prompt("要還原哪一個舊存檔？輸入編號（舊存檔是「重建」按下去那一刻之前的樣子）：\n\n" + lines + "\n\n目前這份不會被刪掉，之後也能再還原回來。", "1");
-    if(ans == null) return;
-    var pick = ots[Number(ans) - 1]; if(!pick){ alert("編號不對。"); return; }
-    var old2 = Object.assign({}, rc.old), back = old2[pick]; delete old2[pick];
-    if(rc.room) old2[String(Date.now())] = rc.room;
-    var rec2 = { room: back, old: old2, at: Date.now() };
-    S.classRooms[S.sel.c][pid] = rec2;
-    try{ await fbSet("teacherPlatform/" + S.teacher.id + "/classRooms/" + S.sel.c + "/" + pid, rec2); }catch(e){ alert("還原失敗，請檢查網路。"); return; }
-    toast("已還原到 " + fmt(pick) + " 重建之前的存檔"); renderLesson(getCls(S.sel)); return;
-  }
+  if(act === "restore"){ verOpen(pid); return; }
   if(act === "resync"){
     if(S.live && S.live.on){ alert("上課中不能重建存檔，請先結束上課。"); return; }
     var cur = S.sel && S.sel.c && S.classRooms && S.classRooms[S.sel.c] && S.classRooms[S.sel.c][pid];
@@ -7836,6 +7821,75 @@ async function classDeckAction(act, pid, kind){
     try{ await fbSet("teacherPlatform/" + S.teacher.id + "/classRooms/" + S.sel.c + "/" + pid, rec); }catch(e){ alert("重建失敗，請檢查網路。"); return; }
     toast("已重建，會用最新的通用教材開新的存檔"); renderLesson(getCls(S.sel)); return;
   }
+}
+// ===== 班級存檔的「版本」：手動存版本、離開簡報／結束上課時提醒、從清單挑一個還原（含「重建」之前的舊存檔）=====
+var VER = { cur: null };
+function verSig(proj){ var t = JSON.stringify(proj || {}), h = 5381; for(var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return String(h); }
+function verFmt(ts){ var d0 = new Date(Number(ts)); return (d0.getMonth() + 1) + "/" + d0.getDate() + " " + pad2(d0.getHours()) + ":" + pad2(d0.getMinutes()); }
+function verBase(cid, pid){ return "teacherPlatform/" + S.teacher.id + "/classVersions/" + cid + "/" + pid; }
+function verRoom(cid, pid){ var r = S.classRooms && S.classRooms[cid] && S.classRooms[cid][pid]; return r && r.room || null; }
+async function verSave(cid, pid, label, quiet){
+  var rid = verRoom(cid, pid); if(!rid){ if(!quiet) toast("這份簡報還沒有班級存檔，不用存版本"); return false; }
+  try{
+    var proj = await fbGet("rooms/" + rid + "/project"); if(!proj){ if(!quiet) toast("找不到這個班的存檔"); return false; }
+    var prog = await fbGet("rooms/" + rid + "/sharedProgress"), at = Date.now();
+    await fbSet(verBase(cid, pid) + "/" + at, { at: at, label: label || "", sig: verSig(proj), project: proj, progress: prog || null });
+    var all = await fbGet(verBase(cid, pid)), ks = Object.keys(all || {}).sort();
+    while(ks.length > 10){ var k0 = ks.shift(); await fbSet(verBase(cid, pid) + "/" + k0, null); }
+    if(!quiet) toast("已存成版本（" + verFmt(at) + "）"); return true;
+  }catch(e){ console.error("verSave", e); if(!quiet) alert("存版本失敗，請檢查網路。"); return false; }
+}
+// 離開簡報／結束上課時：內容跟最近一個版本不一樣就問一聲要不要存
+async function verAsk(cid, pid, why){
+  var rid = verRoom(cid, pid); if(!rid || !S.teacher) return;
+  try{
+    var proj = await fbGet("rooms/" + rid + "/project"); if(!proj) return;
+    var all = await fbGet(verBase(cid, pid)) || {}, ks = Object.keys(all).sort(), last = ks.length ? all[ks[ks.length - 1]] : null;
+    if(last && last.sig === verSig(proj)) return;
+    var ps = ((S.plat.lessons || {})[S.lesson] || {}).projects || {}, nm = (ps[pid] && ps[pid].title) || "這份教材";
+    if(confirm(why + "「" + nm + "」跟上次存的版本不一樣。\n\n要存成一個版本嗎？（之後可以從「🕘 版本與還原」挑回來）")) await verSave(cid, pid, "", false);
+  }catch(e){}
+}
+function verTrack(){
+  var key = S.teacher && S.sel && S.sel.c && S.lesson && !S.rec && !S.lib && (S.tab === "slides" || S.tab === "quiz") && S.sub ? { cid: S.sel.c, pid: S.sub } : null;
+  var prev = VER.cur; if(prev && key && prev.cid === key.cid && prev.pid === key.pid) return;
+  VER.cur = key;
+  if(prev && !(S.live && S.live.on)) setTimeout(function(){ verAsk(prev.cid, prev.pid, "離開前：").catch(function(){}); }, 300);
+}
+async function verOpen(pid){
+  var cid = S.sel && S.sel.c; if(!cid) return;
+  var d = document.getElementById("verdlg"); if(!d){ d = document.createElement("dialog"); d.id = "verdlg"; document.body.appendChild(d); }
+  d.style.width = "min(560px,94vw)"; d.innerHTML = '<div class="rec-form"><p class="note">讀取中…</p></div>'; if(!d.open) d.showModal();
+  var snaps = {}; try{ snaps = await fbGet(verBase(cid, pid)) || {}; }catch(e){}
+  var rec = (S.classRooms && S.classRooms[cid] && S.classRooms[cid][pid]) || {}, olds = rec.old || {};
+  var rows = Object.keys(snaps).sort().reverse().map(function(k){ var v = snaps[k]; return '<div class="cp-row" style="display:flex;gap:8px;align-items:center;"><span style="flex:1;">💾 ' + verFmt(k) + (v.label ? '　' + esc(v.label) : '') + '</span><button type="button" class="btn" data-v="snap" data-k="' + esc(k) + '">還原</button><button type="button" class="btn" data-v="del" data-k="' + esc(k) + '" title="刪掉這個版本">🗑</button></div>'; });
+  var orows = Object.keys(olds).filter(function(k){ return olds[k]; }).sort().reverse().map(function(k){ return '<div class="cp-row" style="display:flex;gap:8px;align-items:center;"><span style="flex:1;">⏪ ' + verFmt(k) + ' 按「重建」之前的存檔</span><button type="button" class="btn" data-v="old" data-k="' + esc(k) + '">還原</button></div>'; });
+  d.innerHTML = '<form method="dialog" class="rec-form"><h3 style="margin-top:0">🕘 版本與還原</h3><p class="note">還原前，目前這份會先自動存成一個版本，所以還原錯了也能再換回來。</p><div class="row" style="margin:6px 0 10px;"><button type="button" class="btn primary" data-v="new">💾 把現在這份存成版本</button></div>' +
+    '<h4 style="margin:10px 0 4px">已存的版本（最多留 10 個）</h4>' + (rows.join("") || '<p class="note">還沒有。</p>') +
+    (orows.length ? '<h4 style="margin:12px 0 4px">「重建」之前的舊存檔</h4>' + orows.join("") : '') + '<div class="row" style="margin-top:12px;"><button type="button" class="btn" data-v="close">關閉</button></div></form>';
+  d.onclick = async function(ev){
+    var b = ev.target.closest && ev.target.closest("[data-v]"); if(!b) return; var a = b.dataset.v, k = b.dataset.k;
+    if(a === "close"){ d.close(); return; }
+    if(a === "new"){ var lb = prompt("幫這個版本取個名字（可以空白）：", ""); if(lb == null) return; if(await verSave(cid, pid, lb.trim(), false)) verOpen(pid); return; }
+    if(a === "del"){ if(!confirm("刪掉這個版本？")) return; try{ await fbSet(verBase(cid, pid) + "/" + k, null); }catch(e){ alert("刪除失敗"); return; } verOpen(pid); return; }
+    if(S.live && S.live.on){ alert("上課中不能還原，請先結束上課。"); return; }
+    var rid = verRoom(cid, pid);
+    if(a === "snap"){
+      var v = snaps[k]; if(!v || !rid) return;
+      if(!confirm("還原到 " + verFmt(k) + " 的版本？\n目前這份會先自動存成版本。")) return;
+      if(!(await verSave(cid, pid, "還原前自動存", true))){ if(!confirm("自動存檔失敗，還是要還原嗎？（目前這份會被蓋掉）")) return; }
+      try{ await fbSet("rooms/" + rid + "/project", v.project || null); await fbSet("rooms/" + rid + "/sharedProgress", v.progress || null); }catch(e){ alert("還原失敗，請檢查網路。"); return; }
+      d.close(); toast("已還原到 " + verFmt(k)); renderLesson(getCls(S.sel)); return;
+    }
+    if(a === "old"){
+      var back = olds[k]; if(!back) return;
+      if(!confirm("還原到 " + verFmt(k) + " 按「重建」之前的存檔？\n目前這份會收起來，之後還能還原回來。")) return;
+      var old2 = Object.assign({}, olds); delete old2[k]; if(rec.room) old2[String(Date.now())] = rec.room;
+      var rec2 = { room: back, old: old2, at: Date.now() }; S.classRooms[cid][pid] = rec2;
+      try{ await fbSet("teacherPlatform/" + S.teacher.id + "/classRooms/" + cid + "/" + pid, rec2); }catch(e){ alert("還原失敗，請檢查網路。"); return; }
+      d.close(); toast("已還原到 " + verFmt(k) + " 重建之前的存檔"); renderLesson(getCls(S.sel)); return;
+    }
+  };
 }
 // 只更新部分頁面：從通用教材挑幾頁，覆蓋這個班存檔裡對應的頁面（含那幾頁的筆記）；沒選的頁面維持班級原本的內容與筆記。
 function cpFlat(proj){
@@ -8675,7 +8729,7 @@ async function toggleLive(auto){
     if(auto !== true && !confirm("結束上課？學生會回到自己的班級頁。")) return;
     try{ if(S.live.brk){ fbUpdate(liveRef(), { brk: null }).catch(function(){}); } brkClose(false); localStorage.removeItem("mm_brk"); }catch(e){}
     var endRooms = Object.keys(TR_PUB.rooms || {}); if(S.live.room && endRooms.indexOf(S.live.room) < 0) endRooms.push(S.live.room); S.live = null; cls.live = null; try{ endRooms.forEach(function(rid){ fbSet("rooms/" + rid + "/trans", null).catch(function(){}); }); TR_PUB.rooms = {}; await fbSet(liveRef(), null); await fbSet(clsPath(S.sel) + "/liveTrans", null); TR_PUB.last = ""; TR_PUB.roomLast = {}; }catch(e){}
-    setFocus(false); try{ if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); }catch(e){} renderLesson(cls); var selEnd = { s: S.sel.s, t: S.sel.t, c: S.sel.c }; setTimeout(function(){ recAfterClass(selEnd); }, 400); captureClassDay(selEnd, todayStr(), true).catch(function(er){ console.warn("capture", er); }); return;
+    setFocus(false); try{ if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); }catch(e){} renderLesson(cls); if(auto !== true && VER.cur){ var vc = VER.cur; setTimeout(function(){ verAsk(vc.cid, vc.pid, "下課了：").catch(function(){}); }, 600); } var selEnd = { s: S.sel.s, t: S.sel.t, c: S.sel.c }; setTimeout(function(){ recAfterClass(selEnd); }, 400); captureClassDay(selEnd, todayStr(), true).catch(function(er){ console.warn("capture", er); }); return;
   }
   // 按「開始上課」：順便把這個班的學生連結複製起來（要在點擊當下、await 之前複製，瀏覽器才允許），老師直接貼給學生
   var stuLk = cls.code ? studentLink(cls.code) : "", copied = false;
@@ -8841,6 +8895,7 @@ function bindLessonNav(cls, backFn, renderFn){
 function renderLesson(cls){
   var no = S.lesson, open = (cls.lessonOpen || {})[no] || {};
   var r = renderLessonCommon(no, open, true);
+  try{ verTrack(); }catch(e){}
   shell(r.html, { flush: true });
   setCrumb([schoolsOf()[S.sel.s].name, schoolsOf()[S.sel.s].terms[S.sel.t].name, cls.name, lessonTitle(no)]);
   saveHash();
