@@ -1374,6 +1374,12 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
     <button class="active" data-mode="study">📖 學習模式</button>
     <button data-mode="practice">✏️ 練習模式</button>
   </div>
+  <div class="lang-toggle" id="fcFaceToggle" title="正面（還沒按顯示解答時）生詞要不要標讀音；背面的解答照舊">
+    <button data-face="bare">純中文</button>
+    <button data-face="py">中文＋拼音</button>
+    <button data-face="zy">中文＋注音</button>
+    <button data-face="zypy">中文＋注音＋拼音</button>
+  </div>
   <button class="draw-btn" id="drawBtn">🎲 抽一張字卡</button>
 </div>
 
@@ -3077,6 +3083,15 @@ function renderMistakePanel(){
   });
 }
 
+// 字卡正面的生詞要標哪種讀音（記在這台電腦上）：純中文／中文＋拼音／中文＋注音／中文＋注音＋拼音
+let fcFace = (function(){ try{ const v = localStorage.getItem('mm_fc_face'); return ['bare','py','zy','zypy'].includes(v) ? v : 'bare'; }catch(e){ return 'bare'; } })();
+function fcFaceWordHtml(v){
+  const w = v['生詞'] || '', zy = v['注音'] || '';
+  if(fcFace === 'py') return pinyinWordHtml(w, zy, false);
+  if(fcFace === 'zy') return zhuyinWordHtml(w, zy);
+  if(fcFace === 'zypy') return pinyinWordHtml(w, zy, true);
+  return w;
+}
 function renderFlashcard(){
   const stage = document.getElementById('flashcardStage');
   const pool = getPool();
@@ -3122,7 +3137,7 @@ function renderFlashcard(){
     } else {
       inner = `
         <div class="fc-lesson-chip" style="background:${lessonColor(v['課別'])}">第${v['課別']}課</div>
-        <div class="fc-word fc-word-big">${v['生詞']}</div>
+        <div class="fc-word fc-word-big">${fcFaceWordHtml(v)}</div>
         <div class="mark-btns">
           <button class="mark-btn correct" id="markCorrectBtn">✅ 答對了</button>
           <button class="mark-btn wrong" id="markWrongBtn">❌ 還不熟</button>
@@ -5263,6 +5278,14 @@ document.getElementById('modeToggle').addEventListener('click', e=>{
   btn.classList.add('active');
   cardMode = btn.dataset.mode;
   if(currentCard) revealed = (cardMode === 'study');
+  renderFlashcard();
+});
+document.querySelectorAll('#fcFaceToggle button').forEach(b=>{ b.classList.toggle('active', b.dataset.face === fcFace); });
+document.getElementById('fcFaceToggle').addEventListener('click', e=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  fcFace = btn.dataset.face;
+  try{ localStorage.setItem('mm_fc_face', fcFace); }catch(err){}
+  document.querySelectorAll('#fcFaceToggle button').forEach(b=>b.classList.toggle('active', b === btn));
   renderFlashcard();
 });
 document.getElementById('bingoGenBtn').addEventListener('click', generateBingo);
