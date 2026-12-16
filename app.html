@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261214-2316";
+var MM_BUILD = "20261216-1758";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -7862,24 +7862,33 @@ function cpQDiff(a, b){
   return out;
 }
 // 打開班級的投影片／練習題時：教材區（通用版）改過、這個班的存檔還是舊的，就在上方提醒，一鍵挑出改過的頁更新
-var CC_STALE = {};
+// 通用教材（教材區）有更新時才提醒，每一次更新只提醒一次。班級自己改的內容不算。
+// 記錄「上次看過的通用教材版本」存在這台電腦（teacherPlatform 底下的 localStorage），key＝班級|簡報。
+function ccSeenMap(){ try{ return JSON.parse(localStorage.getItem("mm_cc_master_seen") || "{}") || {}; }catch(e){ return {}; } }
+function ccSaveSeen(m){ try{ localStorage.setItem("mm_cc_master_seen", JSON.stringify(m)); }catch(e){} }
+function ccMasterSig(ms){
+  var str = cpFlat({ sections: ms }).map(function(x){ return x.qid + ":" + cpQSig(x.q); }).join("|"), h = 5381;
+  for(var i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+  return h + "_" + str.length;
+}
 async function ccCheckStale(pid, rid){
   var cid = S.sel && S.sel.c; if(!cid || !rid || !S.teacher || (S.live && S.live.on)) return;
-  var key = cid + "|" + pid, now = Date.now();
-  if(CC_STALE[key] && CC_STALE[key].dismissed) return;
-  if(CC_STALE[key] && now - CC_STALE[key].at < 60000){ ccShowStale(pid, CC_STALE[key].n); return; }
-  CC_STALE[key] = { at: now, n: 0 };
-  var ms, rp;
+  var key = cid + "|" + pid, ms, rp;
   try{ var r = await Promise.all([fbGet("teacherLibraries/" + S.teacher.id + "/projects/" + pid + "/sections"), fbGet("rooms/" + rid + "/project/sections")]); ms = r[0]; rp = r[1]; }catch(e){ return; }
   if(!ms || !rp) return;
+  var sig = ccMasterSig(ms), seen = ccSeenMap();
+  // 第一次看到這個班的簡報：只記下目前的通用教材版本，不提醒
+  if(seen[key] === undefined){ seen[key] = sig; ccSaveSeen(seen); return; }
+  if(seen[key] === sig) return;   // 通用教材沒有更新
   // 對應方式和「只更新部分頁面」一樣：同編號對同編號，對不上的照頁序
   var M = cpFlat({ sections: ms }), R = cpFlat({ sections: rp }), inRoom = {}, Mset = {}, used = {}, n = 0;
   R.forEach(function(x){ inRoom[x.qid] = x; }); M.forEach(function(m){ Mset[m.qid] = 1; });
   var tg = M.map(function(m){ var t = inRoom[m.qid] || null; if(t) used[t.qid] = 1; return t; });
   tg.forEach(function(t, i){ if(t) return; var c = R[i]; if(c && !Mset[c.qid] && !used[c.qid]){ tg[i] = c; used[c.qid] = 1; } });
   M.forEach(function(m, i){ if(!tg[i] || cpQSig(m.q) !== cpQSig(tg[i].q)) n++; });
-  CC_STALE[key].n = n;
-  if(S.sub === pid && S.sel && S.sel.c === cid) ccShowStale(pid, n);
+  if(!n){ seen[key] = sig; ccSaveSeen(seen); return; }   // 這個班已經跟新版一樣
+  // 只有畫面正好在這個班、這份簡報時才提醒；提醒過就記下來，之後不再提醒同一版
+  if(S.sub === pid && S.sel && S.sel.c === cid){ seen[key] = sig; ccSaveSeen(seen); ccShowStale(pid, n); }
 }
 function ccShowStale(pid, n){
   var old = document.getElementById("ccstale"); if(old) old.remove();
@@ -7887,8 +7896,8 @@ function ccShowStale(pid, n){
   if(!document.getElementById("fr")) return;
   var bar = document.createElement("div"); bar.id = "ccstale";
   bar.style.cssText = "position:fixed;z-index:900;top:150px;left:50%;transform:translateX(-50%);width:min(640px,94vw);box-sizing:border-box;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:#FFF4DE;color:#5a3d00;border:1.5px solid #F2C77B;box-shadow:0 6px 20px rgba(0,0,0,.15);font-size:15px;";
-  bar.innerHTML = '<span style="flex:1;min-width:220px;">📝 教材區有 <b>' + n + '</b> 頁改過（例如新加的圖片），這個班上課用的存檔還是舊的。</span><button type="button" class="btn sm primary" data-cc="go">看看要更新哪幾頁</button><button type="button" class="btn sm" data-cc="no" title="這次先不更新（重新整理後會再提醒）">先不要</button>';
-  bar.onclick = function(e){ var b = e.target.closest("[data-cc]"); if(!b) return; var k = (S.sel && S.sel.c) + "|" + pid; if(b.dataset.cc === "no"){ CC_STALE[k] = Object.assign(CC_STALE[k] || {}, { dismissed: true }); bar.remove(); return; } bar.remove(); delete CC_STALE[k]; classPartialUpdate(pid, { changed: true }); };
+  bar.innerHTML = '<span style="flex:1;min-width:220px;">📝 通用教材有更新，這個班有 <b>' + n + '</b> 頁跟它不一樣。要看看更新哪幾頁嗎？</span><button type="button" class="btn sm primary" data-cc="go">看看要更新哪幾頁</button><button type="button" class="btn sm" data-cc="no">先不要</button>';
+  bar.onclick = function(e){ var b = e.target.closest("[data-cc]"); if(!b) return; bar.remove(); if(b.dataset.cc === "go") classPartialUpdate(pid, { changed: true }); };
   document.body.appendChild(bar);
 }
 function cpIds(pr){ var o = {}; ["texts", "images", "shapes", "tables"].forEach(function(k){ arrOf(pr && pr[k]).forEach(function(x){ if(x && x.id) o[x.id] = 1; }); }); return o; }
