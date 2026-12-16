@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261216-2200";
+var MM_BUILD = "20261216-2213";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -7828,14 +7828,16 @@ function verSig(proj){ var t = JSON.stringify(proj || {}), h = 5381; for(var i =
 function verFmt(ts){ var d0 = new Date(Number(ts)); return (d0.getMonth() + 1) + "/" + d0.getDate() + " " + pad2(d0.getHours()) + ":" + pad2(d0.getMinutes()); }
 function verBase(cid, pid){ return "teacherPlatform/" + S.teacher.id + "/classVersions/" + cid + "/" + pid; }
 function verRoom(cid, pid){ var r = S.classRooms && S.classRooms[cid] && S.classRooms[cid][pid]; return r && r.room || null; }
-async function verSave(cid, pid, label, quiet){
+async function verSave(cid, pid, label, quiet, auto){
   var rid = verRoom(cid, pid); if(!rid){ if(!quiet) toast("這份簡報還沒有班級存檔，不用存版本"); return false; }
   try{
     var proj = await fbGet("rooms/" + rid + "/project"); if(!proj){ if(!quiet) toast("找不到這個班的存檔"); return false; }
     var prog = await fbGet("rooms/" + rid + "/sharedProgress"), at = Date.now();
-    await fbSet(verBase(cid, pid) + "/" + at, { at: at, label: label || "", sig: verSig(proj), project: proj, progress: prog || null });
-    var all = await fbGet(verBase(cid, pid)), ks = Object.keys(all || {}).sort();
-    while(ks.length > 10){ var k0 = ks.shift(); await fbSet(verBase(cid, pid) + "/" + k0, null); }
+    var sig2 = verSig(proj) + "." + verSig(prog);
+    if(auto){ var al = await fbGet(verBase(cid, pid)) || {}, ak = Object.keys(al).sort(), lastA = ak.length ? al[ak[ak.length - 1]] : null; if(lastA && lastA.sig2 === sig2) return false; }
+    await fbSet(verBase(cid, pid) + "/" + at, { at: at, label: label || "", sig: verSig(proj), sig2: sig2, auto: auto ? 1 : 0, project: proj, progress: prog || null });
+    var all = await fbGet(verBase(cid, pid)), ks = Object.keys(all || {}).sort().filter(function(k){ return !!all[k].auto === !!auto; });
+    while(ks.length > (auto ? 12 : 10)){ var k0 = ks.shift(); await fbSet(verBase(cid, pid) + "/" + k0, null); }
     if(!quiet) toast("已存成版本（" + verFmt(at) + "）"); return true;
   }catch(e){ console.error("verSave", e); if(!quiet) alert("存版本失敗，請檢查網路。"); return false; }
 }
@@ -7850,6 +7852,11 @@ async function verAsk(cid, pid, why){
     if(confirm(why + "「" + nm + "」跟上次存的版本不一樣。\n\n要存成一個版本嗎？（之後可以從「🕘 版本與還原」挑回來）")) await verSave(cid, pid, "", false);
   }catch(e){}
 }
+// 每 5 分鐘自動存一次：老師停在某份簡報／練習題上，而且內容（含筆記）跟最近一個版本不一樣才存；自動存的另外留最近 12 個（約 1 小時）
+setInterval(function(){
+  try{ if(!VER.cur || document.hidden || !S.teacher || VER.busy) return; VER.busy = true;
+    var c = VER.cur; verSave(c.cid, c.pid, "自動存檔", true, true).catch(function(){}).then(function(){ VER.busy = false; }); }catch(e){ VER.busy = false; }
+}, 5 * 60000);
 function verTrack(){
   var key = S.teacher && S.sel && S.sel.c && S.lesson && !S.rec && !S.lib && (S.tab === "slides" || S.tab === "quiz") && S.sub ? { cid: S.sel.c, pid: S.sub } : null;
   var prev = VER.cur; if(prev && key && prev.cid === key.cid && prev.pid === key.pid) return;
@@ -7862,10 +7869,10 @@ async function verOpen(pid){
   d.style.width = "min(560px,94vw)"; d.innerHTML = '<div class="rec-form"><p class="note">讀取中…</p></div>'; if(!d.open) d.showModal();
   var snaps = {}; try{ snaps = await fbGet(verBase(cid, pid)) || {}; }catch(e){}
   var rec = (S.classRooms && S.classRooms[cid] && S.classRooms[cid][pid]) || {}, olds = rec.old || {};
-  var rows = Object.keys(snaps).sort().reverse().map(function(k){ var v = snaps[k]; return '<div class="cp-row" style="display:flex;gap:8px;align-items:center;"><span style="flex:1;">💾 ' + verFmt(k) + (v.label ? '　' + esc(v.label) : '') + '</span><button type="button" class="btn" data-v="snap" data-k="' + esc(k) + '">還原</button><button type="button" class="btn" data-v="del" data-k="' + esc(k) + '" title="刪掉這個版本">🗑</button></div>'; });
+  var rows = Object.keys(snaps).sort().reverse().map(function(k){ var v = snaps[k]; return '<div class="cp-row" style="display:flex;gap:8px;align-items:center;"><span style="flex:1;">💾 ' + verFmt(k) + (v.auto ? '　<span class="note">自動存檔</span>' : (v.label ? '　' + esc(v.label) : '')) + '</span><button type="button" class="btn" data-v="snap" data-k="' + esc(k) + '">還原</button><button type="button" class="btn" data-v="del" data-k="' + esc(k) + '" title="刪掉這個版本">🗑</button></div>'; });
   var orows = Object.keys(olds).filter(function(k){ return olds[k]; }).sort().reverse().map(function(k){ return '<div class="cp-row" style="display:flex;gap:8px;align-items:center;"><span style="flex:1;">⏪ ' + verFmt(k) + ' 按「重建」之前的存檔</span><button type="button" class="btn" data-v="old" data-k="' + esc(k) + '">還原</button></div>'; });
   d.innerHTML = '<form method="dialog" class="rec-form"><h3 style="margin-top:0">🕘 版本與還原</h3><p class="note">還原前，目前這份會先自動存成一個版本，所以還原錯了也能再換回來。</p><div class="row" style="margin:6px 0 10px;"><button type="button" class="btn primary" data-v="new">💾 把現在這份存成版本</button></div>' +
-    '<h4 style="margin:10px 0 4px">已存的版本（最多留 10 個）</h4>' + (rows.join("") || '<p class="note">還沒有。</p>') +
+    '<h4 style="margin:10px 0 4px">已存的版本（自己存的留 10 個；每 5 分鐘自動存一次，留最近 12 個）</h4>' + (rows.join("") || '<p class="note">還沒有。</p>') +
     (orows.length ? '<h4 style="margin:12px 0 4px">「重建」之前的舊存檔</h4>' + orows.join("") : '') + '<div class="row" style="margin-top:12px;"><button type="button" class="btn" data-v="close">關閉</button></div></form>';
   d.onclick = async function(ev){
     var b = ev.target.closest && ev.target.closest("[data-v]"); if(!b) return; var a = b.dataset.v, k = b.dataset.k;
