@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261216-2254";
+var MM_BUILD = "20261220-1358";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -7449,7 +7449,7 @@ async function fillClassStudents(cls){
 }
 // ----- 班級工具與設定 -----
 function classToolsHtml(cls){
-  var html = '<div class="panel"><h3>班級工具</h3><div class="tools"><button class="btn" id="hwbtn">聯絡簿</button><button class="btn" id="albbtn">📷 班級相簿</button><button class="btn" id="wheelbtn">🎡 點名輪盤</button><button class="btn" id="capbtn">⏳ 時空膠囊</button><button class="btn" id="leavebtn">請假申請</button><button class="btn" id="ctbtn" title="計時器、分組、記分板、白板…30 多種課堂小工具">🧰 課堂工具箱</button></div>' +
+  var html = '<div class="panel"><h3>班級工具</h3><div class="tools"><button class="btn" id="hwbtn">聯絡簿</button><button class="btn" id="hwkbtn" title="學生作業圖片：用筆和印章批改，一鍵放到簡報最前面">📝 作業批改</button><button class="btn" id="albbtn">📷 班級相簿</button><button class="btn" id="wheelbtn">🎡 點名輪盤</button><button class="btn" id="capbtn">⏳ 時空膠囊</button><button class="btn" id="leavebtn">請假申請</button><button class="btn" id="ctbtn" title="計時器、分組、記分板、白板…30 多種課堂小工具">🧰 課堂工具箱</button></div>' +
     '<div class="note" style="font-weight:700;margin-bottom:6px;">🔗 這個班的常用連結（Padlet、Google Meet 等）</div><div class="tools" id="linkbox">' +
     (cls.links ? Object.keys(cls.links).map(function(k){ var L = cls.links[k]; return '<span style="display:inline-flex;gap:4px;align-items:center;"><a class="btn" href="' + esc(L.url) + '" target="_blank" rel="noopener">' + esc(L.name) + '</a>' + (S.linkEdit ? '<button class="btn sm" data-ren-link="' + k + '">修改</button><button class="btn sm danger" data-del-link="' + k + '">刪除</button>' : '') + '</span>'; }).join("") : '') +
     (S.linkEdit ? '<button class="btn sm" id="addlink">新增</button>' : '') + '<button class="btn sm ghost" id="editlinks">' + (S.linkEdit ? '完成' : '編輯') + '</button></div></div>';
@@ -7470,6 +7470,7 @@ function bindClassTools(cls, tm){
   document.querySelectorAll("[data-del-link]").forEach(function(b){ b.onclick = async function(){ var k = b.dataset.delLink; if(!confirm("刪除這個連結？")) return; delete cls.links[k]; await fbSet(clsPath(S.sel) + "/links/" + k, null); renderClassHome(cls); }; });
   document.querySelectorAll("[data-ren-link]").forEach(function(b){ b.onclick = async function(){ var k = b.dataset.renLink, L = cls.links[k]; var nm = await askText("連結名稱", L.name); if(!nm) return; var url = await askText("網址", L.url); if(!url) return; if(!/^https?:\/\//i.test(url)) url = "https://" + url; L.name = nm; L.url = url; await fbSet(clsPath(S.sel) + "/links/" + k, L); renderClassHome(cls); }; });
   document.getElementById("hwbtn").onclick = function(){ S.hw = { view: "list" }; render(); };
+  document.getElementById("hwkbtn").onclick = function(){ hwkOpen(); };
   document.getElementById("albbtn").onclick = function(){ S.alb = { id: null }; S.albCid = S.sel.c; render(); };
   document.getElementById("wheelbtn").onclick = function(){ S.hw = { view: "wheel" }; render(); };
   document.getElementById("ctbtn").onclick = function(){ if(window.CT) window.CT.showDock(true); };
@@ -7903,6 +7904,202 @@ async function verOpen(pid){
     }
   };
 }
+// ===== 作業批改：作業圖片（貼上／拖進來／選檔）→ 用筆和印章批改 → 一鍵放到當天簡報的最前面 =====
+var HWK = { cid: null, hid: null, meta: null, items: {} };
+var HWK_STAMPS = [
+  { id: "s1", t: "單字與單字間要空一格", c: "#1f3fb0", k: "long" }, { id: "s2", t: "句子第一個字母要大寫", c: "#1f3fb0", k: "long" },
+  { id: "s3", t: "字母請寫在正確格線上", c: "#1f3fb0", k: "long" }, { id: "s4", t: "句尾要加標點符號", c: "#1f3fb0", k: "long" },
+  { id: "s5", t: "Try harder!", c: "#1f8f3a", k: "banner" }, { id: "s6", t: "Perfect!", c: "#e8745c", k: "banner" }, { id: "s7", t: "★ Pass!", c: "#1f3fb0", k: "banner" },
+  { id: "s8", t: "漏寫", c: "#7a2ea8", k: "small" }, { id: "s9", t: "訂正", c: "#7a2ea8", k: "small" }, { id: "s10", t: "已兌換", c: "#d0213f", k: "small" },
+  { id: "s11", t: "閱", c: "#c2306e", k: "round" }, { id: "s12", t: "補", c: "#7a2ea8", k: "round" }, { id: "s13", t: "讚", c: "#d0213f", k: "round" },
+  { id: "f1", t: "很棒!", c: "#222", k: "face", f: 0 }, { id: "f2", t: "再加油!", c: "#222", k: "face", f: 1 }, { id: "f3", t: "好棒!", c: "#222", k: "face", f: 2 },
+  { id: "f4", t: "很認真!", c: "#222", k: "face", f: 3 }, { id: "f5", t: "超棒!", c: "#222", k: "face", f: 4 }, { id: "f6", t: "太厲害!", c: "#222", k: "face", f: 5 },
+  { id: "g1", t: "田字格（橫 5 格）", c: "#d63a3a", k: "grid", n: 5, v: 0 }, { id: "g2", t: "田字格（直 5 格）", c: "#d63a3a", k: "grid", n: 5, v: 1 }
+];
+function hwkStamps(){ var my = []; try{ my = JSON.parse(localStorage.getItem("mm_hwk_stamps") || "[]"); }catch(e){} return HWK_STAMPS.concat(my); }
+function hwkMetaPath(cid, hid){ return "teacherPlatform/" + S.teacher.id + "/hwMark/" + cid + (hid ? "/" + hid : ""); }
+function hwkItemPath(cid, hid, iid){ return "teacherPlatform/" + S.teacher.id + "/hwMarkItems/" + cid + "/" + hid + (iid ? "/" + iid : ""); }
+function hwkShrink(file){
+  return new Promise(function(res){
+    var fr = new FileReader(); fr.onerror = function(){ res(null); };
+    fr.onload = function(){
+      var im = new Image(); im.onerror = function(){ res(null); };
+      im.onload = function(){
+        var M = 1400, r = Math.min(1, M / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * r), h = Math.round(im.naturalHeight * r);
+        var c = document.createElement("canvas"); c.width = w; c.height = h; var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+        res({ url: c.toDataURL("image/jpeg", 0.78), w: w, h: h });
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function hwkDlg(id, w){ var d = document.getElementById(id); if(!d){ d = document.createElement("dialog"); d.id = id; document.body.appendChild(d); } d.style.width = w; d.style.maxWidth = "96vw"; return d; }
+async function hwkOpen(){
+  var cid = S.sel && S.sel.c; if(!cid){ toast("請先進入班級"); return; }
+  HWK.cid = cid; var d = hwkDlg("hwkdlg", "min(760px,96vw)"); d.innerHTML = '<div class="rec-form"><p class="note">讀取中…</p></div>'; if(!d.open) d.showModal();
+  var all = {}; try{ all = await fbGet(hwkMetaPath(cid)) || {}; }catch(e){}
+  var rows = Object.keys(all).sort().reverse().map(function(h){ var m = all[h]; return '<div class="cp-row" style="display:flex;gap:8px;align-items:center;"><span style="flex:1;"><b>' + esc(m.title || "作業") + '</b>　<span class="note">' + esc(m.date || "") + '・' + (m.n || 0) + ' 份・已批改 ' + (m.done || 0) + '</span></span><button type="button" class="btn" data-h="open" data-id="' + esc(h) + '">開啟</button><button type="button" class="btn" data-h="del" data-id="' + esc(h) + '">🗑</button></div>'; });
+  d.innerHTML = '<form method="dialog" class="rec-form"><h3 style="margin-top:0">📝 作業批改 <span class="note">' + esc((getCls(S.sel) || {}).name || "") + '</span></h3><p class="note">把學生的作業圖片放進來，用筆和印章批改，改完一鍵放到簡報最前面讓大家一起看。</p><div class="row" style="margin:6px 0 10px;"><button type="button" class="btn primary" data-h="new">＋ 新增一次作業</button></div>' + (rows.join("") || '<p class="note">還沒有作業。</p>') + '<div class="row" style="margin-top:12px;"><button type="button" class="btn" data-h="close">關閉</button></div></form>';
+  d.onclick = async function(ev){
+    var b = ev.target.closest && ev.target.closest("[data-h]"); if(!b) return; var a = b.dataset.h, h = b.dataset.id;
+    if(a === "close"){ d.close(); return; }
+    if(a === "open"){ hwkBatch(h); return; }
+    if(a === "new"){ var t = prompt("這次作業的名稱：", "作業 " + todayStr().slice(5)); if(t == null) return; var nh = uid("hw"); try{ await fbSet(hwkMetaPath(cid, nh), { title: t.trim() || "作業", date: todayStr(), at: Date.now(), n: 0, done: 0 }); }catch(e){ alert("建立失敗，請檢查網路。"); return; } hwkBatch(nh); return; }
+    if(a === "del"){ if(!confirm("刪掉這次作業（圖片和批改都會刪掉；已放進簡報的頁面不會動）？")) return; try{ await fbSet(hwkMetaPath(cid, h), null); await fbSet(hwkItemPath(cid, h), null); }catch(e){ alert("刪除失敗"); return; } hwkOpen(); return; }
+  };
+}
+function hwkDecks(){
+  var out = [], lessons = (S.plat && S.plat.lessons) || {}, keys = S.lesson ? [S.lesson] : Object.keys(lessons);
+  keys.forEach(function(no){ var ps = (lessons[no] || {}).projects || {}; Object.keys(ps).forEach(function(p){ if((ps[p].slides || 0) > 0) out.push({ pid: p, label: lessonTitle(no) + "／" + (ps[p].title || "（未命名）") }); }); });
+  return out;
+}
+async function hwkBatch(hid){
+  var cid = HWK.cid, d = hwkDlg("hwkdlg", "min(900px,96vw)"); HWK.hid = hid;
+  d.innerHTML = '<div class="rec-form"><p class="note">讀取中…</p></div>'; if(!d.open) d.showModal();
+  try{ HWK.meta = await fbGet(hwkMetaPath(cid, hid)) || {}; HWK.items = await fbGet(hwkItemPath(cid, hid)) || {}; }catch(e){ alert("讀取失敗"); return; }
+  var m = HWK.meta, decks = hwkDecks(), def = m.pid || (S.tab === "slides" && S.sub) || (decks[0] && decks[0].pid) || "";
+  var ids = Object.keys(HWK.items).sort(function(a, b){ return (HWK.items[a].at || 0) - (HWK.items[b].at || 0); });
+  var cards = ids.map(function(i){ var it = HWK.items[i]; return '<div style="width:150px;border:1.5px solid var(--line);border-radius:10px;padding:6px;background:var(--surface);"><img src="' + (it.marked || it.img) + '" data-h="mark" data-id="' + esc(i) + '" style="width:100%;height:110px;object-fit:contain;background:#f4f4f4;border-radius:6px;cursor:pointer;" title="點一下開始批改"><input data-h="name" data-id="' + esc(i) + '" value="' + esc(it.name || "") + '" placeholder="學生姓名" style="width:100%;margin-top:4px;padding:3px 5px;"><div style="display:flex;gap:4px;margin-top:4px;align-items:center;"><button type="button" class="btn" data-h="mark" data-id="' + esc(i) + '" style="padding:3px 8px;">' + (it.marked ? '✔ 再改' : '批改') + '</button>' + (it.pushed ? '<span class="note" title="已放進簡報">📤</span>' : '') + '<button type="button" class="btn" data-h="rm" data-id="' + esc(i) + '" style="padding:3px 8px;margin-left:auto;">🗑</button></div></div>'; }).join("");
+  d.innerHTML = '<form method="dialog" class="rec-form"><h3 style="margin-top:0">📝 ' + esc(m.title || "作業") + ' <span class="note">' + esc(m.date || "") + '</span></h3>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="btn" data-h="back">‹ 作業清單</button><button type="button" class="btn primary" data-h="add">＋ 加入作業圖片</button><span class="note">也可以直接 Ctrl+V 貼上、或把圖片拖進來</span><input type="file" id="hwk-file" accept="image/*" multiple style="display:none"></div>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;"><span>簡報：</span><select data-h="deck" style="max-width:300px;">' + (decks.length ? decks.map(function(k){ return '<option value="' + esc(k.pid) + '"' + (k.pid === def ? " selected" : "") + '>' + esc(k.label) + '</option>'; }).join("") : '<option value="">（找不到簡報）</option>') + '</select><label><input type="checkbox" data-h="auto"' + (m.auto ? " checked" : "") + '> 批改完自動放到簡報最前面</label><button type="button" class="btn" data-h="push">📤 全部放到簡報最前面</button></div>' +
+    '<div id="hwk-drop" style="display:flex;flex-wrap:wrap;gap:10px;min-height:90px;border:2px dashed var(--line);border-radius:12px;padding:10px;">' + (cards || '<p class="note" style="margin:auto;">把作業圖片貼上或拖進來</p>') + '</div><div class="row" style="margin-top:12px;"><button type="button" class="btn" data-h="close">關閉</button></div></form>';
+  var addFiles = async function(files){
+    files = Array.prototype.filter.call(files || [], function(f){ return /^image\//.test(f.type); }); if(!files.length) return;
+    toast("加入中…"); var n = 0;
+    for(var i = 0; i < files.length; i++){
+      var r = await hwkShrink(files[i]); if(!r) continue; var iid = uid("it");
+      var nm = String(files[i].name || "").replace(/\.[a-z0-9]+$/i, ""); if(/^(image|IMG_?\d*|截圖|螢幕|Screen)/i.test(nm)) nm = "";
+      try{ await fbSet(hwkItemPath(cid, hid, iid), { name: nm, img: r.url, w: r.w, h: r.h, at: Date.now() + i }); n++; }catch(e){ alert("加入失敗，請檢查網路。"); break; }
+    }
+    await hwkCount(); hwkBatch(hid);
+  };
+  HWK.addFiles = addFiles;
+  var fi = document.getElementById("hwk-file"); fi.onchange = function(){ addFiles(fi.files); };
+  var dz = document.getElementById("hwk-drop"); dz.ondragover = function(e){ e.preventDefault(); }; dz.ondrop = function(e){ e.preventDefault(); addFiles(e.dataTransfer.files); };
+  d.onchange = async function(ev){
+    var t = ev.target; if(!t.dataset || !t.dataset.h) return;
+    if(t.dataset.h === "name"){ var i = t.dataset.id; HWK.items[i].name = t.value.trim(); try{ await fbSet(hwkItemPath(cid, hid, i) + "/name", HWK.items[i].name); }catch(e){} }
+    if(t.dataset.h === "deck"){ HWK.meta.pid = t.value; try{ await fbSet(hwkMetaPath(cid, hid) + "/pid", t.value); }catch(e){} }
+    if(t.dataset.h === "auto"){ HWK.meta.auto = t.checked; try{ await fbSet(hwkMetaPath(cid, hid) + "/auto", t.checked); }catch(e){} }
+  };
+  d.onclick = async function(ev){
+    var b = ev.target.closest && ev.target.closest("[data-h]"); if(!b || b.tagName === "INPUT" || b.tagName === "SELECT") return; var a = b.dataset.h, i = b.dataset.id;
+    if(a === "close"){ d.close(); return; }
+    if(a === "back"){ hwkOpen(); return; }
+    if(a === "add"){ fi.click(); return; }
+    if(a === "mark"){ hwkMark(i); return; }
+    if(a === "rm"){ if(!confirm("刪掉這張作業？")) return; try{ await fbSet(hwkItemPath(cid, hid, i), null); }catch(e){ alert("刪除失敗"); return; } await hwkCount(); hwkBatch(hid); return; }
+    if(a === "push"){ var n = await hwkPush(null); if(n != null) hwkBatch(hid); return; }
+  };
+}
+async function hwkCount(){
+  var cid = HWK.cid, hid = HWK.hid; try{ var its = await fbGet(hwkItemPath(cid, hid)) || {}, ks = Object.keys(its);
+    await fbUpdate(hwkMetaPath(cid, hid), { n: ks.length, done: ks.filter(function(k){ return its[k].marked; }).length }); }catch(e){}
+}
+// 把作業放到簡報最前面：自己的一個「📝 作業」區段（order 比現有的都小）；已經放過的只更新圖片，不會重複放
+async function hwkPush(onlyIid){
+  var cid = HWK.cid, hid = HWK.hid, m = HWK.meta || {}, pid = m.pid;
+  if(!pid){ var sel = document.querySelector('#hwkdlg select[data-h="deck"]'); pid = sel && sel.value; }
+  if(!pid){ alert("請先選要放進哪一份簡報。"); return null; }
+  if(S.live && S.live.on && !onlyIid){ if(!confirm("正在上課，現在放進簡報，學生畫面會立刻多出這些頁。要放嗎？")) return null; }
+  var rid = verRoom(cid, pid); if(!rid){ alert("這個班還沒有這份簡報的存檔。請先打開這份簡報一次，再回來放入。"); return null; }
+  try{
+    await verSave(cid, pid, "放入作業前自動存", true, true);
+    var proj = await fbGet("rooms/" + rid + "/project") || {}, secs = proj.sections || {}, sid = m.sec && secs[m.sec] ? m.sec : null;
+    var items = HWK.items, ids = Object.keys(items).sort(function(a, b){ return (items[a].at || 0) - (items[b].at || 0); }), n = 0;
+    if(onlyIid) ids = ids.filter(function(k){ return k === onlyIid; });
+    if(!sid){ var mo = 0; Object.keys(secs).forEach(function(k){ mo = Math.min(mo, secs[k].order || 0); }); sid = uid("sec"); await fbSet("rooms/" + rid + "/project/sections/" + sid, { id: sid, title: "📝 " + (m.title || "作業"), desc: "", type: "board", order: mo - 1, collapsed: false, media: [] }); m.sec = sid; await fbSet(hwkMetaPath(cid, hid) + "/sec", sid); }
+    var qs = (secs[sid] && secs[sid].questions) || {}, ord = Object.keys(qs).length;
+    for(var k = 0; k < ids.length; k++){
+      var it = items[ids[k]], url = it.marked || it.img; if(!url) continue; var ratio = it.w && it.h ? Math.round(it.w / it.h * 10000) / 10000 : 1.3333;
+      if(it.pushed && it.pushed.pid === pid && it.pushed.sid === sid && qs[it.pushed.qid]){ await fbSet("rooms/" + rid + "/project/sections/" + sid + "/questions/" + it.pushed.qid + "/bgImage", url); n++; continue; }
+      var qid = uid("q"); await fbSet("rooms/" + rid + "/project/sections/" + sid + "/questions/" + qid, { id: qid, order: ord++, title: "作業：" + (it.name || "學生 " + (k + 1)), desc: "", bgImage: url, gridType: "none", media: [], teacherNote: "", weight: 1, canvasRatio: ratio });
+      it.pushed = { pid: pid, sid: sid, qid: qid }; await fbSet(hwkItemPath(cid, hid, ids[k]) + "/pushed", it.pushed); n++;
+    }
+    toast("已放進簡報最前面（" + n + " 頁）"); return n;
+  }catch(e){ console.error("hwkPush", e); alert("放進簡報失敗，請檢查網路。"); return null; }
+}
+// ---- 批改畫面：筆＋印章 ----
+function hwkDrawStamp(x, st, cx, cy, sc, W){
+  var f = Math.max(14, W / 38) * sc, c = st.c, t = st.t; x.save(); x.lineJoin = "round"; x.lineCap = "round";
+  if(st.k === "grid"){   // 田字格印章：n 格連在一起，紅色外框＋虛線十字
+    var cs = f * 2.2, n = st.n || 5, gw = st.v ? cs : cs * n, gh = st.v ? cs * n : cs, gx = cx - gw / 2, gy = cy - gh / 2;
+    x.fillStyle = "rgba(255,255,255,.55)"; x.fillRect(gx, gy, gw, gh); x.strokeStyle = c; x.lineWidth = Math.max(1.5, f * .09); x.setLineDash([]); x.strokeRect(gx, gy, gw, gh);
+    for(var i = 0; i < n; i++){ var ox = gx + (st.v ? 0 : i * cs), oy = gy + (st.v ? i * cs : 0); x.setLineDash([]); if(i){ x.beginPath(); if(st.v){ x.moveTo(ox, oy); x.lineTo(ox + cs, oy); } else { x.moveTo(ox, oy); x.lineTo(ox, oy + cs); } x.stroke(); }
+      x.setLineDash([f * .2, f * .14]); x.beginPath(); x.moveTo(ox + cs / 2, oy); x.lineTo(ox + cs / 2, oy + cs); x.moveTo(ox, oy + cs / 2); x.lineTo(ox + cs, oy + cs / 2); x.stroke(); }
+    x.restore(); return; }
+  if(st.k === "face"){   // 卡通小臉＋一句話的方形印章
+    var S0 = f * 4, l = cx - S0 / 2, tp = cy - S0 / 2; x.fillStyle = "rgba(255,255,255,.92)"; x.beginPath(); if(x.roundRect) x.roundRect(l, tp, S0, S0, S0 * .08); else x.rect(l, tp, S0, S0); x.fill(); x.lineWidth = f * .1; x.strokeStyle = "#222"; x.stroke();
+    var fx = cx, fy = tp + S0 * .38, r = S0 * .2; x.strokeStyle = "#222"; x.fillStyle = "#222"; x.lineWidth = f * .1;
+    x.beginPath(); x.arc(fx, fy, r, 0, 7); x.stroke();
+    var fi = st.f || 0, ey = fy - r * .1, ed = r * .38;
+    if(fi === 0 || fi === 3){ x.beginPath(); x.arc(fx - ed, ey, r * .16, 0, Math.PI); x.arc(fx + ed, ey, r * .16, 0, Math.PI); x.stroke(); } else { x.beginPath(); x.arc(fx - ed, ey, r * .07, 0, 7); x.arc(fx + ed, ey, r * .07, 0, 7); x.fill(); }
+    if(fi === 4){ x.beginPath(); x.arc(fx - ed, ey, r * .22, 0, 7); x.arc(fx + ed, ey, r * .22, 0, 7); x.stroke(); }
+    x.beginPath(); x.arc(fx, fy + r * .25, r * .3, .15 * Math.PI, .85 * Math.PI); x.stroke();
+    x.beginPath();
+    if(fi === 0){ x.moveTo(fx - r * .9, fy - r * 1.35); x.lineTo(fx, fy - r * 1.1); x.lineTo(fx + r * .9, fy - r * 1.35); x.lineTo(fx + r * .6, fy - r * .8); x.lineTo(fx - r * .6, fy - r * .8); x.closePath(); x.fill(); }
+    else if(fi === 1){ x.arc(fx + r * .8, fy - r * 1.1, r * .22, 0, 7); x.stroke(); x.beginPath(); x.moveTo(fx - r * .7, fy - r * .8); x.quadraticCurveTo(fx, fy - r * 1.3, fx + r * .7, fy - r * .8); x.stroke(); }
+    else if(fi === 2){ x.arc(fx - r * 1, fy - r * .95, r * .4, 0, 7); x.arc(fx + r * 1, fy - r * .95, r * .4, 0, 7); x.fill(); }
+    else if(fi === 3){ x.arc(fx, fy - r * 1.2, r * .5, Math.PI, 0); x.arc(fx - r * .6, fy - r * 1.2, r * .4, Math.PI * 1.2, Math.PI * 2.1); x.stroke(); }
+    else if(fi === 4){ x.arc(fx, fy - r * .95, r * 1.05, Math.PI * 1.05, Math.PI * 1.95); x.fill(); }
+    else { x.moveTo(fx - r * .6, fy - r * .95); x.lineTo(fx - r * .6, fy - r * 1.5); x.lineTo(fx - r * .3, fy - r * 1.25); x.lineTo(fx, fy - r * 1.6); x.lineTo(fx + r * .3, fy - r * 1.25); x.lineTo(fx + r * .6, fy - r * 1.5); x.lineTo(fx + r * .6, fy - r * .95); x.closePath(); x.stroke(); }
+    x.fillStyle = "#222"; x.font = "700 " + f * .95 + "px 'PingFang TC','Microsoft JhengHei',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, tp + S0 * .83, S0 * .9); x.restore(); return; }
+  if(st.k === "round"){ var r = f * 1.1; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = "rgba(255,255,255,.85)"; x.fill(); x.lineWidth = f * .12; x.strokeStyle = c; x.setLineDash([f * .18, f * .12]); x.stroke(); x.setLineDash([]); x.fillStyle = c; x.font = "700 " + f * 1.3 + "px 'PingFang TC','Microsoft JhengHei',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + f * .05); x.restore(); return; }
+  var latin = st.k === "banner"; x.font = (latin ? "italic 800 " : "700 ") + f * (st.k === "small" ? 1.15 : 1) + "px " + (latin ? "'Comic Sans MS','Marker Felt','PingFang TC',sans-serif" : "'PingFang TC','Microsoft JhengHei',sans-serif");
+  var tw = x.measureText(t).width, pw = tw + f * 1.1, ph = f * 1.7, rx = cx - pw / 2, ry = cy - ph / 2;
+  x.beginPath(); if(x.roundRect) x.roundRect(rx, ry, pw, ph, f * .25); else x.rect(rx, ry, pw, ph); x.fillStyle = "rgba(255,255,255,.88)"; x.fill();
+  x.lineWidth = f * .12; x.strokeStyle = c; if(st.k !== "banner") x.setLineDash([f * .16, f * .1]); x.stroke(); x.setLineDash([]);
+  x.fillStyle = c; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + f * .05); x.restore();
+}
+async function hwkMark(iid){
+  var cid = HWK.cid, hid = HWK.hid, it = HWK.items[iid]; if(!it) return;
+  var d = hwkDlg("hwkedit", "min(1100px,98vw)"), stamps = hwkStamps(), ops = JSON.parse(JSON.stringify(it.ops || [])), tool = "pen", cur = null, color = "#e02424", size = 1, dirty = false;
+  var im = new Image(); await new Promise(function(r){ im.onload = r; im.onerror = r; im.src = it.img; });
+  d.innerHTML = '<form method="dialog" class="rec-form"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><b>' + esc(it.name || "（未命名）") + '</b><button type="button" class="btn primary" data-e="save">💾 存好</button><button type="button" class="btn" data-e="undo">↶ 上一步</button><button type="button" class="btn" data-e="clear">清除批改</button><button type="button" class="btn" data-e="cancel">取消</button>' +
+    '<span class="note">筆顏色</span><input type="color" data-e="color" value="#e02424"><span class="note">大小</span><input type="range" data-e="size" min="0.5" max="3" step="0.1" value="1" style="width:100px;"></div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="btn on" data-e="tool" data-t="pen">🖊 畫筆</button>' + stamps.map(function(s){ return '<button type="button" class="btn" data-e="tool" data-t="' + esc(s.id) + '" style="color:' + s.c + ';border-color:' + s.c + ';padding:3px 8px;font-weight:700;">' + esc(s.t) + '</button>'; }).join("") + '<button type="button" class="btn" data-e="mine">＋ 自訂印章</button></div>' +
+    '<div style="text-align:center;background:#eee;border-radius:8px;padding:4px;"><canvas id="hwk-cv" style="max-width:100%;max-height:66vh;touch-action:none;cursor:crosshair;background:#fff;"></canvas></div></form>';
+  d.onclose = null; if(!d.open) d.showModal();
+  var cv = document.getElementById("hwk-cv"), x = cv.getContext("2d"); cv.width = im.naturalWidth || it.w || 800; cv.height = im.naturalHeight || it.h || 600;
+  function stampOf(id){ return stamps.filter(function(s){ return s.id === id; })[0]; }
+  function paint(){
+    x.clearRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height);
+    ops.concat(cur ? [cur] : []).forEach(function(o){
+      if(o.t === "pen"){ x.strokeStyle = o.c; x.lineWidth = o.w; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath(); o.p.forEach(function(p, i){ if(i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); if(o.p.length === 1) x.lineTo(o.p[0][0] + .1, o.p[0][1]); x.stroke(); }
+      else { var st = stampOf(o.id); if(st) hwkDrawStamp(x, st, o.x, o.y, o.s, cv.width); }
+    });
+  }
+  function pos(e){ var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
+  cv.onpointerdown = function(e){ e.preventDefault(); cv.setPointerCapture(e.pointerId); var p = pos(e); dirty = true;
+    if(tool === "pen") cur = { t: "pen", c: color, w: Math.max(2, cv.width / 220) * size, p: [p] }; else cur = { t: "stamp", id: tool, x: p[0], y: p[1], s: size }; paint(); };
+  cv.onpointermove = function(e){ if(!cur) return; var p = pos(e); if(cur.t === "pen") cur.p.push(p); else { cur.x = p[0]; cur.y = p[1]; } paint(); };
+  cv.onpointerup = function(){ if(cur){ ops.push(cur); cur = null; paint(); } };
+  paint();
+  d.onclick = async function(ev){
+    var b = ev.target.closest && ev.target.closest("[data-e]"); if(!b) return; var a = b.dataset.e;
+    if(a === "tool"){ tool = b.dataset.t; d.querySelectorAll('[data-e="tool"]').forEach(function(z){ z.classList.toggle("on", z === b); }); cv.style.cursor = tool === "pen" ? "crosshair" : "copy"; return; }
+    if(a === "undo"){ ops.pop(); paint(); return; }
+    if(a === "clear"){ if(ops.length && confirm("清除這張所有的批改？")){ ops = []; paint(); } return; }
+    if(a === "mine"){ var t = prompt("自訂印章的文字：", ""); if(!t || !t.trim()) return; var col = prompt("顏色（例如 #d0213f，空白＝藍色）：", "#1f3fb0") || "#1f3fb0"; var my = []; try{ my = JSON.parse(localStorage.getItem("mm_hwk_stamps") || "[]"); }catch(e){} my.push({ id: "m" + Date.now(), t: t.trim(), c: col, k: t.trim().length > 4 ? "long" : "small" }); try{ localStorage.setItem("mm_hwk_stamps", JSON.stringify(my)); }catch(e){} toast("已加入，下次打開批改畫面就會看到"); return; }
+    if(a === "cancel"){ if(dirty && ops.length && !confirm("放棄這次的批改？")) return; d.close(); return; }
+    if(a === "save"){
+      b.disabled = true; var out = cv.toDataURL("image/jpeg", 0.82);
+      try{ await fbUpdate(hwkItemPath(cid, hid, iid), { marked: ops.length ? out : null, ops: ops.length ? ops : null }); }catch(e){ alert("儲存失敗，請檢查網路。"); b.disabled = false; return; }
+      it.marked = ops.length ? out : null; it.ops = ops.length ? ops : null; await hwkCount();
+      if(HWK.meta && HWK.meta.auto && ops.length) await hwkPush(iid);
+      d.close(); hwkBatch(hid); return;
+    }
+  };
+  d.oninput = function(ev){ var t = ev.target; if(t.dataset.e === "color") color = t.value; if(t.dataset.e === "size") size = Number(t.value) || 1; };
+}
+// 貼上圖片進作業批改視窗（Ctrl+V）
+document.addEventListener("paste", function(e){
+  var d = document.getElementById("hwkdlg"); if(!d || !d.open || !HWK.addFiles || !HWK.hid) return; var ed = document.getElementById("hwkedit"); if(ed && ed.open) return;
+  var fs = []; Array.prototype.forEach.call((e.clipboardData && e.clipboardData.items) || [], function(i){ if(i.kind === "file" && /^image\//.test(i.type)){ var f = i.getAsFile(); if(f) fs.push(f); } });
+  if(fs.length){ e.preventDefault(); HWK.addFiles(fs); }
+});
 // 只更新部分頁面：從通用教材挑幾頁，覆蓋這個班存檔裡對應的頁面（含那幾頁的筆記）；沒選的頁面維持班級原本的內容與筆記。
 function cpFlat(proj){
   var out = [], secs = (proj && proj.sections) || {};
@@ -8317,7 +8514,7 @@ function renderLessonCommon(no, open, teacher, liveStudent){
   var cur = tabs.filter(function(t){ return t[0] === S.tab; })[0];
   var live = S.live && S.live.on;
   var html = '<div class="tabs">' + (liveStudent ? '' : '<button class="tab" data-back="1">‹ 返回</button>' + tabs.filter(function(t){ return t[0] !== "bingo"; }).map(function(t){ var on = t[0] === S.tab || (t[0] === "activities" && S.tab === "bingo"); var btn = '<button class="tab' + (on ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; return teacher && (t[0] === "slides" || t[0] === "quiz") ? lessonDeckMenu(no, t[0], btn) : (teacher && t[0] === "material" ? lessonMaterialMenu(no, btn) : btn); }).join("") + (teacher ? '<!--copyto-->' : '') +
-    (teacher ? '<button class="tab focus-btn" data-actmenu="1" style="margin-left:auto;" title="叫出課堂活動選單（常用、最近用過）">⚡ 活動選單</button><button class="tab focus-btn" data-brk="1" style="margin-left:6px;" title="下課休息倒數：時間到會響鈴提醒回來上課（上課中，學生畫面也會一起倒數）">下課鬧鐘</button>' + (live ? '<button class="tab focus-btn" id="endchip" data-endchip="1" style="margin-left:6px;" title="這堂課幾點下課（來自課表；點一下可以調整）。時間到會自動跳出下課提醒">⏰ 下課時間</button>' : '') + '<button class="tab focus-btn" data-draw="1" style="margin-left:6px;" title="籤筒：從班上同學隨機抽一位（不重複，抽完換下一輪；學生的畫面也看得到抽到誰）"><img src="icons/draw-wheel.png" alt="" style="width:1.25em;height:1.25em;vertical-align:-.25em;margin-right:3px;">籤筒</button><button class="tab focus-btn" data-ct="1" style="margin-left:6px;" title="開關畫面底部的課堂工具列：計時器、分組、記分板、白板、便利貼…30 多種小工具，視窗可以自由拖曳，也有一鍵純淨桌面">🧰 工具箱</button>' : '') + (teacher ? ((live ? '<button class="tab focus-btn" data-fs="1" style="margin-left:6px;" title="瀏覽器全螢幕（Esc 退出，不會結束上課）">⛶ 全螢幕</button><button class="tab focus-btn" data-focus="1" style="margin-left:6px;">' + (S.focus ? "顯示欄位" : "隱藏欄位") + '</button><button class="tab focus-btn" data-copylink="1" style="margin-left:6px;" title="複製學生上課連結（臨時要再貼給學生時用）">🔗 複製連結</button><button class="tab focus-btn" data-live="1" style="margin-left:6px;background:var(--seal);color:#fff;">⏹ 結束上課</button>' : '<button class="tab focus-btn" data-copylink="1" style="margin-left:6px;" title="複製學生上課連結（臨時要再貼給學生時用）">🔗 複製連結</button><button class="tab focus-btn" data-live="1" title="開始上課：學生會自動跟著你的畫面，並隱藏上方與左側欄位">🎬 開始上課</button>')) : '')) + '</div>';
+    (teacher ? '<button class="tab focus-btn" data-actmenu="1" style="margin-left:auto;" title="叫出課堂活動選單（常用、最近用過）">⚡ 活動選單</button><button class="tab focus-btn" data-brk="1" style="margin-left:6px;" title="下課休息倒數：時間到會響鈴提醒回來上課（上課中，學生畫面也會一起倒數）">下課鬧鐘</button>' + (live ? '<button class="tab focus-btn" id="endchip" data-endchip="1" style="margin-left:6px;" title="這堂課幾點下課（來自課表；點一下可以調整）。時間到會自動跳出下課提醒">⏰ 下課時間</button>' : '') + '<button class="tab focus-btn" data-draw="1" style="margin-left:6px;" title="籤筒：從班上同學隨機抽一位（不重複，抽完換下一輪；學生的畫面也看得到抽到誰）"><img src="icons/draw-wheel.png" alt="" style="width:1.25em;height:1.25em;vertical-align:-.25em;margin-right:3px;">籤筒</button><button class="tab focus-btn" data-hwk="1" style="margin-left:6px;" title="作業批改：用筆和印章批改作業圖片，一鍵放到簡報最前面">📝 作業</button><button class="tab focus-btn" data-ct="1" style="margin-left:6px;" title="開關畫面底部的課堂工具列：計時器、分組、記分板、白板、便利貼…30 多種小工具，視窗可以自由拖曳，也有一鍵純淨桌面">🧰 工具箱</button>' : '') + (teacher ? ((live ? '<button class="tab focus-btn" data-fs="1" style="margin-left:6px;" title="瀏覽器全螢幕（Esc 退出，不會結束上課）">⛶ 全螢幕</button><button class="tab focus-btn" data-focus="1" style="margin-left:6px;">' + (S.focus ? "顯示欄位" : "隱藏欄位") + '</button><button class="tab focus-btn" data-copylink="1" style="margin-left:6px;" title="複製學生上課連結（臨時要再貼給學生時用）">🔗 複製連結</button><button class="tab focus-btn" data-live="1" style="margin-left:6px;background:var(--seal);color:#fff;">⏹ 結束上課</button>' : '<button class="tab focus-btn" data-copylink="1" style="margin-left:6px;" title="複製學生上課連結（臨時要再貼給學生時用）">🔗 複製連結</button><button class="tab focus-btn" data-live="1" title="開始上課：學生會自動跟著你的畫面，並隱藏上方與左側欄位">🎬 開始上課</button>')) : '')) + '</div>';
   var sub = '', frame = '', role = teacher ? '' : '&role=student';
   if(S.tab === "material"){
     var subs = [["vocab","生詞"],["grammar","語法"],["text","課文"]].filter(function(s){ return teacher || open[s[0]]; });
@@ -8888,6 +9085,7 @@ function bindLessonNav(cls, backFn, renderFn){
     if(b.dataset.brk){ brkOpenDialog(); return; }
     if(b.dataset.endchip){ endEdit(); return; }
     if(b.dataset.draw){ drOpen(); return; }
+    if(b.dataset.hwk){ hwkOpen(); return; }
     if(b.dataset.ct){ if(window.CT) window.CT.toggleBox(); return; }
     if(b.dataset.actfav){ actToggleFav(b.dataset.actfav).then(renderFn); return; }
     if(b.dataset.actgo){ lessonActGo(b.dataset.actgo); return; }
