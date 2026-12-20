@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261220-1358";
+var MM_BUILD = "20261221-0145";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -7916,7 +7916,17 @@ var HWK_STAMPS = [
   { id: "f4", t: "很認真!", c: "#222", k: "face", f: 3 }, { id: "f5", t: "超棒!", c: "#222", k: "face", f: 4 }, { id: "f6", t: "太厲害!", c: "#222", k: "face", f: 5 },
   { id: "g1", t: "田字格（橫 5 格）", c: "#d63a3a", k: "grid", n: 5, v: 0 }, { id: "g2", t: "田字格（直 5 格）", c: "#d63a3a", k: "grid", n: 5, v: 1 }
 ];
-function hwkStamps(){ var my = []; try{ my = JSON.parse(localStorage.getItem("mm_hwk_stamps") || "[]"); }catch(e){} return HWK_STAMPS.concat(my); }
+function hwkMine(){ var my = []; try{ my = JSON.parse(localStorage.getItem("mm_hwk_stamps") || "[]"); }catch(e){} return my; }
+function hwkStamps(){ return HWK_STAMPS.concat(hwkMine()); }
+// 自訂印章存在雲端（teacherPlatform/{t}/hwkStamps），換電腦也看得到；本機留一份當快取
+async function hwkLoadMine(){
+  try{ var r = await fbGet("teacherPlatform/" + S.teacher.id + "/hwkStamps"), loc = hwkMine(), byId = {};
+    (r ? (Array.isArray(r) ? r : Object.keys(r).map(function(k){ return r[k]; })) : []).concat(loc).forEach(function(z){ if(z && z.id) byId[z.id] = z; });
+    var all = Object.keys(byId).map(function(k){ return byId[k]; }); try{ localStorage.setItem("mm_hwk_stamps", JSON.stringify(all)); }catch(e){}
+    if(all.length !== (r ? Object.keys(r).length : 0)){ var o = {}; all.forEach(function(z){ o[z.id] = z; }); await fbSet("teacherPlatform/" + S.teacher.id + "/hwkStamps", o); }
+  }catch(e){}
+}
+async function hwkSaveMine(list){ try{ localStorage.setItem("mm_hwk_stamps", JSON.stringify(list)); }catch(e){} var o = {}; list.forEach(function(z){ o[z.id] = z; }); try{ await fbSet("teacherPlatform/" + S.teacher.id + "/hwkStamps", list.length ? o : null); }catch(e){} }
 function hwkMetaPath(cid, hid){ return "teacherPlatform/" + S.teacher.id + "/hwMark/" + cid + (hid ? "/" + hid : ""); }
 function hwkItemPath(cid, hid, iid){ return "teacherPlatform/" + S.teacher.id + "/hwMarkItems/" + cid + "/" + hid + (iid ? "/" + iid : ""); }
 function hwkShrink(file){
@@ -8055,11 +8065,11 @@ function hwkDrawStamp(x, st, cx, cy, sc, W){
 }
 async function hwkMark(iid){
   var cid = HWK.cid, hid = HWK.hid, it = HWK.items[iid]; if(!it) return;
-  var d = hwkDlg("hwkedit", "min(1100px,98vw)"), stamps = hwkStamps(), ops = JSON.parse(JSON.stringify(it.ops || [])), tool = "pen", cur = null, color = "#e02424", size = 1, dirty = false;
+  await hwkLoadMine(); var d = hwkDlg("hwkedit", "min(1100px,98vw)"), stamps = hwkStamps(), ops = JSON.parse(JSON.stringify(it.ops || [])), tool = "pen", cur = null, color = "#e02424", size = 1, dirty = false;
   var im = new Image(); await new Promise(function(r){ im.onload = r; im.onerror = r; im.src = it.img; });
   d.innerHTML = '<form method="dialog" class="rec-form"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><b>' + esc(it.name || "（未命名）") + '</b><button type="button" class="btn primary" data-e="save">💾 存好</button><button type="button" class="btn" data-e="undo">↶ 上一步</button><button type="button" class="btn" data-e="clear">清除批改</button><button type="button" class="btn" data-e="cancel">取消</button>' +
     '<span class="note">筆顏色</span><input type="color" data-e="color" value="#e02424"><span class="note">大小</span><input type="range" data-e="size" min="0.5" max="3" step="0.1" value="1" style="width:100px;"></div>' +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="btn on" data-e="tool" data-t="pen">🖊 畫筆</button>' + stamps.map(function(s){ return '<button type="button" class="btn" data-e="tool" data-t="' + esc(s.id) + '" style="color:' + s.c + ';border-color:' + s.c + ';padding:3px 8px;font-weight:700;">' + esc(s.t) + '</button>'; }).join("") + '<button type="button" class="btn" data-e="mine">＋ 自訂印章</button></div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="btn on" data-e="tool" data-t="pen">🖊 畫筆</button>' + stamps.map(function(s){ return '<button type="button" class="btn" data-e="tool" data-t="' + esc(s.id) + '" style="color:' + s.c + ';border-color:' + s.c + ';padding:3px 8px;font-weight:700;">' + esc(s.t) + (/^m/.test(s.id) ? ' <span data-e="delstamp" data-t="' + esc(s.id) + '" title="刪掉這個自訂印章" style="opacity:.6;">✕</span>' : '') + '</button>'; }).join("") + '<button type="button" class="btn" data-e="mine">＋ 自訂印章</button></div>' +
     '<div style="text-align:center;background:#eee;border-radius:8px;padding:4px;"><canvas id="hwk-cv" style="max-width:100%;max-height:66vh;touch-action:none;cursor:crosshair;background:#fff;"></canvas></div></form>';
   d.onclose = null; if(!d.open) d.showModal();
   var cv = document.getElementById("hwk-cv"), x = cv.getContext("2d"); cv.width = im.naturalWidth || it.w || 800; cv.height = im.naturalHeight || it.h || 600;
@@ -8082,7 +8092,8 @@ async function hwkMark(iid){
     if(a === "tool"){ tool = b.dataset.t; d.querySelectorAll('[data-e="tool"]').forEach(function(z){ z.classList.toggle("on", z === b); }); cv.style.cursor = tool === "pen" ? "crosshair" : "copy"; return; }
     if(a === "undo"){ ops.pop(); paint(); return; }
     if(a === "clear"){ if(ops.length && confirm("清除這張所有的批改？")){ ops = []; paint(); } return; }
-    if(a === "mine"){ var t = prompt("自訂印章的文字：", ""); if(!t || !t.trim()) return; var col = prompt("顏色（例如 #d0213f，空白＝藍色）：", "#1f3fb0") || "#1f3fb0"; var my = []; try{ my = JSON.parse(localStorage.getItem("mm_hwk_stamps") || "[]"); }catch(e){} my.push({ id: "m" + Date.now(), t: t.trim(), c: col, k: t.trim().length > 4 ? "long" : "small" }); try{ localStorage.setItem("mm_hwk_stamps", JSON.stringify(my)); }catch(e){} toast("已加入，下次打開批改畫面就會看到"); return; }
+    if(a === "mine"){ var t = prompt("自訂印章的文字：", ""); if(!t || !t.trim()) return; var col = prompt("顏色（例如 #d0213f，空白＝藍色）：", "#1f3fb0") || "#1f3fb0"; var my = hwkMine(); my.push({ id: "m" + Date.now(), t: t.trim(), c: col, k: t.trim().length > 4 ? "long" : "small" }); await hwkSaveMine(my); toast("已加入（所有電腦都會看到），下次打開批改畫面就會出現"); return; }
+    if(a === "delstamp"){ ev.stopPropagation(); if(!confirm("刪掉這個自訂印章？")) return; await hwkSaveMine(hwkMine().filter(function(z){ return z.id !== b.dataset.t; })); toast("已刪除，下次打開批改畫面生效"); return; }
     if(a === "cancel"){ if(dirty && ops.length && !confirm("放棄這次的批改？")) return; d.close(); return; }
     if(a === "save"){
       b.disabled = true; var out = cv.toDataURL("image/jpeg", 0.82);
