@@ -9381,15 +9381,66 @@ window.mmTA = (function(){
       modal.innerHTML = '<div style="display:flex;align-items:center;gap:10px;"><h3 style="margin:0;flex:1;">🗂 投影片整理檢視 Slide Sorter</h3><button type="button" class="tb-row ss-close" style="cursor:pointer;margin:0;padding:5px 14px;">完成</button></div><div class="tb-hint">拖曳縮圖來換順序（也可以拖到別的章節）；觸控裝置請按卡片上的 ◀ ▶。章節＝PowerPoint 的「章節」，可以按名稱旁的 ✎ 重新命名。</div>';
       modal.querySelector(".ss-close").onclick = function(){ back.remove(); };
       // 一次勾選多張：勾選卡片左下的方塊（按住 Shift 可以連續勾一段），再按「隱藏選取」／「顯示選取」
-      var pk = Object.keys(picked), bar = document.createElement("div");
+      var pk = Object.keys(picked), bar = document.createElement("div"), dis = pk.length ? '' : ' disabled', clipN = 0;
+      try{ if(!slideClipboard) slideClipboard = JSON.parse(localStorage.getItem("mm_slide_clip") || "null"); }catch(er){} clipN = clipItems(slideClipboard).length;
       bar.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:8px 10px;background:var(--surface-2,#f5efe6);border-radius:10px;font-size:14px;";
       bar.innerHTML = '<b>已選 ' + pk.length + ' 張</b><button type="button" class="tb-row ss-all" style="cursor:pointer;margin:0;padding:3px 10px;">全選</button><button type="button" class="tb-row ss-none" style="cursor:pointer;margin:0;padding:3px 10px;">取消選取</button>' +
         '<button type="button" class="tb-row ss-hidesel" style="cursor:pointer;margin:0;padding:3px 10px;"' + (pk.length ? '' : ' disabled') + ' title="選取的投影片：學生看不到、翻頁跳過">隱藏選取</button><button type="button" class="tb-row ss-showsel" style="cursor:pointer;margin:0;padding:3px 10px;"' + (pk.length ? '' : ' disabled') + '>顯示選取</button>' +
-        '<span style="color:var(--ink-soft);font-size:13px;">隱藏的投影片學生看不到、翻頁會跳過、老師仍看得到（變淡）</span>';
+        '<span style="width:100%;height:0;"></span>' +
+        '<button type="button" class="tb-row ss-copy" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="複製選取的投影片，可以貼在這裡或別一課的簡報">📋 複製</button><button type="button" class="tb-row ss-cut" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="剪下選取的投影片，再按貼上放到新位置">✂ 剪下</button><button type="button" class="tb-row ss-paste" style="cursor:pointer;margin:0;padding:3px 10px;" title="貼在選取的最後一張後面（沒有選就貼在目前這張後面）">📥 貼上' + (clipN ? '（' + clipN + ' 張）' : '') + '</button>' +
+        '<button type="button" class="tb-row ss-delsel" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="刪除選取的投影片">🗑 刪除</button><button type="button" class="tb-row ss-up" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片整批往前移一格">◀ 前移一格</button><button type="button" class="tb-row ss-dn" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片整批往後移一格">▶ 後移一格</button><button type="button" class="tb-row ss-first" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片移到所在章節的最前面">⏮ 移到最前</button><button type="button" class="tb-row ss-last" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片移到所在章節的最後面">⏭ 移到最後</button><select class="ss-tosec" style="padding:3px 6px;width:auto;max-width:220px;"' + (pk.length ? '' : ' disabled') + ' title="把選取的投影片搬到別的章節（放在該章節最後）"><option value="">移到章節…</option>' + keys.map(function(k){ return '<option value="' + k + '">' + escapeHtml(secs[k].title) + '</option>'; }).join("") + '</select>' +
+        '<span style="color:var(--ink-soft);font-size:13px;">隱藏的投影片學生看不到、翻頁會跳過、老師仍看得到（變淡）。先勾選卡片右上角的「選」，再按上面的按鈕就能整批複製、剪下、貼上、刪除或移動。</span>';
       bar.querySelector(".ss-all").onclick = function(){ flatOrder.forEach(function(id){ picked[id] = true; }); render(); };
       bar.querySelector(".ss-none").onclick = function(){ picked = {}; render(); };
       bar.querySelector(".ss-hidesel").onclick = function(){ var ids = Object.keys(picked); picked = {}; setHiddenFor(ids, true); };
       bar.querySelector(".ss-showsel").onclick = function(){ var ids = Object.keys(picked); picked = {}; setHiddenFor(ids, false); };
+      // ---- 整批操作：複製／剪下／貼上／刪除／移動 ----
+      function pickedIds(){ return flatOrder.filter(function(id){ return picked[id]; }); }
+      function secOf(ss, id){ var r = null; Object.keys(ss).forEach(function(k){ if(ss[k].questions && ss[k].questions[id]) r = k; }); return r; }
+      function toClip(ids){
+        var ss = getSections(), items = ids.map(function(id){ var k = secOf(ss, id); return { q: JSON.parse(JSON.stringify(ss[k].questions[id])), prog: JSON.parse(JSON.stringify(getProgress(id) || {})) }; });
+        slideClipboard = { token: uid("slideclip"), q: items[0].q, prog: items[0].prog, items: items };
+        try{ localStorage.setItem("mm_slide_clip", JSON.stringify(slideClipboard)); }catch(er){ try{ localStorage.removeItem("mm_slide_clip"); }catch(er2){} }
+        return items.length;
+      }
+      function removeIds(ids){
+        var ss = getSections(), by = {}; ids.forEach(function(id){ var k = secOf(ss, id); if(k) (by[k] = by[k] || []).push(id); });
+        Object.keys(by).forEach(function(k){ deleteSlidesNow(k, by[k]); });
+      }
+      function total(){ var ss = getSections(), n = 0; Object.keys(ss).forEach(function(k){ if(ss[k].type === "board") n += Object.keys(ss[k].questions || {}).length; }); return n; }
+      bar.querySelector(".ss-copy").onclick = function(){ var n = toClip(pickedIds()); try{ toast("已複製 " + n + " 張，按「貼上」或到別一課的簡報貼上"); }catch(er){} render(); };
+      bar.querySelector(".ss-cut").onclick = function(){ var ids = pickedIds(); if(ids.length >= total()){ alert("至少要留一張投影片，不能全部剪下。"); return; } toClip(ids); picked = {}; removeIds(ids); try{ toast("已剪下 " + ids.length + " 張，選好位置按「貼上」"); }catch(er){} setTimeout(render, 200); };
+      bar.querySelector(".ss-delsel").onclick = function(){ var ids = pickedIds(); if(ids.length >= total()){ alert("至少要留一張投影片，不能全部刪除。"); return; } if(!confirm("刪除選取的 " + ids.length + " 張投影片？")) return; picked = {}; removeIds(ids); setTimeout(render, 200); };
+      bar.querySelector(".ss-paste").onclick = function(){
+        var items = clipItems(slideClipboard); if(!items.length){ toast("還沒有複製或剪下的投影片"); return; }
+        var ss = getSections(), ids = pickedIds(), at, sid;
+        if(ids.length){ var last = ids[ids.length - 1]; sid = secOf(ss, last); at = getSortedQuestionKeys(ss[sid]).indexOf(last) + 1; }
+        else { var ci = getCurrentQInfo(), f = ci && findSectionForQuestion(ci.question.id); if(f){ sid = f.secId; at = getSortedQuestionKeys(f.sec).indexOf(ci.question.id) + 1; } else { sid = keys[0]; at = 9999; } }
+        picked = {}; insertSlidesAt(sid, at, items); setTimeout(render, 250);
+      };
+      function moveBy(mode){
+        var ss = getSections(), ids = pickedIds(); if(!ids.length) return;
+        Object.keys(ss).forEach(function(k){
+          var mine = ids.filter(function(id){ return ss[k].questions && ss[k].questions[id]; }); if(!mine.length) return;
+          var lst = getSortedQuestionKeys(ss[k]), P = {}; mine.forEach(function(id){ P[id] = 1; });
+          if(mode === "first") lst = mine.concat(lst.filter(function(id){ return !P[id]; }));
+          else if(mode === "last") lst = lst.filter(function(id){ return !P[id]; }).concat(mine);
+          else if(mode === "up"){ for(var i = 1; i < lst.length; i++){ if(P[lst[i]] && !P[lst[i - 1]]){ var t = lst[i]; lst[i] = lst[i - 1]; lst[i - 1] = t; } } }
+          else { for(var j = lst.length - 2; j >= 0; j--){ if(P[lst[j]] && !P[lst[j + 1]]){ var t2 = lst[j]; lst[j] = lst[j + 1]; lst[j + 1] = t2; } } }
+          lst.forEach(function(id, i){ ss[k].questions[id].order = i; });
+        });
+        writeSections(ss); setTimeout(render, 100);
+      }
+      bar.querySelector(".ss-up").onclick = function(){ moveBy("up"); };
+      bar.querySelector(".ss-dn").onclick = function(){ moveBy("down"); };
+      bar.querySelector(".ss-first").onclick = function(){ moveBy("first"); };
+      bar.querySelector(".ss-last").onclick = function(){ moveBy("last"); };
+      bar.querySelector(".ss-tosec").onchange = function(){
+        var to = this.value; if(!to) return; var ss = getSections(), ids = pickedIds(), tgt = ss[to]; if(!tgt) return;
+        ids.forEach(function(id){ var k = secOf(ss, id); if(!k || k === to) return; var q = ss[k].questions[id]; delete ss[k].questions[id]; tgt.questions = tgt.questions || {}; q.order = Object.keys(tgt.questions).length; tgt.questions[id] = q; });
+        Object.keys(ss).forEach(function(k){ getSortedQuestionKeys(ss[k]).forEach(function(id, i){ ss[k].questions[id].order = i; }); });
+        writeSections(ss); setTimeout(render, 100);
+      };
       modal.appendChild(bar);
       keys.forEach(function(secId){
         var sec = secs[secId], qKeys = getSortedQuestionKeys(sec);
