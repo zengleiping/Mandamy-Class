@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-0147";
+var MM_BUILD = "20261222-0150";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -1244,6 +1244,11 @@ window.addEventListener("message", function(e){
   if(!S.teacher || !e.data || e.data.mm !== "room" || !e.data.id) return;
   TR_PUB.rooms = TR_PUB.rooms || {}; TR_PUB.rooms[e.data.id] = 1; trPublishSoon();
   // 記住「這個班 × 這份簡報 × 今天」用的是哪個房間：重新整理、重新進入上課都回到同一個房間，上課寫的筆記不會不見
+  // 只認「現在畫面上這個 iframe、而且它載入的就是目前這份簡報」送來的房間：快速換課／換簡報時，上一份簡報晚到的訊息
+  // 以前會被記到新的那份底下（結果第 12 課的班級存檔變成第 11 課的內容），現在會丟掉
+  var frEl = document.getElementById("fr"), frPid = null;
+  try{ if(frEl && e.source === frEl.contentWindow){ frPid = new URL(frEl.src, location.href).searchParams.get("project"); } }catch(er){}
+  if(!frPid || frPid !== S.sub){ console.warn("[mm] 忽略不是目前這份簡報送來的房間訊息", e.data.id, frPid, S.sub); return; }
   if(S.sel && S.sel.c && S.sub){
     S.classRooms = S.classRooms || {}; S.classRooms[S.sel.c] = S.classRooms[S.sel.c] || {};
     var prevRec = S.classRooms[S.sel.c][S.sub] || {};
@@ -8264,6 +8269,13 @@ async function ccCheckStale(pid, rid){
   var key = cid + "|" + pid, ms, rp;
   try{ var r = await Promise.all([fbGet("teacherLibraries/" + S.teacher.id + "/projects/" + pid + "/sections"), fbGet("rooms/" + rid + "/project/sections")]); ms = r[0]; rp = r[1]; }catch(e){ return; }
   if(!ms || !rp) return;
+  // 班級存檔跟通用教材「一頁都對不上」：多半是被別份簡報的存檔蓋掉了（例如第 12 課的班級存檔變成第 11 課的內容）
+  var Mq = cpFlat({ sections: ms }), Rq = cpFlat({ sections: rp });
+  if(Mq.length >= 2 && Rq.length >= 2){
+    var mset = {}; Mq.forEach(function(x){ mset[x.qid] = 1; });
+    var same = Rq.filter(function(x){ return mset[x.qid]; }).length;
+    if(!same && S.sub === pid && S.sel && S.sel.c === cid){ ccShowMismatch(pid); return; }
+  }
   var sig = ccMasterSig(ms), seen = ccSeenMap();
   // 第一次看到這個班的簡報：只記下目前的通用教材版本，不提醒
   if(seen[key] === undefined){ seen[key] = sig; ccSaveSeen(seen); return; }
@@ -8277,6 +8289,15 @@ async function ccCheckStale(pid, rid){
   if(!n){ seen[key] = sig; ccSaveSeen(seen); return; }   // 這個班已經跟新版一樣
   // 只有畫面正好在這個班、這份簡報時才提醒；提醒過就記下來，之後不再提醒同一版
   if(S.sub === pid && S.sel && S.sel.c === cid){ seen[key] = sig; ccSaveSeen(seen); ccShowStale(pid, n); }
+}
+function ccShowMismatch(pid){
+  var old = document.getElementById("ccstale"); if(old) old.remove();
+  if((S.live && S.live.on) || S.sub !== pid || !document.getElementById("fr")) return;
+  var bar = document.createElement("div"); bar.id = "ccstale";
+  bar.style.cssText = "position:fixed;z-index:900;top:150px;left:50%;transform:translateX(-50%);width:min(680px,94vw);box-sizing:border-box;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:#FDECEC;color:#7a1f1f;border:1.5px solid #F0A3A3;box-shadow:0 6px 20px rgba(0,0,0,.15);font-size:15px;";
+  bar.innerHTML = '<span style="flex:1;min-width:240px;">⚠️ 這個班的這份簡報，內容跟通用教材<b>一頁都對不上</b>，可能被別份簡報的存檔蓋掉了。</span><button type="button" class="btn sm primary" data-cc="ver">看版本與還原</button><button type="button" class="btn sm" data-cc="resync">用通用教材重建</button><button type="button" class="btn sm" data-cc="no">先不要</button>';
+  bar.onclick = function(e){ var b = e.target.closest("[data-cc]"); if(!b) return; bar.remove(); if(b.dataset.cc === "ver") verOpen(pid); else if(b.dataset.cc === "resync") classDeckAction("resync", pid, S.tab); };
+  document.body.appendChild(bar);
 }
 function ccShowStale(pid, n){
   var old = document.getElementById("ccstale"); if(old) old.remove();
@@ -9135,6 +9156,7 @@ window.addEventListener("message", function(e){
 // 簡報頁（iframe）裡老師開了房間：通知學生跟著進房
 window.addEventListener("message", function(e){
   if(!S.teacher || !e.data || e.data.mm !== "room" || !S.live || !S.live.on) return;
+  var frEl2 = document.getElementById("fr"); if(!frEl2 || e.source !== frEl2.contentWindow) return;   // 換簡報時上一份晚到的訊息不算，學生才不會被帶到舊簡報
   S.live.room = e.data.id || null; S.live.roomProject = S.live.room ? S.sub : null; fbUpdate(liveRef(), { room: S.live.room }).catch(function(){}); try{ trPublishSoon(); }catch(er){}
 });
 function setFocus(on){
