@@ -131,10 +131,10 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   body.embed .student-mode .draw-toolbar-top{ display:none !important; }
   /* 平台課次頁：投影片分頁只給新增投影片，測驗與練習分頁只給新增大題／題庫 */
   /* 學生自習：隱藏所有編輯、開房間、結算的功能，只留瀏覽與作答 */
-  body.solo .section-head-actions, body.solo .q-action-btns, body.solo #btn-new-section, body.solo #add-slide-menu-wrap, body.solo #bank-menu-wrap, body.solo .drag-handle-icon, body.solo .sidebar-collapse-btn, body.solo #topbar-right, body.solo .draw-toolbar-top{ display:none !important; }
-  html.grading .section-head-actions, html.grading .q-action-btns, html.grading #btn-new-section, html.grading #add-slide-menu-wrap, html.grading #bank-menu-wrap, html.grading .drag-handle-icon, html.grading #topbar-right, html.grading .chat-bubble-btn, html.grading #timer-widget, html.grading .stage-actions, html.grading .sidebar-collapse-btn{ display:none !important; }
-  body.kind-slides #btn-new-section, body.kind-slides #bank-menu-wrap{ display:none !important; }
-  body.kind-quiz #add-slide-menu-wrap{ display:none !important; }
+  body.solo .section-head-actions, body.solo .q-action-btns, body.solo #btn-new-section, body.solo #add-slide-menu-wrap, body.solo #btn-sb-sorter, body.solo .sb-add, body.solo .sb-more, body.solo #bank-menu-wrap, body.solo .drag-handle-icon, body.solo .sidebar-collapse-btn, body.solo #topbar-right, body.solo .draw-toolbar-top{ display:none !important; }
+  html.grading .section-head-actions, html.grading .q-action-btns, html.grading #btn-new-section, html.grading #add-slide-menu-wrap, html.grading #btn-sb-sorter, html.grading .sb-add, html.grading .sb-more, html.grading #bank-menu-wrap, html.grading .drag-handle-icon, html.grading #topbar-right, html.grading .chat-bubble-btn, html.grading #timer-widget, html.grading .stage-actions, html.grading .sidebar-collapse-btn{ display:none !important; }
+  body.kind-slides .mi-quiz, body.kind-slides #btn-outline{ display:none !important; }
+  body.kind-quiz .mi-slide, body.kind-quiz #btn-sb-sorter{ display:none !important; }
   body.embed.focus .topbar, body.embed.focus .sidebar{ display:none !important; }
   body.embed.focus .layout{ grid-template-columns:1fr !important; }
   body.embed.focus .stage-wrap{ padding:4px !important; }
@@ -333,7 +333,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .layout.sidebar-narrow .question-item-btn{ width:auto; padding:2px; border-radius:8px; justify-content:center; }
   .layout.sidebar-narrow .q-item-left{ flex:none; gap:0; }
   .layout.sidebar-narrow .q-item-left > :not(.q-index-badge){ display:none !important; }
-  .layout.sidebar-narrow .question-item-btn .q-action-btns{ display:none !important; }
+  .layout.sidebar-narrow .sb-more, .layout.sidebar-narrow .sb-add, .layout.sidebar-narrow .sec-n, .layout.sidebar-narrow .q-hid{ display:none !important; }
   .layout.sidebar-narrow .section-body > :not(.question-item-btn){ display:none; }
 
   .sidebar{
@@ -1248,6 +1248,8 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .tb-foot button.primary{ background:var(--seal); color:#fff; border-color:var(--seal); }
   /* 圖形（矩形／圓／三角形／線／箭頭）：SVG 畫在圖片上面、筆跡下面，另外疊透明的 .shape-proxy 負責選取／拖曳／縮放 */
   .shape-layer{ display:none; }
+  .shape-in{ display:block; width:100%; height:100%; overflow:visible; }
+  .shape-svg.wide{ left:-45% !important; right:auto !important; width:190% !important; }
   .shape-svg{ position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; overflow:visible; }
   .arrange-opt{ justify-content:flex-start; }
   .arrange-layers-btn{ width:100%; text-align:left; padding:6px 10px; border-radius:8px; border:1.5px solid var(--seal); background:var(--seal-soft); color:var(--seal); font-weight:700; font-size:14px; cursor:pointer; margin-bottom:4px; }
@@ -1504,6 +1506,12 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
        反藍、跳出複製貼上的泡泡，擋住畫筆操作。整個畫布區域完全不需要選取文字，直接關掉。 */
     -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
   }
+  /* 頁面左右兩側的可用區（wingOf）：接在頁面兩邊、同一個底色，可以寫字放東西，上課和學生端都看得到 */
+  .page-wing{ position:absolute; top:-2.5px; bottom:-2.5px; background:inherit; border:2.5px solid var(--seal-ring); pointer-events:none; }
+  .page-wing.l{ right:100%; border-right:0; border-radius:18px 0 0 18px; margin-right:2px; }
+  .page-wing.r{ left:100%; border-left:0; border-radius:0 18px 18px 0; margin-left:2px; }
+  .canvas-stage-wrap.has-wing{ border-radius:0; border-left-style:dashed; border-right-style:dashed; box-shadow:none; }
+  .canvas-fs-active:not(.fs-edit) .canvas-stage-wrap.has-wing, .canvas-stage-wrap.has-wing.st-view{ border-left-color:transparent; border-right-color:transparent; }   /* 放映／學生端：看起來就是一整片，不畫中間的虛線 */
   /* 格線只是畫面正中央一塊「參考用」的浮層，本身不接收滑鼠事件（pointer-events:none），
      底下的 canvas 仍是整個 canvas-stage-wrap 的大小，所以格線以外的空白處一樣可以直接下筆書寫。
      實際的寬高由 JS 依可用空間量測後置中設定（見 positionGridOverlay）。 */
@@ -1624,7 +1632,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   }
   body.classcopy.kind-quiz #btn-prep-mode, body.classcopy.kind-quiz .rb-teach-btn{ display:none !important; }
   /* 班級存檔的測驗／練習：不能改題目（通用版要到教材區改），只能作答、加筆記 */
-  body.classcopy.kind-quiz .section-head-actions, body.classcopy.kind-quiz .q-action-btns, body.classcopy.kind-quiz #btn-new-section, body.classcopy.kind-quiz #bank-menu-wrap, body.classcopy.kind-quiz #add-slide-menu-wrap, body.classcopy.kind-quiz .drag-handle-icon{ display:none !important; }
+  body.classcopy.kind-quiz .section-head-actions, body.classcopy.kind-quiz .q-action-btns, body.classcopy.kind-quiz #btn-new-section, body.classcopy.kind-quiz #bank-menu-wrap, body.classcopy.kind-quiz #add-slide-menu-wrap, body.classcopy.kind-quiz .sb-add, body.classcopy.kind-quiz .section-head .sb-more, body.classcopy.kind-quiz .drag-handle-icon{ display:none !important; }
   /* 平台裡的簡報／測驗頁：上方計時／房間列縮小（會用到，但不是重點） */
   body.embed .topbar{ padding:2px 10px; gap:4px; }
   body.embed .topbar .room-cluster{ padding:2px 10px; gap:6px; font-size:12.5px; }
@@ -1645,42 +1653,57 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   body.embed.kind-slides .layout:not(.sidebar-collapsed):not(.sidebar-narrow) .sidebar-resizer{ display:none; }
   body.embed.kind-slides .layout:not(.sidebar-collapsed):not(.sidebar-narrow) .sidebar{ padding:10px 8px; }
   body.embed.kind-slides .sidebar-collapse-label{ display:none; }
-  body.embed.kind-slides #btn-add-slide-menu{ font-size:13.5px; padding:7px 6px; }
+  body.embed.kind-slides .sb-bar{ gap:4px; } body.embed.kind-slides .sb-bar .btn{ padding:7px 6px; font-size:13.5px; } body.embed.kind-slides .sb-l{ display:none; } body.embed.kind-slides .sb-tool{ width:32px; }
   body.embed.kind-slides .section-head{ padding:6px 8px; }
   body.embed.kind-slides .section-head-title-text{ font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   body.embed.kind-slides .section-head-meta, body.embed.kind-slides .section-head .drag-handle-icon{ display:none !important; }
-  body.embed.kind-slides .section-head-actions{ display:none; flex-wrap:wrap; gap:2px; }
-  body.embed.kind-slides .section-block:hover .section-head-actions{ display:flex; }
-  body.embed.kind-slides .section-head-actions button{ padding:3px 6px; font-size:12px; }
   body.embed.kind-slides .section-body{ padding:4px; gap:4px; }
   body.embed.kind-slides .question-item-btn[data-slide-row]{ position:relative; padding:3px; justify-content:center; }
   body.embed.kind-slides .question-item-btn[data-slide-row] .q-item-left{ gap:5px; align-items:flex-start; }
   body.embed.kind-slides .question-item-btn[data-slide-row] .drag-handle-icon, body.embed.kind-slides .question-item-btn[data-slide-row] .q-item-title{ display:none !important; }
   body.embed.kind-slides .question-item-btn[data-slide-row] .q-index-badge{ flex:none; }
-  body.embed.kind-slides .question-item-btn[data-slide-row] .q-thumb{ width:104px; max-height:76px; min-height:48px; }
-  body.embed.kind-slides .question-item-btn[data-slide-row] .q-action-btns{ position:absolute; right:4px; bottom:4px; background:rgba(255,255,255,.95); border-radius:6px; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+  body.embed.kind-slides .question-item-btn[data-slide-row] .q-thumb{ min-height:40px; } body.embed.kind-slides .question-item-btn[data-slide-row] .sb-more{ position:absolute; right:4px; bottom:4px; width:28px; height:24px; background:rgba(255,255,255,.95); box-shadow:0 1px 4px rgba(0,0,0,.2); } body.embed.kind-slides .question-item-btn[data-slide-row] .q-hid{ left:28px; top:6px; } body.embed.kind-slides .section-head .sb-add, body.embed.kind-slides .section-head .sb-more{ width:24px; height:26px; } body.embed.kind-slides .sec-n{ display:none; }
   body.teach-mode .sidebar-inner > :not(.section-list){ display:none !important; }
   /* 隱藏的投影片／題目／大題：老師端變淡、標「已隱藏」；學生端整個不顯示 */
   .section-block.is-hidden-sec .section-head-title-text, .question-item-btn.is-hidden-q > .q-item-left{ opacity:.5; }
   .question-item-btn.is-hidden-q .q-thumb{ filter:grayscale(1); }
   .question-item-btn{ position:relative; }
-  .q-hide-btn{ position:absolute; top:3px; right:4px; z-index:2; display:none; font-size:11.5px; font-weight:700; padding:1px 7px; border-radius:6px; background:rgba(255,255,255,.96); color:var(--ink-soft); box-shadow:0 1px 4px rgba(0,0,0,.2); cursor:pointer; white-space:nowrap; }
-  .q-move-btn{ position:absolute; top:3px; right:54px; z-index:2; display:none; font-size:11.5px; font-weight:700; padding:1px 7px; border-radius:6px; background:rgba(255,255,255,.96); color:var(--ink-soft); box-shadow:0 1px 4px rgba(0,0,0,.2); cursor:pointer; white-space:nowrap; }
-  .question-item-btn:hover .q-move-btn{ display:inline-block; }
-  .question-item-btn.is-hidden-q .q-move-btn{ right:98px; }
-  .question-item-btn:hover .q-hide-btn, .question-item-btn.is-hidden-q .q-hide-btn{ display:inline-block; }
-  .question-item-btn.is-hidden-q .q-hide-btn{ opacity:1; color:var(--seal); }
-  /* 題目列（不是投影片縮圖列）：「移動／隱藏」不再浮在上面（側欄窄時會蓋住「編輯／刪除」），改成排在同一列、「編輯／刪除」的左邊，滑鼠移上去才出現 */
-  .question-item-btn:not([data-slide-row]) .q-item-left{ overflow:hidden; min-width:46px; }
-  /* 題目列（滑鼠移上去時）：編輯／刪除維持原本的位置和大小（每一列都對齊，不會點錯）；移動／隱藏縮小、靠左，排在題號後面 */
-  .question-item-btn:not([data-slide-row]) .q-move-btn, .question-item-btn:not([data-slide-row]) .q-hide-btn{ position:static; transform:none; box-shadow:none; background:none; flex:none; font-size:10.5px; font-weight:600; padding:1px 3px; margin:0; opacity:.8; }
-  .question-item-btn:not([data-slide-row]) .q-move-btn:hover, .question-item-btn:not([data-slide-row]) .q-hide-btn:hover{ opacity:1; text-decoration:underline; }
-  .question-item-btn:not([data-slide-row]) .q-action-btns{ margin-left:auto; }
-  .question-item-btn:not([data-slide-row]):hover .q-item-left{ flex:none; min-width:0; }
-  .question-item-btn:not([data-slide-row]):hover .q-item-title, .question-item-btn:not([data-slide-row]):hover .drag-handle-icon{ display:none; }
-  .question-item-btn:not([data-slide-row]) .q-index-badge, .question-item-btn:not([data-slide-row]) .drag-handle-icon{ flex:none; }
-  .question-item-btn:not([data-slide-row]):hover .q-weight-tag{ display:none; }
-  body.teach-mode .section-head-actions button:not(.btn-sorter):not(.btn-hide-sec){ display:none !important; }
+  /* ===== 左側清單（2026-12-22 重排）：操作收進每列的「⋯」，不再攤開一排小按鈕；原本的按鈕留在頁面裡當作選單的動作來源 ===== */
+  .section-head-actions, .question-item-btn .q-action-btns, .question-item-btn[data-slide-row] .q-action-btns, .question-item-btn[data-slide-row]:hover .q-action-btns, .question-item-btn[data-slide-row]:focus-within .q-action-btns, .q-move-btn, .q-hide-btn{ display:none !important; }
+  .sidebar-head-btns{ align-items:center; }
+  .sb-sum{ flex:1; min-width:0; font-size:13px; color:var(--ink-soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-left:2px; }
+  .sidebar-head-btns .sidebar-collapse-btn{ flex:none; width:auto; padding:4px 9px; font-size:12.5px; background:transparent; }
+  .layout.sidebar-collapsed .sb-sum, .layout.sidebar-narrow .sb-sum{ display:none; }
+  .sb-bar{ display:flex; gap:6px; align-items:stretch; }
+  .sb-bar .bank-menu-wrap{ margin:0; display:flex; position:static; } .sb-bar #add-slide-menu-wrap{ flex:1; min-width:0; }
+  .sb-bar .btn{ padding:8px 10px; min-height:38px; font-size:14px; font-weight:700; white-space:nowrap; justify-content:center; }
+  .sb-bar #btn-add-slide-menu{ width:100%; }
+  .sb-tool{ background:var(--surface); border:1.5px solid var(--grid-line); color:var(--ink); flex:none; } .sb-tool:hover{ border-color:var(--seal-ring); background:var(--seal-soft); }
+  .sb-bar.has-both .sb-l{ display:none; } .sb-bar:not(.has-slide) #btn-sb-sorter, .sb-bar:not(.has-quiz) #btn-outline{ display:none; }
+  .sb-bar .bank-menu-pop{ position:fixed; right:auto; width:232px; top:0; left:0; }
+  .bank-menu-h{ font-size:12px; font-weight:700; color:var(--ink-soft); padding:6px 12px 2px; } .bank-menu-h:not(:first-child){ border-top:1px solid var(--grid-line); margin-top:4px; padding-top:8px; }
+  .section-head{ padding:8px 6px 8px 10px; gap:2px; cursor:pointer; }
+  .section-head-top{ align-items:center; gap:2px; } .section-head-meta{ padding-left:18px; }
+  .sec-n{ flex:none; font-size:12px; font-weight:700; color:var(--ink-soft); background:var(--surface); border-radius:99px; padding:1px 8px; margin-right:2px; }
+  .sb-add, .sb-more{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:none; border-radius:8px; background:transparent; color:var(--ink-soft); font-size:18px; font-weight:700; line-height:1; cursor:pointer; pointer-events:auto; }
+  .sb-add{ color:var(--seal); } .sb-add:hover, .sb-more:hover{ background:var(--seal-soft); color:var(--seal); }
+  .section-body{ padding:6px; gap:3px; }
+  .question-item-btn{ padding:5px 4px 5px 6px; gap:4px; }
+  .question-item-btn .drag-handle-icon{ display:none; }
+  .question-item-btn .sb-more{ opacity:.45; } .question-item-btn:hover .sb-more, .question-item-btn.active .sb-more{ opacity:1; }
+  .question-item-btn:not([data-slide-row]) .q-item-title{ white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.4; overflow-wrap:anywhere; }
+  .q-index-badge{ width:22px; height:22px; font-size:11.5px; }
+  .q-hid{ flex:none; font-size:11px; font-weight:700; color:var(--seal); background:var(--seal-soft); border-radius:6px; padding:1px 6px; }
+  /* 投影片列：編號＋大縮圖，標題有取名字才顯示在縮圖下面 */
+  .question-item-btn[data-slide-row]{ align-items:flex-start; padding:6px 4px 6px 6px; }
+  .question-item-btn[data-slide-row] .q-item-left{ flex-wrap:wrap; align-items:flex-start; gap:4px 8px; }
+  .question-item-btn[data-slide-row] .q-thumb{ width:auto; flex:1 1 0; min-width:0; max-width:190px; max-height:none; min-height:48px; height:auto; border-radius:6px; }
+  .question-item-btn[data-slide-row].active .q-thumb{ outline:2.5px solid var(--seal); outline-offset:1px; }
+  .question-item-btn[data-slide-row] .q-item-title{ flex:0 0 100%; padding-left:30px; font-size:12.5px; line-height:1.3; } .question-item-btn[data-slide-row].no-name .q-item-title{ display:none; }
+  .question-item-btn[data-slide-row] .q-hid{ position:absolute; left:34px; top:10px; }
+  .slide-ctx button.danger{ color:#B23B32; } .slide-ctx hr{ border:0; border-top:1px solid var(--line,#eee); margin:4px 6px; }
+  @media (pointer:coarse){ .sb-add, .sb-more{ width:38px; height:38px; } .question-item-btn .sb-more{ opacity:.8; } }
+  body.teach-mode .sb-add{ display:none; }
   .slide-ctx{ position:fixed; z-index:99999; min-width:210px; background:#fff; border:1px solid var(--line,#ddd); border-radius:10px; box-shadow:0 8px 28px rgba(0,0,0,.22); padding:6px; font-size:14px; }
   .slide-ctx-h{ padding:4px 10px 6px; color:var(--ink-soft,#777); font-size:12.5px; border-bottom:1px solid var(--line,#eee); margin-bottom:4px; }
   .slide-ctx button{ display:block; width:100%; text-align:left; border:0; background:none; padding:8px 10px; border-radius:6px; cursor:pointer; font-size:14px; }
@@ -1702,7 +1725,6 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   body.embed.kind-slides:not(.teach-mode) .rb-panel{ padding-left:3px; padding-right:3px; }
   body.embed.kind-slides:not(.teach-mode) .rb-tab{ padding:7px 7px 6px; }
   body.embed.kind-slides:not(.teach-mode) .rb-qat{ margin-right:4px; }
-  body.embed.kind-slides:not(.teach-mode) #btn-add-slide-menu{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   body.embed.kind-slides:not(.teach-mode) .rb-panel .tool-btn-v{ min-width:46px; }
   /* ===== 功能區（Ribbon）：頁籤＋群組，仿 PowerPoint ===== */
   .board-area.ribbon-mode:not(.canvas-fs-active) .draw-toolbar-vertical{ display:none !important; }
@@ -1748,13 +1770,39 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .rb-nav{ margin-left:auto; display:flex; align-items:center; gap:4px; padding-bottom:3px; }
   .rb-tab{ border:none; background:none; padding:7px 13px 6px; font-size:15px; font-weight:700; color:var(--ink-soft); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
   .rb-tab:hover{ color:var(--ink); } .rb-tab.on{ color:var(--seal); border-bottom-color:var(--seal); }
+  /* 一排排好：左邊常用工具（只有圖示）、中間頁籤、右邊存檔狀態／全螢幕／翻頁 */
+  .rb-tabs{ align-items:center; }
+  .rb-tablist{ display:flex; align-items:flex-end; align-self:flex-end; gap:2px; min-width:0; }
+  .rb-qat .tool-btn-v-label{ display:none; }
+  .rb-qat .tool-btn-v, .rb-qat .tool-btn-v-wrap{ width:36px !important; min-width:0 !important; height:34px; padding:2px 3px; justify-content:center; }
+  .rb-nav .tool-btn-v{ flex-direction:row; width:auto; min-width:0; height:32px; gap:4px; padding:2px 8px; }
+  .rb-nav .tool-btn-v-label{ white-space:nowrap; font-size:13px; }
+  .rb-nav .tool-btn-v-label:empty, .rb-nav .tool-btn-v-icon:empty{ display:none; }
+  .rb-nav .tool-btn-v-icon{ font-size:15px; height:auto; }
+  .rb-stat{ background:none !important; border-color:transparent !important; color:#2E7D32 !important; box-shadow:none !important; }
+  .rb-stat .tool-btn-v-label{ color:inherit !important; font-weight:700; }
+  .rb-stat:hover{ background:rgba(28,33,30,.06) !important; }
+  .rb-stat.warn{ background:#FDECEA !important; border-color:#E7B4AE !important; color:#B23B32 !important; }
+  .rb-stat-menu{ max-width:min(330px, calc(100vw - 12px)); } .rb-stat-menu .slide-ctx-h{ line-height:1.6; font-size:13.5px; } .rb-stat-menu .slide-ctx-h b{ color:var(--ink); font-size:14.5px; }
+  @media (max-width:1100px){   /* 平板：工具和狀態一排、頁籤自己一排，可以左右滑 */
+    .rb-tablist{ order:3; flex:1 0 100%; overflow-x:auto; scrollbar-width:none; }
+  }
+  @media (max-width:640px){
+    .rb-tabs{ padding:4px 4px 0; } .rb-stat .tool-btn-v-label, #btn-fs-edit, .rb-nav .slide-nav-counter{ display:none !important; }
+    .rb-nav{ gap:1px; } .rb-qat .tool-btn-v, .rb-qat .tool-btn-v-wrap{ width:32px !important; } .rb-qat-sep{ display:none; }
+  }
+  @media (max-width:640px){   /* 手機：左側欄展開時蓋在投影片上，不把投影片擠扁 */
+    body:not(.focus) .app:not(.student-mode):not(.present) .layout:not(.sidebar-collapsed){ grid-template-columns:44px 1fr !important; }
+    body:not(.focus) .app:not(.student-mode):not(.present) .layout:not(.sidebar-collapsed) .sidebar{ width:min(300px,84vw); z-index:9100; box-shadow:0 10px 30px rgba(0,0,0,.3); }
+    .rb-nav .rb-collapse-btn{ width:28px; overflow:hidden; white-space:nowrap; padding:3px 6px; }
+  }
   .rb-panels{ min-height:82px; }
   /* 收合功能區（像 PowerPoint 的「摺疊功能區」）：只留頁籤列，畫布多出約 100px 高；點頁籤會暫時浮出面板，點別處就收回 */
   .draw-toolbar-top.rb-collapsed .rb-panels{ display:none; }
   .draw-toolbar-top.rb-collapsed.rb-peek{ position:relative; }
   .draw-toolbar-top.rb-collapsed.rb-peek .rb-panels{ display:block; position:absolute; left:0; right:0; top:100%; z-index:9004; background:var(--surface,#fff); border:1.5px solid rgba(28,33,30,.15); border-radius:0 0 12px 12px; box-shadow:0 10px 24px rgba(0,0,0,.22); }
   /* 學生在投影片上自己打的字：存在各自的 stexts/{學生} 底下，不動老師的投影片文字；全班都看得到，只有自己能改 */
-  .stext-layer{ position:absolute; inset:0; pointer-events:none; z-index:6; overflow:hidden; }
+  .stext-layer{ position:absolute; inset:0; pointer-events:none; z-index:6; overflow:visible; }
   .stext{ position:absolute; white-space:pre-wrap; font-weight:700; line-height:1.25; max-width:80%; text-shadow:0 0 3px rgba(255,255,255,.9); }
   .stext.mine{ outline:1.5px dashed rgba(224,112,77,.55); outline-offset:2px; border-radius:3px; }
 .passage-card{ max-width:980px; margin:4px auto 14px; padding:14px 22px 16px; background:#FFFCF5; border:1.5px solid rgba(28,33,30,.14); border-left:6px solid var(--seal); border-radius:14px; box-shadow:0 1px 6px rgba(0,0,0,.05); }
@@ -2287,42 +2335,42 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   <div class="layout" id="classroom-view" style="display:none;">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-head-btns">
+        <span class="sb-sum" id="sb-sum"></span>
         <button type="button" class="sidebar-collapse-btn" id="btn-narrow-sidebar" title="縮成窄條／展開 Narrow strip / Expand"><span class="sidebar-narrow-icon">⇤</span><span class="sidebar-collapse-label">窄條 Narrow</span></button>
         <button type="button" class="sidebar-collapse-btn" id="btn-toggle-sidebar" title="收合／展開左側欄 Collapse/Expand"><span class="sidebar-collapse-icon">◀</span><span class="sidebar-collapse-label">收合 Collapse</span></button>
       </div>
       <div class="sidebar-inner" id="sidebar-inner">
-        <button class="btn btn-primary btn-new" id="btn-new-section" type="button">＋ 新增大題 Add Section</button>
-        <button class="btn btn-sm" id="btn-outline" type="button" style="width:100%;margin-top:6px;" title="一次看全部大題與小題，可以移動、點進去、編輯、隱藏">📋 大綱 Outline</button>
-
-        <!-- 2026-09-29：投影片不算是「題目」，是上課用的主要內容，所以獨立成跟「新增大題」同一層級的
-             按鈕，不再跟(需要設定題型／答案的)大題編輯流程混在一起。原本「新增投影片」跟「匯入投影片」
-             是兩顆各自獨立、樣式又比「新增大題」淡一階的按鈕，看起來像次要功能；老師反應這兩個在她
-             心裡是跟「新增大題」同一層級的功能，應該合併成一顆、樣式也要完全比照「新增大題」。改成
-             跟下面「編輯題庫」選單同一套「按鈕點開小選單」的做法（.bank-menu-wrap/.bank-menu-pop），
-             但外層按鈕直接套用 .btn-primary.btn-new，看起來就跟「新增大題」一樣是主要功能。 -->
-        <div class="bank-menu-wrap" id="add-slide-menu-wrap" style="margin-top:8px;">
-          <button type="button" class="btn btn-primary btn-new" id="btn-add-slide-menu" title="新增一張投影片：可以是空白投影片，也可以直接匯入 PDF 簡報 Add a slide — blank, or imported from a PDF">🖼️ 新增投影片 Add Slide</button>
-          <div class="bank-menu-pop" id="add-slide-menu-pop">
-            <button type="button" class="bank-menu-item" id="btn-new-slide" title="新增一張空白投影片（不是題目，是上課內容，可以直接畫記／貼圖）Add a blank slide — not a question, just teaching content you can draw or paste on">🖼️ 空白投影片 Blank Slide</button>
-            <button type="button" class="bank-menu-item" id="btn-import-slides-top" title="匯入簡報：選 PowerPoint（.pptx，文字／圖片／圖案／音檔會變成可編輯的物件）或 PDF（每一頁變成一張底圖）。舊的 .ppt 請先另存成 .pptx。 Import a .pptx (editable objects) or a PDF (one image per page)">📥 匯入簡報（PowerPoint .pptx／PDF）Import Slides</button>
-            <button type="button" class="bank-menu-item" id="btn-deck-export-pptx" title="把目前這份簡報匯出成 PowerPoint（.pptx）：文字、圖片、圖案可以在 PowerPoint 裡編輯；手寫筆跡會合成一張透明圖片。">📤 匯出成 PowerPoint（.pptx）Export</button>
-            <button type="button" class="bank-menu-item" id="btn-deck-export-pdf" title="把目前這份簡報每一頁匯出成一份 PDF（可以當講義發給學生）。">📤 匯出成 PDF（講義）Export PDF</button>
+        <!-- 2026-12-22 重排：原本四顆大按鈕直排佔掉半個側欄，改成一列工具：新增（投影片／大題）、整理、大綱、更多（匯出、題庫） -->
+        <div class="sb-bar" id="sb-bar">
+          <div class="bank-menu-wrap" id="add-slide-menu-wrap">
+            <button type="button" class="btn btn-primary" id="btn-add-slide-menu" title="新增投影片、匯入簡報、新增練習大題 Add">＋ 新增</button>
+            <div class="bank-menu-pop" id="add-slide-menu-pop">
+              <button type="button" class="bank-menu-item mi-slide" id="btn-new-slide" title="新增一份空白投影片（自成一節）。只想在某一節加一頁，按那一節右邊的＋">🖼️ 新的一節投影片</button>
+              <button type="button" class="bank-menu-item mi-slide" id="btn-import-slides-top" title="選 PowerPoint（.pptx，文字／圖片／圖案／音檔會變成可編輯的物件）或 PDF（每一頁變成一張底圖）。舊的 .ppt 請先另存成 .pptx。">📥 匯入 PowerPoint／PDF</button>
+              <button type="button" class="bank-menu-item mi-quiz" id="btn-new-section" title="選擇題、填空、連連看、句子重組、錄音… Add Section">📝 新的練習大題</button>
+            </div>
+          </div>
+          <button type="button" class="btn sb-tool" id="btn-sb-sorter" title="整理檢視：大縮圖、一次選很多頁、拖曳重排">🗂<span class="sb-l"> 整理</span></button>
+          <button type="button" class="btn sb-tool" id="btn-outline" title="大綱：一次看全部大題與小題，可以移動、點進去、編輯、隱藏">📋<span class="sb-l"> 大綱</span></button>
+          <div class="bank-menu-wrap" id="bank-menu-wrap">
+            <button type="button" class="btn sb-tool" id="btn-bank-menu" title="更多：匯出、尋找取代、題庫工具" aria-label="更多">⋯</button>
+            <div class="bank-menu-pop" id="bank-menu-pop">
+              <div class="bank-menu-h mi-slide">投影片</div>
+              <button type="button" class="bank-menu-item mi-slide" id="btn-sb-find">🔎 尋找與取代</button>
+              <button type="button" class="bank-menu-item mi-slide" id="btn-deck-export-pptx" title="匯出成 PowerPoint（.pptx）：文字、圖片、圖案可以在 PowerPoint 裡編輯；手寫筆跡會合成一張透明圖片。">📤 匯出 PowerPoint</button>
+              <button type="button" class="bank-menu-item mi-slide" id="btn-deck-export-pdf" title="每一頁匯出成一份 PDF（可以當講義發給學生）。">📤 匯出 PDF 講義</button>
+              <div class="bank-menu-h mi-quiz">練習題</div>
+              <button type="button" class="bank-menu-item mi-quiz" id="btn-weight-table">📊 配分表</button>
+              <button type="button" class="bank-menu-item mi-quiz" id="btn-table-editor">✏️ 用表格編輯題目</button>
+              <button type="button" class="bank-menu-item mi-quiz" id="btn-gen-all-tts">🔊 產生全部聽力音檔</button>
+              <button type="button" class="bank-menu-item mi-quiz" id="btn-import-excel">📥 匯入 Excel 題庫</button>
+              <button type="button" class="bank-menu-item mi-quiz" id="btn-export-excel">📤 匯出 Excel 題庫</button>
+              <button type="button" class="bank-menu-item mi-quiz" id="btn-dl-template">📄 下載 Excel 範本</button>
+            </div>
           </div>
         </div>
         <input type="file" id="import-slides-top-file" accept=".pptx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" style="display:none;">
-
-        <div class="bank-menu-wrap" id="bank-menu-wrap">
-          <button type="button" class="btn btn-sm" id="btn-bank-menu" style="width:100%; justify-content:center; margin-top:8px; border:1.5px solid var(--bamboo); color:var(--bamboo); font-weight:700;">編輯題庫 Edit Questions</button>
-          <div class="bank-menu-pop" id="bank-menu-pop">
-            <button type="button" class="bank-menu-item" id="btn-weight-table">📊 配分表 Score Table</button>
-            <button type="button" class="bank-menu-item" id="btn-gen-all-tts">🔊 一次產生全部聽力音檔 Generate all listening audio</button>
-            <button type="button" class="bank-menu-item" id="btn-table-editor">表格編輯題庫 Edit as Table</button>
-            <button type="button" class="bank-menu-item" id="btn-import-excel">匯入 Excel 題庫 Import Excel</button>
-            <button type="button" class="bank-menu-item" id="btn-export-excel">匯出 Excel 題庫 Export to Excel</button>
-            <button type="button" class="bank-menu-item" id="btn-dl-template">下載範本檔 Download Template</button>
-          </div>
-          <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" style="display:none;">
-        </div>
+        <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" style="display:none;">
 
         <div class="section-list" id="section-tree-list"></div>
       </div>
@@ -4652,11 +4700,11 @@ window.mmTA = (function(){
   }
   function saveStateText(sv){
     function hm(t){ var d = new Date(t || Date.now()); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
-    if(sv.st === "ok") return { a: "✔ 已同步<br>" + hm(sv.at), b: "✔ 已同步到雲端 " + hm(sv.at), warn: false };
-    if(sv.st === "busy") return { a: "⏳ 儲存中…", b: "⏳ 儲存中…", warn: false };
-    if(sv.st === "conflict") return { a: "⚠ 要重新<br>整理", b: "⚠ 沒存到：要重新整理", warn: true };
-    if(sv.st === "offline") return { a: "⚠ 沒有網路<br>按我重試", b: "⚠ 沒有網路，還沒存到雲端", warn: true };
-    return { a: "⚠ 沒存到<br>按我重試", b: "⚠ 還沒存到雲端（按我重試）", warn: true };
+    if(sv.st === "ok") return { b: "✔ 已同步到雲端 " + hm(sv.at), warn: false };
+    if(sv.st === "busy") return { b: "⏳ 儲存中…", warn: false };
+    if(sv.st === "conflict") return { b: "⚠ 沒存到：要重新整理", warn: true };
+    if(sv.st === "offline") return { b: "⚠ 沒有網路，還沒存到雲端", warn: true };
+    return { b: "⚠ 還沒存到雲端（按我重試）", warn: true };
   }
   async function saveNowAndReport(){
     if(!saveUiActive()){ toast(currentTeacher ? "這裡的內容會自動即時存到雲端，不需要另外存。" : "目前是離線／示範模式：修改會自動存在這台電腦，連線登入後才會同步到雲端。"); return; }
@@ -4683,7 +4731,6 @@ window.mmTA = (function(){
       var act = saveUiActive(), btn = document.getElementById("btn-save-now");
       if(!act){ if(saveChipEl) saveChipEl.style.display = "none"; return; }
       var sv = saveStateNow(), tx = saveStateText(sv);
-      if(btn && btn.isConnected){ var lab = btn.querySelector(".tool-btn-v-label"), key = sv.st + (sv.at ? Math.floor(sv.at / 60000) : 0); if(lab && btn.dataset.st !== key){ btn.dataset.st = key; lab.innerHTML = tx.a; btn.style.color = tx.warn ? "#B23B32" : ""; btn.classList.toggle("active", sv.st === "ok"); } }
       var ribbonShown = !!(btn && btn.isConnected && btn.offsetParent);
       if(!saveChipEl){
         saveChipEl = document.createElement("button"); saveChipEl.type = "button"; saveChipEl.id = "mm-savechip"; saveChipEl.title = "按一下＝立即存檔（存到雲端並核對）";
@@ -6354,6 +6401,8 @@ window.mmTA = (function(){
     var savedPrev = localStorage.getItem("hanyu_sidebar_prev_mode"); sidebarPrevMode = (savedPrev === "narrow") ? "narrow" : "full";
     var savedW = parseInt(localStorage.getItem("hanyu_sidebar_w"), 10); if(savedW) sidebarWidth = Math.max(SIDEBAR_MIN_W, Math.min(SIDEBAR_MAX_W, savedW));
   }catch(e){}
+  var sidebarPhone = window.innerWidth <= 640;   // 手機：一進來先收起左側欄，投影片才看得到；展開時蓋在上面，不記到這台裝置的設定
+  if(sidebarPhone) sidebarMode = "collapsed";
   function broadcastSidebarResize(){
     // 收合/展開/調寬側欄不是瀏覽器視窗真的變大小，不會自動觸發 resize 事件，但小白板／生字練習的畫布是依「目前量到的
     // 可用空間」撐到最大（見 fitCanvasToViewport），要廣播一次 resize 讓已經掛在畫面上的畫布重新量測；
@@ -6376,7 +6425,7 @@ window.mmTA = (function(){
       var ni = btnNarrowSidebar.querySelector(".sidebar-narrow-icon"); if(ni) ni.textContent = mode === "narrow" ? "⇥" : "⇤";
       var nl = btnNarrowSidebar.querySelector(".sidebar-collapse-label"); if(nl) nl.textContent = mode === "narrow" ? "展開 Expand" : "窄條 Narrow";
     }
-    try{ localStorage.setItem("hanyu_sidebar_mode", mode); localStorage.setItem("hanyu_sidebar_prev_mode", sidebarPrevMode); localStorage.setItem("hanyu_sidebar_collapsed", mode === "collapsed" ? "1" : "0"); }catch(e){}
+    if(!sidebarPhone) try{ localStorage.setItem("hanyu_sidebar_mode", mode); localStorage.setItem("hanyu_sidebar_prev_mode", sidebarPrevMode); localStorage.setItem("hanyu_sidebar_collapsed", mode === "collapsed" ? "1" : "0"); }catch(e){}
     if(!noBroadcast) broadcastSidebarResize();
   }
   if(btnToggleSidebar) btnToggleSidebar.onclick = function(){ applySidebarMode(sidebarMode === "collapsed" ? sidebarPrevMode : "collapsed"); };
@@ -7336,24 +7385,25 @@ window.mmTA = (function(){
     if(bg && !(Number(pr.canvasRatio || q.canvasRatio) > 0)){ var dim = await loadImgSize(bg); if(dim) ratio = Math.max(0.4, Math.min(3, dim.w / dim.h)); }
     var W = 1200, H = Math.round(W / ratio), scale = W / 640;
     var pgBgC = pr.bgColor || q.bgColor || "", pgBgO = pr.bgOp != null ? pr.bgOp : (q.bgOp != null ? q.bgOp : 1);
-    var h = '<div class="canvas" style="width:' + W + 'px;height:' + H + 'px;' + (/^#[0-9a-fA-F]{6}$/.test(pgBgC) ? 'background:' + exportRgba(pgBgC, pgBgO) + ';' : '') + '">';
+    var extP = pageExtOf(pr, ratio), off = Math.round(W * extP / 100), WT = W + off * 2;
+    var h = '<div class="canvas" style="width:' + WT + 'px;height:' + H + 'px;' + (/^#[0-9a-fA-F]{6}$/.test(pgBgC) ? 'background:' + exportRgba(pgBgC, pgBgO) + ';' : '') + '"><div class="canvas" style="position:absolute;left:' + off + 'px;top:0;width:' + W + 'px;height:' + H + 'px;overflow:visible;background:none">';
     if(bg) h += '<img class="bg" src="' + bg + '" alt="">';
     var exportImgs = [];
     for(var ii = 0; ii < (pr.images || []).length; ii++){ var imx = pr.images[ii]; exportImgs.push(Object.assign({}, imx, { src: await refToDataUrl(imx.src) })); }
     exportImgs.forEach(function(im){
       h += '<img class="pic" src="' + im.src + '" alt="" style="left:' + im.x + '%;top:' + im.y + '%;width:' + im.w + '%;' + (im.h ? 'height:' + im.h + '%;object-fit:fill;' : 'aspect-ratio:1 / ' + (im.ar || 1) + ';') + '">';
     });
-    var ink = strokesToPng(pr.strokes || [], W, H, scale);
-    if(ink) h += '<img class="ink" src="' + ink + '" alt="">';
+    var ink = strokesToPng(!off ? (pr.strokes || []) : (pr.strokes || []).map(function(st){ return Object.assign({}, st, { points: (st.points || []).map(function(p){ return { x: (p.x * W / 100 + off) / WT * 100, y: p.y }; }) }); }), WT, H, scale);
+    if(ink) h += '<img class="ink" src="' + ink + '" alt=""' + (off ? ' style="left:-' + off + 'px;width:' + WT + 'px"' : '') + '>';
     if((pr.shapes || []).length) h += '<svg class="shp" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + (pr.shapes || []).map(function(sh){ return shapeToSvg(sh, W, H, scale); }).join("") + '</svg>';
     (pr.texts || []).forEach(function(t){
       var cls = "mt" + (t.list === "bullet" ? " list-bullet" : (t.list === "number" ? " list-number" : "")) + (t.indent === "first" ? " ind-first" : (t.indent === "hang" ? " ind-hang" : ""));
       var bold = (t.bold === undefined) ? true : !!t.bold;
       h += '<div class="' + cls + '" style="left:' + t.x + '%;top:' + t.y + '%;font-size:' + Math.round((t.fontSize || 36) * scale) + 'px;font-weight:' + (bold ? 700 : 400) + ';color:' + escapeHtml(t.color || "#2B2320") + ';text-align:' + (t.align || "left") + ';' + (t.bgOn ? 'background:' + exportRgba(t.bgColor, t.bgOp) + ';padding:.12em .45em;border-radius:.3em;' : '') + (t.w ? 'width:' + t.w + '%;max-width:' + t.w + '%;white-space:pre-wrap;word-break:break-word;' : '') + '">' + buildPhoneticHtml(t.text, t.phoneticOverride, t.ph, t.spans ? { map: mmSpanMap(t), base: t.fontSize || 36 } : null) + '</div>';
     });
-    h += '</div>';
-    var kPrint = Math.min(1000 / W, 690 / H);
-    return { W: W, H: H, kPrint: kPrint, html: h };
+    h += '</div></div>';
+    var kPrint = Math.min(1000 / WT, 690 / H);
+    return { W: WT, H: H, kPrint: kPrint, html: h };
   }
   function genericQuestionHtml(sec, q){
     var rows = [];
@@ -8249,7 +8299,8 @@ window.mmTA = (function(){
     if(!refEl){ clearMyRoomCursor(); return; }
     var rect = refEl.getBoundingClientRect();
     if(!rect.width || !rect.height){ clearMyRoomCursor(); return; }
-    if(e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom){
+    var wgX = refEl.classList.contains("has-wing") ? wingOf(rect.width / rect.height) / 100 * rect.width : 0;   // 頁面兩側也算
+    if(e.clientX < rect.left - wgX || e.clientX > rect.right + wgX || e.clientY < rect.top || e.clientY > rect.bottom){
       clearMyRoomCursor();
       return;
     }
@@ -8316,6 +8367,22 @@ window.mmTA = (function(){
       }, function(){ done(null); });
     });
   }
+  // 頁面左右兩側的可用區：頁面比較窄（作業圖、3:2）時，兩側的空白也算這一頁，全班都看得到。
+  // 寬度是「頁面寬的百分比」，只跟頁面比例有關，每台裝置算出來一樣；最寬到整體 2.2:1。
+  function wingOf(ratio){ return Math.max(0, Math.min(45, Math.floor((2.2 / (ratio || 1.5) - 1) / 2 * 100))); }
+  // 這一頁的內容實際超出頁面左右多少（百分比，兩側取大的）。螢幕比較窄的裝置、縮圖、匯出都要照這個把畫面放寬，才看得到兩側的東西。
+  function pageExtOf(prog, ratio){
+    var wing = wingOf(ratio), m = 0; if(!wing || !prog) return 0;
+    function add(l, r){ if(!(l <= r) || l >= 100 + wing || r <= -wing) return; m = Math.max(m, -l, r - 100); }   // 整個放在可用區之外的是備用物件，不算
+    (prog.strokes || []).forEach(function(st){ if(st.isEraser || !st.points || st.points.length < 2) return; var a = 1e9, b = -1e9; st.points.forEach(function(p){ if(p.x < a) a = p.x; if(p.x > b) b = p.x; }); add(a, b); });
+    (prog.images || []).forEach(function(o){ add(o.x - o.w / 2, o.x + o.w / 2); });
+    ["shapes", "tables", "medias"].forEach(function(k){ (prog[k] || []).forEach(function(o){ add(o.x, o.x + (o.w || 0)); }); });
+    function tw(t){ if(t.w) return t.w; var mx = 0; String(t.text || "").split("\n").forEach(function(ln){ var n = 0; Array.from(ln).forEach(function(c){ n += c.charCodeAt(0) > 255 ? 1 : 0.55; }); if(n > mx) mx = n; }); return mx * (t.fontSize || 36) / 640 * 100; }
+    (prog.texts || []).forEach(function(t){ var w = tw(t); add(t.x - w / 2, t.x + w / 2); });
+    var sx = prog.stexts || {}; Object.keys(sx).forEach(function(k){ var its = (sx[k] || {}).items || []; Object.keys(its).forEach(function(i){ var t = its[i]; if(t && t.x != null) add(t.x, t.x + Math.min(80, tw(t))); }); });
+    if(m < 2) return 0;   // 只是筆尖稍微出去一點，不用為它縮小整頁
+    return Math.min(wing, Math.ceil((m + 3) / 2) * 2);
+  }
   function drawSlideThumb(q, cb, W0, asCanvas, live, progOverride){
     var prog0 = progOverride || getProgress(q.id) || {}, rvl = prog0.revealStep || 0;
     var prog = live ? Object.assign({}, prog0) : prog0;
@@ -8327,13 +8394,14 @@ window.mmTA = (function(){
       var fr0 = Number(prog.canvasRatio || q.canvasRatio) || 0;
       var ratio = fr0 > 0 ? fr0 : (bgImg ? Math.max(0.4, Math.min(3, bgImg.naturalWidth / bgImg.naturalHeight)) : 1.5);
       var W = W0 || 192, H = Math.max(40, Math.round(W / ratio));
-      var c = document.createElement("canvas"); c.width = W; c.height = H;
-      var x = c.getContext("2d");
-      x.fillStyle = "#FFFCF7"; x.fillRect(0, 0, W, H);
+      var off = Math.round(W * pageExtOf(prog, ratio) / 100);   // 兩側有內容：縮圖／匯出的畫面跟著放寬
+      var c = document.createElement("canvas"); c.width = W + off * 2; c.height = H;
+      var x = c.getContext("2d"); x.translate(off, 0);
+      x.fillStyle = "#FFFCF7"; x.fillRect(-off, 0, W + off * 2, H);
       var tbc = prog.bgColor || q.bgColor || "", tbo = (prog.bgOp != null ? prog.bgOp : (q.bgOp != null ? q.bgOp : 1));
       var fsec = findSectionForQuestion(q.id), mst = (fsec && fsec.sec.master) || null;
       if(!/^#[0-9a-fA-F]{6}$/.test(tbc) && mst && /^#[0-9a-fA-F]{6}$/.test(mst.bgColor || "")){ tbc = mst.bgColor; tbo = mst.bgOp != null ? mst.bgOp : 1; }
-      if(/^#[0-9a-fA-F]{6}$/.test(tbc)){ x.save(); x.globalAlpha = tbo; x.fillStyle = tbc; x.fillRect(0, 0, W, H); x.restore(); }
+      if(/^#[0-9a-fA-F]{6}$/.test(tbc)){ x.save(); x.globalAlpha = tbo; x.fillStyle = tbc; x.fillRect(-off, 0, W + off * 2, H); x.restore(); }
       if(bgImg){
         var s0 = Math.min(W / bgImg.naturalWidth, H / bgImg.naturalHeight);
         var bw0 = bgImg.naturalWidth * s0, bh0 = bgImg.naturalHeight * s0;
@@ -8376,8 +8444,8 @@ window.mmTA = (function(){
           yy += rh;
         });
       });
-      var lc = document.createElement("canvas"); lc.width = W; lc.height = H;
-      var l = lc.getContext("2d");
+      var lc = document.createElement("canvas"); lc.width = W + off * 2; lc.height = H;
+      var l = lc.getContext("2d"); l.translate(off, 0);
       (prog.strokes || []).forEach(function(st){
         if(!st.points || st.points.length < 2) return;
         l.save();
@@ -8388,7 +8456,7 @@ window.mmTA = (function(){
         for(var k = 1; k < st.points.length; k++) l.lineTo(st.points[k].x * W / 100, st.points[k].y * H / 100);
         l.stroke(); l.restore();
       });
-      x.drawImage(lc, 0, 0);
+      x.drawImage(lc, -off, 0);
       (prog.texts || []).forEach(function(t){
         var fs = (t.fontSize || 36) * sc;
         x.font = ((t.bold === undefined || t.bold) ? "700 " : "400 ") + fs + 'px "MM Latin",Iansui,serif';
@@ -9911,7 +9979,7 @@ window.mmTA = (function(){
     if(!proj || typeof html2canvas === "undefined" || window.__grade) return null;
     var origQ = proj.currentQId, res = [];
     var st = document.createElement("style");
-    st.textContent = ".text-step-badge,.resize-handle,.tb-edge,.select-marquee,.crop-handle,.sel-handle{display:none !important;}";
+    st.textContent = ".text-step-badge,.resize-handle,.tb-edge,.select-marquee,.crop-handle,.sel-handle{display:none !important;}.page-wing{border-color:transparent !important;}.canvas-stage-wrap.has-wing{border-left-color:transparent !important;border-right-color:transparent !important;}";
     document.head.appendChild(st);
     try{
       try{ if(document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){}
@@ -9930,7 +9998,8 @@ window.mmTA = (function(){
           if(wrap){
             var rect = wrap.getBoundingClientRect(), cs = getComputedStyle(wrap), bw = parseFloat(cs.borderTopWidth) || 0;
             var k = Math.max(0.3, Math.min(3, (targetW || 1600) / Math.max(1, rect.width)));
-            var raw = await html2canvas(wrap, { logging: false, backgroundColor: "#FFFFFF", useCORS: true, scale: k });
+            var exPx = Math.round((Number(wrap.dataset.ext) || 0) / 100 * (rect.width - bw * 2));   // 頁面兩側有內容：連兩側一起拍
+            var raw = await html2canvas(wrap, Object.assign({ logging: false, backgroundColor: "#FFFFFF", useCORS: true, scale: k }, exPx ? { x: -exPx, width: rect.width + exPx * 2 } : {}));
             var cut = Math.round(bw * k);   // 去掉畫布外框與圓角（那只是編輯畫面的外框）
             cv = document.createElement("canvas"); cv.width = Math.max(1, raw.width - cut * 2); cv.height = Math.max(1, raw.height - cut * 2);
             var cx = cv.getContext("2d"); cx.fillStyle = "#FFFFFF"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(raw, cut, cut, cv.width, cv.height, 0, 0, cv.width, cv.height);
@@ -9995,6 +10064,8 @@ window.mmTA = (function(){
         var bgRef = prog.bgImage || q.bgImage || "", bgEl = await loadThumbImg(bgRef);
         var fr = Number(prog.canvasRatio || q.canvasRatio) || 0;
         var ratio = fr > 0 ? fr : (bgEl ? Math.max(0.4, Math.min(3, bgEl.naturalWidth / bgEl.naturalHeight)) : 1.5);
+        // 兩側有內容：頁面本身縮小一點、整頁置中（最後把每個物件的 x 一起往右移 OX）
+        let extP = pageExtOf(prog, ratio), WE = Math.round(12192000 / (1 + extP / 50)), OX = Math.round((12192000 - WE) / 2);
         var HE = Math.round(WE / ratio); slideRatios.push(HE);
         var rels = [], shapesXml = [], nid = 2;
         var X = function(pct){ return Math.round(pct / 100 * WE); }, Y = function(pct){ return Math.round(pct / 100 * HE); };
@@ -10032,7 +10103,7 @@ window.mmTA = (function(){
         async function addStrokes(){
           strokeDone = true;
           var sts = (prog.strokes || []).filter(function(st){ return st.points && st.points.length > 1; }); if(!sts.length) return;
-          var CW = 1600, CH = Math.round(CW / ratio), sc = CW / 640, c = document.createElement("canvas"); c.width = CW; c.height = CH; var l = c.getContext("2d");
+          var CW = 1600, CH = Math.round(CW / ratio), sc = CW / 640, co = Math.round(CW * extP / 100), c = document.createElement("canvas"); c.width = CW + co * 2; c.height = CH; var l = c.getContext("2d"); l.translate(co, 0);
           sts.forEach(function(st){
             l.save();
             if(st.isEraser){ l.globalCompositeOperation = "destination-out"; l.lineWidth = Math.max(1, st.size * 2.5 * sc); }
@@ -10041,7 +10112,7 @@ window.mmTA = (function(){
             for(var k = 1; k < st.points.length; k++) l.lineTo(st.points[k].x * CW / 100, st.points[k].y * CH / 100);
             l.stroke(); l.restore();
           });
-          await addPic(c.toDataURL("image/png"), 0, 0, WE, HE, null, "手寫筆跡");
+          await addPic(c.toDataURL("image/png"), -OX, 0, WE + OX * 2, HE, null, "手寫筆跡");
         }
         var mc = document.createElement("canvas").getContext("2d");
         for(var ei = 0; ei < entries.length; ei++){
@@ -10120,10 +10191,15 @@ window.mmTA = (function(){
         if(mm.footer && mm.footer.text) footBox(mm.footer.text, mm.footer, "頁尾");
         if(mm.pageNum && mm.pageNum.on) footBox(info.meta[si].no + (mm.pageNum.total ? " / " + info.meta[si].total : ""), mm.pageNum, "頁碼");
         if(mm.logo && mm.logo.src){ var lw2 = WE * (mm.logo.w || 10) / 100, lim = await loadThumbImg(mm.logo.src), lh2 = lim ? lw2 * lim.naturalHeight / lim.naturalWidth : lw2, c = mm.logo.corner || "tr"; await addPic(mm.logo.src, c[1] === "l" ? WE * 0.02 : WE * 0.98 - lw2, c[0] === "t" ? HE * 0.025 : HE * 0.975 - lh2, lw2, lh2, null, "標誌"); }
+        if(OX) shapesXml = shapesXml.map(function(sx){ return sx.replace(/<a:off x="(-?\d+)"/, function(_, n){ return '<a:off x="' + (Number(n) + OX) + '"'; }); });
         slideXmls.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld>' + bgXml + '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' + shapesXml.join("") + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>');
         slideRels.push(rels);
       }
       var HEmax = slideRatios.length ? Math.max.apply(null, slideRatios) : Math.round(WE / 1.5);   // 各節比例不同時取最高的，內容才不會被切掉
+      slideXmls = slideXmls.map(function(sx, i){   // 比較扁的那幾頁：上下置中，不要全部擠在上面
+        var dy = Math.round((HEmax - slideRatios[i]) / 2), at = sx.indexOf("</p:grpSpPr>"); if(dy < 1 || at < 0) return sx;
+        return sx.slice(0, at) + sx.slice(at).replace(/<a:off x="(-?\d+)" y="(-?\d+)"/g, function(_, x, y){ return '<a:off x="' + x + '" y="' + (Number(y) + dy) + '"'; });
+      });
       var NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
       var REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
       var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + (contentImgExt.png ? '<Default Extension="png" ContentType="image/png"/>' : "") + (contentImgExt.jpeg ? '<Default Extension="jpeg" ContentType="image/jpeg"/>' : "") +
@@ -10240,11 +10316,11 @@ window.mmTA = (function(){
             <span class="section-head-collapse-icon">${isCollapsed ? '▶' : '▼'}</span>
             <span class="section-head-title-text">${escapeHtml(sec.title)}${sec.hidden ? '（已隱藏）' : ''}</span>
           </div>
+          <span class="sec-n" title="${qKeys.length} ${sec.type === "board" ? "頁" : "題"}">${qKeys.length}</span>
+          <button type="button" class="sb-add" title="${sec.type === "board" ? "在這一節加一頁空白投影片" : "在這個大題加一題"}" aria-label="新增">＋</button>
+          <button type="button" class="sb-more" title="更多：改名稱、移動、隱藏、刪除…" aria-label="更多">⋯</button>
         </div>
-        <div class="section-head-meta">
-          <span class="badge">${typeMeta.label}</span>
-          <span class="section-q-count">${sec.type === "board" ? '共 ' + qKeys.length + ' 頁 ' + qKeys.length + ' ' + (qKeys.length === 1 ? 'Slide' : 'Slides') : '共 ' + qKeys.length + ' 小題 ' + qKeys.length + ' ' + (qKeys.length === 1 ? 'Question' : 'Questions') + prSummary(sec, qKeys)}</span>
-        </div>
+        ${sec.type === "board" ? '' : '<div class="section-head-meta"><span class="section-q-count">' + typeMeta.label.replace(/ [A-Z].*$/, "") + prSummary(sec, qKeys) + '</span></div>'}
         <div class="section-head-actions">
           <button type="button" class="btn btn-sm btn-ghost btn-edit-sec" title="編輯大題（標題／說明／媒體）Edit Section" style="color:var(--ink-soft);">編輯</button>
           <button type="button" class="btn btn-sm btn-ghost btn-add-subq" title="${sec.type === "board" ? "新增投影片 Add Slide" : "新增小題 Add Question"}" style="color:var(--seal);">${sec.type === "board" ? "新增投影片" : "新增小題"}</button>
@@ -10272,6 +10348,8 @@ window.mmTA = (function(){
           delete secs[secId]; var nextList = getAllQuestionsList(); writeSections(secs, nextList.length ? nextList[0].question.id : null);
         }
       };
+      head.querySelector(".sb-add").onclick = function(e){ e.stopPropagation(); head.querySelector(".btn-add-subq").click(); };
+      head.querySelector(".sb-more").onclick = function(e){ e.stopPropagation(); openRowMenu(this, sec.title, sbSecMenu(sec), head); };
       block.appendChild(head);
 
       if(!isCollapsed){
@@ -10287,6 +10365,7 @@ window.mmTA = (function(){
             qBtn.setAttribute("draggable", "true");
             qBtn.title = dispTitle(sec, q);
             if(q.hidden || sec.hidden) qBtn.classList.add("is-hidden-q");
+            if(sec.type === "board" && /^\s*(投影片|第)?\s*\d*\s*(頁|張)?\s*$/.test(q.title || "")) qBtn.classList.add("no-name");
             if(sec.type === "board"){ qBtn.setAttribute("data-slide-row", "1"); qBtn.setAttribute("data-qid", qId); }
             qBtn.innerHTML = `
               <span class="q-item-left">
@@ -10297,6 +10376,7 @@ window.mmTA = (function(){
                 <span class="q-item-title">${escapeHtml(dispTitle(sec, q))}</span>
                 ${(!isCanvasSec(sec) && sec.type !== "hanzi" && sec.type !== "bingo" && sec.type !== "thermo" && q.weight && q.weight !== 1) ? `<span class="q-weight-tag" title="配分權重 Weight ×${q.weight}">×${q.weight}</span>` : ""}
               </span>
+              ${q.hidden ? '<span class="q-hid">已隱藏</span>' : ''}<span class="sb-more" role="button" title="更多：編輯、移動、隱藏、刪除…" aria-label="更多">⋯</span>
               ${isStudent ? '' : '<span class="q-move-btn" title="不用拖曳，直接選要移到哪裡">移動</span>'}
               ${isStudent || sec.hidden ? '' : '<span class="q-hide-btn" title="' + (q.hidden ? '顯示這' + (sec.type === "board" ? '頁' : '題') : '隱藏這' + (sec.type === "board" ? '頁' : '題') + '：學生看不到、翻頁跳過、不計分') + '">' + (q.hidden ? '已隱藏・顯示' : '隱藏') + '</span>'}
               <span class="q-action-btns">
@@ -10348,6 +10428,7 @@ window.mmTA = (function(){
             qBtn.onclick = function(e){
               var prb = e.target.closest(".q-pr");
               if(prb){ e.stopPropagation(); var onNow = prb.classList.contains("on"); try{ window.parent.postMessage({ mm: "practicedToggle", qid: qId, on: !onNow }, "*"); }catch(er){} return; }
+              var mb = e.target.closest(".sb-more"); if(mb){ e.stopPropagation(); openRowMenu(mb, (idx + 1) + ". " + dispTitle(sec, q), sbRowMenu(sec), qBtn); return; }
               if(e.target.closest(".q-action-btns")) return;
               if(sec.type === "board" && !isStudent && (e.metaKey || e.ctrlKey || e.shiftKey)){ e.preventDefault(); slideMultiClick(secId, qId, e.shiftKey); return; }
               slideMultiClear();
@@ -10383,7 +10464,45 @@ window.mmTA = (function(){
       }
       sectionTreeListEl.appendChild(block);
     });
+    sbBarState(secs, secKeys);
     slideMultiPaint();
+  }
+  // 上方工具列：有投影片才出現「整理」、有練習題才出現「大綱」；最上面顯示總數
+  function sbBarState(secs, secKeys){
+    var bar = document.getElementById("sb-bar"), sum = document.getElementById("sb-sum"); if(!bar) return;
+    var ns = 0, nq = 0, hs = false, hq = false;
+    secKeys.forEach(function(k){ var sc = secs[k]; if(!kindAllows(sc)) return; var n = Object.keys(sc.questions || {}).length; if(sc.type === "board"){ hs = true; ns += n; } else { hq = true; nq += n; } });
+    bar.classList.toggle("has-slide", hs); bar.classList.toggle("has-quiz", hq); bar.classList.toggle("has-both", hs && hq);
+    if(sum) sum.textContent = [hs ? ns + " 頁" : "", hq ? nq + " 題" : ""].filter(Boolean).join("・");
+  }
+  // 「⋯」選單：動作＝那一列原本的按鈕（所以各種模式的權限、確認視窗都跟原本一樣）
+  function sbSecMenu(sec){
+    var bd = sec.type === "board";
+    if(document.body.classList.contains("teach-mode")) return (bd ? [[".btn-sorter", "🗂 整理檢視"]] : []).concat([[".btn-hide-sec", sec.hidden ? "👁 顯示這一節" : "🙈 隱藏這一節"]]);
+    return [[".btn-edit-sec", "✏️ 改名稱、說明、附件"], [".btn-add-subq", bd ? "＋ 加一頁空白投影片" : "＋ 加一題"]].concat(bd ? [[".btn-sorter", "🗂 整理檢視"], [".btn-findrep", "🔎 尋找與取代"]] : [], [[".btn-move-sec", "↕️ 移動順序"], [".btn-hide-sec", sec.hidden ? "👁 顯示這一節" : "🙈 隱藏這一節"], [".btn-del-sec", "🗑 刪除這一節", 1]]);
+  }
+  function sbRowMenu(sec){
+    var cl = document.body.classList, lock = cl.contains("classcopy") && cl.contains("kind-quiz"), teach = cl.contains("teach-mode"), u = sec.type === "board" ? "頁" : "題";
+    return [!lock && !(teach && u === "頁") && [".btn-edit-q", u === "頁" ? "✏️ 改名稱、備註" : "✏️ 編輯這一題"], !lock && u === "頁" && [".btn-dup-q", "⧉ 複製這一頁"], [".q-move-btn", "↕️ 移到別的位置"], [".q-hide-btn", "🙈 隱藏／顯示這一" + u], !lock && [".btn-del-q", "🗑 刪除這一" + u, 1]].filter(Boolean);
+  }
+  function openRowMenu(anchor, title, items, row){
+    var was = slideCtxEl && slideCtxEl.__a === anchor; closeSlideCtx(); if(was) return;
+    var m = document.createElement("div"); m.className = "slide-ctx"; m.__a = anchor;
+    var h = document.createElement("div"); h.className = "slide-ctx-h"; h.textContent = String(title || "").slice(0, 26); m.appendChild(h);
+    items.forEach(function(it){
+      var src = row.querySelector(it[0]); if(!src) return;
+      if(it[2]) m.appendChild(document.createElement("hr"));
+      var b = document.createElement("button"); b.type = "button"; b.textContent = it[1]; if(it[2]) b.className = "danger";
+      b.onclick = function(ev){ ev.stopPropagation(); closeSlideCtx(); src.click(); }; m.appendChild(b);
+    });
+    document.body.appendChild(m); slideCtxEl = m; slideCtxOpenedAt = Date.now(); sbPlace(m, anchor);
+  }
+  // 把選單貼在按鈕下面；下面放不下就往上放，並留在畫面裡
+  function sbPlace(m, anchor){
+    var r = anchor.getBoundingClientRect(), W = m.offsetWidth, H = m.offsetHeight, top = r.bottom + 4;
+    if(top + H > window.innerHeight - 6) top = Math.max(6, r.top - H - 4);
+    if(top < 6 || top + H > window.innerHeight - 6) top = Math.max(6, window.innerHeight - H - 6);
+    m.style.left = Math.max(6, Math.min(r.left, window.innerWidth - W - 6)) + "px"; m.style.top = top + "px";
   }
 
   /* ================== 新增／編輯大題彈窗 ================== */
@@ -10503,7 +10622,10 @@ window.mmTA = (function(){
   var btnAddSlideMenu = document.getElementById("btn-add-slide-menu");
   var addSlideMenuPop = document.getElementById("add-slide-menu-pop");
   function closeAddSlideMenu(){ if(addSlideMenuPop) addSlideMenuPop.classList.remove("open"); }
-  if(btnAddSlideMenu) btnAddSlideMenu.onclick = function(e){ e.stopPropagation(); if(addSlideMenuPop) addSlideMenuPop.classList.toggle("open"); };
+  if(btnAddSlideMenu) btnAddSlideMenu.onclick = function(e){ e.stopPropagation(); if(bankMenuPop) bankMenuPop.classList.remove("open"); if(addSlideMenuPop && addSlideMenuPop.classList.toggle("open")) sbPlace(addSlideMenuPop, btnAddSlideMenu); };
+  if(addSlideMenuPop) addSlideMenuPop.addEventListener("click", function(e){ if(e.target.closest(".bank-menu-item")) closeAddSlideMenu(); });
+  var btnSbSorter = document.getElementById("btn-sb-sorter"); if(btnSbSorter) btnSbSorter.onclick = function(){ openSlideSorter(); };
+  var btnSbFind = document.getElementById("btn-sb-find"); if(btnSbFind) btnSbFind.onclick = function(){ openFindReplace(); };
   document.addEventListener("click", function(e){ if(addSlideMenuPop && addSlideMenuPop.classList.contains("open") && !e.target.closest("#add-slide-menu-wrap")) closeAddSlideMenu(); });
 
   var btnNewSlide = document.getElementById("btn-new-slide");
@@ -12027,7 +12149,7 @@ window.mmTA = (function(){
   var btnBankMenu = document.getElementById("btn-bank-menu");
   var bankMenuPop = document.getElementById("bank-menu-pop");
   function closeBankMenu(){ if(bankMenuPop) bankMenuPop.classList.remove("open"); }
-  if(btnBankMenu) btnBankMenu.onclick = function(e){ e.stopPropagation(); if(bankMenuPop) bankMenuPop.classList.toggle("open"); };
+  if(btnBankMenu) btnBankMenu.onclick = function(e){ e.stopPropagation(); closeAddSlideMenu(); if(bankMenuPop && bankMenuPop.classList.toggle("open")) sbPlace(bankMenuPop, btnBankMenu); };
   if(bankMenuPop) bankMenuPop.addEventListener("click", function(e){ if(e.target.closest(".bank-menu-item")) closeBankMenu(); });
   document.addEventListener("click", function(e){ if(bankMenuPop && bankMenuPop.classList.contains("open") && !e.target.closest("#bank-menu-wrap")) closeBankMenu(); });
 
@@ -13857,7 +13979,7 @@ window.mmTA = (function(){
     // 學生在看「投影片」時只能用畫筆、橡皮擦、清空畫布（只清筆跡）；不能動老師放的文字／圖片／圖案／表格，也不能改底圖或背景
     var deckStudent = !!(isStudent && slideSecInfo && slideSecInfo.sec.type === "board");
     // 老師按「放映」＝正式上課：放映前已經做好的文字／圖片／圖案／表格不能被選取、搬動、改字；只能用筆寫字、打字補充筆記、橡皮擦擦筆跡
-    // 「儲存定稿」：把這份簡報每一頁目前所有物件的 id 記成 finalIds。放映時，id 在 finalIds 裡的都是定稿內容，
+    // 定稿（以前是「儲存定稿」按鈕，現在按「放映」時自動做）：把這份簡報每一頁目前所有物件的 id 記成 finalIds。放映時，id 在 finalIds 裡的都是定稿內容，
     // 不能選取、搬動、改字、擦除；不在裡面的（上課中新寫的字、新打的文字方塊）才可以動。
     function curIds(){ var o = {}; [strokes, texts, images, shapes, tables, groups, medias].forEach(function(a){ (a || []).forEach(function(x){ if(x && x.id && !x.live) o[x.id] = 1; }); }); return o; }   // 上課中新寫的（live）不算定稿，永遠可以改
     function progIds(pr){ var o = {}; ["strokes", "texts", "images", "shapes", "tables", "groups", "medias"].forEach(function(k){ (pr[k] || []).forEach(function(x){ if(x && x.id && !x.live) o[x.id] = 1; }); }); return o; }
@@ -13876,6 +13998,10 @@ window.mmTA = (function(){
       return n;
     }
     function finalDirty(){ var pr = getProgress(q.id), fs = pr.finalIds || {}, cur = curIds(), k; for(k in cur) if(!fs[k]) return true; for(k in fs) if(!cur[k]) return true; return false; }
+    function sectionDirty(){
+      if(finalDirty()) return true; var qs = (slideSecInfo && slideSecInfo.sec.questions) || {};
+      return Object.keys(qs).some(function(qid){ if(qid === q.id) return false; var pr = getProgress(qid) || {}, fs = pr.finalIds || {}, cur = progIds(pr), k; for(k in cur) if(!fs[k]) return true; for(k in fs) if(!cur[k]) return true; return false; });
+    }
     function finalSetNow(){
       // 定稿是空的（例如整頁只有匯入的背景圖、沒有物件）時，資料庫不會存空的清單：有 finalAt 就代表存過了，不能每次都重存
       // （以前會一直重存→房間更新→又檢查→又重存，無限循環，畫面卡死、拖不動）
@@ -13891,7 +14017,7 @@ window.mmTA = (function(){
       if(isStudent || !(slideSecInfo && slideSecInfo.sec.type === "board") || window.__solo) return;
       var pr0 = getProgress(q.id);
       if(!pr0.finalAt) finalizeSection();
-      else if(finalDirty() && confirm("這份簡報在上次「儲存定稿」之後又有修改。\n\n按「確定」＝先儲存最新版，再開始放映\n按「取消」＝直接放映（鎖定的是上次儲存的版本）")) finalizeSection();
+      else if(sectionDirty()) finalizeSection();   // 一律鎖定最新內容，不再問（上課中新寫的 live 內容不會被鎖）
       undoStack.length = 0; redoStack.length = 0; updateUndoRedoBtns();   // 復原只能復原放映中的新內容，不會退回到定稿之前
     });
     function presentLock(){ if(window.__solo) return true; return !isStudent && !!(slideSecInfo && slideSecInfo.sec.type === "board") && container.classList.contains("canvas-fs-active") && !container.classList.contains("fs-edit"); }
@@ -14434,6 +14560,20 @@ window.mmTA = (function(){
         cWrap.style.background = "rgba(" + r + "," + g + "," + b2 + "," + op + ")";
       } else cWrap.style.background = "";
     }
+    var pageExt = 0, wingEls = null;
+    function placeWings(){
+      var wing = wingOf(BOARD_ASPECT_RATIO);
+      if(!wingEls){ wingEls = ["l", "r"].map(function(s){ var d = document.createElement("div"); d.className = "page-wing " + s; cWrap.insertBefore(d, cWrap.firstChild); return d; }); }
+      wingEls.forEach(function(d){ d.style.width = wing + "%"; d.style.display = wing ? "" : "none"; });
+      cWrap.classList.toggle("has-wing", wing > 0); cWrap.dataset.ext = String(pageExt);
+    }
+    // 頁面在舞台區裡該多大：兩側有內容時要連兩側一起放得下
+    function boardFit(aw, ah){ var w = aw / (1 + pageExt / 50), h = w / BOARD_ASPECT_RATIO; if(h > ah){ h = ah; w = h * BOARD_ASPECT_RATIO; } return [w, h]; }
+    function updatePageExt(){
+      if(isDrawing || inPlaceEdit || objDragActive()) return false;   // 正在寫、打字、拖曳時不要改變畫面大小
+      var e = pageExtOf({ strokes: strokes, texts: texts, images: images, shapes: shapes, tables: tables, medias: medias, stexts: (getProgress(q.id) || {}).stexts }, BOARD_ASPECT_RATIO);
+      if(e === pageExt) return false; pageExt = e; return true;
+    }
     function renderMaster(){
       var old = cWrap.querySelector(".master-layer"); if(old) old.remove();
       var m = getMaster(); if(!m) return;
@@ -14461,7 +14601,7 @@ window.mmTA = (function(){
     stageArea.className = "canvas-stage-area";
 
     var cWrap = document.createElement("div");
-    cWrap.className = "canvas-stage-wrap";
+    cWrap.className = "canvas-stage-wrap" + (isStudent ? " st-view" : "");
     applyPageBackground();
     setTimeout(renderMaster, 0);
     // 換頁效果：只有「同一份簡報裡從別頁翻過來」才播（第一次打開、重新整理都不播）。
@@ -14520,7 +14660,7 @@ window.mmTA = (function(){
       if(!stLayer.parentNode){ if(!cWrap) return; cWrap.appendChild(stLayer); }
       stLayer.innerHTML = ""; var all = (getProgress(q.id).stexts) || {}, sc = getScaleRatio();
       Object.keys(all).forEach(function(sid){ stItemsOf(all[sid]).forEach(function(it){
-        var d = document.createElement("div"); d.className = "stext" + (sid === myId ? " mine" : ""); d.dataset.id = it.id; d.dataset.sid = sid;
+        var d = document.createElement("div"); d.className = "stext" + (sid === myId ? " mine" : ""); d.dataset.id = it.id; d.dataset.sid = sid; if(it.x >= 97) d.style.width = "max-content";
         d.style.left = it.x + "%"; d.style.top = it.y + "%"; d.style.fontSize = Math.round((it.fontSize || 30) * sc) + "px"; d.style.color = it.color || "#1c211e"; stFill(d, it.text); stLayer.appendChild(d);
       }); });
     }
@@ -14778,11 +14918,12 @@ window.mmTA = (function(){
       var rbCur = "home"; try{ rbCur = sessionStorage.getItem("mm-ribbon-tab") || "home"; }catch(e){}
       var rbBar = document.createElement("div"); rbBar.className = "rb-tabs";
       var rbQat = document.createElement("div"); rbQat.className = "rb-qat"; rbBar.appendChild(rbQat);
+      var rbTabList = document.createElement("div"); rbTabList.className = "rb-tablist"; rbBar.appendChild(rbTabList);
       var rbPanels = {};
       rbTabs.forEach(function(t){
         var tb = document.createElement("button"); tb.type = "button"; tb.className = "rb-tab"; tb.textContent = t.name; tb.dataset.tab = t.id;
         tb.onclick = function(e){ e.stopPropagation(); rbShow(t.id, true); };
-        rbBar.appendChild(tb);
+        rbTabList.appendChild(tb);
         var pn = document.createElement("div"); pn.className = "rb-panel"; pn.dataset.tab = t.id; rbPanels[t.id] = pn;
       });
       var rbNavSlot = document.createElement("div"); rbNavSlot.className = "rb-nav"; rbBar.appendChild(rbNavSlot);
@@ -14878,40 +15019,39 @@ window.mmTA = (function(){
       ["undo", "redo"].forEach(function(k){ var n = itemNode(k); if(n){ n.classList.add("rb-qat-btn"); rbQat.appendChild(n); } });
       var qatSep = document.createElement("span"); qatSep.className = "rb-qat-sep"; rbQat.appendChild(qatSep);
       ["pen", "eraser", "clear"].forEach(function(k){ var n = itemNode(k); if(n){ n.classList.add("rb-qat-btn"); rbQat.appendChild(n); } });
-      var rbFsEdit = rbBtn("⛶", "全螢幕<br>編輯", function(){ container.dispatchEvent(new CustomEvent("mm-fs-edit")); }, "全螢幕編輯：畫布放到最大，功能區留在上方（Esc 退出）");
+      var rbFsEdit = rbBtn("⛶", "", function(){ container.dispatchEvent(new CustomEvent("mm-fs-edit")); }, "全螢幕編輯：畫布放到最大，功能區留在上方（Esc 退出）");
       rbFsEdit.id = "btn-fs-edit"; rbFsEdit.onclick = null; rbFsEdit.addEventListener("click", function(e){ e.stopPropagation(); container.dispatchEvent(new CustomEvent("mm-fs-edit")); }); rbNavSlot.appendChild(rbFsEdit);
       if(!isStudent && slideSecInfo && slideSecInfo.sec.type === "board" && !window.__solo){
-        if(!inRoom()){
-          var rbSaveNow = rbBtn("💾", "立即<br>存檔", function(){ saveNowAndReport(); }, "立即存檔：把這份教材的修改存到雲端（也存這台電腦的備份），存完會跟雲端核對、告訴你結果。你的修改本來就會自動存，這顆是讓你確定存好了用的");
-          rbSaveNow.id = "btn-save-now"; rbNavSlot.appendChild(rbSaveNow); setTimeout(refreshSaveUi, 50);
+        // 存檔狀態：一顆就好。平常顯示「已自動存檔」，有事（沒網路、圖片只在這台電腦）才變紅色；按下去才看得到細節和「現在就存一次」
+        var rbStat = rbBtn("", "", function(){ openStatMenu(); }, "你的修改會自動存檔，不用按。按一下看細節");
+        rbStat.id = "btn-save-now"; rbStat.classList.add("rb-stat"); rbNavSlot.insertBefore(rbStat, rbNavSlot.firstChild);
+        function rbStatInfo(){
+          var c = mediaCountsNow(), cloud = saveUiActive(), sv = cloud ? saveStateNow() : { st: navigator.onLine === false ? "offline" : "ok" };
+          var hm = sv.at ? " " + new Date(sv.at).toTimeString().slice(0, 5) : "";
+          if(sv.st === "conflict") return { i: "⚠", t: "沒存到，請重新整理", warn: 1, c: c, cloud: cloud };
+          if(sv.st === "offline") return { i: "⚠", t: "沒有網路", warn: 1, c: c, cloud: cloud };
+          if(sv.st === "fail") return { i: "⚠", t: "還沒存到雲端", warn: 1, c: c, cloud: cloud };
+          if(c.local) return { i: "⚠", t: c.local + " 個圖／音檔沒上傳", warn: 1, c: c, cloud: cloud };
+          if(sv.st === "busy") return { i: "⏳", t: "存檔中…", c: c, cloud: cloud };
+          return { i: "✔", t: "已自動存檔" + hm, c: c, cloud: cloud };
         }
-        var rbFinal = rbBtn("💾", "儲存<br>定稿", function(){
-          var n = finalizeSection(); refreshFinalBtn();
-          rbFinal.title = "已儲存定稿（共 " + n + " 個內容）：放映時這些內容不能更動，上課中仍可新增文字方塊與寫字";
-        }, "儲存定稿：做好最終版本時按。放映後這些內容就不能更動，上課中仍可新增文字方塊與寫字。（注意：這不是存檔！修改本來就會自動存；要確定存好，請按左邊的「立即存檔」）");
-        rbFinal.id = "btn-save-final"; rbNavSlot.appendChild(rbFinal);
-        // 圖片上傳狀態：已定稿＝排版內容存好了；圖片要另外確認有沒有上傳到雲端
-        var rbCloud = rbBtn("☁", "圖片<br>檢查中", function(){ mediaStatusDialog(); }, "檢查這份簡報的圖片、音檔有沒有上傳到雲端（沒上傳的，換一台電腦或學生就看不到）");
-        rbCloud.id = "btn-media-status"; rbNavSlot.appendChild(rbCloud);
-        function refreshCloudBtn(){
-          if(!rbCloud.isConnected) return; var c = mediaCountsNow(), lab = rbCloud.querySelector(".tool-btn-v-label");
-          var st = !c.total ? "none" : (c.local ? "warn" : "ok");
-          var txt = st === "none" ? "圖片<br>無需上傳" : (st === "ok" ? "✔ 圖片<br>已上傳" : "⚠ " + c.local + " 張<br>未上傳");
-          if(rbCloud.dataset.st !== st + c.local){ rbCloud.dataset.st = st + c.local; lab.innerHTML = txt; rbCloud.classList.toggle("active", st === "ok"); rbCloud.style.color = st === "warn" ? "#B23B32" : ""; }
+        function refreshStat(){
+          var x = rbStatInfo(), key = x.i + x.t; if(rbStat.dataset.st === key) return; rbStat.dataset.st = key;
+          rbStat.querySelector(".tool-btn-v-icon").textContent = x.i; rbStat.querySelector(".tool-btn-v-label").textContent = x.t; rbStat.classList.toggle("warn", !!x.warn);
         }
-        var cloudTimer = setInterval(function(){ if(!rbCloud.isConnected){ clearInterval(cloudTimer); return; } refreshCloudBtn(); }, 4000);
-        refreshCloudBtn();
-        function refreshFinalBtn(){
-          if(!document.body.contains(container) && !rbFinal.isConnected) return;
-          var pr1 = getProgress(q.id), lab = rbFinal.querySelector(".tool-btn-v-label");
-          var st = !pr1.finalAt ? "new" : (finalDirty() ? "dirty" : "ok");
-          var txt = st === "ok" ? "✔ 已定稿" : (st === "dirty" ? "儲存定稿<br>（有更動）" : "儲存<br>定稿");
-          if(rbFinal.dataset.st !== st){ rbFinal.dataset.st = st; lab.innerHTML = txt; rbFinal.classList.toggle("active", st === "ok"); rbFinal.style.color = st === "dirty" ? "#C4602A" : ""; }
+        function openStatMenu(){
+          var was = slideCtxEl && slideCtxEl.__a === rbStat; closeSlideCtx(); if(was) return;
+          var x = rbStatInfo(), m = document.createElement("div"); m.className = "slide-ctx rb-stat-menu"; m.__a = rbStat;
+          var h = document.createElement("div"); h.className = "slide-ctx-h"; h.innerHTML = "<b></b><br>你的修改會自動存檔，平常不用按任何按鈕。"; h.querySelector("b").textContent = x.i + " " + x.t; m.appendChild(h);
+          function add(t, fn){ var b = document.createElement("button"); b.type = "button"; b.textContent = t; b.onclick = function(ev){ ev.stopPropagation(); closeSlideCtx(); fn(); }; m.appendChild(b); }
+          if(x.cloud) add("💾 現在就存一次，並確認雲端有收到", saveNowAndReport);
+          add(!x.c.total ? "🖼 圖片／音檔：這份沒有需要上傳的" : x.c.local ? "🖼 " + x.c.local + " 個圖片／音檔只在這台電腦，看怎麼處理" : "🖼 圖片／音檔：" + x.c.total + " 個都已上傳", mediaStatusDialog);
+          document.body.appendChild(m); slideCtxEl = m; slideCtxOpenedAt = Date.now(); sbPlace(m, rbStat);
         }
-        var finalTimer = setInterval(function(){ if(!rbFinal.isConnected){ clearInterval(finalTimer); return; } refreshFinalBtn(); }, 1200);
-        refreshFinalBtn();
+        var statTimer = setInterval(function(){ if(!rbStat.isConnected){ clearInterval(statTimer); return; } refreshStat(); }, 1500);
+        refreshStat();
       }
-      new MutationObserver(function(){ var on = container.classList.contains("fs-edit"); rbFsEdit.querySelector(".tool-btn-v-label").innerHTML = on ? "結束<br>全螢幕" : "全螢幕<br>編輯"; rbFsEdit.classList.toggle("active", on); }).observe(container, { attributes: true, attributeFilter: ["class"] });
+      new MutationObserver(function(){ var on = container.classList.contains("fs-edit"); rbFsEdit.querySelector(".tool-btn-v-label").textContent = on ? "結束全螢幕" : ""; rbFsEdit.classList.toggle("active", on); }).observe(container, { attributes: true, attributeFilter: ["class"] });
       var navN = tbItems.nav ? tbItems.nav.nodes : []; navN.forEach(function(n){ rbNavSlot.appendChild(n); });
       ["insert", "transition", "media", "notes"].forEach(function(k){ var it = tbItems[k]; if(it) it.nodes.forEach(function(n){ n.style.display = "none"; }); }); // 已經拆成功能區的按鈕；這幾個原本的按鈕留在原處當「引擎」（不顯示）
       rbShow(rbCur);
@@ -15283,8 +15423,8 @@ window.mmTA = (function(){
       // 方又高），同一個百分比落在畫面上的位置就不同——老師看到的、學生看到的、小畫面、全螢幕，全部對不齊。
       // 所以畫布固定用 BOARD_ASPECT_RATIO（有底圖時是底圖自己的比例）這個長寬比，在舞台區裡置中、撐到最大，
       // 多出來的只是置中留白。這個比例是寫死的常數（或圖檔本身的比例），每個人算出來都一樣，不受螢幕形狀影響。
-      var w = availableWidth, h = availableWidth / BOARD_ASPECT_RATIO;
-      if(h > availableHeight){ h = availableHeight; w = h * BOARD_ASPECT_RATIO; }
+      updatePageExt(); placeWings();
+      var fit = boardFit(availableWidth, availableHeight), w = fit[0], h = fit[1];
       cWrap.style.width = Math.floor(w) + "px";
       cWrap.style.height = Math.floor(h) + "px";
       positionGridOverlay();
@@ -15325,8 +15465,8 @@ window.mmTA = (function(){
           if(document.hidden) return;
           var lr = layout.getBoundingClientRect(); if(!lr.width || !lr.height) return;   // 整個被藏起來：等顯示了再算
           try{ if(typeof applyPresentClip === "function") applyPresentClip(); }catch(eC){}   // 裁切範圍每秒對一次：不在放映就清掉，放映中就用最新尺寸重算（避免殘留舊的裁切）
-          var av = computeAvail(), w = av[0], h = w / BOARD_ASPECT_RATIO;
-          if(h > av[1]){ h = av[1]; w = h * BOARD_ASPECT_RATIO; }
+          if(updatePageExt()) fitCanvasToViewport();   // 剛剛有人在頁面兩側寫了東西：窄螢幕要縮小一點才看得到
+          var av = computeAvail(), fit1 = boardFit(av[0], av[1]), w = fit1[0], h = fit1[1];
           var aw = cWrap.offsetWidth, ah = cWrap.offsetHeight;
           // 版面剛變動的幾毫秒、或算法差個幾像素都是正常的；只有「差很多」（像縮成一條細縫、整片空白）才修
           if(Math.abs(aw - Math.floor(w)) <= Math.max(24, w * 0.06) && Math.abs(ah - Math.floor(h)) <= Math.max(24, h * 0.06)) return;
@@ -16906,7 +17046,7 @@ window.mmTA = (function(){
           if(e.target.closest(".media-del") || e.target.closest(".media-fs-btn")) return;
           e.preventDefault(); try{ bar.setPointerCapture(e.pointerId); }catch(er){}
           var cr = cWrap.getBoundingClientRect(); var sx = e.clientX, sy = e.clientY, ox = h.m.x, oy = h.m.y;
-          function mv(ev){ h.m.x = Math.max(0, Math.min(90, ox + (ev.clientX - sx) / cr.width * 100)); h.m.y = Math.max(0, Math.min(90, oy + (ev.clientY - sy) / cr.height * 100)); root.style.left = h.m.x + "%"; root.style.top = h.m.y + "%"; }
+          function mv(ev){ h.m.x = Math.max(wsLo(), Math.min(wsHi() - 10, ox + (ev.clientX - sx) / cr.width * 100)); h.m.y = Math.max(0, Math.min(90, oy + (ev.clientY - sy) / cr.height * 100)); root.style.left = h.m.x + "%"; root.style.top = h.m.y + "%"; }
           function up(){ bar.removeEventListener("pointermove", mv); bar.removeEventListener("pointerup", up); bar.removeEventListener("pointercancel", up); h.m.x = Math.round(h.m.x * 10) / 10; h.m.y = Math.round(h.m.y * 10) / 10; saveMedias(); }
           bar.addEventListener("pointermove", mv); bar.addEventListener("pointerup", up); bar.addEventListener("pointercancel", up);
         };
@@ -17234,7 +17374,9 @@ window.mmTA = (function(){
       shapes.forEach(function(sh){
         var hid = (sh.step || 0) > revealNow;
         if(hid && isStudent) return;
-        var sv = mkSvg(buildShapeSvgEl(sh, W, H, hid));
+        var wide = sh.x < 0 || sh.x + (sh.w || 0) > 100;   // 在頁面兩側：圖層左右各加寬 45%，座標跟著換算（匯出拍照才拍得到、位置才對）
+        var sv = mkSvg(wide ? buildShapeSvgEl(Object.assign({}, sh, { x: (sh.x + 45) / 1.9, w: sh.w / 1.9 }), 1.9 * W, H, hid) : buildShapeSvgEl(sh, W, H, hid));
+        if(wide){ sv.setAttribute("viewBox", "0 0 " + (1.9 * W) + " " + H); sv.setAttribute("class", "shape-in"); var wd = document.createElement("div"); wd.className = "shape-svg wide"; wd.appendChild(sv); sv = wd; }   // 位移放在外層的框：放在 svg 自己身上，匯出拍照會位移兩次
         applyAnim(sv, sh);
         var rS = zrS.map[sh.id] || 0;
         if(rS > zrS.minText){ sv.style.zIndex = String(rS + 1); textLayer.appendChild(sv); }
@@ -17477,16 +17619,18 @@ window.mmTA = (function(){
       });
     }
 
-    function wsLo(){ return isStudent ? 0 : -45; }       // 工作區：老師可以把物件放到畫布外一點（放映時只顯示白色畫布）
-    function wsHi(){ return isStudent ? 100 : 145; }
+    function wsLo(){ return isStudent ? -wingOf(BOARD_ASPECT_RATIO) : -45; }       // 工作區：老師可以把物件放到畫布外一點（放映時只顯示白色畫布）
+    function wsHi(){ return 100 - wsLo(); }
+    function clampIn(p){ return { x: Math.max(wsLo() + 1, Math.min(wsHi() - 3, p.x)), y: Math.max(1, Math.min(95, p.y)) }; }
     function applyPresentClip(){
-      // 放映（老師全螢幕放映）和學生端：只顯示白色畫布，畫布外的物件／筆跡裁掉；老師編輯時不裁（看得到工作區）
+      // 放映（老師全螢幕放映）和學生端：顯示頁面和左右可用區，更外面的物件／筆跡裁掉；老師編輯時不裁（看得到工作區）
       try{
         if(!stageArea || !cWrap || !document.body.contains(cWrap)) return;
         if(!(isStudent || presentLock())){ stageArea.style.clipPath = ""; return; }
         var ar = stageArea.getBoundingClientRect(), cr = cWrap.getBoundingClientRect();
         if(!ar.width || !cr.width) return;
-        stageArea.style.clipPath = "inset(" + Math.max(0, cr.top - ar.top).toFixed(1) + "px " + Math.max(0, ar.right - cr.right).toFixed(1) + "px " + Math.max(0, ar.bottom - cr.bottom).toFixed(1) + "px " + Math.max(0, cr.left - ar.left).toFixed(1) + "px round 18px)";
+        var wg = wingOf(BOARD_ASPECT_RATIO) / 100 * cr.width;
+        stageArea.style.clipPath = "inset(" + Math.max(0, cr.top - ar.top).toFixed(1) + "px " + Math.max(0, ar.right - cr.right - wg).toFixed(1) + "px " + Math.max(0, ar.bottom - cr.bottom).toFixed(1) + "px " + Math.max(0, cr.left - wg - ar.left).toFixed(1) + "px round 18px)";
       }catch(e){}
     }
     function getPos(e){
@@ -17545,7 +17689,7 @@ window.mmTA = (function(){
     // 文字方塊（.movable-text）本身是蓋在畫布上面的獨立 DOM 元素、有自己的拖曳/點兩下編輯邏輯，
     // 滑鼠真的按在文字方塊上時事件根本不會傳到這塊 canvas，所以這裡只需要另外判斷墨跡（nearExistingInk）。
     function autoPanEligible(p){
-      if(canvasZoom <= 1) return false;
+      if(canvasZoom <= 1.1) return false;   // 差一點點（例如 101%）不算放大，照常寫字／打字
       if(boardState.tool === "pan") return false; // 已經手動選「移動」了，一律拖曳，不用再判斷
       return !nearExistingInk(p);
     }
@@ -17679,8 +17823,8 @@ window.mmTA = (function(){
         checkStrokeHit(p);
         return;
       }
-      // 頁面外圍可以畫筆跡，但文字／圖形是頁面上的物件，起點夾回頁面內
-      var pIn = { x: Math.max(1, Math.min(97, p.x)), y: Math.max(1, Math.min(95, p.y)) };
+      // 左右兩側也可以放文字／圖形；上下夾回頁面內
+      var pIn = clampIn(p);
       if(boardState.tool === "shape"){ startShapeDraw(pIn); return; }
       if(boardState.tool === "text"){
         if(deckStudent){ if(inRoom()) studentTextPointer(e, pIn); return; }
@@ -18711,7 +18855,7 @@ window.mmTA = (function(){
         box.remove();
         if(!dragged){
           renderSelection();
-          if(selectFromText && !additive){ selectFromText = false; var pn = { x: Math.max(1, Math.min(97, p0.x)), y: Math.max(1, Math.min(95, p0.y)) }; switchToTextTool(); editTextInPlace(null, pn); }
+          if(selectFromText && !additive){ selectFromText = false; var pn = clampIn(p0); switchToTextTool(); editTextInPlace(null, pn); }
           return;
         }
         var l = Math.min(p0.x, cur.x), t = Math.min(p0.y, cur.y), r = Math.max(p0.x, cur.x), b = Math.max(p0.y, cur.y);
@@ -20190,7 +20334,9 @@ window.mmTA = (function(){
       e.preventDefault();
       e.stopPropagation();
       setCanvasZoom(canvasZoom * (1 - e.deltaY * 0.01));
+      clearTimeout(zoomSnapT); zoomSnapT = setTimeout(function(){ if(canvasZoom !== 1 && Math.abs(canvasZoom - 1) < 0.06) setCanvasZoom(1); }, 300);   // 手勢停在 101% 這種差一點點的大小：自動回到 100%
     }, { passive: false });
+    var zoomSnapT = 0;
 
     // 局部刷新：對方（或自己送出後的回寫）畫了一筆、換了格線、換了底圖時呼叫，只更新畫布內容，
     // 不重建工具列與畫布 DOM，避免整個舞台重繪造成的「抖動」。回傳 false 代表這份畫布已經不在畫面上了，
