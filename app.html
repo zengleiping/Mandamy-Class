@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-0354";
+var MM_BUILD = "20261222-0400";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -8198,7 +8198,7 @@ function hwkDrawStamp(x, st, cx, cy, sc, W){
 }
 async function hwkMark(iid){
   var cid = HWK.cid, hid = HWK.hid, it = HWK.items[iid]; if(!it) return;
-  await hwkLoadMine(); var d = hwkDlg("hwkedit", "min(1200px,98vw)"), stamps = hwkStamps(), ops = JSON.parse(JSON.stringify(it.ops || [])), tool = "pen", cur = null, color = "#e02424", size = 1, dirty = false, hist = [], redo = [], sel = -1, boxes = [];
+  await hwkLoadMine(); var d = hwkDlg("hwkedit", "min(1200px,98vw)"), stamps = hwkStamps(), ops = JSON.parse(JSON.stringify(it.ops || [])), hov = -1, penColor = "#e02424", hlColor = "#ffe600", tool = "pen", cur = null, color = "#e02424", size = 1, dirty = false, hist = [], redo = [], sel = -1, boxes = [];
   await Promise.all(stamps.filter(function(z){ return z.k === "img" && z.img; }).map(function(z){ return new Promise(function(r){ z._im = new Image(); z._im.onload = r; z._im.onerror = r; z._im.src = z.img; }); }));
   var im = new Image(); await new Promise(function(r){ im.onload = r; im.onerror = r; im.src = it.img; });
   var iw = im.naturalWidth || it.w || 800, ih = im.naturalHeight || it.h || 600;
@@ -8207,7 +8207,7 @@ async function hwkMark(iid){
   var CW = iw + pad.l + pad.r, CH = ih + pad.t + pad.b;
   d.innerHTML = '<form method="dialog" class="rec-form"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><b>' + esc(it.name || "（未命名）") + '</b><button type="button" class="btn primary" data-e="save">💾 存好</button><button type="button" class="btn" data-e="undo" title="Ctrl／⌘＋Z">↶ 上一步</button><button type="button" class="btn" data-e="clear">清除批改</button><button type="button" class="btn" data-e="cancel">取消</button>' +
     '<span class="note">筆／文字顏色</span><input type="color" data-e="color" value="#e02424"><span class="note">大小</span><input type="range" data-e="size" min="0.3" max="6" step="0.1" value="1" style="width:130px;" title="印章、文字、筆的大小；先選取已經蓋好的印章再拖，就能放大縮小"><b data-e="sizelbl" class="note" style="min-width:40px;">100%</b><button type="button" class="btn" data-e="delsel" disabled title="刪掉選取的印章或文字（Delete 鍵）">🗑 刪掉選取</button></div>' +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="btn on" data-e="tool" data-t="pen">🖊 畫筆</button><button type="button" class="btn" data-e="tool" data-t="shape:line" title="拖曳畫直線">／ 直線</button><button type="button" class="btn" data-e="tool" data-t="shape:arrow" title="拖曳畫箭頭">➜ 箭頭</button><button type="button" class="btn" data-e="tool" data-t="shape:ellipse" title="拖曳畫圓圈／橢圓，圈出寫錯的地方">◯ 圓圈</button><button type="button" class="btn" data-e="tool" data-t="shape:rect" title="拖曳畫方框">▭ 方框</button><button type="button" class="btn" data-e="tool" data-t="text">💬 文字評語</button><button type="button" class="btn" data-e="tool" data-t="erase" title="拖過去就擦掉：筆跡只擦碰到的那一段；印章、文字、圖形整個擦掉。「大小」可調橡皮擦粗細">🧽 橡皮擦</button><button type="button" class="btn" data-e="tool" data-t="move" title="點選已經蓋好的印章／文字，拖曳換位置；調「大小」可放大縮小；雙擊文字可改字">✋ 移動／選取</button>' + stamps.map(function(s){ return '<button type="button" class="btn" data-e="tool" data-t="' + esc(s.id) + '" style="color:' + s.c + ';border-color:' + s.c + ';padding:3px 8px;font-weight:700;">' + (s.k === "img" ? '<img src="' + s.img + '" style="height:22px;vertical-align:middle;margin-right:4px;">' : '') + esc(s.t) + (/^m/.test(s.id) ? ' <span data-e="delstamp" data-t="' + esc(s.id) + '" title="刪掉這個自訂印章" style="opacity:.6;">✕</span>' : '') + '</button>'; }).join("") + '<button type="button" class="btn" data-e="mine">＋ 文字印章</button><button type="button" class="btn" data-e="mineimg" title="用圖片當印章：選檔、或在這個畫面直接 Ctrl／⌘＋V 貼上；會自動把白色背景去掉">🖼 圖片印章</button><input type="file" id="hwk-stamp-file" accept="image/*" style="display:none"></div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="btn on" data-e="tool" data-t="pen">🖊 畫筆</button><button type="button" class="btn" data-e="tool" data-t="hl" title="半透明的粗筆，畫重點不會蓋住字；顏色預設黃色，可另外換">🖍 螢光筆</button><button type="button" class="btn" data-e="tool" data-t="shape:line" title="拖曳畫直線">／ 直線</button><button type="button" class="btn" data-e="tool" data-t="shape:arrow" title="拖曳畫箭頭">➜ 箭頭</button><button type="button" class="btn" data-e="tool" data-t="shape:ellipse" title="拖曳畫圓圈／橢圓，圈出寫錯的地方">◯ 圓圈</button><button type="button" class="btn" data-e="tool" data-t="shape:rect" title="拖曳畫方框">▭ 方框</button><button type="button" class="btn" data-e="tool" data-t="text">💬 文字評語</button><button type="button" class="btn" data-e="tool" data-t="erase" title="拖過去就擦掉：筆跡只擦碰到的那一段；印章、文字、圖形整個擦掉。「大小」可調橡皮擦粗細">🧽 橡皮擦</button><button type="button" class="btn" data-e="tool" data-t="move" title="點選已經蓋好的印章／文字，拖曳換位置；調「大小」可放大縮小；雙擊文字可改字">✋ 移動／選取</button>' + stamps.map(function(s){ return '<button type="button" class="btn" data-e="tool" data-t="' + esc(s.id) + '" style="color:' + s.c + ';border-color:' + s.c + ';padding:3px 8px;font-weight:700;">' + (s.k === "img" ? '<img src="' + s.img + '" style="height:22px;vertical-align:middle;margin-right:4px;">' : '') + esc(s.t) + (/^m/.test(s.id) ? ' <span data-e="delstamp" data-t="' + esc(s.id) + '" title="刪掉這個自訂印章" style="opacity:.6;">✕</span>' : '') + '</button>'; }).join("") + '<button type="button" class="btn" data-e="mine">＋ 文字印章</button><button type="button" class="btn" data-e="mineimg" title="用圖片當印章：選檔、或在這個畫面直接 Ctrl／⌘＋V 貼上；會自動把白色背景去掉">🖼 圖片印章</button><input type="file" id="hwk-stamp-file" accept="image/*" style="display:none"></div>' +
     '<div id="hwk-vp" style="position:relative;overflow:hidden;touch-action:none;text-align:center;background:#eee;border-radius:8px;padding:4px;"><canvas id="hwk-cv" style="max-width:100%;max-height:64vh;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair;background:#f1f1f1;transform-origin:0 0;"></canvas><button type="button" class="btn" data-e="zoomreset" style="display:none;position:absolute;right:10px;top:10px;z-index:2;">🔍 回原大小</button></div><div class="note" style="margin-top:4px;opacity:.75;">🔍 平板／手機：兩指捏合放大縮小、兩指拖曳移動；電腦：Ctrl＋滾輪或觸控板捏合</div></form>';
   var kz = function(e){
     if(!d.open) return; var tg = (e.target.tagName || ""); if(/^(input|textarea|select)$/i.test(tg) && e.target.type !== "range" && e.target.type !== "color") return;
@@ -8217,7 +8217,7 @@ async function hwkMark(iid){
   document.addEventListener("keydown", kz, true); d.addEventListener("close", function(){ document.removeEventListener("keydown", kz, true); }, { once: true });
   if(!d.open) d.showModal();
   var cv = document.getElementById("hwk-cv"), x = cv.getContext("2d"); cv.width = CW; cv.height = CH;
-  function snap(){ hist.push(JSON.stringify(ops)); if(hist.length > 60) hist.shift(); redo.length = 0; dirty = true; }
+  function snap(){ hov = -1; hist.push(JSON.stringify(ops)); if(hist.length > 60) hist.shift(); redo.length = 0; dirty = true; }
   function goUndo(){ if(!hist.length) return; redo.push(JSON.stringify(ops)); ops = JSON.parse(hist.pop()); sel = -1; paint(); }
   function goRedo(){ if(!redo.length) return; hist.push(JSON.stringify(ops)); ops = JSON.parse(redo.pop()); sel = -1; paint(); }
   function delSel(){ if(sel < 0) return; snap(); ops.splice(sel, 1); sel = -1; paint(); }
@@ -8230,7 +8230,7 @@ async function hwkMark(iid){
     x.fillStyle = "#f1f1f1"; x.fillRect(0, 0, CW, CH); x.drawImage(im, pad.l, pad.t, iw, ih); boxes = [];
     ops.concat(cur ? [cur] : []).forEach(function(o, oi){
       var bx = null;
-      if(o.t === "pen"){ x.strokeStyle = o.c; x.lineWidth = o.w; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath(); o.p.forEach(function(p, i){ if(i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); if(o.p.length === 1) x.lineTo(o.p[0][0] + .1, o.p[0][1]); x.stroke(); var mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9; o.p.forEach(function(q){ mnx = Math.min(mnx, q[0]); mny = Math.min(mny, q[1]); mxx = Math.max(mxx, q[0]); mxy = Math.max(mxy, q[1]); }); bx = { x: mnx, y: mny, w: mxx - mnx, h: mxy - mny }; }
+      if(o.t === "pen"){ x.save(); if(o.hl){ x.globalAlpha = .38; x.globalCompositeOperation = "multiply"; } x.strokeStyle = o.c; x.lineWidth = o.w; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath(); o.p.forEach(function(p, i){ if(i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); if(o.p.length === 1) x.lineTo(o.p[0][0] + .1, o.p[0][1]); x.stroke(); x.restore(); var mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9; o.p.forEach(function(q){ mnx = Math.min(mnx, q[0]); mny = Math.min(mny, q[1]); mxx = Math.max(mxx, q[0]); mxy = Math.max(mxy, q[1]); }); bx = { x: mnx, y: mny, w: mxx - mnx, h: mxy - mny }; }
       else if(o.t === "shape"){
         x.save(); x.strokeStyle = o.c; x.lineWidth = o.w; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath();
         if(o.k === "ellipse"){ x.ellipse((o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2, Math.abs(o.x2 - o.x1) / 2 || .1, Math.abs(o.y2 - o.y1) / 2 || .1, 0, 0, Math.PI * 2); }
@@ -8242,7 +8242,8 @@ async function hwkMark(iid){
       else { var st = stampOf(o.id); if(st){ hwkDrawStamp(x, st, o.x, o.y, o.s, CW); bx = { x: o.x - HWK_BOX.w / 2, y: o.y - HWK_BOX.h / 2, w: HWK_BOX.w, h: HWK_BOX.h }; } }
       boxes[oi] = bx;
     });
-    if(sel >= 0 && boxes[sel] && !skipSel){ var b = boxes[sel]; x.save(); x.strokeStyle = "#1a73e8"; x.lineWidth = Math.max(2, CW / 500); x.setLineDash([8, 6]); x.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8); x.setLineDash([]); if(ops[sel].s){ var hs = Math.max(10, CW / 70); x.fillStyle = "#1a73e8"; x.fillRect(b.x + b.w + 4 - hs / 2, b.y + b.h + 4 - hs / 2, hs, hs); } x.restore(); }
+    if(hov >= 0 && hov !== sel && boxes[hov] && ops[hov] && /^(stamp|text)$/.test(ops[hov].t) && !skipSel){ var hb0 = boxes[hov]; x.save(); x.strokeStyle = "rgba(26,115,232,.55)"; x.lineWidth = Math.max(1.5, CW / 700); x.setLineDash([6, 6]); x.strokeRect(hb0.x - 4, hb0.y - 4, hb0.w + 8, hb0.h + 8); x.setLineDash([]); var hs0 = Math.max(14, CW / 50); x.fillStyle = "rgba(26,115,232,.55)"; x.fillRect(hb0.x + hb0.w + 4 - hs0 / 2, hb0.y + hb0.h + 4 - hs0 / 2, hs0, hs0); x.restore(); }
+    if(sel >= 0 && boxes[sel] && !skipSel){ var b = boxes[sel]; x.save(); x.strokeStyle = "#1a73e8"; x.lineWidth = Math.max(2, CW / 500); x.setLineDash([8, 6]); x.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8); x.setLineDash([]); if(ops[sel].s){ var hs = Math.max(14, CW / 50); x.fillStyle = "#1a73e8"; x.fillRect(b.x + b.w + 4 - hs / 2, b.y + b.h + 4 - hs / 2, hs, hs); } x.restore(); }
     if(eraseAt && erasing){ x.save(); x.beginPath(); x.arc(eraseAt[0], eraseAt[1], erR(), 0, Math.PI * 2); x.fillStyle = "rgba(255,255,255,.45)"; x.fill(); x.lineWidth = Math.max(1.5, CW / 600); x.strokeStyle = "#555"; x.setLineDash([5, 4]); x.stroke(); x.restore(); }
     var dl = d.querySelector('[data-e="delsel"]'); if(dl) dl.disabled = sel < 0;
   }
@@ -8261,6 +8262,18 @@ async function hwkMark(iid){
   }
   var onPasteImg = function(e){ if(!d.open) return; var fs = []; Array.prototype.forEach.call((e.clipboardData && e.clipboardData.items) || [], function(i){ if(i.kind === "file" && /^image\//.test(i.type)){ var f = i.getAsFile(); if(f) fs.push(f); } }); if(fs.length){ e.preventDefault(); e.stopPropagation(); addImgStamp(fs[0]); } };
   document.addEventListener("paste", onPasteImg, true); d.addEventListener("close", function(){ document.removeEventListener("paste", onPasteImg, true); }, { once: true });
+  // 印章／文字：靠近就能直接拖曳換位置、拖右下角的小方塊放大縮小（像簡報一樣，不用先切到「移動」）
+  function grabbable(){ return tool === "move" || tool === "text" || !/^(pen|hl|erase|shape:)/.test(tool); }
+  function toolCursor(){ return tool === "pen" || tool === "hl" || tool === "text" || /^shape:/.test(tool) ? "crosshair" : tool === "move" ? "move" : tool === "erase" ? "cell" : "copy"; }
+  function handleHit(i, p, touch){ var b = boxes[i], o = ops[i]; if(i < 0 || !b || !o || !o.s) return false; var hx = b.x + b.w + 4, hy = b.y + b.h + 4, hr = Math.max(14, CW / 45) * (touch ? 1.8 : 1.2); return Math.abs(p[0] - hx) <= hr && Math.abs(p[1] - hy) <= hr; }
+  function hitStamp(p){ for(var i = ops.length - 1; i >= 0; i--){ var b = boxes[i], o = ops[i]; if(b && o && /^(stamp|text)$/.test(o.t) && p[0] >= b.x - 8 && p[0] <= b.x + b.w + 8 && p[1] >= b.y - 8 && p[1] <= b.y + b.h + 8) return i; } return -1; }
+  function syncSize(o){ if(o && o.s){ var sl = d.querySelector('[data-e="size"]'); if(sl) sl.value = Math.min(6, o.s); size = o.s; sizeLbl(); } }
+  function startResize(i){ sel = i; snap(); var ao = ops[i], b = boxes[i], hx = b.x + b.w + 4, hy = b.y + b.h + 4, anc = [ao.x, ao.y]; resizing = { s0: ao.s, anc: anc, d0: Math.max(10, Math.hypot(hx - anc[0], hy - anc[1])) }; syncSize(ao); }
+  function startMove(i, p){ sel = i; snap(); var o = ops[i]; moving = o.t === "shape" ? { shape: JSON.parse(JSON.stringify(o)), p0: p } : o.t === "pen" ? { pen: JSON.parse(JSON.stringify(o.p)), p0: p } : { dx: o.x - p[0], dy: o.y - p[1] }; syncSize(o); }
+  function hoverAt(p){ var nh = -1, cur0 = toolCursor();
+    if(grabbable()){ if(handleHit(sel, p)) cur0 = "nwse-resize"; else { nh = tool === "move" ? hit(p) : hitStamp(p); if(nh >= 0 && handleHit(nh, p)) cur0 = "nwse-resize"; else if(nh >= 0) cur0 = "move"; } }
+    cv.style.cursor = cur0; if(nh !== hov){ hov = nh; paint(); } }
+  cv.addEventListener("pointerleave", function(){ if(hov >= 0){ hov = -1; paint(); } });
   var moving = null, resizing = null, pendText = null, erasing = false, erChanged = false, eraseAt = null;
   // 橡皮擦：筆跡只擦掉碰到的那一段（一筆會被切成兩段），直線／箭頭／圓圈／方框碰到線就整個擦掉，印章／文字碰到就擦掉
   function erR(){ return Math.max(10, CW / 70) * size; }
@@ -8299,14 +8312,15 @@ async function hwkMark(iid){
   cv.onpointerdown = function(e){ e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(er){}
     if(e.pointerType === "touch"){ touches[e.pointerId] = [e.clientX, e.clientY]; if(tlist().length >= 2){ pinchStart(); return; } }
     if(pinchHold) return; if(drawId != null && drawId !== e.pointerId) return; drawId = e.pointerId; var p = pos(e);
-    if(tool === "move"){
-      if(sel >= 0 && ops[sel] && ops[sel].s && boxes[sel]){ var hb = boxes[sel], hx = hb.x + hb.w + 4, hy = hb.y + hb.h + 4, hr = Math.max(14, CW / 45);
-        if(Math.abs(p[0] - hx) <= hr && Math.abs(p[1] - hy) <= hr){ snap(); var ao = ops[sel], anc = ao.t === "text" ? [ao.x, ao.y] : [ao.x, ao.y]; resizing = { s0: ao.s, anc: anc, d0: Math.max(10, Math.hypot(hx - anc[0], hy - anc[1])) }; return; } }
-      sel = hit(p); if(sel >= 0){ snap(); var o = ops[sel]; moving = o.t === "shape" ? { shape: JSON.parse(JSON.stringify(o)), p0: p } : o.t === "pen" ? { pen: JSON.parse(JSON.stringify(o.p)), p0: p } : { dx: o.x - p[0], dy: o.y - p[1] }; if(o.s){ var sl = d.querySelector('[data-e="size"]'); if(sl) sl.value = o.s; size = o.s; sizeLbl(); } } paint(); return; }
+    if(grabbable()){ var touchy = e.pointerType !== "mouse";
+      if(handleHit(sel, p, touchy)){ startResize(sel); paint(); return; }
+      if(hov !== sel && handleHit(hov, p, touchy)){ startResize(hov); paint(); return; }
+      var gi = tool === "move" ? hit(p) : hitStamp(p); if(gi >= 0){ startMove(gi, p); paint(); return; }
+      if(tool === "move"){ sel = -1; paint(); return; } }
     if(tool === "text"){ pendText = p; return; }
     if(tool === "erase"){ snap(); erasing = true; erChanged = false; sel = -1; paint(true); eraseAt = p; eraseHit(p); paint(); return; }
-    snap(); sel = -1; if(/^shape:/.test(tool)) cur = { t: "shape", k: tool.slice(6), c: color, w: Math.max(2, iw / 220) * size, x1: p[0], y1: p[1], x2: p[0], y2: p[1] }; else if(tool === "pen") cur = { t: "pen", c: color, w: Math.max(2, iw / 220) * size, p: [p] }; else cur = { t: "stamp", id: tool, x: p[0], y: p[1], s: size }; paint(); };
-  cv.onpointermove = function(e){ if(e.pointerType === "touch" && touches[e.pointerId]){ touches[e.pointerId] = [e.clientX, e.clientY]; if(pinch){ pinchMove(); return; } } if(pinchHold || drawId == null || e.pointerId !== drawId) return; var p = pos(e);
+    snap(); sel = -1; if(/^shape:/.test(tool)) cur = { t: "shape", k: tool.slice(6), c: color, w: Math.max(2, iw / 220) * size, x1: p[0], y1: p[1], x2: p[0], y2: p[1] }; else if(tool === "pen") cur = { t: "pen", c: color, w: Math.max(2, iw / 220) * size, p: [p] }; else if(tool === "hl") cur = { t: "pen", hl: 1, c: color, w: Math.max(2, iw / 220) * size * 6, p: [p] }; else cur = { t: "stamp", id: tool, x: p[0], y: p[1], s: size }; paint(); };
+  cv.onpointermove = function(e){ if(e.pointerType === "touch" && touches[e.pointerId]){ touches[e.pointerId] = [e.clientX, e.clientY]; if(pinch){ pinchMove(); return; } } if(drawId == null && !pinchHold && e.pointerType === "mouse"){ hoverAt(pos(e)); return; } if(pinchHold || drawId == null || e.pointerId !== drawId) return; var p = pos(e);
     if(resizing && sel >= 0){ var rs = Math.max(.3, Math.min(8, resizing.s0 * Math.hypot(p[0] - resizing.anc[0], p[1] - resizing.anc[1]) / resizing.d0)); ops[sel].s = Math.round(rs * 100) / 100; size = rs; var sl2 = d.querySelector('[data-e="size"]'); if(sl2) sl2.value = Math.min(6, rs); sizeLbl(); paint(); return; }
     if(moving && sel >= 0){ var mo = ops[sel];
       if(moving.shape){ var ddx = p[0] - moving.p0[0], ddy = p[1] - moving.p0[1]; mo.x1 = moving.shape.x1 + ddx; mo.x2 = moving.shape.x2 + ddx; mo.y1 = moving.shape.y1 + ddy; mo.y2 = moving.shape.y2 + ddy; }
@@ -8314,12 +8328,14 @@ async function hwkMark(iid){
       else { mo.x = p[0] + moving.dx; mo.y = p[1] + moving.dy; } paint(); return; }
     if(erasing){ eraseAt = p; eraseHit(p); paint(); return; }
     if(!cur) return; if(cur.t === "pen") cur.p.push(p); else if(cur.t === "shape"){ cur.x2 = p[0]; cur.y2 = p[1]; } else { cur.x = p[0]; cur.y = p[1]; } paint(); };
-  cv.onpointerup = function(e){ var wasPinch = tEnd(e); if(drawId === e.pointerId) drawId = null; else if(drawId != null) return; if(wasPinch) return; if(pendText){ var tp = pendText; pendText = null; var t = prompt("評語文字（想換行就分成兩段各寫一次）：", ""); if(t && t.trim()){ snap(); ops.push({ t: "text", text: t.trim(), c: color, x: tp[0], y: tp[1], s: size }); sel = ops.length - 1; paint(); } return; } if(erasing){ erasing = false; eraseAt = null; if(!erChanged && hist.length) hist.pop(); paint(); return; } moving = null; resizing = null; if(cur && cur.t === "shape" && Math.abs(cur.x2 - cur.x1) < 4 && Math.abs(cur.y2 - cur.y1) < 4){ cur = null; hist.pop(); paint(); return; } if(cur){ ops.push(cur); if(cur.t === "stamp") sel = ops.length - 1; cur = null; paint(); } };
+  cv.onpointerup = function(e){ var wasPinch = tEnd(e); if(drawId === e.pointerId) drawId = null; else if(drawId != null) return; if(wasPinch) return; if(pendText){ var tp = pendText; pendText = null; var t = prompt("評語文字（想換行就分成兩段各寫一次）：", ""); if(t && t.trim()){ snap(); ops.push({ t: "text", text: t.trim(), c: color, x: tp[0], y: tp[1], s: size }); sel = ops.length - 1; paint(); } return; } if(erasing){ erasing = false; eraseAt = null; if(!erChanged && hist.length) hist.pop(); paint(); return; } if((moving || resizing) && hist.length && hist[hist.length - 1] === JSON.stringify(ops)) hist.pop(); moving = null; resizing = null; if(cur && cur.t === "shape" && Math.abs(cur.x2 - cur.x1) < 4 && Math.abs(cur.y2 - cur.y1) < 4){ cur = null; hist.pop(); paint(); return; } if(cur){ ops.push(cur); if(cur.t === "stamp") sel = ops.length - 1; cur = null; paint(); } };
   cv.ondblclick = function(e){ if(tool !== "move") return; var i = hit(pos(e)); if(i >= 0 && ops[i].t === "text"){ var t = prompt("改評語文字：", ops[i].text); if(t != null && t.trim()){ snap(); ops[i].text = t.trim(); paint(); } } };
   paint();
   d.onclick = async function(ev){
     var b = ev.target.closest && ev.target.closest("[data-e]"); if(!b) return; var a = b.dataset.e;
-    if(a === "tool"){ tool = b.dataset.t; d.querySelectorAll('[data-e="tool"]').forEach(function(z){ z.classList.toggle("on", z === b); }); cv.style.cursor = tool === "pen" || tool === "text" || /^shape:/.test(tool) ? "crosshair" : tool === "move" ? "move" : tool === "erase" ? "cell" : "copy"; if(tool !== "move") sel = -1; paint(); return; }
+    if(a === "tool"){ var was = tool; tool = b.dataset.t; d.querySelectorAll('[data-e="tool"]').forEach(function(z){ z.classList.toggle("on", z === b); }); cv.style.cursor = toolCursor();
+      if((tool === "hl") !== (was === "hl")){ var ci = d.querySelector('[data-e="color"]'); if(tool === "hl"){ penColor = color; color = hlColor; } else { hlColor = color; color = penColor; } if(ci) ci.value = color; }
+      if(tool !== "move") sel = -1; hov = -1; paint(); return; }
     if(a === "undo"){ goUndo(); return; }
     if(a === "zoomreset"){ zs = 1; zApply(); return; }
     if(a === "delsel"){ delSel(); return; }
