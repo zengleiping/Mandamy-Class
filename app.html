@@ -745,7 +745,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-0500";
+var MM_BUILD = "20261222-0610";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -1804,6 +1804,28 @@ async function applyProjectRemove(fx){
   if(n){ try{ await syncLessonIndex(); }catch(e){} }
   return n;
 }
+// 把「用匯入功能傳上來的舊簡報」搬到「最近刪除」（30 天內可還原）：只處理歸在指定教材＋課次、題目標題是「投影片 N」的簡報，內容包自己的專案（proj_ 開頭）不動
+async function applyProjectTrashImported(fx){
+  var t = S.teacher.id, base = "teacherPlatform/" + t, n = 0, lm = S.plat.lessonMap || {};
+  var bk = bookIds(true).filter(function(b){ return bookTitle(b).replace(/[\s《》]/g, "").indexOf(fx.bookLike) >= 0; })[0];
+  if(!bk) return 0;
+  var keys = {}; (fx.lessons || []).forEach(function(no){ keys[lkey(bk, no)] = 1; });
+  for(var pid in lm){
+    if(!keys[String(lm[pid])] || pid.indexOf(fx.keepPrefix || "proj_b") === 0) continue;
+    var proj = null; try{ proj = await fbGet("teacherLibraries/" + t + "/projects/" + pid); }catch(e){}
+    if(!proj || !proj.sections) continue;
+    var qs = 0, imp = 0, other = 0;
+    Object.keys(proj.sections).forEach(function(sid){ var sec = proj.sections[sid] || {}; Object.keys(sec.questions || {}).forEach(function(q){ qs++; if(/^投影片 \d+/.test(((sec.questions || {})[q] || {}).title || "")) imp++; else other++; }); });
+    if(qs < 5 || imp < qs * 0.8) continue;   // 不是匯入來的簡報（例如測驗）就不碰
+    try{
+      await fbSet(base + "/projTrash/" + pid, { proj: proj, at: Date.now(), lesson: lm[pid] });
+      await fbSet("teacherLibraries/" + t + "/projects/" + pid, null); await fbSet(base + "/lessonMap/" + pid, null);
+      delete S.plat.lessonMap[pid]; n++;
+    }catch(e){ console.warn("trashImported", pid, e); }
+  }
+  if(n){ try{ await syncLessonIndex(); }catch(e){} }
+  return n;
+}
 // 內容包產生的文字框原本用「左上角」座標，平台的文字框是以「中心」定位：一次性換算成中心座標（c:1 表示已換算）
 function ctrLines(text, size, wpct){
   var wpx = wpct / 100 * 640, n = 0;
@@ -1857,6 +1879,7 @@ async function applyContentFixes(){
   for(var f = 0; f < list.fixes.length; f++){
     var fx = list.fixes[f]; if(!fx || !fx.id || done[fx.id]) continue;
     if(fx.kind === "projectStripLang"){ try{ await applyProjectStripLang(fx); }catch(e){ console.warn("projectStripLang", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
+    if(fx.kind === "projectTrashImported"){ try{ await applyProjectTrashImported(fx); }catch(e){ console.warn("projectTrashImported", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "projectRemove"){ try{ await applyProjectRemove(fx); }catch(e){ console.warn("projectRemove", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "projectTextCenter"){ try{ await applyProjectTextCenter(fx); }catch(e){ console.warn("projectTextCenter", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "sectionReplace"){ try{ await applySectionReplace(fx); }catch(e){ console.warn("sectionReplace", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }

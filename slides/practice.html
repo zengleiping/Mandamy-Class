@@ -4017,6 +4017,14 @@ window.mmTA = (function(){
       // 原稿常把同一段文字放兩三份（動畫用的複本、疊在一起的備份）：內容相同、或一份只是另一份的一部分，只留一份，不然匯入後文字會疊在一起看不清
       (function(){
         var nz = function(x){ return String(x.text || "").replace(/[\s\u3000]+/g, ""); }, keys = page.texts.map(nz), drop = {};
+        for(var c0 = 0; c0 < keys.length; c0++){   // 某一框剛好＝其他幾框接起來（朗讀時變色用的整段複本）→ 丟掉大的那個
+          if(keys[c0].length < 8) continue;
+          var parts = [];
+          keys.forEach(function(kb, b){ if(b !== c0 && kb.length >= 4 && kb !== keys[c0] && keys[c0].indexOf(kb) >= 0) parts.push([keys[c0].indexOf(kb), kb.length]); });
+          parts.sort(function(x, y){ return x[0] - y[0]; });
+          var pos = 0, okc = 0; parts.forEach(function(pr){ if(pr[0] === pos){ pos += pr[1]; okc++; } });
+          if(okc >= 2 && pos === keys[c0].length) drop[c0] = 1;
+        }
         for(var a = 0; a < keys.length; a++){
           if(drop[a] || keys[a].length < 4) continue;
           for(var b = 0; b < keys.length; b++){
