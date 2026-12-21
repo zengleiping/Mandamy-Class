@@ -9389,7 +9389,7 @@ window.mmTA = (function(){
         '<span style="width:100%;height:0;"></span>' +
         '<button type="button" class="tb-row ss-copy" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="複製選取的投影片，可以貼在這裡或別一課的簡報">📋 複製</button><button type="button" class="tb-row ss-cut" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="剪下選取的投影片，再按貼上放到新位置">✂ 剪下</button><button type="button" class="tb-row ss-paste" style="cursor:pointer;margin:0;padding:3px 10px;" title="貼在選取的最後一張後面（沒有選就貼在目前這張後面）">📥 貼上' + (clipN ? '（' + clipN + ' 張）' : '') + '</button>' +
         '<button type="button" class="tb-row ss-delsel" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="刪除選取的投影片">🗑 刪除</button><button type="button" class="tb-row ss-up" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片整批往前移一格">◀ 前移一格</button><button type="button" class="tb-row ss-dn" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片整批往後移一格">▶ 後移一格</button><button type="button" class="tb-row ss-first" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片移到所在章節的最前面">⏮ 移到最前</button><button type="button" class="tb-row ss-last" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片移到所在章節的最後面">⏭ 移到最後</button><select class="ss-tosec" style="padding:3px 6px;width:auto;max-width:220px;"' + (pk.length ? '' : ' disabled') + ' title="把選取的投影片搬到別的章節（放在該章節最後）"><option value="">移到章節…</option>' + keys.map(function(k){ return '<option value="' + k + '">' + escapeHtml(secs[k].title) + '</option>'; }).join("") + '</select>' +
-        '<span style="color:var(--ink-soft);font-size:13px;">隱藏的投影片學生看不到、翻頁會跳過、老師仍看得到（變淡）。先勾選卡片右上角的「選」，再按上面的按鈕就能整批複製、剪下、貼上、刪除或移動。</span>';
+        '<span style="color:var(--ink-soft);font-size:13px;">隱藏的投影片學生看不到、翻頁會跳過、老師仍看得到（變淡）。先勾選卡片右上角的「選」，再按上面的按鈕就能整批複製、剪下、貼上、刪除或移動；也可以直接拖著其中一張，整批一起搬到想放的位置。</span>';
       bar.querySelector(".ss-all").onclick = function(){ flatOrder.forEach(function(id){ picked[id] = true; }); render(); };
       bar.querySelector(".ss-none").onclick = function(){ picked = {}; render(); };
       bar.querySelector(".ss-hidesel").onclick = function(){ var ids = Object.keys(picked); picked = {}; setHiddenFor(ids, true); };
@@ -9418,6 +9418,16 @@ window.mmTA = (function(){
         else { var ci = getCurrentQInfo(), f = ci && findSectionForQuestion(ci.question.id); if(f){ sid = f.secId; at = getSortedQuestionKeys(f.sec).indexOf(ci.question.id) + 1; } else { sid = keys[0]; at = 9999; } }
         picked = {}; insertSlidesAt(sid, at, items); setTimeout(render, 250);
       };
+      // 拖曳多張：把整批勾選的投影片（保持原本的先後）放到目標那一張的前面；目標在別的章節就搬過去
+      function moveGroupBefore(toSecId, beforeQId, ids){
+        var ss = getSections(), tgt = ss[toSecId]; if(!tgt) return; var moved = [];
+        ids.forEach(function(id){ var k = secOf(ss, id); if(!k) return; moved.push({ id: id, q: ss[k].questions[id] }); delete ss[k].questions[id]; });
+        var lst = getSortedQuestionKeys(tgt), at = lst.indexOf(beforeQId); if(at < 0) at = lst.length;
+        tgt.questions = tgt.questions || {}; moved.forEach(function(m){ tgt.questions[m.id] = m.q; });
+        lst.splice.apply(lst, [at, 0].concat(moved.map(function(m){ return m.id; })));
+        Object.keys(ss).forEach(function(k){ var q = ss[k].questions || {}; var order = (k === toSecId) ? lst : getSortedQuestionKeys(ss[k]); order.forEach(function(id, i){ if(q[id]) q[id].order = i; }); });
+        writeSections(ss); setTimeout(render, 100);
+      }
       function moveBy(mode){
         var ss = getSections(), ids = pickedIds(); if(!ids.length) return;
         Object.keys(ss).forEach(function(k){
@@ -9489,10 +9499,17 @@ window.mmTA = (function(){
           card.querySelector(".ss-dup").onclick = function(e){ e.stopPropagation(); duplicateSlide(secId, qId); setTimeout(render, 150); };
           card.querySelector(".ss-del").onclick = function(e){ e.stopPropagation(); deleteQuestionById(secId, qId); setTimeout(render, 150); };
           card.onclick = function(){ setCurrentQ(qId); back.remove(); };
-          card.ondragstart = function(e){ drag = { secId: secId, qId: qId, reorder: reorder }; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "ss:" + qId); };
-          card.ondragover = function(e){ if(drag && drag.qId !== qId){ e.preventDefault(); card.style.outline = "3px dashed var(--seal)"; } };
+          card.ondragstart = function(e){
+            var grp = picked[qId] && Object.keys(picked).length > 1 ? pickedIds() : null;   // 拖的這張有被勾選、而且勾了好幾張：整批一起搬
+            drag = { secId: secId, qId: qId, reorder: reorder, group: grp }; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "ss:" + qId);
+            if(grp) setTimeout(function(){ modal.querySelectorAll("[data-ssq]").forEach(function(c){ if(picked[c.dataset.ssq]) c.style.opacity = ".45"; }); }, 0);
+          };
+          card.ondragend = function(){ drag = null; modal.querySelectorAll("[data-ssq]").forEach(function(c){ c.style.opacity = ""; c.style.outline = ""; }); };
+          card.ondragover = function(e){ if(drag && drag.qId !== qId && !(drag.group && picked[qId])){ e.preventDefault(); card.style.outline = "3px dashed var(--seal)"; } };
           card.ondragleave = function(){ card.style.outline = ""; };
-          card.ondrop = function(e){ e.preventDefault(); card.style.outline = ""; if(drag && drag.qId !== qId) drag.reorder(secId, idx); drag = null; };
+          card.ondrop = function(e){ e.preventDefault(); card.style.outline = ""; var dg = drag; drag = null; if(!dg) return;
+            if(dg.group){ if(!picked[qId]) moveGroupBefore(secId, qId, dg.group); return; }
+            if(dg.qId !== qId) dg.reorder(secId, idx); };
           grid.appendChild(card);
         });
         modal.appendChild(grid);

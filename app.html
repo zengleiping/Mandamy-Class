@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261221-1335";
+var MM_BUILD = "20261222-0136";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -9731,7 +9731,7 @@ function bingoDrawFill(d){
 function bgOwnerCount(d){ var o = d.owner || {}; return Object.keys(o).length; }
 function bingoDrawPlay(d){
   var cfg = d.cfg, done = d.phase === "done", html = '<div class="bg-wrap play"><div class="head-row"><div style="flex:1;"><h2>賓果 Bingo' + (done ? '　結束！ Finished!' : '') + '</h2></div>' +
-    (B.teacher ? '<div class="tools">' + (done ? '' : bLockBtn(d)) + '<button class="btn sm" data-b="end">' + (done ? '再來一局' : '結束這局') + '</button>' + (done ? '<button class="btn sm ghost" data-b="close">關閉賓果</button>' : '') + '</div>' : '') + '</div>' + bgMyBar(d);
+    (B.teacher ? '<div class="tools">' + (done ? '' : bLockBtn(d)) + '<button class="btn sm" data-b="undo"' + ((B.undo && B.undo.length) ? '' : ' disabled') + ' title="按錯了：回到上一步（可以連續回上好幾步）">↩ 上一步' + ((B.undo && B.undo.length) ? '（' + B.undo.length + '）' : '') + '</button><button class="btn sm" data-b="end">' + (done ? '再來一局' : '結束這局') + '</button>' + (done ? '<button class="btn sm ghost" data-b="close">關閉賓果</button>' : '') + '</div>' : '') + '</div>' + bgMyBar(d);
   if(done){
     var win = bA(d.winners);
     html += '<div class="panel bg-win">' + (win.length ? (d.byCells ? '沒有人連成線，佔格最多的是 Most squares：' + win.map(function(k){ return bChip(d, k, ' <small>' + Object.keys(d.owner || {}).filter(function(c){ return d.owner[c] === k; }).length + ' 格 squares</small>'); }).join(" ") : '賓果得主 Winner：' + win.map(function(k){ return bChip(d, k, ' <small>' + ((d.lines || {})[k] || 0) + ' 條線 lines</small>'); }).join(" ")) : (d.byCells ? '' : '這局沒有人連成線。 No lines this round.')) + '</div>';
@@ -9778,8 +9778,17 @@ function bingoPersonalHtml(d, done){
 }
 
 // ----- 按鈕 -----
+var BG_UNDO_KEYS = ["phase", "order", "turn", "tturn", "lock", "owner", "pending", "boards", "marks", "called", "current", "lines", "winners", "wheel", "announce", "cells", "pool", "byCells"];
+var BG_UNDO_ACTS = ["fill", "tap", "right", "wrong", "call", "mark", "skip", "ordnext", "end", "shuf", "ordreset"];
 async function bingoClick(e){
   var b = e.target.closest("[data-b]"); if(!b || !B) return; var a = b.dataset.b, d = B.data || {}, base = B.path;
+  if(a === "undo"){
+    if(!B.teacher || !B.undo || !B.undo.length) return; var snap = B.undo.pop();
+    try{ var up = {}; BG_UNDO_KEYS.forEach(function(k){ up[k] = snap[k] === undefined ? null : snap[k]; }); await bSave(up); B.spinning = false; toast("已回到上一步"); }catch(er){ B.undo.push(snap); toast("復原失敗，請檢查網路"); }
+    bingoDraw(); return;
+  }
+  // 老師每按一次會改變局面的按鈕，先把當下的狀態存起來，按錯可以「↩ 上一步」
+  if(B.teacher && BG_UNDO_ACTS.indexOf(a) >= 0){ var sn = {}; BG_UNDO_KEYS.forEach(function(k){ if(d[k] !== undefined) sn[k] = JSON.parse(JSON.stringify(d[k])); }); B.undo = B.undo || []; if(!B.undo.length || JSON.stringify(B.undo[B.undo.length - 1]) !== JSON.stringify(sn)) B.undo.push(sn); if(B.undo.length > 40) B.undo.shift(); }
   try{
     if(a === "mem"){ var f = B.form; if(f.members[b.dataset.k] !== undefined) delete f.members[b.dataset.k]; else f.members[b.dataset.k] = b.dataset.n; bingoDrawMembers(); return; }
     if(a === "memon"){ var now = nowMs(), pres = d.presence || {}; Object.keys(pres).forEach(function(k){ if(now - (pres[k].t || 0) < 25000) B.form.members[k] = pres[k].n; }); bingoDrawMembers(); return; }
