@@ -76,7 +76,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
 .vedit-row{ display:flex; gap:8px; justify-content:flex-end; margin-top:12px; flex-wrap:wrap; }
 .vedit-row button{ font:inherit; font-weight:700; padding:7px 16px; border-radius:10px; border:1.5px solid #d8cfc2; background:#fff; cursor:pointer; }
 .vedit-row .primary{ background:#E8825A; color:#fff; border-color:#E8825A; }
-@media (hover:none){ .vimg-tools{ opacity:1; } }
+@media (hover:none){ .vimg-tools, .vedit-btn{ opacity:1; } }
 /* 給學生看的英文說明 */
 .en{ font-size:.82em; font-weight:600; opacity:.8; }
 /* 英文、數字、拼音用 Times New Roman（只限拉丁字母範圍，注音的聲調符號才會跟注音一樣用芫荽）；中文、注音用芫荽 */
@@ -262,14 +262,27 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
     display:inline-block; font-size:13px; font-weight:700; color:#fff;
     padding:3px 10px; border-radius:999px; width:fit-content;
   }
-  .card .lesson-chip{ align-self:flex-end; }
+  .card .lesson-chip{ align-self:flex-start; }
+  body.one-lesson .lesson-chip, body.one-lesson .wt-lesson{ display:none; }   /* 只看一課時，每張都寫「第幾課」是多餘的 */
+  .card .supp-chip{ align-self:flex-start; margin:0; }
+  .tb-row{ padding:0 32px; display:flex; flex-wrap:wrap; align-items:center; gap:0 14px; } .tb-row > .toolbar{ padding:14px 0 2px; gap:10px; } .tb-row > #mainToolbar{ flex:1 1 500px; }
+  .tb-row .lang-toggle{ align-items:center; gap:2px; } .tb-row .lang-toggle button{ padding:8px 11px; white-space:nowrap; } .lt-t, .tb-sel{ font-size:14px; font-weight:600; color:var(--ink-faint); white-space:nowrap; } .lt-t{ padding:0 2px 0 9px; }
+  .tb-row select{ padding:9px 10px; font-size:14.5px; } .tb-row .search{ flex:0 1 190px; min-width:120px; margin-left:auto; } .tb-row .search input{ padding:9px 12px 9px 36px; font-size:15px; }
+  body.embed{ background:var(--bg) !important; }
+  main{ padding-bottom:84px !important; }   /* 留給右下角的畫記按鈕，最後一排卡片才不會被蓋到 */
+  #vocabView .card{ gap:9px; } #vocabView .card > .card-top{ padding-right:34px; }
+  #vocabView .card .word.w3{ font-size:20px; white-space:nowrap; } #vocabView .card .bare-word.w3{ font-size:32px; white-space:nowrap; }
+  #vocabView .card .speak-btn{ position:absolute; right:14px; top:14px; width:32px; height:32px; margin:0; }
+  #vocabView .card .vedit-btn{ right:14px; top:52px; width:32px; height:32px; }
+  #vocabView .card .sentence-block{ margin-top:auto; }
+  .focus-card{ position:relative; } .focus-card .vedit-btn{ right:18px; top:18px; opacity:1; }
   .card-top{display:flex; align-items:center; gap:12px;}
   .emoji{font-size:34px; line-height:1;}
   .word{font-size:24px; font-weight:800; letter-spacing:.5px;}
   .py{font-size:14px; color:var(--ink-soft); margin-top:2px;}
   .zy{font-size:13.5px; color:var(--ink-soft);}
   .trans{font-size:14.5px; color:var(--brand-dark); font-weight:600;}
-  .trans .th{color:var(--accent); font-weight:500; margin-left:6px;}
+  .trans .th{color:var(--accent); font-weight:500; margin-top:1px;}
   .tocfl-badge{
     display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px;
     background:var(--accent-soft); color:var(--accent); font-weight:700; width:fit-content;
@@ -1095,7 +1108,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   #zoomLevel{ font-size:13.5px; font-weight:700; color:var(--ink-soft); min-width:38px; text-align:center; }
 
   @media (max-width:640px){
-    header, nav.tabs, .toolbar, main{padding-left:16px; padding-right:16px;}
+    header, nav.tabs, .toolbar, main, .tb-row{padding-left:16px; padding-right:16px;} .tb-row > .toolbar{ padding-left:0; padding-right:0; } .tb-row > #mainToolbar{ flex:1 1 100%; min-width:0; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; } .tb-row > #mainToolbar > *{ flex:none; } .tb-row .lang-toggle{ flex-wrap:nowrap; } .tb-row .search{ width:130px; }
     nav.tabs button{ padding:9px 14px; font-size:15px; }
     .bingo-cell{ font-size:14px; }
     .bingo-quad-grid{ grid-template-columns:1fr; max-width:320px; }
@@ -1320,6 +1333,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   <button data-tab="activities">🎲 課堂活動</button>
 </nav>
 
+<div class="tb-row">
 <div class="toolbar" id="hanziModeToolbar" style="display:none;">
   <div class="lang-toggle" id="hanziModeToggle">
     <button class="active" data-mode="vocab">📇 生詞卡</button>
@@ -1328,19 +1342,22 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
 </div>
 
 <div class="toolbar" id="mainToolbar">
-  <div class="search"><input id="searchBox" placeholder="搜尋生詞、拼音、英文、泰文…"></div>
-  <select id="suppFilter" title="補充生詞：老師上課時補充給程度較好學生的詞，不會出現在課堂活動和遊戲" style="padding:8px 10px;border-radius:10px;border:1.5px solid var(--border);background:var(--card);font:inherit;"><option value="all">生詞：全部</option><option value="main">只看課本生詞</option><option value="only">只看補充生詞</option></select>
   <select id="lessonFilter"><option value="all">所有課別</option></select>
-  <div class="lang-toggle" id="langToggle">
-    <button class="active" data-lang="both">中＋英泰</button>
-    <button data-lang="en">中＋英</button>
-    <button data-lang="th">中＋泰</button>
-    <button data-lang="bare">純中文</button>
-    <button data-lang="pinyin">中文＋拼音</button>
-    <button data-lang="zhuyin">中文＋注音</button>
-    <button data-lang="zhuyinpy">中文＋注音＋拼音</button>
+  <div class="lang-toggle" id="cardToggle" title="完整卡片，或只留生詞（考學生認不認得）">
+    <button data-card="full">完整卡片</button>
+    <button data-card="word">只看生詞</button>
   </div>
-  <span class="text-zoom" id="vgZoom" title="字的大小（生詞、語法各自記在這台電腦）"><button type="button" data-vz="-">A－</button><span class="tz-v" data-vz="0" title="按一下回到 100%">100%</span><button type="button" data-vz="+">A＋</button><button type="button" class="tz-reset" data-vz="0" title="回到原本大小">↺ 100%</button></span>
+  <div class="lang-toggle" id="readToggle" title="生詞旁邊要標什麼讀音">
+    <span class="lt-t">讀音</span>
+    <button data-read="zypy">都標</button>
+    <button data-read="zy">注音</button>
+    <button data-read="py">拼音</button>
+    <button data-read="none">不標</button>
+  </div>
+  <label class="tb-sel" id="trBox">翻譯 <select id="trSel"><option value="both">英文＋泰文</option><option value="en">英文</option><option value="th">泰文</option><option value="none">不顯示</option></select></label>
+  <select id="suppFilter" title="補充生詞：老師上課時補充給程度較好學生的詞，不會出現在課堂活動和遊戲"><option value="all">課本＋補充生詞</option><option value="main">只看課本生詞</option><option value="only">只看補充生詞</option></select>
+  <span class="text-zoom" id="vgZoom" title="卡片大小（生詞、語法各自記在這台電腦）"><button type="button" data-vz="-">A－</button><span class="tz-v" data-vz="0" title="按一下回到 100%">100%</span><button type="button" data-vz="+">A＋</button><button type="button" class="tz-reset" data-vz="0" title="回到原本大小">↺ 100%</button></span>
+  <div class="search"><input id="searchBox" placeholder="搜尋"></div>
 </div>
 
 <div class="toolbar" id="writingToolbar" style="display:none;">
@@ -1354,6 +1371,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   <button class="lang-toggle-share" id="writingShareBtn" title="預設學生看不到任何提示。打開後，學生的畫面會出現你目前選的提示（注音／拼音／國字）；只在上課中有效">👩‍🏫 讓學生看提示：關</button>
 </div>
 
+</div>
 <div class="toolbar" id="textToolbar" style="display:none;">
   <div class="lesson-chips" id="textLessonChips"></div>
   <div class="lang-toggle" id="textDisplayToggle">
@@ -2617,7 +2635,24 @@ const PRACTICE_HINT_TH = 'ลองอ่านออกเสียงตาม
 const LESSON_COLORS = {1:'var(--lesson1)',2:'var(--lesson2)',3:'var(--lesson3)',4:'var(--lesson4)',5:'var(--lesson5)'};
 function lessonColor(n){ return LESSON_COLORS[((n-1)%5)+1] || '#999'; }
 
-let state = { tab:'vocab', lesson:'all', lang:'both', query:'', supp:'all' };
+let state = { tab:'vocab', lesson:'all', card:'full', read:'zypy', tr:'both', query:'', supp:'all' };
+// 卡片怎麼顯示（完整／只看生詞、讀音、翻譯）：三件事分開選，記在這台裝置
+try{ const cv = JSON.parse(localStorage.getItem('mm_card_view') || '{}') || {};
+  if(['full','word'].includes(cv.card)) state.card = cv.card; if(['zypy','zy','py','none'].includes(cv.read)) state.read = cv.read; if(['both','en','th','none'].includes(cv.tr)) state.tr = cv.tr; }catch(e){}
+function cardViewSet(k, v){
+  state[k] = v; try{ localStorage.setItem('mm_card_view', JSON.stringify({ card: state.card, read: state.read, tr: state.tr })); }catch(e){}
+  render();
+}
+function cardViewBar(){
+  const vocab = (focusType || state.tab) === 'vocab', $ = id => document.getElementById(id);
+  document.querySelectorAll('#cardToggle button').forEach(b => b.classList.toggle('active', b.dataset.card === state.card));
+  document.querySelectorAll('#readToggle button').forEach(b => b.classList.toggle('active', b.dataset.read === state.read));
+  $('trSel').value = state.tr;
+  $('cardToggle').style.display = $('readToggle').style.display = vocab ? '' : 'none';
+  $('trBox').style.display = vocab && state.card === 'word' ? 'none' : '';
+  const inLesson = v => state.lesson === 'all' ? (!state.lessonSet || state.lessonSet.has(Number(v['課別']))) : String(v['課別']) === String(state.lesson);
+  $('suppFilter').style.display = vocab && (state.supp !== 'all' || VOCAB.some(v => isSupp(v) && inLesson(v))) ? '' : 'none';   // 這一課沒有補充生詞就不用出現
+}
 
 let hanziMode = 'vocab'; // 'vocab' | 'writing'
 let activityTab = null; // null(選單) | 'flashcard' | 'bingo' | 'flip' | 'kinship' | 'qa' | 'order' | 'dtq'
@@ -3259,7 +3294,7 @@ function openVocabEdit(word, lesson){
   function draw(){
     VEDIT_FIELDS.forEach(([k])=>{ tmp[k] = val(k); });
     if(rmImg) delete tmp['圖片']; else if(imgUrl) tmp['圖片'] = imgUrl; else if(v['圖片']) tmp['圖片'] = v['圖片'];
-    try{ cardEl.innerHTML = vocabCardInnerHtml(tmp); }catch(e){ cardEl.textContent = '預覽失敗：' + e.message; }
+    try{ cardEl.innerHTML = vocabCardInnerHtml(tmp, true); }catch(e){ cardEl.textContent = '預覽失敗：' + e.message; }
     const u = String(tmp['圖片'] || ''); back.querySelector('.vf-imgprev').innerHTML = u ? `<img src="${escAttr(u)}" alt="">` : `<span style="font-size:42px">${escAttr(v['Emoji／圖示'] || '✨')}</span><div style="font-size:12px;color:#8a7d70">目前沒有圖片（顯示 Emoji）</div>`;
   }
   function setImg(f){ if(!f) return false; newImg = f; rmImg = false; if(imgUrl && imgUrl.startsWith('blob:')) URL.revokeObjectURL(imgUrl); imgUrl = URL.createObjectURL(f); msg.textContent = '✓ 已換上新圖片（按「儲存」才會存起來）'; draw(); return true; }
@@ -3333,7 +3368,7 @@ window.addEventListener('message', e=>{
   let store = {}; try{ store = JSON.parse(localStorage.getItem(LS) || '{}') || {}; }catch(e){}
   const scope = (QS.get('book') || '') + '|' + (QS.get('lesson') || '') + '|' + (QS.get('lessons') || '');
   let sharing = true; try{ sharing = localStorage.getItem(SH) !== '0'; }catch(e){}
-  let tool = null, color = COLORS[0], hidden = false, host, cv, layer, bar, view = null, hist = [], cur = null, sharedItems = null;
+  let open = false, tool = null, color = COLORS[0], hidden = false, host, cv, layer, bar, view = null, hist = [], cur = null, sharedItems = null;
   const VIEWS = ['vocabView','grammarView','textView','flashcardView'];
   function items(){ if(IS_S) return sharedItems || {}; return (store[scope] = store[scope] || {}); }
   function visibleView(){ for(const id of VIEWS){ const el = document.getElementById(id); if(el && el.style.display !== 'none' && el.offsetHeight > 20) return el; } return null; }
@@ -3366,7 +3401,9 @@ window.addEventListener('message', e=>{
     document.body.appendChild(bar);
     bar.addEventListener('click', e=>{
       const b = e.target.closest('[data-i]'); if(!b) return; const a = b.dataset.i;
-      if(a === 'pen' || a === 'text'){ tool = tool === a ? null : a; hidden = false; }
+      if(a === 'open'){ open = true; hidden = false; tool = 'pen'; }
+      else if(a === 'close'){ open = false; tool = null; }
+      else if(a === 'pen' || a === 'text'){ tool = tool === a ? null : a; hidden = false; }
       else if(a === 'col'){ color = b.dataset.c; if(!tool) tool = 'pen'; }
       else if(a === 'undo'){ undo(); }
       else if(a === 'clear'){ clearView(); }
@@ -3379,9 +3416,12 @@ window.addEventListener('message', e=>{
   }
   function drawBar(){
     if(!bar) return;
-    bar.innerHTML = `<button data-i="pen" class="ib${tool==='pen'?' on':''}" title="畫筆：直接在生詞或課文上畫記">🖊 畫筆</button><button data-i="text" class="ib${tool==='text'?' on':''}" title="打字：點一下要標音的位置，直接輸入拼音／注音／備註">🔤 標音</button>` +
+    // 平常只在右下角留一顆「畫記」，不擋卡片；按了才展開整條工具
+    bar.style.left = open ? '50%' : 'auto'; bar.style.right = open ? 'auto' : '16px'; bar.style.transform = open ? 'translateX(-50%)' : 'none'; bar.style.padding = open ? '6px 12px' : '0'; bar.style.border = open ? '1.5px solid #d8cfc2' : '0';
+    if(!open) bar.innerHTML = `<button data-i="open" class="ib" title="在卡片或課文上畫記、寫字">🖊 畫記</button>`;
+    else bar.innerHTML = `<button data-i="pen" class="ib${tool==='pen'?' on':''}" title="畫筆：直接在生詞或課文上畫記">🖊 畫筆</button><button data-i="text" class="ib${tool==='text'?' on':''}" title="打字：點一下要標音的位置，直接輸入拼音／注音／備註">🔤 打字</button>` +
       COLORS.map(c=>`<button data-i="col" data-c="${c}" title="顏色" style="width:22px;height:22px;border-radius:50%;border:2px solid ${c===color?'#222':'#fff'};box-shadow:0 0 0 1px #ccc;background:${c};padding:0;cursor:pointer;"></button>`).join('') +
-      `<button data-i="undo" class="ib" title="復原上一筆">↶</button><button data-i="clear" class="ib" title="清掉這一頁的畫記">🗑</button><button data-i="hide" class="ib${hidden?' on':''}" title="暫時隱藏畫記">${hidden?'👁 顯示':'👁 隱藏'}</button><button data-i="share" class="ib${sharing?' on':''}" title="上課中，學生的畫面會同步看到你的畫記">${sharing?'👥 同步學生':'👥 不同步'}</button>`;
+      `<button data-i="undo" class="ib" title="復原上一筆">↶</button><button data-i="clear" class="ib" title="清掉這一頁的畫記">🗑</button><button data-i="hide" class="ib${hidden?' on':''}" title="暫時隱藏畫記">${hidden?'👁 顯示':'👁 隱藏'}</button>` + (QS.get('lib') ? '' : `<button data-i="share" class="ib${sharing?' on':''}" title="上課中，學生的畫面會同步看到你的畫記">${sharing?'👥 學生看得到':'👥 學生看不到'}</button>`) + `<button data-i="close" class="ib" title="收起工具（畫記會留著）">✕ 收起</button>`;
     bar.querySelectorAll('.ib').forEach(b=>{ b.style.cssText = 'font:inherit;font-weight:700;padding:4px 10px;border-radius:999px;border:1.5px solid ' + (b.classList.contains('on') ? '#E8825A' : '#d8cfc2') + ';background:' + (b.classList.contains('on') ? '#FFF1E8' : '#fff') + ';cursor:pointer;'; });
     cv.style.pointerEvents = tool === 'pen' ? 'auto' : 'none'; cv.style.cursor = tool === 'pen' ? 'crosshair' : '';
     layer.style.pointerEvents = tool === 'text' ? 'auto' : 'none'; layer.style.cursor = tool === 'text' ? 'text' : '';
@@ -3539,45 +3579,43 @@ window.addEventListener('message', e=>{
   else { vPicSet(d.word, d.lesson, d.prev || ''); alert('圖片沒有存成功：' + (d.msg || '請檢查網路後再試')); }
 });
 
-function vocabCardInnerHtml(v){
+function vocabCardInnerHtml(v, forceFull){
   const speakBtnHtml = `<button type="button" class="speak-btn" data-word="${escAttr(v['生詞'])}" title="播放發音" aria-label="播放「${escAttr(v['生詞'])}」發音">🔊</button>`;
-  if(['bare','zhuyin','pinyin','zhuyinpy'].includes(state.lang)){
-    const wordHtml = state.lang === 'zhuyin' ? zhuyinWordHtml(v['生詞'], v['注音'])
-      : state.lang === 'pinyin' ? pinyinWordHtml(v['生詞'], v['注音'], false)
-      : state.lang === 'zhuyinpy' ? pinyinWordHtml(v['生詞'], v['注音'], true) : v['生詞'];
+  const read = forceFull ? 'zypy' : state.read, w = v['生詞'], zy = v['注音'];
+  const w3 = [...String(w || '')].length === 3 ? ' w3' : '';   // 三個字的詞縮小一點，不要斷成兩行
+  const chips = `<span class="lesson-chip" style="background:${lessonColor(v['課別'])}">第${v['課別']}課</span>${isSupp(v)?'<span class="supp-chip" title="補充生詞：不要求全班都要會">補充'+(v['分類']?'・'+v['分類']:'')+'</span>':''}`;
+  if(state.card === 'word' && !forceFull){
+    const wordHtml = read === 'zy' ? zhuyinWordHtml(w, zy) : read === 'py' ? pinyinWordHtml(w, zy, false) : read === 'zypy' ? pinyinWordHtml(w, zy, true) : w;
     return `
-      ${vEditBtn(v)}<span class="lesson-chip" style="background:${lessonColor(v['課別'])}">第${v['課別']}課</span>${isSupp(v)?'<span class="supp-chip" title="補充生詞：不要求全班都要會">補充'+(v['分類']?'・'+v['分類']:'')+'</span>':''}
-      <div class="bare-word">${wordHtml}${speakBtnHtml}</div>
+      ${vEditBtn(v)}${chips}
+      <div class="bare-word${w3}">${wordHtml}${speakBtnHtml}</div>
     `;
   }
-  const showEn = state.lang==='both' || state.lang==='en';
-  const showTh = state.lang==='both' || state.lang==='th';
-  const suggestions = (v['建議補充生詞']||'').split('；').filter(Boolean).slice(0,4)
-      .map(s=>s.split('(')[0]).join('、');
+  const tr = forceFull ? 'both' : state.tr, showEn = tr==='both' || tr==='en', showTh = tr==='both' || tr==='th';
+  const lb = window.MMStd ? MMStd.vocabLabel(v) : (v['TOCFL等級']!=='未收錄' ? v['TOCFL等級'] : '');
+  const en = showEn && v['英文翻譯'], th = showTh && v['泰文翻譯'], ex = v['例句（中文）'];
   return `
-    ${vEditBtn(v)}<span class="lesson-chip" style="background:${lessonColor(v['課別'])}">第${v['課別']}課</span>${isSupp(v)?'<span class="supp-chip" title="補充生詞：不要求全班都要會">補充'+(v['分類']?'・'+v['分類']:'')+'</span>':''}
+    ${vEditBtn(v)}${chips}
     <div class="card-top">
       <div class="emoji">${vPicHtml(v)}${vPicTools(v)}</div>
       <div>
-        <div class="word">${zhuyinWordHtml(v['生詞'], v['注音'])}${speakBtnHtml}</div>
-        <div class="py">${v['拼音']||''}</div>
+        <div class="word${w3}">${read === 'zy' || read === 'zypy' ? zhuyinWordHtml(w, zy) : w}${speakBtnHtml}</div>
+        ${read === 'py' || read === 'zypy' ? `<div class="py">${v['拼音']||''}</div>` : ''}
       </div>
     </div>
-    <div class="pos-line">${v['詞性']||''}${(function(){ var lb = window.MMStd ? MMStd.vocabLabel(v) : (v['TOCFL等級']!=='未收錄' ? v['TOCFL等級'] : ''); return lb ? ' · <span class="tocfl-badge">'+lb+'</span>' : ''; })()}</div>
-    <div class="trans">${showEn ? (v['英文翻譯']||'') : ''}${showTh ? '<span class="th">'+(v['泰文翻譯']||'')+'</span>' : ''}</div>
-    <div class="sentence-block">
-      <div class="zh">${v['例句（中文）']||''}</div>
-      ${showEn ? `<div class="sub">${v['例句（英文）']||''}</div>` : ''}
-      ${showTh ? `<div class="sub">${v['例句（泰文）']||''}</div>` : ''}
-    </div>
-    ${suggestions ? `<div class="suggest"><b>可補充：</b>${suggestions}</div>` : ''}
-    <div class="imgkw">🖼️ ${v['圖片搜尋關鍵字（英文）']||''}</div>
+    ${en || th ? `<div class="trans">${en ? `<div>${en}</div>` : ''}${th ? `<div class="th">${th}</div>` : ''}</div>` : ''}
+    ${v['詞性'] || lb ? `<div class="pos-line">${v['詞性']||''}${lb ? ' <span class="tocfl-badge">'+lb+'</span>' : ''}</div>` : ''}
+    ${ex ? `<div class="sentence-block">
+      <div class="zh">${ex}</div>
+      ${showEn && v['例句（英文）'] ? `<div class="sub">${v['例句（英文）']}</div>` : ''}
+      ${showTh && v['例句（泰文）'] ? `<div class="sub">${v['例句（泰文）']}</div>` : ''}
+    </div>` : ''}
   `;
 }
 
 function grammarCardInnerHtml(g){
-  const showEn = state.lang==='both' || state.lang==='en';
-  const showTh = state.lang==='both' || state.lang==='th';
+  const showEn = state.tr==='both' || state.tr==='en';
+  const showTh = state.tr==='both' || state.tr==='th';
   return `
     <span class="lesson-chip" style="background:${lessonColor(g['課別'])}; color:#fff;">第${g['課別']}課</span>
     <div class="grammar-point">${g['語法點']}${(function(){ var lb = window.MMStd ? MMStd.grammarLabel(g['語法點']) : ''; return lb ? ' <span class="tocfl-badge">'+lb+'</span>' : ''; })()}</div>
@@ -3859,7 +3897,7 @@ function renderFocus(){
         <div class="big">🔍</div>
         <p>目前沒有可顯示的項目，換個篩選條件試試？</p>
       </div>
-      <div class="focus-nav"><button class="back-btn" id="focusMenuBtn">☰ 回選單</button></div>
+      <div class="focus-nav"><button class="back-btn" id="focusMenuBtn">▦ 看全部</button></div>
     `;
     document.getElementById('focusMenuBtn').addEventListener('click', exitFocus);
     return;
@@ -3876,7 +3914,7 @@ function renderFocus(){
     ${innerHtml}
     <div class="focus-nav">
       <button class="back-btn" id="focusPrevBtn">⬅ 上一個</button>
-      <button class="back-btn" id="focusMenuBtn">☰ 回選單</button>
+      <button class="back-btn" id="focusMenuBtn">▦ 看全部</button>
       <button class="back-btn" id="focusNextBtn">下一個 ➡</button>
     </div>
   `;
@@ -5212,7 +5250,7 @@ function render(){
   document.getElementById('emptyState').style.display = 'none';
 
   document.getElementById('hanziModeToolbar').style.display = 'none';
-  document.getElementById('mainToolbar').style.display = 'none';
+  document.getElementById('mainToolbar').style.display = 'none'; cardViewBar();
   document.getElementById('writingToolbar').style.display = 'none';
   document.getElementById('textToolbar').style.display = 'none';
   document.getElementById('activityBackToolbar').style.display = 'none';
@@ -5289,11 +5327,15 @@ document.getElementById('suppFilter').addEventListener('change', e=>{ state.supp
 document.getElementById('searchBox').addEventListener('input', e=>{
   state.query = e.target.value; render();
 });
-document.getElementById('langToggle').addEventListener('click', e=>{
-  const btn = e.target.closest('button'); if(!btn) return;
-  document.querySelectorAll('#langToggle button').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  state.lang = btn.dataset.lang; render();
+document.getElementById('cardToggle').addEventListener('click', e=>{ const b = e.target.closest('button'); if(b) cardViewSet('card', b.dataset.card); });
+document.getElementById('readToggle').addEventListener('click', e=>{ const b = e.target.closest('button'); if(b) cardViewSet('read', b.dataset.read); });
+document.getElementById('trSel').addEventListener('change', e=> cardViewSet('tr', e.target.value));
+// 放大看一張時：← → 換上一張／下一張，Esc 回到全部
+document.addEventListener('keydown', e=>{
+  if(!focusType || VEDIT_OPEN || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target; if(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  if(e.key === 'ArrowLeft') focusPrev(); else if(e.key === 'ArrowRight') focusNext(); else if(e.key === 'Escape') exitFocus(); else return;
+  e.preventDefault();
 });
 document.getElementById('drawBtn').addEventListener('click', drawCard);
 document.getElementById('modeToggle').addEventListener('click', e=>{
@@ -9000,6 +9042,7 @@ window.mmTA = (function(){
     if(ids.length){
       window.embedLessonSet = new Set(ids);
       var lf = document.getElementById('lessonFilter');
+      document.body.classList.toggle('one-lesson', ids.length === 1);
       if(ids.length === 1){ state.lesson = String(ids[0]); if(lf) lf.value = String(ids[0]); }
       else { state.lesson = 'all'; state.lessonSet = new Set(ids); }
       // 各個課堂活動的「課次」篩選：只留這一課／這幾課（原本預設全選）
