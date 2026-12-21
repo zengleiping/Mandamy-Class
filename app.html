@@ -157,15 +157,28 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .tl-main{ flex:1; min-width:200px; }
   .tl-act{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
   .lib-wrap{ display:flex; flex:1; min-height:0; overflow:hidden; }
-  .lib-nav{ width:250px; flex:none; overflow:auto; padding:12px 10px; border-right:1px solid var(--line); background:var(--surface); }
+  .lib-nav{ width:250px; flex:none; overflow:auto; padding:12px 10px 44px; border-right:1px solid var(--line); background:var(--surface); }
   .lib-it{ display:block; width:100%; text-align:left; border:1.5px solid transparent; background:none; border-radius:12px; padding:8px 10px; margin-bottom:4px; font:inherit; font-size:15.5px; cursor:pointer; color:var(--ink); }
   .lib-it .note{ display:block; font-size:13.5px; margin-top:2px; }
   .lib-it:hover{ background:var(--surface-2); }
   .lib-it.on{ background:#FBE3D6; border-color:var(--seal); }
   .lib-sep{ font-size:13.5px; font-weight:700; color:var(--ink-soft); margin:12px 6px 6px; border-top:1px solid var(--line); padding-top:8px; }
   .lib-sep:empty{ padding-top:4px; }
-  .lib-pane{ flex:1; min-width:0; overflow:auto; padding:16px 20px; }
-  @media (max-width:760px){ .lib-wrap{ flex-direction:column; overflow:auto; } .lib-nav{ width:auto; border-right:none; border-bottom:1px solid var(--line); max-height:none; } .lib-pane{ overflow:visible; } }
+  .lib-pane{ flex:1; min-width:0; overflow:auto; padding:16px 64px 28px 20px; }   /* 右邊留給「翻譯機／語音」浮動鈕，才不會蓋到按鈕 */
+  .lib-tabs{ flex-wrap:nowrap; align-items:flex-start; gap:2px; } .lib-books{ flex:1; min-width:0; display:flex; flex-wrap:wrap; align-items:flex-end; row-gap:2px; } .lib-tabs .tab{ padding:9px 8px; white-space:nowrap; } .lib-tabs .lib-grp{ margin-right:5px; }
+  .lib-books .tab{ max-width:150px; overflow:hidden; text-overflow:ellipsis; } .lib-acts{ flex:none; display:flex; align-items:center; gap:4px; padding-bottom:4px; }
+  .mnu{ position:relative; display:inline-block; } .mnu > summary{ list-style:none; cursor:pointer; } .mnu > summary::-webkit-details-marker{ display:none; }
+  .mnu-dots{ min-width:36px; height:36px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:0 10px; border-radius:10px; font-weight:700; font-size:15.5px; color:var(--ink-soft); white-space:nowrap; } .mnu-dots:hover, .mnu[open] > .mnu-dots{ background:var(--surface-2); color:var(--ink); }
+  .mnu-pop{ position:fixed; z-index:70; min-width:210px; max-width:300px; padding:6px; background:var(--surface); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 24px rgba(0,0,0,.16); }
+  .mnu-pop button{ display:block; width:100%; text-align:left; border:0; background:none; padding:9px 12px; border-radius:8px; font:inherit; font-size:15px; font-weight:700; color:var(--ink); cursor:pointer; } .mnu-pop button:hover{ background:var(--surface-2); } .mnu-pop button.del{ color:#B23B32; } .mnu-pop button small{ display:block; font-size:13px; font-weight:400; color:var(--ink-soft); margin-top:1px; }
+  .mnu-pop hr{ border:0; border-top:1px solid var(--line); margin:5px 4px; }
+  .les-head{ display:flex; align-items:center; gap:6px; margin-bottom:12px; } .les-head h2{ font-size:24px; margin:0; } .les-head .les-ren{ border:0; background:none; font-size:15px; padding:6px 8px; border-radius:8px; cursor:pointer; opacity:.65; } .les-head .les-ren:hover{ opacity:1; background:var(--surface-2); }
+  .sec-h{ display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; } .sec-h h3{ margin:0; } .sec-h .sp{ flex:1; }
+  .prow{ display:flex; align-items:center; gap:12px; padding:11px 0; border-top:1px solid var(--line); } .prow:first-of-type{ border-top:0; } .prow-main{ flex:1; min-width:0; } .prow-t{ border:0; background:none; padding:0; font:inherit; font-size:17px; font-weight:700; color:var(--ink); text-align:left; cursor:pointer; } .prow-t:hover{ color:var(--seal); text-decoration:underline; }
+  .prow-k{ flex:none; width:62px; text-align:center; font-size:13.5px; font-weight:700; padding:4px 0; border-radius:8px; background:#E3EEF6; color:#2B5876; } .prow-k.q{ background:#F6EBD3; color:#7A5410; }
+  .prow .btn{ white-space:nowrap; }
+  @media (max-width:760px){ .lib-pane{ padding:14px 14px 90px; } .tabs.lib-tabs{ flex-wrap:wrap; } .sec-h .sp{ flex:1 1 100%; height:0; } .lib-books{ flex:1 1 100%; order:2; flex-wrap:nowrap; overflow-x:auto; } .lib-acts{ margin-left:auto; } .prow{ gap:8px; } .prow-k{ display:none; } .les-head h2{ font-size:21px; } }
+  @media (max-width:760px){ .lib-wrap{ flex-direction:column; overflow:auto; } .lib-nav{ width:auto; border-right:none; border-bottom:1px solid var(--line); max-height:none; } .lib-pane{ overflow:visible; flex:none; } }
   .hc-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
   .hc{ display:flex; flex-direction:column; gap:2px; text-align:left; border:1.5px solid var(--line); background:var(--surface-2); border-radius:14px; padding:10px 12px; font:inherit; cursor:pointer; color:var(--ink); }
   .hc b{ font-size:17px; font-family:MM Latin,Iansui,serif; }
@@ -768,7 +781,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-0700";
+var MM_BUILD = "20261222-0519";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -2339,19 +2352,25 @@ function lessonClassUsage(key){
   }); }); });
   return out;
 }
-function libAssignOptions(sel){
-  var o = '<option value="">還沒歸課</option>';
-  bookIds().forEach(function(b){
-    o += '<optgroup label="' + esc(bookTitle(b)) + '">' + lessonsOfBook(b).map(function(k){ return '<option value="' + esc(k) + '"' + (k === sel ? " selected" : "") + '>' + esc(lessonTitle(k)) + '</option>'; }).join("") + '<option value="__new:' + esc(b) + '">＋ 新增一課…</option></optgroup>';
-  });
-  var us = unitKeys(); if(us.length) o += '<optgroup label="複習單元">' + us.map(function(k){ return '<option value="' + esc(k) + '"' + (k === sel ? " selected" : "") + '>' + esc(lessonTitle(k)) + '</option>'; }).join("") + '</optgroup>';
-  return o;
-}
+// 「⋯」選單：不常用或刪除類的動作收在這裡，畫面上只留常用的
+function mnuHtml(label, title, items){ return '<details class="mnu"><summary class="mnu-dots" title="' + esc(title) + '" aria-label="' + esc(title) + '">' + label + '</summary><div class="mnu-pop">' + items.filter(Boolean).map(function(x){ return x === "-" ? '<hr>' : '<button type="button" ' + x[0] + (x[3] ? ' class="del"' : '') + '>' + x[1] + (x[2] ? '<small>' + x[2] + '</small>' : '') + '</button>'; }).join("") + '</div></details>'; }
+(function(){
+  var openAt = 0;
+  function shut(ex){ document.querySelectorAll("details.mnu[open]").forEach(function(d){ if(d !== ex) d.open = false; }); }
+  document.addEventListener("toggle", function(e){
+    var d = e.target; if(!d.classList || !d.classList.contains("mnu") || !d.open) return; shut(d); openAt = Date.now();
+    var a = d.querySelector("summary").getBoundingClientRect(), p = d.querySelector(".mnu-pop"), w = p.offsetWidth, h = p.offsetHeight;
+    p.style.left = Math.max(8, Math.min(a.right - w, innerWidth - w - 8)) + "px"; p.style.top = (a.bottom + 4 + h > innerHeight - 8 ? Math.max(8, a.top - h - 4) : a.bottom + 4) + "px";
+  }, true);
+  document.addEventListener("click", function(e){ var s = e.target.closest && e.target.closest("details.mnu > summary"); if(!s && e.isTrusted) setTimeout(shut, 0);   /* 程式自己觸發的點擊（例如自動下載備份）不算 */ });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") shut(); });
+  document.addEventListener("scroll", function(e){ if(Date.now() - openAt > 300 && !(e.target.closest && e.target.closest(".mnu-pop"))) shut(); }, true); window.addEventListener("resize", function(){ shut(); });
+})();
 function libProjRow(pid, p, key, isDup){
-  var use = key ? lessonClassUsage(key) : [];
-  return '<div class="slot"><div class="slot-main"><div><b>' + esc(p.title || "（未命名）") + '</b>' + (isDup ? ' <span class="chip" style="background:#FBEBC8;" title="同一課有標題很像的另一份，到「整理建議」比對">⚠ 可能重複</span>' : '') + '　<span class="note">投影片 ' + (p.slides || 0) + '・測驗 ' + (p.quiz || 0) + '</span></div>' +
-    '<div class="note" style="margin-top:3px;">' + (key ? (use.length ? '正在使用：' + use.map(esc).join("、") : '還沒有班級開放這一課') : '不屬於任何一課，學生看不到') + '</div></div>' +
-    '<div class="slot-actions" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="note" style="font-weight:700;">📦 移到：</span><select data-assign="' + esc(pid) + '" title="選別的課（或別本教材的課）就會把這一份搬過去；選「還沒歸課」就先收到「未分類」">' + libAssignOptions(key) + '</select><button class="btn sm" data-pcopy="' + esc(pid) + '" title="複製一份到別的課（或同一課），原本這份不動；複製後可以各自修改">📄 複製到…</button><button class="btn sm primary" data-pe="' + esc(pid) + '">編輯</button><button class="btn sm danger" data-pdel="' + esc(pid) + '">刪除</button></div></div>';
+  var ns = p.slides || 0, nq = p.quiz || 0, cnt = [ns ? '投影片 ' + ns + ' 頁' : '', nq ? '題目 ' + nq + ' 題' : ''].filter(Boolean).join('・') || '還沒有內容';
+  return '<div class="prow"><span class="prow-k' + (nq && !ns ? ' q' : '') + '">' + (nq && !ns ? '練習題' : '簡報') + '</span><div class="prow-main"><button class="prow-t" data-pe="' + esc(pid) + '" title="打開編輯">' + esc(p.title || "（未命名）") + '</button>' + (isDup ? ' <span class="chip" style="background:#FBEBC8;" title="同一課有標題很像的另一份，到「整理建議」比對">⚠ 可能重複</span>' : '') + '<div class="note" style="margin-top:2px;">' + cnt + '</div></div>' +
+    (key ? '' : '<button class="btn sm" data-pmove="' + esc(pid) + '">歸到某一課…</button>') + '<button class="btn sm primary" data-pe="' + esc(pid) + '">編輯</button>' +
+    mnuHtml("⋯", "移動、複製、刪除", [key ? ['data-pmove="' + esc(pid) + '"', '📦 移到別課…', '搬過去，這一課就沒有了'] : null, ['data-pcopy="' + esc(pid) + '"', '📄 複製到別課…', '原本這份留著，多一份'], "-", ['data-pdel="' + esc(pid) + '"', '🗑 刪除', '30 天內可以還原', 1]]) + '</div>';
 }
 // ---------- 教材：一課一頁（左邊課次清單，右邊這一課的生詞・語法・課文、簡報與練習、哪些班在用）----------
 function normTitle(t){ return String(t || "").replace(/[\s（）()【】\[\]「」、，。：:・·\-—_~～]/g, "").replace(/(的)?(副本|複製|copy)\d*$/i, "").toLowerCase(); }
@@ -2425,16 +2444,17 @@ function renderLibrary(){
         '<button class="lib-it' + (key === "_un" ? ' on' : '') + '" data-lk="_un"><b>📂 未分類</b>' + (unk.length ? ' <span class="chip" style="background:#FBEBC8;">' + unk.length + '</span>' : '') + '<span class="note">還沒歸到任何一課的簡報／測驗</span></button>' +
         '<button class="lib-it' + (key === "_trash" ? ' on' : '') + '" data-lk="_trash"><b>🗑️ 最近刪除</b>' + (trashN ? ' <span class="chip">' + trashN + '</span>' : '') + '<span class="note">30 天內可以還原</span></button></div>';
     } else {
-      nav = '<div class="lib-nav"><div class="note" style="margin:0 0 6px;font-size:13px;">⠿ 按住拖曳：重新排序；拖到上方的教材分頁＝移到那一本</div>' + ks.map(function(k){ var c = lessonCounts(k); return '<button class="lib-it' + (k === key ? ' on' : '') + '" data-lk="' + esc(k) + '" data-dlesson="' + esc(k) + '" draggable="true">' + (L[k].noNum ? '<b>' + esc(L[k].title || "（未命名）") + '</b>' : '<b>第 ' + L[k].no + ' 課</b> ' + esc(L[k].title || "")) + '<span class="note">生詞 ' + c.vocab + '・簡報／練習 ' + Object.keys(L[k].projects || {}).length + '</span></button>'; }).join("") +
+      nav = '<div class="lib-nav" title="按住課次拖曳可以換順序；拖到上面的教材分頁，就會移到那一本">' + ks.map(function(k){ var c = lessonCounts(k); return '<button class="lib-it' + (k === key ? ' on' : '') + '" data-lk="' + esc(k) + '" data-dlesson="' + esc(k) + '" draggable="true">' + (L[k].noNum ? '<b>' + esc(L[k].title || "（未命名）") + '</b>' : '<b>第 ' + L[k].no + ' 課</b> ' + esc(L[k].title || "")) + '<span class="note">生詞 ' + c.vocab + '・簡報／練習 ' + Object.keys(L[k].projects || {}).length + '</span></button>'; }).join("") +
         (us.length ? '<div class="lib-sep">複習單元</div>' + us.map(function(k){ return '<button class="lib-it' + (k === key ? ' on' : '') + '" data-lk="' + esc(k) + '"><b>📚 ' + esc(L[k].title || "") + '</b><span class="note">' + esc(memberRange(L[k].members)) + '</span></button>'; }).join("") : '') +
-        '<button class="btn sm" data-newlesson="' + esc(cur) + '" style="margin-top:8px;width:100%;">＋ 新增課次</button></div>';
+        '<button class="btn sm" data-newlesson="' + esc(cur) + '" style="margin-top:8px;width:100%;">＋ 新增課次</button><div class="note" style="margin:10px 4px 0;font-size:13px;">按住課次拖曳可以換順序，拖到上面的教材就會移過去。</div></div>';
     }
     var pane = key === "_trash" ? libTrashHtml() : key === "_un" ? libUnassignedHtml() : key === "_sug" ? libSugHtml(sug) : key === "_none" ? '<div class="panel"><p class="note">這本教材還沒有課次。按左邊「＋ 新增課次」開始。</p></div>' : libLessonHtml(key);
     var grp = [], gi = {};
     bids.forEach(function(bk){ var sr = bookSeries(bk) || "__own"; if(gi[sr] == null){ gi[sr] = grp.length; grp.push({ sr: sr, ids: [] }); } grp[gi[sr]].ids.push(bk); });
-    var tabsHtml = grp.map(function(g){ return '<span class="lib-grp" data-dgrp="' + esc(g.sr) + '"><span class="lib-grp-t">' + (g.sr === "__own" ? '自編教材' : esc(g.sr)) + '</span>' + g.ids.map(function(bk){ return '<button class="tab' + (!tidy && bk === cur ? ' on' : '') + '" data-libbook="' + esc(bk) + '" data-dbook="' + esc(bk) + '" draggable="true" title="按住拖曳：調整順序、移到別的系列">' + esc(g.sr === "__own" ? bookTitle(bk) : bookShort(bk)) + '</button>'; }).join("") + '</span>'; }).join("");
-    html = '<div class="tabs lib-tabs"><button class="tab" data-libback="1">‹ 返回</button>' + tabsHtml +
-      '<span style="margin-left:auto;display:flex;gap:2px;flex-wrap:wrap;"><button class="tab" data-libgal="1" title="課程庫裡所有圖片：按課次／簡報／日期找，或輸入關鍵字搜尋">🖼 我的圖片</button><button class="tab" data-libimp="1" title="匯入別的老師分享的課次檔案">⬆ 匯入課次</button><button class="tab' + (tidy ? ' on' : '') + '" data-libtidy="1">🧹 整理' + (tidyN ? ' <span class="chip" style="background:#FBEBC8;">' + tidyN + '</span>' : '') + '</button><button class="tab" data-libadd="1">＋ 新增教材</button>' + (tidy ? '' : '<button class="tab" data-libren="1">⚙️ 教材設定</button>' + (cur === DEFAULT_BOOK ? '<button class="tab" data-libhide="1">隱藏這本</button>' : '<button class="tab" data-libdel="1" style="color:#B23B32;">刪除教材</button>')) + (hiddenN ? '<button class="tab" data-libunhide="1">已隱藏（' + hiddenN + '）</button>' : '') + '</span></div>' +
+    var tabsHtml = grp.map(function(g){ return '<span class="lib-grp" data-dgrp="' + esc(g.sr) + '"><span class="lib-grp-t">' + (g.sr === "__own" ? '自編教材' : esc(g.sr.replace(/[《》]/g, ""))) + '</span>' + g.ids.map(function(bk){ return '<button class="tab' + (!tidy && bk === cur ? ' on' : '') + '" data-libbook="' + esc(bk) + '" data-dbook="' + esc(bk) + '" draggable="true" title="' + esc(bookTitle(bk)) + '（按住拖曳可以調整順序、移到別的系列）">' + esc(g.sr === "__own" ? bookTitle(bk) : bookShort(bk)) + '</button>'; }).join("") + '</span>'; }).join("");
+    html = '<div class="tabs lib-tabs"><button class="tab" data-libback="1">‹ 返回</button><div class="lib-books">' + tabsHtml + '<button class="tab" data-libadd="1" title="新增一本教材">＋</button></div>' +
+      '<div class="lib-acts"><button class="tab' + (tidy ? ' on' : '') + '" data-libtidy="1" title="整理建議、未分類、最近刪除">🧹 整理' + (tidyN ? ' <span class="chip" style="background:#FBEBC8;">' + tidyN + '</span>' : '') + '</button>' +
+      mnuHtml("⋯ 更多", "我的圖片、新增、匯入、設定、刪除教材", [['data-libgal="1"', '🖼 我的圖片', '課程庫裡所有圖片，可以搜尋'], ['data-libadd="1"', '＋ 新增教材'], ['data-libimp="1"', '⬆ 匯入課次', '別的老師分享的檔案，加到「' + esc(bookTitle(cur)) + '」'], hiddenN ? ['data-libunhide="1"', '顯示已隱藏的教材（' + hiddenN + '）'] : null].concat(tidy ? [] : ["-", ['data-libren="1"', '⚙️ 改這本的名稱和系列', esc(bookTitle(cur))], cur === DEFAULT_BOOK ? ['data-libhide="1"', '隱藏這本'] : ['data-libdel="1"', '🗑 刪除這本教材', esc(bookTitle(cur)), 1]])) + '</div></div>' +
       '<div class="lib-wrap">' + nav + '<div class="lib-pane">' + pane + '</div></div>';
   }
   shell(html, { flush: true }); setCrumb([]);
@@ -2494,12 +2514,6 @@ function renderLibrary(){
       }
     }catch(er){ console.error(er); toast("調整失敗，請檢查網路後再試"); }
   };
-  main.onchange = async function(e){
-    var sel = e.target.closest("select[data-assign]"); if(!sel) return;
-    var pid = sel.dataset.assign, v = sel.value;
-    if(v.indexOf("__new:") === 0){ var nk = await newLessonFlow(v.slice(6)); if(!nk){ renderLibrary(); return; } v = nk; }
-    await libAssign(pid, v); toast("已更新"); renderLibrary();
-  };
   main.onclick = async function(e){
     var b = e.target.closest("button"); if(!b) return;
     if(b.dataset.libback){ S.lib = null; render(); return; }
@@ -2546,6 +2560,7 @@ function renderLibrary(){
     if(b.dataset.pnewvt != null){ S.lib = { book: cur, key: key, creating: b.dataset.pnewvt, vtopen: true, tidy: tidy }; renderLibrary(); return; }
     if(b.dataset.pback){ S.lib = { book: cur, key: key, tidy: tidy }; await syncLessonIndex(); renderLibrary(); return; }
     if(b.dataset.pdel){ await libDeleteProject(b.dataset.pdel); renderLibrary(); return; }
+    if(b.dataset.pmove){ if(await libMoveProject(b.dataset.pmove, key)) renderLibrary(); return; }
     if(b.dataset.pcopy){ var ck = await libCopyProject(b.dataset.pcopy, key); if(ck){ S.lib = { book: (parseKey(ck) || {}).book || cur, key: ck }; } renderLibrary(); return; }
     if(b.dataset.lesexp){ libExportLesson(b.dataset.lesexp); return; }
     if(b.dataset.libgal){ S.lib = { book: cur, key: key, gallery: true }; renderLibrary(); return; }
@@ -2575,20 +2590,35 @@ function renderLibrary(){
     if(b.dataset.libunhide){ var hid = bookIds(true).filter(function(k){ return booksObj()[k].hidden; }); var pick = await askChoice("要顯示回來的教材：", [{ label: "已隱藏", items: hid.map(function(k){ return { v: k, t: bookTitle(k) }; }) }], "顯示"); if(!pick) return; S.plat.books = S.plat.books || {}; S.plat.books[pick] = Object.assign({}, booksObj()[pick]); delete S.plat.books[pick].hidden; await fbSet("teacherPlatform/" + S.teacher.id + "/books/" + pick, S.plat.books[pick]); S.lib = { book: pick }; await syncLessonIndex({ cached: true }); renderLibrary(); return; }
   };
 }
-// 複製一份簡報／練習到別的課：整份內容（投影片、題目、圖片參照）都複製成新的一份，原本的不動
-async function libCopyProject(pid, fromKey){
-  var t = S.teacher.id, src = null;
-  try{ src = await fbGet("teacherLibraries/" + t + "/projects/" + pid); }catch(e){}
-  if(!src){ toast("讀取失敗，請檢查網路"); return null; }
+// 選課次用的清單：目前這一課所在的教材排最前面，預設選下一課
+function libLessonGroups(fromKey, copying){
   var groups = [], def = null, fb = fromKey ? (parseKey(fromKey) || {}).book : null;
   var bids = bookIds(); if(fb && bids.indexOf(fb) > 0){ bids = [fb].concat(bids.filter(function(b){ return b !== fb; })); }
   bids.forEach(function(b){
     var ks = lessonsOfBook(b);
     if(b === fb && fromKey){ var i = ks.indexOf(fromKey); def = ks[i + 1] || fromKey; }
-    groups.push({ label: bookTitle(b), items: ks.map(function(k){ return { v: k, t: lessonTitle(k) + (k === fromKey ? "（同一課，再複製一份）" : "") }; }).concat([{ v: "__new:" + b, t: "＋ 新增一課…" }]) });
+    groups.push({ label: bookTitle(b), items: ks.map(function(k){ return { v: k, t: lessonTitle(k) + (k !== fromKey ? "" : copying ? "（同一課，再複製一份）" : "（現在在這裡）") }; }).concat([{ v: "__new:" + b, t: "＋ 新增一課…" }]) });
   });
   var us = unitKeys(); if(us.length) groups.push({ label: "複習單元", items: us.map(function(k){ return { v: k, t: lessonTitle(k) }; }) });
-  var v = await askChoice("把「" + (src.title || "未命名") + "」複製到哪一課？", groups, "複製", def); if(!v) return null;
+  return { groups: groups, def: def };
+}
+async function libMoveProject(pid, fromKey){
+  if(fromKey && !parseKey(fromKey) && !((S.plat.lessons || {})[fromKey])) fromKey = null;
+  var lg = libLessonGroups(fromKey, false), title = ((S.allProjects || {})[pid] || {}).title || "未命名";
+  if(fromKey) lg.groups.push({ label: "其他", items: [{ v: "__none", t: "先不歸課（收到「整理 › 未分類」）" }] });
+  var v = await askChoice("把「" + title + "」移到哪一課？", lg.groups, "移過去", fromKey || null); if(!v || v === fromKey) return false;
+  if(v.indexOf("__new:") === 0){ v = await newLessonFlow(v.slice(6)); if(!v) return false; }
+  if(v === "__none") v = "";
+  try{ await libAssign(pid, v); }catch(e){ toast("移動失敗，請檢查網路後再試"); return false; }
+  toast(v ? "已移到" + lessonTitle(v) : "已收到「未分類」"); return true;
+}
+// 複製一份簡報／練習到別的課：整份內容（投影片、題目、圖片參照）都複製成新的一份，原本的不動
+async function libCopyProject(pid, fromKey){
+  var t = S.teacher.id, src = null;
+  try{ src = await fbGet("teacherLibraries/" + t + "/projects/" + pid); }catch(e){}
+  if(!src){ toast("讀取失敗，請檢查網路"); return null; }
+  var lg = libLessonGroups(fromKey, true);
+  var v = await askChoice("把「" + (src.title || "未命名") + "」複製到哪一課？", lg.groups, "複製", lg.def); if(!v) return null;
   if(v.indexOf("__new:") === 0){ v = await newLessonFlow(v.slice(6)); if(!v) return null; }
   var pj = JSON.parse(JSON.stringify(src)), nid = uid("proj_");
   pj.id = nid; delete pj.folderId;
@@ -2782,18 +2812,21 @@ async function libImportLesson(file, cur){
 }
 function libLessonHtml(key){
   var L = S.plat.lessons || {}, l = L[key] || {}, c = lessonCounts(key), ps = l.projects || {}, pids = Object.keys(ps), dup = libDupSet();
-  var h = '<div class="head-row" style="margin-bottom:10px;"><div style="flex:1;"><h2>' + esc(lessonTitle(key)) + '</h2></div>' + (l.unit ? '' : '<button class="btn sm" data-lesren="' + esc(key) + '">改課名</button> <button class="btn sm" data-lesnonum="' + esc(key) + '" title="複習卷、考卷這類沒有課次的內容：不顯示「第 N 課」，只顯示名稱">' + (l.noNum ? "顯示課次數字" : "不顯示課次數字") + '</button> <button class="btn sm" data-lesnum="' + esc(key) + '" title="把這一課換成別的課次編號（生詞・語法・課文、簡報、練習題、班級進度都會跟著搬過去）">改課次</button> <button class="btn sm" data-lesexp="' + esc(key) + '" title="把這一課的生詞・語法・課文和簡報、練習打包成一個檔案，可以傳給別的老師">⬇ 匯出這一課</button> <button class="btn sm danger" data-lesdel="' + esc(key) + '" title="沒有內容的課才能刪">刪除這一課</button>') + '</div>';
-  h += '<div class="panel"><div class="lh" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><h3 style="margin:0;flex:1;">📖 生詞・語法・課文</h3>' + (l.unit ? '' : '' + stdSelectHtml() + '<button class="btn sm" data-vtool="1" title="把這一課的生詞整理成生詞表：自動補拼音／注音、英文、TOCFL／HSK 級別，加例句、挖空練習，匯出 Word、PPT、字卡">生詞表製作</button> <button class="btn sm" data-vcards="1" title="用上課時看到的卡片樣子瀏覽生詞・語法・課文，可以直接按 ✏️ 修改、換圖片">🗂 卡片檢視</button> <button class="btn sm primary" data-bank="1">編輯生詞・語法・課文</button>') + '</div>' +
-    '<div class="tools" style="margin-top:8px;"><span class="chip">生詞 ' + c.vocab + '</span><span class="chip">語法 ' + c.grammar + '</span><span class="chip">課文 ' + c.text + '</span></div>' + (l.unit ? '<p class="note" style="margin:6px 0 0;">複習單元的生詞・語法・課文是 ' + esc(memberRange(l.members)) + ' 的合計，請到各課編輯。</p>' : (c.vocab + c.grammar + c.text ? '' : '<p class="note" style="margin:6px 0 0;">這一課還沒有生詞・語法・課文。按右上角開始編輯，或用 Excel 匯入。</p>')) + '</div>';
-  h += '<div class="panel"><div class="lh" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><h3 style="margin:0;flex:1;">🖥️ 簡報與練習（' + pids.length + '）</h3><button class="btn sm" data-pnewvt="' + esc(key) + '" title="開一份新簡報，直接跳出生詞簡報對話框、選好這一課">📚 生詞簡報</button><button class="btn sm" data-pnew="' + esc(key) + '">＋ 新增簡報／測驗</button></div>' +
-    (pids.length ? '<p class="note" style="margin:0 0 8px;">每一份右邊的「📦 移到」選單，可以把簡報或練習題搬到別的課、別本教材（選「＋ 新增一課…」可以直接開新的一課）；想保留原本這份、另外複製一份到別課，按「📄 複製到…」。</p>' + pids.map(function(pid){ return libProjRow(pid, ps[pid], key, dup[pid]); }).join("") : '<p class="note" style="margin:6px 0 0;">這一課還沒有簡報或測驗。</p>') + '</div>';
+  var short = l.unit ? lessonTitle(key) : l.noNum ? (l.title || lessonTitle(key)) : "第 " + l.no + " 課　" + (l.title || "");
+  var h = '<div class="les-head"><h2>' + esc(short) + '</h2>' + (l.unit ? '' : '<button class="les-ren" data-lesren="' + esc(key) + '" title="改這一課的名稱">✏️</button><span style="flex:1;"></span>' + mnuHtml("這一課 ▾", "課次編號、匯出、刪除", [
+    ['data-lesren="' + esc(key) + '"', '改名稱'], ['data-lesnum="' + esc(key) + '"', '改課次編號', '換成第幾課，內容和班級進度一起搬'], ['data-lesnonum="' + esc(key) + '"', l.noNum ? '顯示「第幾課」' : '不顯示「第幾課」', l.noNum ? '' : '複習卷、考卷用：只顯示名稱'], "-",
+    ['data-lesexp="' + esc(key) + '"', '⬇ 匯出這一課', '打包成檔案，可以傳給別的老師'], "-", ['data-lesdel="' + esc(key) + '"', '🗑 刪除這一課', '沒有內容的課才能刪', 1]])) + '</div>';
+  h += '<div class="panel"><div class="sec-h"><h3>📖 生詞・語法・課文</h3><span class="chip">生詞 ' + c.vocab + '</span><span class="chip">語法 ' + c.grammar + '</span><span class="chip">課文 ' + c.text + '</span><span class="sp"></span>' + (l.unit ? '' : '<button class="btn sm" data-vcards="1" title="用上課時看到的卡片樣子瀏覽生詞・語法・課文，可以直接按 ✏️ 修改、換圖片">🗂 卡片檢視</button><button class="btn sm" data-vtool="1" title="把這一課的生詞整理成生詞表：自動補拼音／注音、英文、TOCFL／HSK 級別，加例句、挖空練習，匯出 Word、PPT、字卡">生詞表製作</button><button class="btn sm primary" data-bank="1" title="編輯生詞・語法・課文">編輯</button>') + '</div>' +
+    (l.unit ? '<p class="note" style="margin:8px 0 0;">複習單元的生詞・語法・課文是 ' + esc(memberRange(l.members)) + ' 的合計，請到各課編輯。</p>' : (c.vocab + c.grammar + c.text ? '' : '<p class="note" style="margin:8px 0 0;">這一課還沒有生詞・語法・課文。按「編輯」開始，或用 Excel 匯入。</p>')) + (l.unit ? '' : '<div style="margin-top:10px;">' + stdSelectHtml() + '</div>') + '</div>';
+  h += '<div class="panel"><div class="sec-h" style="margin-bottom:6px;"><h3>🖥️ 簡報與練習</h3><span class="sp"></span><button class="btn sm" data-pnewvt="' + esc(key) + '" title="選好這一課，自動做出一份生詞投影片">📚 自動做生詞簡報</button><button class="btn sm" data-pnew="' + esc(key) + '">＋ 新增</button></div>' +
+    (pids.length ? pids.map(function(pid){ return libProjRow(pid, ps[pid], key, dup[pid]); }).join("") : '<p class="note" style="margin:6px 0 0;">這一課還沒有簡報或練習題。按「＋ 新增」開始。</p>') + '</div>';
   var use = lessonProgressLine(key);
-  h += '<div class="panel"><h3>🏫 哪些班在用</h3>' + (use.length ? use.map(function(u){ return '<div class="slot"><div class="slot-main"><b>' + esc(u.name) + '</b>　<span class="note">' + esc(u.lab) + '　｜　' + (u.opened ? '已開放給學生' : '還沒開放給學生') + '</span></div><div class="slot-act"><button class="btn sm" data-goclass="' + esc(u.sel.s + "|" + u.sel.t + "|" + u.sel.c) + '">到班級設定 ›</button></div></div>'; }).join("") : '<p class="note" style="margin:0;">還沒有班級上過或開放這一課。到班級頁的「進度」就可以開放。</p>') + '</div>';
+  h += '<div class="panel"><h3>🏫 哪些班在用</h3>' + (use.length ? use.map(function(u){ return '<div class="slot"><div class="slot-main"><b>' + esc(u.name) + '</b>　<span class="note">' + esc(u.lab) + '・' + (u.opened ? '已開放給學生' : '還沒開放給學生') + '</span></div><div class="slot-act"><button class="btn sm" data-goclass="' + esc(u.sel.s + "|" + u.sel.t + "|" + u.sel.c) + '">到班級設定 ›</button></div></div>'; }).join("") : '<p class="note" style="margin:0;">還沒有班級上過或開放這一課。到班級頁的「進度」就可以開放。</p>') + '</div>';
   return h;
 }
 function libUnassignedHtml(){
   var un = S.unassigned || {}, unk = Object.keys(un);
-  return '<div class="head-row" style="margin-bottom:10px;"><div style="flex:1;"><h2>📂 未分類</h2><div class="note">還沒歸到任何一課的簡報／測驗，學生看不到。用右邊的選單把它歸到某一課。</div></div><button class="btn sm" data-pnew="">＋ 新增簡報／測驗</button></div>' +
+  return '<div class="head-row" style="margin-bottom:10px;"><div style="flex:1;"><h2>📂 未分類</h2><div class="note">還沒歸到任何一課的簡報／測驗，學生看不到。按「歸到某一課…」就會搬過去。</div></div><button class="btn sm" data-pnew="">＋ 新增簡報／測驗</button></div>' +
     '<div class="panel">' + (unk.length ? unk.map(function(pid){ return libProjRow(pid, un[pid], null); }).join("") : '<p class="note" style="margin:0;">所有簡報與測驗都已經歸到某一課了 👍</p>') + '</div>';
 }
 function libSugHtml(sug){
