@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-0143";
+var MM_BUILD = "20261222-0145";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -8024,7 +8024,7 @@ async function hwkPush(onlyIid){
     if(!sid){ var mo = 0; Object.keys(secs).forEach(function(k){ mo = Math.min(mo, secs[k].order || 0); }); sid = uid("sec"); await fbSet("rooms/" + rid + "/project/sections/" + sid, { id: sid, title: "📝 " + (m.title || "作業"), desc: "", type: "board", order: mo - 1, collapsed: false, media: [] }); m.sec = sid; await fbSet(hwkMetaPath(cid, hid) + "/sec", sid); }
     var qs = (secs[sid] && secs[sid].questions) || {}, ord = Object.keys(qs).length;
     for(var k = 0; k < ids.length; k++){
-      var it = items[ids[k]], url = it.marked || it.img; if(!url) continue; var ratio = it.w && it.h ? Math.round(it.w / it.h * 10000) / 10000 : 1.3333;
+      var it = items[ids[k]], url = it.marked || it.img; if(!url) continue; var rw = it.marked && it.mw ? it.mw : it.w, rh = it.marked && it.mh ? it.mh : it.h, ratio = rw && rh ? Math.round(rw / rh * 10000) / 10000 : 1.3333;
       if(it.pushed && it.pushed.pid === pid && it.pushed.sid === sid && qs[it.pushed.qid]){ await fbSet("rooms/" + rid + "/project/sections/" + sid + "/questions/" + it.pushed.qid + "/bgImage", url); n++; continue; }
       var qid = uid("q"); await fbSet("rooms/" + rid + "/project/sections/" + sid + "/questions/" + qid, { id: qid, order: ord++, title: "作業：" + (it.name || "學生 " + (k + 1)), desc: "", bgImage: url, gridType: "none", media: [], teacherNote: "", weight: 1, canvasRatio: ratio });
       it.pushed = { pid: pid, sid: sid, qid: qid }; await fbSet(hwkItemPath(cid, hid, ids[k]) + "/pushed", it.pushed); n++;
@@ -8033,6 +8033,7 @@ async function hwkPush(onlyIid){
   }catch(e){ console.error("hwkPush", e); alert("放進簡報失敗，請檢查網路。"); return null; }
 }
 // ---- 批改畫面：筆＋印章 ----
+var HWK_BOX = { w: 0, h: 0 };
 function hwkDrawStamp(x, st, cx, cy, sc, W){
   var f = Math.max(14, W / 38) * sc, c = st.c, t = st.t; x.save(); x.lineJoin = "round"; x.lineCap = "round";
   if(st.k === "grid"){   // 田字格印章：n 格連在一起，紅色外框＋虛線十字
@@ -8040,7 +8041,7 @@ function hwkDrawStamp(x, st, cx, cy, sc, W){
     x.fillStyle = "rgba(255,255,255,.55)"; x.fillRect(gx, gy, gw, gh); x.strokeStyle = c; x.lineWidth = Math.max(1.5, f * .09); x.setLineDash([]); x.strokeRect(gx, gy, gw, gh);
     for(var i = 0; i < n; i++){ var ox = gx + (st.v ? 0 : i * cs), oy = gy + (st.v ? i * cs : 0); x.setLineDash([]); if(i){ x.beginPath(); if(st.v){ x.moveTo(ox, oy); x.lineTo(ox + cs, oy); } else { x.moveTo(ox, oy); x.lineTo(ox, oy + cs); } x.stroke(); }
       x.setLineDash([f * .2, f * .14]); x.beginPath(); x.moveTo(ox + cs / 2, oy); x.lineTo(ox + cs / 2, oy + cs); x.moveTo(ox, oy + cs / 2); x.lineTo(ox + cs, oy + cs / 2); x.stroke(); }
-    x.restore(); return; }
+    HWK_BOX = { w: gw, h: gh }; x.restore(); return; }
   if(st.k === "face"){   // 卡通小臉＋一句話的方形印章
     var S0 = f * 4, l = cx - S0 / 2, tp = cy - S0 / 2; x.fillStyle = "rgba(255,255,255,.92)"; x.beginPath(); if(x.roundRect) x.roundRect(l, tp, S0, S0, S0 * .08); else x.rect(l, tp, S0, S0); x.fill(); x.lineWidth = f * .1; x.strokeStyle = "#222"; x.stroke();
     var fx = cx, fy = tp + S0 * .38, r = S0 * .2; x.strokeStyle = "#222"; x.fillStyle = "#222"; x.lineWidth = f * .1;
@@ -8056,58 +8057,96 @@ function hwkDrawStamp(x, st, cx, cy, sc, W){
     else if(fi === 3){ x.arc(fx, fy - r * 1.2, r * .5, Math.PI, 0); x.arc(fx - r * .6, fy - r * 1.2, r * .4, Math.PI * 1.2, Math.PI * 2.1); x.stroke(); }
     else if(fi === 4){ x.arc(fx, fy - r * .95, r * 1.05, Math.PI * 1.05, Math.PI * 1.95); x.fill(); }
     else { x.moveTo(fx - r * .6, fy - r * .95); x.lineTo(fx - r * .6, fy - r * 1.5); x.lineTo(fx - r * .3, fy - r * 1.25); x.lineTo(fx, fy - r * 1.6); x.lineTo(fx + r * .3, fy - r * 1.25); x.lineTo(fx + r * .6, fy - r * 1.5); x.lineTo(fx + r * .6, fy - r * .95); x.closePath(); x.stroke(); }
-    x.fillStyle = "#222"; x.font = "700 " + f * .95 + "px 'PingFang TC','Microsoft JhengHei',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, tp + S0 * .83, S0 * .9); x.restore(); return; }
-  if(st.k === "round"){ var r = f * 1.1; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = "rgba(255,255,255,.85)"; x.fill(); x.lineWidth = f * .12; x.strokeStyle = c; x.setLineDash([f * .18, f * .12]); x.stroke(); x.setLineDash([]); x.fillStyle = c; x.font = "700 " + f * 1.3 + "px 'PingFang TC','Microsoft JhengHei',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + f * .05); x.restore(); return; }
+    x.fillStyle = "#222"; x.font = "700 " + f * .95 + "px 'PingFang TC','Microsoft JhengHei',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, tp + S0 * .83, S0 * .9); HWK_BOX = { w: S0, h: S0 }; x.restore(); return; }
+  if(st.k === "round"){ var r = f * 1.1; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = "rgba(255,255,255,.85)"; x.fill(); x.lineWidth = f * .12; x.strokeStyle = c; x.setLineDash([f * .18, f * .12]); x.stroke(); x.setLineDash([]); x.fillStyle = c; x.font = "700 " + f * 1.3 + "px 'PingFang TC','Microsoft JhengHei',sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + f * .05); HWK_BOX = { w: r * 2, h: r * 2 }; x.restore(); return; }
   var latin = st.k === "banner"; x.font = (latin ? "italic 800 " : "700 ") + f * (st.k === "small" ? 1.15 : 1) + "px " + (latin ? "'Comic Sans MS','Marker Felt','PingFang TC',sans-serif" : "'PingFang TC','Microsoft JhengHei',sans-serif");
   var tw = x.measureText(t).width, pw = tw + f * 1.1, ph = f * 1.7, rx = cx - pw / 2, ry = cy - ph / 2;
   x.beginPath(); if(x.roundRect) x.roundRect(rx, ry, pw, ph, f * .25); else x.rect(rx, ry, pw, ph); x.fillStyle = "rgba(255,255,255,.88)"; x.fill();
   x.lineWidth = f * .12; x.strokeStyle = c; if(st.k !== "banner") x.setLineDash([f * .16, f * .1]); x.stroke(); x.setLineDash([]);
-  x.fillStyle = c; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + f * .05); x.restore();
+  x.fillStyle = c; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(t, cx, cy + f * .05); HWK_BOX = { w: pw, h: ph }; x.restore();
 }
 async function hwkMark(iid){
   var cid = HWK.cid, hid = HWK.hid, it = HWK.items[iid]; if(!it) return;
-  await hwkLoadMine(); var d = hwkDlg("hwkedit", "min(1100px,98vw)"), stamps = hwkStamps(), ops = JSON.parse(JSON.stringify(it.ops || [])), tool = "pen", cur = null, color = "#e02424", size = 1, dirty = false;
+  await hwkLoadMine(); var d = hwkDlg("hwkedit", "min(1200px,98vw)"), stamps = hwkStamps(), ops = JSON.parse(JSON.stringify(it.ops || [])), tool = "pen", cur = null, color = "#e02424", size = 1, dirty = false, hist = [], redo = [], sel = -1, boxes = [];
   var im = new Image(); await new Promise(function(r){ im.onload = r; im.onerror = r; im.src = it.img; });
+  var iw = im.naturalWidth || it.w || 800, ih = im.naturalHeight || it.h || 600;
+  // 圖片四周留白（灰色區域）也能寫評語、蓋印章；舊的批改（沒有留白）維持原樣
+  var pad = (it.ops && it.ops.length && !it.padv) ? { l: 0, t: 0, r: 0, b: 0 } : { l: Math.round(iw * .3), t: Math.round(ih * .06), r: Math.round(iw * .3), b: Math.round(ih * .12) };
+  var CW = iw + pad.l + pad.r, CH = ih + pad.t + pad.b;
   d.innerHTML = '<form method="dialog" class="rec-form"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><b>' + esc(it.name || "（未命名）") + '</b><button type="button" class="btn primary" data-e="save">💾 存好</button><button type="button" class="btn" data-e="undo" title="Ctrl／⌘＋Z">↶ 上一步</button><button type="button" class="btn" data-e="clear">清除批改</button><button type="button" class="btn" data-e="cancel">取消</button>' +
-    '<span class="note">筆顏色</span><input type="color" data-e="color" value="#e02424"><span class="note">大小</span><input type="range" data-e="size" min="0.5" max="3" step="0.1" value="1" style="width:100px;"></div>' +
-    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="btn on" data-e="tool" data-t="pen">🖊 畫筆</button>' + stamps.map(function(s){ return '<button type="button" class="btn" data-e="tool" data-t="' + esc(s.id) + '" style="color:' + s.c + ';border-color:' + s.c + ';padding:3px 8px;font-weight:700;">' + esc(s.t) + (/^m/.test(s.id) ? ' <span data-e="delstamp" data-t="' + esc(s.id) + '" title="刪掉這個自訂印章" style="opacity:.6;">✕</span>' : '') + '</button>'; }).join("") + '<button type="button" class="btn" data-e="mine">＋ 自訂印章</button></div>' +
-    '<div style="text-align:center;background:#eee;border-radius:8px;padding:4px;"><canvas id="hwk-cv" style="max-width:100%;max-height:66vh;touch-action:none;cursor:crosshair;background:#fff;"></canvas></div></form>';
-  d.onclose = null; if(!d.open) d.showModal();
-  var redo = [];
-  var kz = function(e){ if(!d.open || !((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key))) return; if(/^(input|textarea|select)$/i.test((e.target.tagName || ''))) return; e.preventDefault(); e.stopPropagation(); if(e.shiftKey || /y/i.test(e.key)){ if(redo.length){ ops.push(redo.pop()); paint(); } } else if(ops.length){ redo.push(ops.pop()); paint(); } };
+    '<span class="note">筆／文字顏色</span><input type="color" data-e="color" value="#e02424"><span class="note">大小</span><input type="range" data-e="size" min="0.5" max="3" step="0.1" value="1" style="width:100px;"><button type="button" class="btn" data-e="delsel" disabled title="刪掉選取的印章或文字（Delete 鍵）">🗑 刪掉選取</button></div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="btn on" data-e="tool" data-t="pen">🖊 畫筆</button><button type="button" class="btn" data-e="tool" data-t="shape:line" title="拖曳畫直線">／ 直線</button><button type="button" class="btn" data-e="tool" data-t="shape:arrow" title="拖曳畫箭頭">➜ 箭頭</button><button type="button" class="btn" data-e="tool" data-t="shape:ellipse" title="拖曳畫圓圈／橢圓，圈出寫錯的地方">◯ 圓圈</button><button type="button" class="btn" data-e="tool" data-t="shape:rect" title="拖曳畫方框">▭ 方框</button><button type="button" class="btn" data-e="tool" data-t="text">💬 文字評語</button><button type="button" class="btn" data-e="tool" data-t="move" title="點選已經蓋好的印章／文字，拖曳換位置；調「大小」可放大縮小；雙擊文字可改字">✋ 移動／選取</button>' + stamps.map(function(s){ return '<button type="button" class="btn" data-e="tool" data-t="' + esc(s.id) + '" style="color:' + s.c + ';border-color:' + s.c + ';padding:3px 8px;font-weight:700;">' + esc(s.t) + (/^m/.test(s.id) ? ' <span data-e="delstamp" data-t="' + esc(s.id) + '" title="刪掉這個自訂印章" style="opacity:.6;">✕</span>' : '') + '</button>'; }).join("") + '<button type="button" class="btn" data-e="mine">＋ 自訂印章</button></div>' +
+    '<div style="text-align:center;background:#eee;border-radius:8px;padding:4px;"><canvas id="hwk-cv" style="max-width:100%;max-height:64vh;touch-action:none;cursor:crosshair;background:#f1f1f1;"></canvas></div></form>';
+  var kz = function(e){
+    if(!d.open) return; var tg = (e.target.tagName || ""); if(/^(input|textarea|select)$/i.test(tg) && e.target.type !== "range" && e.target.type !== "color") return;
+    if((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key)){ e.preventDefault(); e.stopPropagation(); if(e.shiftKey || /y/i.test(e.key)) goRedo(); else goUndo(); return; }
+    if((e.key === "Delete" || e.key === "Backspace") && sel >= 0){ e.preventDefault(); delSel(); }
+  };
   document.addEventListener("keydown", kz, true); d.addEventListener("close", function(){ document.removeEventListener("keydown", kz, true); }, { once: true });
-  var cv = document.getElementById("hwk-cv"), x = cv.getContext("2d"); cv.width = im.naturalWidth || it.w || 800; cv.height = im.naturalHeight || it.h || 600;
+  if(!d.open) d.showModal();
+  var cv = document.getElementById("hwk-cv"), x = cv.getContext("2d"); cv.width = CW; cv.height = CH;
+  function snap(){ hist.push(JSON.stringify(ops)); if(hist.length > 60) hist.shift(); redo.length = 0; dirty = true; }
+  function goUndo(){ if(!hist.length) return; redo.push(JSON.stringify(ops)); ops = JSON.parse(hist.pop()); sel = -1; paint(); }
+  function goRedo(){ if(!redo.length) return; hist.push(JSON.stringify(ops)); ops = JSON.parse(redo.pop()); sel = -1; paint(); }
+  function delSel(){ if(sel < 0) return; snap(); ops.splice(sel, 1); sel = -1; paint(); }
   function stampOf(id){ return stamps.filter(function(s){ return s.id === id; })[0]; }
-  function paint(){
-    x.clearRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height);
-    ops.concat(cur ? [cur] : []).forEach(function(o){
-      if(o.t === "pen"){ x.strokeStyle = o.c; x.lineWidth = o.w; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath(); o.p.forEach(function(p, i){ if(i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); if(o.p.length === 1) x.lineTo(o.p[0][0] + .1, o.p[0][1]); x.stroke(); }
-      else { var st = stampOf(o.id); if(st) hwkDrawStamp(x, st, o.x, o.y, o.s, cv.width); }
+  function drawText(o){
+    var fs = Math.max(14, CW / 42) * o.s; x.save(); x.font = "700 " + fs + "px 'PingFang TC','Microsoft JhengHei',sans-serif"; x.fillStyle = o.c; x.textBaseline = "top"; x.textAlign = "left"; var lines = String(o.text).split("\n"), w = 0;
+    lines.forEach(function(l, i){ w = Math.max(w, x.measureText(l).width); x.fillText(l, o.x, o.y + i * fs * 1.3); }); x.restore(); return { x: o.x, y: o.y, w: w, h: lines.length * fs * 1.3 };
+  }
+  function paint(skipSel){
+    x.fillStyle = "#f1f1f1"; x.fillRect(0, 0, CW, CH); x.drawImage(im, pad.l, pad.t, iw, ih); boxes = [];
+    ops.concat(cur ? [cur] : []).forEach(function(o, oi){
+      var bx = null;
+      if(o.t === "pen"){ x.strokeStyle = o.c; x.lineWidth = o.w; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath(); o.p.forEach(function(p, i){ if(i) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); if(o.p.length === 1) x.lineTo(o.p[0][0] + .1, o.p[0][1]); x.stroke(); var mnx = 1e9, mny = 1e9, mxx = -1e9, mxy = -1e9; o.p.forEach(function(q){ mnx = Math.min(mnx, q[0]); mny = Math.min(mny, q[1]); mxx = Math.max(mxx, q[0]); mxy = Math.max(mxy, q[1]); }); bx = { x: mnx, y: mny, w: mxx - mnx, h: mxy - mny }; }
+      else if(o.t === "shape"){
+        x.save(); x.strokeStyle = o.c; x.lineWidth = o.w; x.lineCap = "round"; x.lineJoin = "round"; x.beginPath();
+        if(o.k === "ellipse"){ x.ellipse((o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2, Math.abs(o.x2 - o.x1) / 2 || .1, Math.abs(o.y2 - o.y1) / 2 || .1, 0, 0, Math.PI * 2); }
+        else if(o.k === "rect"){ x.rect(Math.min(o.x1, o.x2), Math.min(o.y1, o.y2), Math.abs(o.x2 - o.x1), Math.abs(o.y2 - o.y1)); }
+        else { x.moveTo(o.x1, o.y1); x.lineTo(o.x2, o.y2); if(o.k === "arrow"){ var an = Math.atan2(o.y2 - o.y1, o.x2 - o.x1), hl = Math.max(14, o.w * 4); x.moveTo(o.x2, o.y2); x.lineTo(o.x2 - hl * Math.cos(an - .45), o.y2 - hl * Math.sin(an - .45)); x.moveTo(o.x2, o.y2); x.lineTo(o.x2 - hl * Math.cos(an + .45), o.y2 - hl * Math.sin(an + .45)); } }
+        x.stroke(); x.restore(); bx = { x: Math.min(o.x1, o.x2), y: Math.min(o.y1, o.y2), w: Math.abs(o.x2 - o.x1), h: Math.abs(o.y2 - o.y1) };
+      }
+      else if(o.t === "text"){ bx = drawText(o); }
+      else { var st = stampOf(o.id); if(st){ hwkDrawStamp(x, st, o.x, o.y, o.s, CW); bx = { x: o.x - HWK_BOX.w / 2, y: o.y - HWK_BOX.h / 2, w: HWK_BOX.w, h: HWK_BOX.h }; } }
+      boxes[oi] = bx;
     });
+    if(sel >= 0 && boxes[sel] && !skipSel){ var b = boxes[sel]; x.save(); x.strokeStyle = "#1a73e8"; x.lineWidth = Math.max(2, CW / 500); x.setLineDash([8, 6]); x.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8); x.restore(); }
+    var dl = d.querySelector('[data-e="delsel"]'); if(dl) dl.disabled = sel < 0;
   }
   function pos(e){ var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
-  cv.onpointerdown = function(e){ e.preventDefault(); cv.setPointerCapture(e.pointerId); var p = pos(e); dirty = true;
-    redo.length = 0; if(tool === "pen") cur = { t: "pen", c: color, w: Math.max(2, cv.width / 220) * size, p: [p] }; else cur = { t: "stamp", id: tool, x: p[0], y: p[1], s: size }; paint(); };
-  cv.onpointermove = function(e){ if(!cur) return; var p = pos(e); if(cur.t === "pen") cur.p.push(p); else { cur.x = p[0]; cur.y = p[1]; } paint(); };
-  cv.onpointerup = function(){ if(cur){ ops.push(cur); cur = null; paint(); } };
+  function hit(p){ for(var i = ops.length - 1; i >= 0; i--){ var b = boxes[i]; if(b && p[0] >= b.x - 6 && p[0] <= b.x + b.w + 6 && p[1] >= b.y - 6 && p[1] <= b.y + b.h + 6) return i; } return -1; }
+  var moving = null;
+  cv.onpointerdown = function(e){ e.preventDefault(); cv.setPointerCapture(e.pointerId); var p = pos(e);
+    if(tool === "move"){ sel = hit(p); if(sel >= 0){ snap(); var o = ops[sel]; moving = o.t === "shape" ? { shape: JSON.parse(JSON.stringify(o)), p0: p } : o.t === "pen" ? { pen: JSON.parse(JSON.stringify(o.p)), p0: p } : { dx: o.x - p[0], dy: o.y - p[1] }; if(o.s){ var sl = d.querySelector('[data-e="size"]'); if(sl) sl.value = o.s; size = o.s; } } paint(); return; }
+    if(tool === "text"){ var t = prompt("評語文字（想換行就分成兩段各寫一次）：", ""); if(t && t.trim()){ snap(); ops.push({ t: "text", text: t.trim(), c: color, x: p[0], y: p[1], s: size }); sel = ops.length - 1; paint(); } return; }
+    snap(); sel = -1; if(/^shape:/.test(tool)) cur = { t: "shape", k: tool.slice(6), c: color, w: Math.max(2, iw / 220) * size, x1: p[0], y1: p[1], x2: p[0], y2: p[1] }; else if(tool === "pen") cur = { t: "pen", c: color, w: Math.max(2, iw / 220) * size, p: [p] }; else cur = { t: "stamp", id: tool, x: p[0], y: p[1], s: size }; paint(); };
+  cv.onpointermove = function(e){ var p = pos(e);
+    if(moving && sel >= 0){ var mo = ops[sel];
+      if(moving.shape){ var ddx = p[0] - moving.p0[0], ddy = p[1] - moving.p0[1]; mo.x1 = moving.shape.x1 + ddx; mo.x2 = moving.shape.x2 + ddx; mo.y1 = moving.shape.y1 + ddy; mo.y2 = moving.shape.y2 + ddy; }
+      else if(moving.pen){ var px = p[0] - moving.p0[0], py = p[1] - moving.p0[1]; mo.p = moving.pen.map(function(q){ return [q[0] + px, q[1] + py]; }); }
+      else { mo.x = p[0] + moving.dx; mo.y = p[1] + moving.dy; } paint(); return; }
+    if(!cur) return; if(cur.t === "pen") cur.p.push(p); else if(cur.t === "shape"){ cur.x2 = p[0]; cur.y2 = p[1]; } else { cur.x = p[0]; cur.y = p[1]; } paint(); };
+  cv.onpointerup = function(){ moving = null; if(cur && cur.t === "shape" && Math.abs(cur.x2 - cur.x1) < 4 && Math.abs(cur.y2 - cur.y1) < 4){ cur = null; hist.pop(); paint(); return; } if(cur){ ops.push(cur); if(cur.t === "stamp") sel = ops.length - 1; cur = null; paint(); } };
+  cv.ondblclick = function(e){ if(tool !== "move") return; var i = hit(pos(e)); if(i >= 0 && ops[i].t === "text"){ var t = prompt("改評語文字：", ops[i].text); if(t != null && t.trim()){ snap(); ops[i].text = t.trim(); paint(); } } };
   paint();
   d.onclick = async function(ev){
     var b = ev.target.closest && ev.target.closest("[data-e]"); if(!b) return; var a = b.dataset.e;
-    if(a === "tool"){ tool = b.dataset.t; d.querySelectorAll('[data-e="tool"]').forEach(function(z){ z.classList.toggle("on", z === b); }); cv.style.cursor = tool === "pen" ? "crosshair" : "copy"; return; }
-    if(a === "undo"){ if(ops.length) redo.push(ops.pop()); paint(); return; }
-    if(a === "clear"){ if(ops.length && confirm("清除這張所有的批改？")){ ops = []; paint(); } return; }
+    if(a === "tool"){ tool = b.dataset.t; d.querySelectorAll('[data-e="tool"]').forEach(function(z){ z.classList.toggle("on", z === b); }); cv.style.cursor = tool === "pen" || tool === "text" || /^shape:/.test(tool) ? "crosshair" : tool === "move" ? "move" : "copy"; if(tool !== "move") sel = -1; paint(); return; }
+    if(a === "undo"){ goUndo(); return; }
+    if(a === "delsel"){ delSel(); return; }
+    if(a === "clear"){ if(ops.length && confirm("清除這張所有的批改？")){ snap(); ops = []; sel = -1; paint(); } return; }
     if(a === "mine"){ var t = prompt("自訂印章的文字：", ""); if(!t || !t.trim()) return; var col = prompt("顏色（例如 #d0213f，空白＝藍色）：", "#1f3fb0") || "#1f3fb0"; var my = hwkMine(); my.push({ id: "m" + Date.now(), t: t.trim(), c: col, k: t.trim().length > 4 ? "long" : "small" }); await hwkSaveMine(my); toast("已加入（所有電腦都會看到），下次打開批改畫面就會出現"); return; }
     if(a === "delstamp"){ ev.stopPropagation(); if(!confirm("刪掉這個自訂印章？")) return; await hwkSaveMine(hwkMine().filter(function(z){ return z.id !== b.dataset.t; })); toast("已刪除，下次打開批改畫面生效"); return; }
     if(a === "cancel"){ if(dirty && ops.length && !confirm("放棄這次的批改？")) return; d.close(); return; }
     if(a === "save"){
-      b.disabled = true; var out = cv.toDataURL("image/jpeg", 0.82);
-      try{ await fbUpdate(hwkItemPath(cid, hid, iid), { marked: ops.length ? out : null, ops: ops.length ? ops : null }); }catch(e){ alert("儲存失敗，請檢查網路。"); b.disabled = false; return; }
-      it.marked = ops.length ? out : null; it.ops = ops.length ? ops : null; await hwkCount();
-      if(HWK.meta && HWK.meta.auto && ops.length) await hwkPush(iid);
+      b.disabled = true; sel = -1; paint(true); var out = cv.toDataURL("image/jpeg", 0.82), has = ops.length > 0;
+      try{ await fbUpdate(hwkItemPath(cid, hid, iid), { marked: has ? out : null, ops: has ? ops : null, padv: has && pad.l ? 1 : null, mw: has ? CW : null, mh: has ? CH : null }); }catch(e){ alert("儲存失敗，請檢查網路。"); b.disabled = false; return; }
+      it.marked = has ? out : null; it.ops = has ? ops : null; it.padv = has && pad.l ? 1 : null; it.mw = has ? CW : null; it.mh = has ? CH : null; await hwkCount();
+      if(HWK.meta && HWK.meta.auto && has) await hwkPush(iid);
       d.close(); hwkBatch(hid); return;
     }
   };
-  d.oninput = function(ev){ var t = ev.target; if(t.dataset.e === "color") color = t.value; if(t.dataset.e === "size") size = Number(t.value) || 1; };
+  d.oninput = function(ev){ var t = ev.target; if(t.dataset.e === "color"){ color = t.value; if(sel >= 0 && ops[sel] && /^(text|shape|pen)$/.test(ops[sel].t)){ snap(); ops[sel].c = color; paint(); } } if(t.dataset.e === "size"){ size = Number(t.value) || 1; if(sel >= 0 && ops[sel] && ops[sel].s){ ops[sel].s = size; dirty = true; paint(); } else if(sel >= 0 && ops[sel] && ops[sel].t === "shape"){ ops[sel].w = Math.max(2, iw / 220) * size; dirty = true; paint(); } } };
 }
 // 貼上圖片進作業批改視窗（Ctrl+V）
 document.addEventListener("paste", function(e){
