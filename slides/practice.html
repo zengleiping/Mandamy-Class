@@ -5561,7 +5561,34 @@ window.mmTA = (function(){
     return {};
   }
 
+  /* ===== 投影片「結構」的復原／重做（刪除、剪下、貼上、搬移、隱藏、改章節名…）：Ctrl／⌘＋Z、Ctrl／⌘＋Shift＋Z；
+     在整理檢視裡、或剛在左邊的投影片清單操作過時有效（在畫布上編輯物件時，仍是原本畫布自己的復原）。 ===== */
+  var secUndo = [], secRedo = [], secRestoring = false;
+  // 呼叫端是「先就地改 getSections() 再 writeSections」，所以「改之前」的樣子要靠平常定時記下來的快照
+  var secBase = null;
+  setInterval(function(){ if(secRestoring) return; try{ if(!isStudent) secBase = JSON.stringify(getSections()); }catch(er){} }, 600);
+  function secHistPush(newSecs){
+    if(secRestoring || secBase == null) return;
+    try{ var now = JSON.stringify(newSecs || getSections()); if(now !== secBase && secUndo[secUndo.length - 1] !== secBase){ secUndo.push(secBase); if(secUndo.length > 40) secUndo.shift(); secRedo.length = 0; } secBase = now; }catch(er){}
+  }
+  function secHistGo(redo){
+    var from = redo ? secRedo : secUndo, to = redo ? secUndo : secRedo; if(!from.length) return false;
+    try{ to.push(JSON.stringify(getSections())); var prev = JSON.parse(from.pop()); secRestoring = true; var cur = getCurrentQInfo(), keep = cur ? cur.question.id : undefined, found = false;
+      Object.keys(prev).forEach(function(k){ if(prev[k].questions && keep && prev[k].questions[keep]) found = true; });
+      writeSections(prev, found ? keep : undefined); }catch(er){ console.warn("結構復原失敗", er); }
+    secRestoring = false; setTimeout(function(){ try{ if(window.__ssRender) window.__ssRender(); }catch(er){} }, 200);
+    try{ toast(redo ? "已重做" : "已復原"); }catch(er){} return true;
+  }
+  document.addEventListener("keydown", function(e){
+    if(isStudent || !(e.ctrlKey || e.metaKey) || !/^[zy]$/i.test(e.key || "")) return;
+    var tg = e.target; if(tg && (/^(input|textarea|select)$/i.test(tg.tagName || "") || tg.isContentEditable)) return;
+    var ssOpen = !!document.querySelector("[data-ssq]");
+    if(!ssOpen && !slideListArmed) return;
+    var redo = e.shiftKey || /y/i.test(e.key);
+    if(secHistGo(redo)){ e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   function writeSections(newSections, newCurrentQId, extraProgress){
+    secHistPush(newSections);
     // extraProgress：{ qId: {texts, images, shapes, medias, mediaData…} }——匯入 PowerPoint 時，每一頁的物件跟著一起寫進去
     if(inRoom()){
       var patch = { "project/sections": newSections };
@@ -9387,6 +9414,7 @@ window.mmTA = (function(){
       bar.innerHTML = '<b>已選 ' + pk.length + ' 張</b><button type="button" class="tb-row ss-all" style="cursor:pointer;margin:0;padding:3px 10px;">全選</button><button type="button" class="tb-row ss-none" style="cursor:pointer;margin:0;padding:3px 10px;">取消選取</button>' +
         '<button type="button" class="tb-row ss-hidesel" style="cursor:pointer;margin:0;padding:3px 10px;"' + (pk.length ? '' : ' disabled') + ' title="選取的投影片：學生看不到、翻頁跳過">隱藏選取</button><button type="button" class="tb-row ss-showsel" style="cursor:pointer;margin:0;padding:3px 10px;"' + (pk.length ? '' : ' disabled') + '>顯示選取</button>' +
         '<span style="width:100%;height:0;"></span>' +
+        '<button type="button" class="tb-row ss-undo" style="cursor:pointer;margin:0;padding:3px 10px;" title="Ctrl／⌘＋Z">↶ 復原</button><button type="button" class="tb-row ss-redo" style="cursor:pointer;margin:0;padding:3px 10px;" title="Ctrl／⌘＋Shift＋Z">↷ 重做</button>' +
         '<button type="button" class="tb-row ss-copy" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="複製選取的投影片，可以貼在這裡或別一課的簡報">📋 複製</button><button type="button" class="tb-row ss-cut" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="剪下選取的投影片，再按貼上放到新位置">✂ 剪下</button><button type="button" class="tb-row ss-paste" style="cursor:pointer;margin:0;padding:3px 10px;" title="貼在選取的最後一張後面（沒有選就貼在目前這張後面）">📥 貼上' + (clipN ? '（' + clipN + ' 張）' : '') + '</button>' +
         '<button type="button" class="tb-row ss-delsel" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="刪除選取的投影片">🗑 刪除</button><button type="button" class="tb-row ss-up" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片整批往前移一格">◀ 前移一格</button><button type="button" class="tb-row ss-dn" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片整批往後移一格">▶ 後移一格</button><button type="button" class="tb-row ss-first" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片移到所在章節的最前面">⏮ 移到最前</button><button type="button" class="tb-row ss-last" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片移到所在章節的最後面">⏭ 移到最後</button><select class="ss-tosec" style="padding:3px 6px;width:auto;max-width:220px;"' + (pk.length ? '' : ' disabled') + ' title="把選取的投影片搬到別的章節（放在該章節最後）"><option value="">移到章節…</option>' + keys.map(function(k){ return '<option value="' + k + '">' + escapeHtml(secs[k].title) + '</option>'; }).join("") + '</select>' +
         '<span style="color:var(--ink-soft);font-size:13px;">隱藏的投影片學生看不到、翻頁會跳過、老師仍看得到（變淡）。先勾選卡片右上角的「選」，再按上面的按鈕就能整批複製、剪下、貼上、刪除或移動；也可以直接拖著其中一張，整批一起搬到想放的位置。</span>';
@@ -9408,6 +9436,8 @@ window.mmTA = (function(){
         Object.keys(by).forEach(function(k){ deleteSlidesNow(k, by[k]); });
       }
       function total(){ var ss = getSections(), n = 0; Object.keys(ss).forEach(function(k){ if(ss[k].type === "board") n += Object.keys(ss[k].questions || {}).length; }); return n; }
+      bar.querySelector(".ss-undo").onclick = function(){ if(!secHistGo(false)) toast("沒有可以復原的了"); };
+      bar.querySelector(".ss-redo").onclick = function(){ if(!secHistGo(true)) toast("沒有可以重做的了"); };
       bar.querySelector(".ss-copy").onclick = function(){ var n = toClip(pickedIds()); try{ toast("已複製 " + n + " 張，按「貼上」或到別一課的簡報貼上"); }catch(er){} render(); };
       bar.querySelector(".ss-cut").onclick = function(){ var ids = pickedIds(); if(ids.length >= total()){ alert("至少要留一張投影片，不能全部剪下。"); return; } toClip(ids); picked = {}; removeIds(ids); try{ toast("已剪下 " + ids.length + " 張，選好位置按「貼上」"); }catch(er){} setTimeout(render, 200); };
       bar.querySelector(".ss-delsel").onclick = function(){ var ids = pickedIds(); if(ids.length >= total()){ alert("至少要留一張投影片，不能全部刪除。"); return; } if(!confirm("刪除選取的 " + ids.length + " 張投影片？")) return; picked = {}; removeIds(ids); setTimeout(render, 200); };
@@ -9516,6 +9546,7 @@ window.mmTA = (function(){
       });
       // 縮圖畫好後（sidebar 的 applySlideThumb 會更新 .q-thumb），這裡也同步
     }
+    window.__ssRender = function(){ if(document.body.contains(back)) render(); };
     back.addEventListener("click", function(e){ if(e.target === back) back.remove(); });
     document.body.appendChild(back); render();
     var iv = setInterval(function(){
