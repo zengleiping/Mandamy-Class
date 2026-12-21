@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-0150";
+var MM_BUILD = "20261222-0154";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -1264,6 +1264,34 @@ function todayClassRoom(pid){
   var r = S.sel && S.sel.c && S.classRooms && S.classRooms[S.sel.c] && S.classRooms[S.sel.c][pid];
   return (r && r.room) ? r.room : null;   // 班級存檔：不分哪一天，這個班用這份簡報就是這一份
 }
+// 自動修復：同一個班有兩份簡報指到同一個班級存檔（以前快速換課的 bug 造成的）。
+// 用「存檔裡的頁面編號跟哪一份通用教材對得上」判斷這個存檔真正屬於誰；不屬於的那份把對應收進 old（不刪資料），下次打開會用通用教材重建。
+async function classRoomsRepair(){
+  if(!S.teacher || !S.classRooms) return; var fixed = [], t = S.teacher.id;
+  for(var cid in S.classRooms){
+    var cr = S.classRooms[cid] || {}, byRoom = {};
+    Object.keys(cr).forEach(function(pid){ var r = cr[pid]; if(r && r.room) (byRoom[r.room] = byRoom[r.room] || []).push(pid); });
+    for(var rid in byRoom){
+      var pids = byRoom[rid]; if(pids.length < 2) continue;
+      try{
+        var rs = await fbGet("rooms/" + rid + "/project/sections"); if(!rs) continue;
+        var rq = {}; cpFlat({ sections: rs }).forEach(function(x){ rq[x.qid] = 1; });
+        var score = {};
+        for(var i = 0; i < pids.length; i++){ var ms = await fbGet("teacherLibraries/" + t + "/projects/" + pids[i] + "/sections"); score[pids[i]] = ms ? cpFlat({ sections: ms }).filter(function(x){ return rq[x.qid]; }).length : 0; }
+        var best = Math.max.apply(null, pids.map(function(p){ return score[p]; })), owners = pids.filter(function(p){ return score[p] === best; });
+        if(!best || owners.length !== 1){ console.warn("[mm] 班級存檔共用但判斷不出屬於哪份，先不動", cid, rid, score); continue; }
+        for(var j = 0; j < pids.length; j++){
+          var p = pids[j]; if(p === owners[0]) continue;
+          var cur = cr[p], old = Object.assign({}, cur.old || {}); old[String(Date.now() + j)] = rid;
+          var rec = { room: null, old: old, at: Date.now(), fixedFrom: rid };
+          await fbSet("teacherPlatform/" + t + "/classRooms/" + cid + "/" + p, rec); cr[p] = rec;
+          fixed.push((((S.allProjects || {})[p] || {}).title) || p);
+        }
+      }catch(e){ console.warn("[mm] classRoomsRepair", e); }
+    }
+  }
+  if(fixed.length){ toast("已自動修好 " + fixed.length + " 份簡報的班級存檔（之前對錯簡報），下次打開會用通用教材重新建立"); console.info("[mm] 已修復", fixed); if(S.lesson && S.sel) try{ render(); }catch(e){} }
+}
 function classRoomsStart(){
   if(!S.teacher) return;
   try{ window.onValue(window.ref(window.db, "teacherPlatform/" + S.teacher.id + "/classRooms"), function(snap){ S.classRooms = snap.val() || {}; }); }catch(e){}
@@ -1614,6 +1642,7 @@ async function startTeacher(acc, owner){
   await syncLessonIndex({ light: true });   // 登入時不讀整個測驗庫，用上次存的簡短索引（省 Firebase 下載量）
   try{ S.classRooms = (await fbGet(pbase + "/classRooms")) || {}; }catch(e){ S.classRooms = {}; }   // 先讀好今天用過的房間，重新整理後才能回到同一個房間
   startReminders(); startNotify(); trStart(); classRoomsStart();
+  setTimeout(function(){ classRoomsRepair().catch(function(){}); }, 2500);
   restoreFromHash();
   render();
 }
