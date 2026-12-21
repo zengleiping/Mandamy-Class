@@ -781,7 +781,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-0519";
+var MM_BUILD = "20261222-0534";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -2426,8 +2426,8 @@ function renderLibrary(){
   } else if(S.lib.vcards){
     // 卡片檢視：跟班級上課時看到的生詞・語法・課文一樣，老師可以直接在卡片上 ✏️ 修改、換圖片（存回教材）
     var vsub = S.lib.vcards, lpc = lessonParam(key); embedBankSet(lessonBookOf(key));
-    html = '<div class="tabs"><button class="tab" data-bankback="1">‹ 回' + esc(lessonTitle(key)) + '</button>' + [["vocab","生詞"],["grammar","語法"],["text","課文"]].map(function(t){ return '<button class="tab' + (t[0] === vsub ? ' on' : '') + '" data-vcards="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '</div>' +
-      (lpc ? lessonHtmlFrame("index.html?v=" + MM_V + "&embed=1&" + lpc + "&tab=" + vsub) : '<div class="empty"><p class="note">這本教材還沒有生詞庫。</p></div>');
+    html = '<div class="tabs"><button class="tab" data-bankback="1" title="回到這一課">‹ 返回</button><b style="align-self:center;font-size:17px;padding:0 14px 0 4px;">' + esc(lessonTitle(key)) + '</b>' + [["vocab","生詞"],["grammar","語法"],["text","課文"]].map(function(t){ return '<button class="tab' + (t[0] === vsub ? ' on' : '') + '" data-vcards="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '</div>' +
+      (lpc ? lessonHtmlFrame("index.html?v=" + MM_V + "&embed=1&lib=1&" + lpc + "&tab=" + vsub) : '<div class="empty"><p class="note">這本教材還沒有生詞庫。</p></div>');
   } else if(S.lib.vtool){
     // 備課工具：生詞表製作（tools/vocab），開啟後自動帶入這一課的生詞
     html = '<div class="tabs"><button class="tab" data-bankback="1">‹ 回' + esc(lessonTitle(key)) + '</button><span class="note" style="align-self:center;margin-left:8px;">生詞表製作：已帶入這一課的生詞，整理好可以「存回本課教材」或匯出 Word、PPT、字卡</span></div>' +
