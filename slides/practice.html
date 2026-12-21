@@ -1714,18 +1714,6 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   body.teach-mode .board-area:not(.canvas-fs-active) .draw-toolbar-vertical .slide-edit-row{ display:flex; flex-direction:row; gap:3px; }
   body.teach-mode .board-area:not(.canvas-fs-active) .draw-toolbar-vertical .slide-edit-row .tool-btn-v{ min-width:0; flex:1; width:auto !important; }
   body.teach-mode .section-head{ cursor:default; }
-  /* 功能區：比較窄的視窗也盡量排成一排（字變小一點、群組間距縮小） */
-  body.embed.kind-slides:not(.teach-mode) .rb-group[data-g="home:繪圖"] .rb-group-body{ display:grid; grid-template-columns:repeat(2, auto); grid-auto-rows:min-content; gap:3px 4px; align-content:start; }
-  body.embed.kind-slides:not(.teach-mode) .rb-group[data-g="home:編輯"] .rb-group-body{ display:flex; flex-direction:column; gap:3px; }
-  body.embed.kind-slides:not(.teach-mode) .rb-group[data-g="home:繪圖"] .tool-btn-v, body.embed.kind-slides:not(.teach-mode) .rb-group[data-g="home:編輯"] .tool-btn-v{ flex-direction:row; width:auto; min-width:0; height:30px; padding:2px 7px; gap:4px; justify-content:flex-start; }
-  body.embed.kind-slides:not(.teach-mode) .rb-group[data-g="home:繪圖"] .tool-btn-v-label br, body.embed.kind-slides:not(.teach-mode) .rb-group[data-g="home:編輯"] .tool-btn-v-label br{ display:none; }
-  body.embed.kind-slides:not(.teach-mode) .rb-group[data-g="home:繪圖"] .tool-btn-v-label, body.embed.kind-slides:not(.teach-mode) .rb-group[data-g="home:編輯"] .tool-btn-v-label{ font-size:12.5px; white-space:nowrap; }
-  body.embed.kind-slides:not(.teach-mode) .rb-group[data-g="home:繪圖"] .tool-btn-v-icon, body.embed.kind-slides:not(.teach-mode) .rb-group[data-g="home:編輯"] .tool-btn-v-icon, body.embed.kind-slides:not(.teach-mode) .rb-group[data-g="home:繪圖"] .tool-btn-v-icon-img{ width:17px; height:17px; font-size:15px; }
-  body.embed.kind-slides:not(.teach-mode) .rb-group{ padding:0 3px; }
-  body.embed.kind-slides:not(.teach-mode) .rb-panel{ padding-left:3px; padding-right:3px; }
-  body.embed.kind-slides:not(.teach-mode) .rb-tab{ padding:7px 7px 6px; }
-  body.embed.kind-slides:not(.teach-mode) .rb-qat{ margin-right:4px; }
-  body.embed.kind-slides:not(.teach-mode) .rb-panel .tool-btn-v{ min-width:46px; }
   /* ===== 功能區（Ribbon）：頁籤＋群組，仿 PowerPoint ===== */
   .board-area.ribbon-mode:not(.canvas-fs-active) .draw-toolbar-vertical{ display:none !important; }
   .board-area.ribbon-mode.canvas-fs-active:not(.fs-edit) .draw-toolbar-top{ display:none !important; }
@@ -1780,6 +1768,9 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .rb-nav .tool-btn-v-label:empty, .rb-nav .tool-btn-v-icon:empty{ display:none; }
   .rb-nav .tool-btn-v-icon{ font-size:15px; height:auto; }
   .rb-stat{ background:none !important; border-color:transparent !important; color:#2E7D32 !important; box-shadow:none !important; }
+  .rb-nav #btn-fs-edit:not(.active){ min-width:34px; padding:2px 6px; } @media (max-width:1100px){ .rb-nav .rb-go .tool-btn-v-icon{ display:none; } .rb-nav .tool-btn-v.rb-go{ padding:2px 8px !important; min-width:0; } .rb-tab{ padding-left:8px !important; padding-right:8px !important; } }
+  .rb-nav .tool-btn-v.rb-go{ background:var(--seal); border-color:var(--seal); color:#fff; padding:2px 12px; } .rb-nav .rb-go .tool-btn-v-label, .rb-nav .rb-go .tool-btn-v-icon{ color:#fff; } .rb-nav .rb-go .tool-btn-v-icon{ font-size:12px; }
+  .board-area.canvas-fs-active .draw-toolbar-vertical .tool-btn-v-label br{ display:none; }   /* 放映時的浮動工具列：四個字排一行，才不會被切掉 */
   .rb-stat .tool-btn-v-label{ color:inherit !important; font-weight:700; }
   .rb-stat:hover{ background:rgba(28,33,30,.06) !important; }
   .rb-stat.warn{ background:#FDECEA !important; border-color:#E7B4AE !important; color:#B23B32 !important; }
@@ -1796,7 +1787,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     body:not(.focus) .app:not(.student-mode):not(.present) .layout:not(.sidebar-collapsed) .sidebar{ width:min(300px,84vw); z-index:9100; box-shadow:0 10px 30px rgba(0,0,0,.3); }
     .rb-nav .rb-collapse-btn{ width:28px; overflow:hidden; white-space:nowrap; padding:3px 6px; }
   }
-  .rb-panels{ min-height:82px; }
+  .rb-panels{ min-height:92px; }
   /* 收合功能區（像 PowerPoint 的「摺疊功能區」）：只留頁籤列，畫布多出約 100px 高；點頁籤會暫時浮出面板，點別處就收回 */
   .draw-toolbar-top.rb-collapsed .rb-panels{ display:none; }
   .draw-toolbar-top.rb-collapsed.rb-peek{ position:relative; }
@@ -1838,6 +1829,25 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .ribbon .tool-btn-v-wrap .color-popover{ left:0; top:100%; margin:4px 0 0; transform:none; }
   .ribbon .tool-btn-v-wrap:hover .color-popover, .ribbon .tool-btn-v-wrap:focus-within .color-popover{ transform:none; }
   .rb-slot{ display:none; }
+  /* 面板：固定一排高（圖示＋一行字的大按鈕，或上下兩列的小控制項），底色跟工具列一樣，不再是一塊塊白卡片 */
+  .rb-panel{ height:92px; box-sizing:border-box; padding:6px 6px 3px; flex-wrap:nowrap; }
+  .rb-group{ padding:0 7px; } .rb-group-body{ align-items:center; gap:2px; } .rb-group-title{ font-size:11.5px; margin-top:1px; opacity:.8; }
+  .rb-panel .tool-btn-v-label br{ display:none; }
+  .rb-panel .tool-btn-v, .rb-panel .tool-btn-v-wrap > .tool-btn-v{ width:auto; min-width:56px; height:58px; padding:4px 7px; gap:5px; border-color:transparent; background:transparent; box-shadow:none; }
+  .rb-panel .tool-btn-v-icon, .rb-panel .tool-btn-v-icon-img{ font-size:21px; width:auto; height:23px; } .rb-panel .tool-btn-v-label{ font-size:13px; }
+  .rb-panel .tool-btn-v:hover{ background:var(--surface); }
+  .rb-panel .tool-btn-v.active{ background:var(--seal-soft); border-color:var(--seal); }
+  .rb-panel .tool-btn-v.rb-sm{ flex-direction:row; min-width:0; height:28px; padding:2px 6px; gap:4px; justify-content:flex-start; } .rb-panel .rb-sm .tool-btn-v-icon{ font-size:14px; height:auto; } .rb-panel .rb-sm .tool-btn-v-label{ font-size:12.5px; }
+  .rb-panel .rb-stack{ gap:4px; margin:0 5px; } .rb-panel .rb-row{ height:29px; }
+  .rb-panel .text-font-select{ width:112px; height:28px; padding:2px 4px; font-size:13px; border-radius:7px; border:1.5px solid rgba(28,33,30,.18); background:var(--surface); color:var(--ink); }
+  .rb-panel .text-span-reset{ height:28px; padding:0 8px; border:0; border-radius:7px; background:transparent; color:var(--ink-soft); font:700 12.5px/1 Iansui,'MM Latin',serif; cursor:pointer; white-space:nowrap; } .rb-panel .text-span-reset:hover{ background:var(--surface); }
+  .rb-panel .rb-sm.rb-ico{ width:32px; justify-content:center; padding:2px; } .rb-panel .rb-ico .tool-btn-v-label{ display:none; } .rb-panel .rb-ico .tool-btn-v-icon, .rb-panel .rb-ico .tool-btn-v-icon-img{ font-size:16px; height:18px; }
+  .rb-panel .text-fmt-btn{ flex:none; width:27px; border-color:transparent; } .rb-panel .my-colors-label{ display:none; }
+  .rb-panel .eyedropper-btn{ width:28px; height:28px; padding:0; justify-content:center; font-size:0; gap:0; }
+  .rb-panel .size-combo-input, .rb-panel .size-combo-toggle{ height:28px; box-sizing:border-box; padding-top:0; padding-bottom:0; } .rb-panel .text-anim-preview{ height:28px; padding:0 11px !important; }
+  .rb-panel .rb-shapes{ max-width:none; flex-wrap:nowrap; gap:4px; }
+  .rb-panel .rb-trans .trans-opt, .rb-panel .rb-stack .trans-opt{ padding:5px 11px; font-size:13.5px; }
+  @media (max-width:1100px){ .rb-panels{ overflow-x:auto; scrollbar-width:thin; } .rb-panel.on{ width:max-content; min-width:100%; } }   /* 平板、手機：左右滑，不換行 */
   .board-area.present-lock .text-layer .movable-text:not(.editing):not([data-live]), .board-area.present-lock .text-layer .image-proxy, .board-area.present-lock .text-layer .shape-proxy, .board-area.present-lock .table-obj{ pointer-events:none !important; }
   .tool-btn-v-wrap.open .color-popover{ opacity:1; visibility:visible; pointer-events:auto; transform:translateY(-50%) translateX(0); }
   .ribbon .tool-btn-v-wrap.open .color-popover{ transform:none; }
@@ -10373,7 +10383,7 @@ window.mmTA = (function(){
             qBtn.setAttribute("draggable", "true");
             qBtn.title = dispTitle(sec, q);
             if(q.hidden || sec.hidden) qBtn.classList.add("is-hidden-q");
-            if(sec.type === "board" && /^\s*(投影片|第)?\s*\d*\s*(頁|張)?\s*$/.test(q.title || "")) qBtn.classList.add("no-name");
+            if(sec.type === "board" && /^\s*(投影片|第)?\s*\d*\s*(頁|張)?\s*(Slide\s*\d+)?\s*$/i.test(q.title || "")) qBtn.classList.add("no-name");
             if(sec.type === "board"){ qBtn.setAttribute("data-slide-row", "1"); qBtn.setAttribute("data-qid", qId); }
             qBtn.innerHTML = `
               <span class="q-item-left">
@@ -14920,10 +14930,9 @@ window.mmTA = (function(){
     if(ribbonMode){
       container.classList.add("ribbon-mode"); topBar.classList.add("ribbon");
       var rbTabs = [
-        { id: "home", name: "常用" }, { id: "insert", name: "插入" }, { id: "draw", name: "繪圖" }, { id: "design", name: "設計" },
-        { id: "trans", name: "轉場" }, { id: "anim", name: "動畫" }, { id: "show", name: "投影片放映" }, { id: "view", name: "檢視" }
+        { id: "home", name: "常用" }, { id: "insert", name: "插入" }, { id: "slide", name: "投影片" }, { id: "anim", name: "動畫" }, { id: "show", name: "放映" }, { id: "view", name: "更多工具" }
       ];
-      var rbCur = "home"; try{ rbCur = sessionStorage.getItem("mm-ribbon-tab") || "home"; }catch(e){}
+      var rbCur = "home"; try{ rbCur = sessionStorage.getItem("mm-ribbon-tab") || "home"; }catch(e){} if(!rbTabs.some(function(t){ return t.id === rbCur; })) rbCur = "home";
       var rbBar = document.createElement("div"); rbBar.className = "rb-tabs";
       var rbQat = document.createElement("div"); rbQat.className = "rb-qat"; rbBar.appendChild(rbQat);
       var rbTabList = document.createElement("div"); rbTabList.className = "rb-tablist"; rbBar.appendChild(rbTabList);
@@ -14981,47 +14990,49 @@ window.mmTA = (function(){
       function doPaste(){ if(window.__mmSelClip) pasteSelClip(); else if(objClipboard) pasteInternalObj(); else alert("先複製（Ctrl/⌘+C）或剪下一個物件，再按貼上；要貼上圖片也可以直接按 Ctrl/⌘+V。\\nCopy something first, or press Ctrl/⌘+V to paste an image."); }
       function secId(){ return slideSecInfo && slideSecInfo.secId; }
       function takeFrom(sel, closestSel){ var el = qsx(sel); return el ? (closestSel ? el.closest(closestSel) : el) : null; }
+      // 六個頁籤，各管一件事：常用（打字、改字、排物件）／插入（放新東西）／投影片（整頁）／動畫／放映／更多工具。每個頁籤固定一排、一樣高。
+      function rbSm(icon, label, fn, title){ var b = rbBtn(icon, label, fn, title); b.classList.add("rb-sm"); return b; }
       // ---- 常用 ----
-      rbGroup("home", "剪貼簿", [rbBtn("📋", "貼上", doPaste, "貼上（Ctrl/⌘+V）"), [rbBtn("✂️", "剪下", function(){ if(doCopy()) deleteSelection(); }, "剪下（Ctrl/⌘+X）"), rbBtn("⧉", "複製", doCopy, "複製（Ctrl/⌘+C）")], itemNode("painter")]);
-      rbGroup("home", "投影片", [rbBtn("➕", "新增<br>投影片", function(){ if(secId()) addBlankSlideToSection(secId()); }, "在這份簡報最後新增一張空白投影片"), rbBtn("📚", "生詞<br>簡報", function(){ openVocabTemplateDialog(); }, "生詞簡報：貼圖片、一次產生整課生詞投影片（含 Gemini 畫圖指令）"), [rbBtn("🗂", "版面<br>配置", function(){ openSlideSetupDialog(); }, "投影片設定：大小、背景、範本"), rbBtn("📑", "章節<br>整理", function(){ openSlideSorter(); }, "整理檢視：大縮圖、拖曳重排、章節")]]);
+      rbGroup("home", "加入", [itemNode("text"), rbBtn("🖼", "圖片", function(){ var f = qsx(".ins-img-file"); if(f) f.click(); }, "插入圖片（也可以直接 Ctrl/⌘+V 貼上）"), itemNode("shape")]);
       var fsel = qsx(".text-font-select"), szc = qsx(".board-font-select"), szWrap = szc && szc.closest(".size-combo"), boldB = qsx(".text-bold-btn");
       var colGrid = qsx(".text-popover .color-dot-grid"), colPick = qsx(".text-popover .color-picker-row");
       var colBox = document.createElement("div"); colBox.className = "rb-colors"; if(colGrid) colBox.appendChild(colGrid); if(colPick) colBox.appendChild(colPick); var colMine = qsx(".text-popover .my-colors"); if(colMine) colBox.appendChild(colMine);
-      var rbTxt = document.createElement("div"); rbTxt.className = "rb-stack"; var r1 = document.createElement("div"); r1.className = "rb-row"; if(fsel) r1.appendChild(inl("字型", fsel)); if(szWrap) r1.appendChild(szWrap); if(boldB) r1.appendChild(boldB);
-      var r2 = document.createElement("div"); r2.className = "rb-row"; r2.appendChild(colBox); var rst = qsx(".text-span-reset"); if(rst){ r1.appendChild(rst); }   // 放第一排：第一排比較短，整組才不會太寬（功能區排得下一排）
+      var rbTxt = document.createElement("div"); rbTxt.className = "rb-stack"; var r1 = document.createElement("div"); r1.className = "rb-row"; if(fsel){ fsel.title = "字型（加不加注音）"; r1.appendChild(fsel); } if(szWrap){ szWrap.title = "字的大小"; r1.appendChild(szWrap); } if(boldB) r1.appendChild(boldB);
+      var r2 = document.createElement("div"); r2.className = "rb-row"; r2.appendChild(colBox); var rst = qsx(".text-span-reset"); if(rst){ rst.textContent = "↺ 還原字樣"; r1.appendChild(rst); }
       rbTxt.appendChild(r1); rbTxt.appendChild(r2);
-      rbGroup("home", "字型", [rbTxt]);
       var fmtRow = qsx(".text-fmt-row"), lhC = qsx(".text-lh-input"), lhWrap = lhC && lhC.closest(".size-combo");
       var rbPar = document.createElement("div"); rbPar.className = "rb-stack"; var r3 = document.createElement("div"); r3.className = "rb-row"; if(fmtRow) r3.appendChild(fmtRow); var r4 = document.createElement("div"); r4.className = "rb-row"; if(lhWrap) r4.appendChild(inl("行距 %", lhWrap)); rbPar.appendChild(r3); rbPar.appendChild(r4);
-      rbGroup("home", "段落", [rbPar]);
-      rbGroup("home", "繪圖", [itemNode("text"), itemNode("shape"), rbBtn("🖼", "圖片", function(){ var f = qsx(".ins-img-file"); if(f) f.click(); }, "插入圖片"), itemNode("arrange"), rbBtn("🎨", "格式", function(){ selFromActive(); if(!selSet.length){ alert("請先選取一個物件。\\nSelect an object first."); return; } openObjFormat(); }, "物件格式：框線、陰影、圓角、圖片裁剪／去背、漸層")]);
-      rbGroup("home", "編輯", [itemNode("select"), rbBtn("🔎", "尋找<br>取代", function(){ openFindReplace(); }, "尋找與取代（Ctrl/⌘+H）")]);
+      rbGroup("home", "文字", [rbTxt, rbPar]);
+      rbGroup("home", "選到的東西", [itemNode("select"), itemNode("arrange"), rbBtn("🎨", "格式", function(){ selFromActive(); if(!selSet.length){ alert("請先選取一個物件。\\nSelect an object first."); return; } openObjFormat(); }, "物件格式：框線、陰影、圓角、圖片裁剪／去背、漸層")]);
+      var pnt = itemNode("painter"); if(pnt) pnt.classList.add("rb-sm");
+      rbGroup("home", "剪貼", [[rbSm("⧉", "複製", doCopy, "複製（Ctrl/⌘+C）"), rbSm("✂️", "剪下", function(){ if(doCopy()) deleteSelection(); }, "剪下（Ctrl/⌘+X）")], [rbSm("📋", "貼上", doPaste, "貼上（Ctrl/⌘+V）"), pnt]]);
+      Array.prototype.slice.call(document.querySelectorAll('.rb-group[data-g="home:剪貼"] .rb-sm')).forEach(function(b){ b.classList.add("rb-ico"); });
       // ---- 插入 ----
-      rbGroup("insert", "投影片", [rbBtn("➕", "新增<br>投影片", function(){ if(secId()) addBlankSlideToSection(secId()); }), rbBtn("▦", "表格", function(){ openTableDialog(); }, "插入表格"), rbBtn("📚", "生詞<br>範本", function(){ openVocabTemplateDialog(); }, "選一課，一次產生整課的生詞投影片")]);
       var shapeBtns = Array.prototype.slice.call(tbq.all(".ins-shape")); var shapeBox = document.createElement("div"); shapeBox.className = "rb-shapes"; shapeBtns.forEach(function(b){ shapeBox.appendChild(b); });
-      rbGroup("insert", "圖例", [rbBtn("🖼", "圖片", function(){ var f = qsx(".ins-img-file"); if(f) f.click(); }), shapeBox]);
       var insTextBtn = rbBtn("📝", "文字<br>方塊", clickOf('button[data-tool="text"]'), "文字方塊：點一下畫面就能打字");
       var insTextIc = insTextBtn.querySelector(".tool-btn-v-icon"); if(insTextIc) insTextIc.outerHTML = '<img class="tool-btn-v-icon tool-btn-v-icon-img" src="' + TOOL_ICON_TEXT + '" alt="">';   // 跟「常用」裡同一個文字方塊圖示
-      rbGroup("insert", "文字", [insTextBtn, rbBtn("🔗", "超連結", function(){ openLinkDialog(); }, "超連結（Ctrl/⌘+K）")]);
       var mediaBtn = rbBtn("🎬", "媒體", function(){ var b = qsx("#btn-add-audio"); if(b) b.click(); }, "插入電腦裡的影片或音樂（全班同步播放）"), ytBtn = rbBtn("▶", "YouTube", function(){ var b = qsx("#btn-add-youtube"); if(b) b.click(); }, "插入 YouTube 影片（貼上連結）");
-      rbGroup("insert", "媒體", [mediaBtn, ytBtn, rbBtn("🗂", "媒體<br>管理", function(){ if(window.__openMediaManager) window.__openMediaManager(); }, "列出這份簡報所有影片／音樂，上課前一次檢查、預覽")]);
-      rbGroup("insert", "頁首頁尾", [rbBtn("🎛", "母片<br>頁尾頁碼", function(){ openMasterDialog(); }, "母片：整份簡報共用的背景、標誌、頁尾、頁碼")]);
-      // ---- 繪圖 ----
-      rbGroup("draw", "工具", [rbBtn("↖", "選取", clickOf('button[data-tool="select"]'), "選取（指標）"), rbBtn("✏️", "筆", clickOf('button[data-tool="pen"]'), "筆（顏色與粗細在左上角「筆」的選單）"), (function(){ var h = qsx(".pt-hl"); return h; })(), rbBtn("🧽", "橡皮擦", clickOf("#btn-eraser"), "橡皮擦"), rbBtn("🔴", "雷射筆", clickOf(".pt-laser"), "雷射筆（快速鍵 L）")]);
-      rbGroup("draw", "清除", [rbBtn("🗑", "清除<br>筆跡", clickOf("#btn-clear-draw"), "清除畫筆的筆跡")]);
-      // ---- 設計 ----
-      rbGroup("design", "自訂", [itemNode("canvassize"), rbBtn("🎛", "母片", function(){ openMasterDialog(); }, "母片"), rbBtn("🗂", "範本", function(){ openSlideSetupDialog(); }, "投影片範本")]);
-      // ---- 轉場 ----
+      rbGroup("insert", "文字和圖片", [insTextBtn, rbBtn("🖼", "圖片", function(){ var f = qsx(".ins-img-file"); if(f) f.click(); }, "插入圖片"), rbBtn("▦", "表格", function(){ openTableDialog(); }, "插入表格"), rbBtn("🔗", "超連結", function(){ openLinkDialog(); }, "超連結（Ctrl/⌘+K）")]);
+      rbGroup("insert", "圖案", [shapeBox]);
+      rbGroup("insert", "影片和聲音", [mediaBtn, ytBtn, rbBtn("🗂", "檢查全部媒體", function(){ if(window.__openMediaManager) window.__openMediaManager(); }, "列出這份簡報所有影片／音樂，上課前一次檢查、預覽")]);
+      // ---- 投影片 ----
+      rbGroup("slide", "頁面", [rbBtn("➕", "新增一頁", function(){ if(secId()) addBlankSlideToSection(secId()); }, "在這份簡報最後新增一張空白投影片"), rbBtn("📚", "生詞簡報", function(){ openVocabTemplateDialog(); }, "選一課，一次產生整課的生詞投影片（含 Gemini 畫圖指令）"), rbBtn("🗂", "整理全部頁面", function(){ openSlideSorter(); }, "大縮圖一次看全部：拖曳重排、分章節、複製、刪除")]);
+      rbGroup("slide", "外觀", [itemNode("canvassize"), rbBtn("🎛", "頁尾和頁碼", function(){ openMasterDialog(); }, "整份簡報共用的背景、標誌、頁尾、頁碼（母片）")]);
       var tr = Array.prototype.slice.call(tbq.all(".trans-opt")).filter(function(b){ return b.dataset && b.dataset.trans; }); var trBox = document.createElement("div"); trBox.className = "rb-trans"; tr.forEach(function(b){ trBox.appendChild(b); });
-      rbGroup("trans", "切換到此投影片（套用到整份簡報）", [trBox]);
+      rbGroup("slide", "換頁效果（整份簡報）", [trBox]);
       // ---- 動畫 ----
       var aSel = qsx(".text-anim-select"), aDel = qsx(".text-anim-delay"), aPrev = qsx(".text-anim-preview"), stepC = qsx(".text-step-input"), stepWrap = stepC && stepC.closest(".size-combo");
       var animBox = document.createElement("div"); animBox.className = "rb-stack"; var ra1 = document.createElement("div"); ra1.className = "rb-row"; if(aSel) ra1.appendChild(inl("效果", aSel)); if(aDel) ra1.appendChild(inl("延遲", aDel)); var ra2 = document.createElement("div"); ra2.className = "rb-row"; if(stepWrap) ra2.appendChild(inl("第幾次點擊出現", stepWrap)); if(aPrev) ra2.appendChild(aPrev); animBox.appendChild(ra1); animBox.appendChild(ra2);
-      rbGroup("anim", "動畫", [itemNode("anim"), animBox]);
-      // ---- 投影片放映 ----
-      rbGroup("show", "開始放映", [itemNode("fs"), itemNode("present")]);
-      // ---- 檢視 ----
-      rbGroup("view", "顯示", [itemNode("notes") ? rbBtn("📝", "備忘稿", clickOf("#btn-notes"), "顯示／隱藏備忘稿") : null, rbBtn("☰", "選取<br>窗格", function(){ toggleLayersPanel(); }, "選取窗格：調整上下層"), rbBtn("🗂", "整理<br>檢視", function(){ openSlideSorter(); })]);
+      if(aPrev) aPrev.classList.add("trans-opt");
+      rbGroup("anim", "選到的東西怎麼出現", [animBox]);
+      rbGroup("anim", "整頁的動畫", [itemNode("anim")]);
+      // ---- 放映 ----
+      rbGroup("show", "上課", [itemNode("fs"), itemNode("present")]);
+      rbGroup("show", "畫重點", [rbBtn("🔴", "雷射筆", clickOf(".pt-laser"), "雷射筆（快速鍵 L）"), rbBtn("🖍", "螢光筆", clickOf(".pt-hl"), "螢光筆：半透明黃色粗筆")]);
+      if(itemNode("notes")) rbGroup("show", "只有老師看得到", [rbBtn("📝", "備忘稿", clickOf("#btn-notes"), "顯示／隱藏這一頁的備忘稿")]);
+      var ptIc = itemNode("present"); ptIc = ptIc && ptIc.querySelector(".tool-btn-v-icon"); if(ptIc) ptIc.textContent = "⏱";   // 原本跟雷射筆同一個紅點，分不出來
+      // ---- 更多工具 ----
+      rbGroup("view", "找東西", [rbBtn("🔎", "尋找和取代", function(){ openFindReplace(); }, "尋找與取代（Ctrl/⌘+H）"), rbBtn("☰", "圖層清單", function(){ toggleLayersPanel(); }, "列出這一頁所有東西：選取、調整上下層、隱藏")]);
       rbGroup("view", "其他", [moreToolsWrap]);
       // 快速存取列：復原／取消復原；右側：翻頁
       ["undo", "redo"].forEach(function(k){ var n = itemNode(k); if(n){ n.classList.add("rb-qat-btn"); rbQat.appendChild(n); } });
@@ -15029,6 +15040,8 @@ window.mmTA = (function(){
       ["pen", "eraser", "clear"].forEach(function(k){ var n = itemNode(k); if(n){ n.classList.add("rb-qat-btn"); rbQat.appendChild(n); } });
       var rbFsEdit = rbBtn("⛶", "", function(){ container.dispatchEvent(new CustomEvent("mm-fs-edit")); }, "全螢幕編輯：畫布放到最大，功能區留在上方（Esc 退出）");
       rbFsEdit.id = "btn-fs-edit"; rbFsEdit.onclick = null; rbFsEdit.addEventListener("click", function(e){ e.stopPropagation(); container.dispatchEvent(new CustomEvent("mm-fs-edit")); }); rbNavSlot.appendChild(rbFsEdit);
+      var goShow = qsx("#btn-canvas-fs");
+      if(goShow && !isStudent){ var rbGo = rbBtn("▶", "放映", function(){ goShow.click(); }, "開始放映：整個畫面都是投影片"); rbGo.classList.add("rb-go"); rbNavSlot.appendChild(rbGo); }   // 最常用，不用先切頁籤
       if(!isStudent && slideSecInfo && slideSecInfo.sec.type === "board" && !window.__solo){
         // 存檔狀態：一顆就好。平常顯示「已自動存檔」，有事（沒網路、圖片只在這台電腦）才變紅色；按下去才看得到細節和「現在就存一次」
         var rbStat = rbBtn("", "", function(){ openStatMenu(); }, "你的修改會自動存檔，不用按。按一下看細節");
