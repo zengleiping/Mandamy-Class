@@ -9856,11 +9856,35 @@ window.mmTA = (function(){
     for(var r0 = r; r0 >= 0; r0--) for(var c0 = c; c0 >= 0; c0--){ var o = t.cells[r0][c0]; if(!o.m && (o.rs || 1) + r0 > r && (o.cs || 1) + c0 > c) return [r0, c0]; }
     return [r, c];
   }
-  function exportDeckInfo(){
-    var cur = getCurrentQInfo(), found = cur ? findSectionForQuestion(cur.question.id) : null;
-    if(!found || found.sec.type !== "board"){ alert("請先點開一份「投影片」簡報（左邊列表裡的任何一張投影片），再按匯出。\nOpen a whiteboard deck first."); return null; }
-    var keys = getSortedQuestionKeys(found.sec);
-    return { secId: found.secId, sec: found.sec, slides: keys.map(function(k){ return found.sec.questions[k]; }) };
+  // 匯出範圍：這份簡報裡所有「投影片」的節；不只一節時先讓老師勾選（預設全選），依左邊列表的順序合成一份
+  async function exportDeckInfo(kind){
+    var secs = getSections(), list = [];
+    getSortedSectionKeys().forEach(function(sid){
+      var sec = secs[sid]; if(!sec || sec.type !== "board") return;
+      var keys = getSortedQuestionKeys(sec); if(keys.length) list.push({ secId: sid, sec: sec, keys: keys });
+    });
+    if(!list.length){ alert("這裡沒有投影片可以匯出。\nThere are no slides to export."); return null; }
+    if(list.length > 1){ list = await exportPickSections(list, kind); if(!list || !list.length) return null; }
+    var slides = [], meta = [], proj = getActiveProject();
+    list.forEach(function(o){ o.keys.forEach(function(k, n){ slides.push(o.sec.questions[k]); meta.push({ sec: o.sec, no: n + 1, total: o.keys.length }); }); });
+    return { slides: slides, meta: meta, title: (list.length > 1 && proj && proj.title) || list[0].sec.title };
+  }
+  function exportPickSections(list, kind){
+    return new Promise(function(resolve){
+      var cur = getCurrentQInfo(), f = cur ? findSectionForQuestion(cur.question.id) : null, curId = f && f.secId;
+      var d = document.createElement("dialog"); d.id = "export-pick"; d.style.cssText = "border:none;border-radius:16px;padding:20px;width:min(440px,92vw);box-sizing:border-box;box-shadow:0 20px 40px rgba(0,0,0,.25);background:var(--surface,#fff);color:var(--ink,#333);";
+      d.innerHTML = '<h3 style="margin:0 0 4px;font-size:18px;">匯出成 ' + kind + '</h3><p style="margin:0 0 10px;font-size:14px;opacity:.75;">要匯出哪幾節？會依順序合成一個檔案。</p>' +
+        '<label style="display:flex;gap:8px;align-items:center;padding:8px 4px;font-weight:700;cursor:pointer;"><input type="checkbox" class="xp-all" checked style="width:18px;height:18px;">全部</label>' +
+        '<div style="max-height:46vh;overflow:auto;border-top:1px solid var(--line,#ddd);border-bottom:1px solid var(--line,#ddd);">' + list.map(function(o, i){ return '<label style="display:flex;gap:8px;align-items:center;padding:9px 4px;cursor:pointer;"><input type="checkbox" class="xp-s" data-i="' + i + '" checked style="width:18px;height:18px;flex:none;"><span style="flex:1;min-width:0;overflow-wrap:anywhere;">' + escapeHtml(o.sec.title || "（未命名）") + (o.secId === curId ? ' <small style="opacity:.65;">目前這節</small>' : '') + '</span><small style="opacity:.7;white-space:nowrap;">' + o.keys.length + ' 頁</small></label>'; }).join("") + '</div>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button type="button" class="btn btn-ghost xp-no">取消</button><button type="button" class="btn btn-primary xp-ok"></button></div>';
+      document.body.appendChild(d);
+      var all = d.querySelector(".xp-all"), bs = Array.prototype.slice.call(d.querySelectorAll(".xp-s")), ok = d.querySelector(".xp-ok"), res = null;
+      function picked(){ return list.filter(function(_, i){ return bs[i].checked; }); }
+      function upd(){ var p = picked(), n = 0; p.forEach(function(o){ n += o.keys.length; }); all.checked = p.length === list.length; all.indeterminate = p.length > 0 && p.length < list.length; ok.disabled = !p.length; ok.textContent = "匯出 " + n + " 頁"; }
+      all.onchange = function(){ bs.forEach(function(b){ b.checked = all.checked; }); upd(); }; bs.forEach(function(b){ b.onchange = upd; });
+      d.querySelector(".xp-no").onclick = function(){ d.close(); }; ok.onclick = function(){ res = picked(); d.close(); };
+      d.addEventListener("close", function(){ d.remove(); resolve(res); }); upd(); d.showModal();
+    });
   }
   function mmDownloadBlob(blob, name){
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
@@ -9882,7 +9906,7 @@ window.mmTA = (function(){
     }catch(e){ console.warn("capture", e); }
     finish(out);
   }
-  async function captureDeckLive(info, onPage, targetW){
+  async function captureDeckLive(info, onPage, targetW, conv){
     var proj = getActiveProject();
     if(!proj || typeof html2canvas === "undefined" || window.__grade) return null;
     var origQ = proj.currentQId, res = [];
@@ -9912,7 +9936,7 @@ window.mmTA = (function(){
             var cx = cv.getContext("2d"); cx.fillStyle = "#FFFFFF"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(raw, cut, cut, cv.width, cv.height, 0, 0, cv.width, cv.height);
           }
         }catch(e){ console.warn("匯出拍攝失敗，改用簡易重畫", i, e); cv = null; }
-        res.push(cv);
+        res.push(cv && conv ? conv(cv) : cv);
       }
     } finally {
       proj.currentQId = origQ; try{ renderStage(); }catch(e){}
@@ -9921,17 +9945,16 @@ window.mmTA = (function(){
     return res;
   }
   async function exportDeckPdf(){
-    var info = exportDeckInfo(); if(!info) return;
+    var info = await exportDeckInfo("PDF"); if(!info) return;
     var bar = document.createElement("div"); bar.className = "import-slides-toast"; bar.textContent = "正在產生 PDF…"; document.body.appendChild(bar);
     try{
-      var pages = [];
+      var pages = [], toPage = function(c){ return { w: c.width, h: c.height, jpg: dataUrlToBytes(c.toDataURL("image/jpeg", 0.9)) }; };
       // 先用「編輯畫面實際畫出來的樣子」逐頁拍下來（文字注音、字色字級、圖片、圖案、表格…跟編輯區完全一樣）；
       // 某一頁拍不起來才退回簡易版重畫
-      var live = await captureDeckLive(info, function(i){ bar.textContent = "正在產生 PDF… " + (i + 1) + " / " + info.slides.length; });
+      var live = await captureDeckLive(info, function(i){ bar.textContent = "正在產生 PDF… " + (i + 1) + " / " + info.slides.length; }, 0, toPage);   // 拍完一頁就轉成 JPEG，頁數多時才不會把記憶體用光
       for(var i = 0; i < info.slides.length; i++){
         bar.textContent = "正在產生 PDF… " + (i + 1) + " / " + info.slides.length;
-        var cv = live && live[i] ? live[i] : await new Promise(function(res){ drawSlideThumb(info.slides[i], res, 1600, true); });
-        pages.push({ w: cv.width, h: cv.height, jpg: dataUrlToBytes(cv.toDataURL("image/jpeg", 0.9)) });
+        pages.push(live && live[i] ? live[i] : toPage(await new Promise(function(res){ drawSlideThumb(info.slides[i], res, 1600, true); })));
       }
       var enc = new TextEncoder(), parts = [], offsets = [], len = 0;
       function put(x){ var b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; }
@@ -9951,12 +9974,12 @@ window.mmTA = (function(){
       put("xref\n0 " + total + "\n0000000000 65535 f \n");
       for(var k = 1; k < total; k++) put(String(offsets[k]).padStart(10, "0") + " 00000 n \n");
       put("trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xrefAt + "\n%%EOF");
-      mmDownloadBlob(new Blob(parts, { type: "application/pdf" }), mmSafeName(info.sec.title) + ".pdf");
+      mmDownloadBlob(new Blob(parts, { type: "application/pdf" }), mmSafeName(info.title) + ".pdf");
     }catch(err){ console.error(err); alert("匯出 PDF 失敗：" + (err && err.message ? err.message : err)); }
     bar.remove();
   }
   async function exportDeckPptx(){
-    var info = exportDeckInfo(); if(!info) return;
+    var info = await exportDeckInfo("PowerPoint"); if(!info) return;
     if(typeof JSZip === "undefined"){ alert("匯出元件還沒載入，請稍後再試。"); return; }
     var bar = document.createElement("div"); bar.className = "import-slides-toast"; bar.textContent = "正在產生 PowerPoint…"; document.body.appendChild(bar);
     try{
@@ -9989,7 +10012,7 @@ window.mmTA = (function(){
           shapesXml.push('<p:pic><p:nvPicPr><p:cNvPr id="' + (nid++) + '" name="' + XE(name) + '"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="' + rid + '"/>' + (src || "") + '<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm' + (rotDeg ? ' rot="' + Math.round((((rotDeg % 360) + 360) % 360) * 60000) + '"' : '') + '><a:off x="' + Math.round(xEmu) + '" y="' + Math.round(yEmu) + '"/><a:ext cx="' + Math.max(1, Math.round(wEmu)) + '" cy="' + Math.max(1, Math.round(hEmu)) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>');
         }
         var bgXml = "";
-        var mm = (info.sec.master) || {};
+        var mm = (info.meta[si].sec.master) || {};
         var bgc = hex6(prog.bgColor || q.bgColor, null), bgo = prog.bgOp != null ? prog.bgOp : (q.bgOp != null ? q.bgOp : 1);
         if(!bgc && mm.bgColor){ bgc = hex6(mm.bgColor, null); bgo = mm.bgOp != null ? mm.bgOp : 1; }
         bgXml = '<p:bg><p:bgPr><a:solidFill><a:srgbClr val="' + (bgc || "FFFCF7") + '">' + (bgc && bgo < 1 ? '<a:alpha val="' + Math.round(bgo * 100000) + '"/>' : "") + '</a:srgbClr></a:solidFill><a:effectLst/></p:bgPr></p:bg>';
@@ -10095,12 +10118,12 @@ window.mmTA = (function(){
           shapesXml.push('<p:sp><p:nvSpPr><p:cNvPr id="' + (nid++) + '" name="' + nm + '"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="' + Math.round(x) + '" y="' + Math.round(HE * 0.985 - h) + '"/><a:ext cx="' + Math.round(w) + '" cy="' + Math.round(h) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="b"><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr algn="' + al + '"/><a:r><a:rPr lang="zh-TW" sz="' + Math.round(fs * 150) + '"><a:solidFill><a:srgbClr val="' + hex6(cfg.color, "7A7A7A") + '"/></a:solidFill><a:latin typeface="Microsoft JhengHei"/><a:ea typeface="Microsoft JhengHei"/></a:rPr><a:t>' + XE(txt) + '</a:t></a:r></a:p></p:txBody></p:sp>');
         }
         if(mm.footer && mm.footer.text) footBox(mm.footer.text, mm.footer, "頁尾");
-        if(mm.pageNum && mm.pageNum.on) footBox((si + 1) + (mm.pageNum.total ? " / " + info.slides.length : ""), mm.pageNum, "頁碼");
+        if(mm.pageNum && mm.pageNum.on) footBox(info.meta[si].no + (mm.pageNum.total ? " / " + info.meta[si].total : ""), mm.pageNum, "頁碼");
         if(mm.logo && mm.logo.src){ var lw2 = WE * (mm.logo.w || 10) / 100, lim = await loadThumbImg(mm.logo.src), lh2 = lim ? lw2 * lim.naturalHeight / lim.naturalWidth : lw2, c = mm.logo.corner || "tr"; await addPic(mm.logo.src, c[1] === "l" ? WE * 0.02 : WE * 0.98 - lw2, c[0] === "t" ? HE * 0.025 : HE * 0.975 - lh2, lw2, lh2, null, "標誌"); }
         slideXmls.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld>' + bgXml + '<p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>' + shapesXml.join("") + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>');
         slideRels.push(rels);
       }
-      var HEmax = slideRatios[0] || Math.round(WE / 1.5);
+      var HEmax = slideRatios.length ? Math.max.apply(null, slideRatios) : Math.round(WE / 1.5);   // 各節比例不同時取最高的，內容才不會被切掉
       var NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
       var REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
       var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + (contentImgExt.png ? '<Default Extension="png" ContentType="image/png"/>' : "") + (contentImgExt.jpeg ? '<Default Extension="jpeg" ContentType="image/jpeg"/>' : "") +
@@ -10121,7 +10144,7 @@ window.mmTA = (function(){
         zf("ppt/slides/_rels/slide" + (i + 1) + ".xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + REL + '/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>' + slideRels[i].join("") + '</Relationships>');
       });
       var blob = await zip.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });
-      mmDownloadBlob(blob, mmSafeName(info.sec.title) + ".pptx");
+      mmDownloadBlob(blob, mmSafeName(info.title) + ".pptx");
     }catch(err){ console.error(err); alert("匯出 PowerPoint 失敗：" + (err && err.message ? err.message : err)); }
     bar.remove();
   }

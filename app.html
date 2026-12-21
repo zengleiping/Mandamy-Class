@@ -378,6 +378,9 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   /* 分頁上的下拉選單（換簡報／測驗） */
   /* 上方導覽列每一頁都維持一行（窄螢幕時路徑用…省略），切換頁面高度才不會變來變去 */
   @media (min-width:641px){ .top{ flex-wrap:nowrap; } .brand{ white-space:nowrap; flex:none; } .crumb{ flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } .mainnav{ flex:none; } }
+  /* 平板直向：選單放不下時只在選單裡左右滑，不要把頭像、翻譯機、語音按鈕推出畫面 */
+  @media (min-width:641px) and (max-width:1100px){ .mainnav{ flex:0 1 auto; min-width:0; overflow-x:auto; scrollbar-width:none; } .mainnav::-webkit-scrollbar{ display:none; } .mn{ flex:none; } .crumb{ flex:1 1 0; } .top .umenu, .top .btn{ flex:none; } }
+  @media (min-width:641px) and (max-width:900px){ .crumb{ display:none; } .brand{ font-size:0; gap:0; } }
   .tab-dd{ position:relative; display:inline-flex; }
   .tab-dd-arrow{ font-size:12px; opacity:.6; }
   .tab-dd-menu{ display:none; position:absolute; top:100%; left:0; z-index:60; min-width:240px; max-width:420px; padding:6px; background:var(--surface); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 24px rgba(0,0,0,.16); }
