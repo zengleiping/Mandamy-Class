@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-0136";
+var MM_BUILD = "20261222-0143";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -4623,13 +4623,14 @@ function renderRecEditorBase(){
 // ---------- 課程截圖管理：大圖檢查、勾選／全選刪除、Ctrl+V 直接貼上新增 ----------
 function shotManager(shots, onDone){
   var list = shots.slice(), sel = {}, last = -1, sz = 0; try{ sz = Number(localStorage.getItem("mm_shotmgr_sz")) || 0; }catch(e){}
-  var SZ = [170, 240, 340], dirty = false;
+  var SZ = [170, 240, 340], dirty = false, hist = [];
+  function snap(){ hist.push(list.slice()); if(hist.length > 30) hist.shift(); }
   var ov = document.createElement("div"); ov.id = "shotmgr"; ov.style.cssText = "position:fixed;inset:0;z-index:9990;background:rgba(30,25,20,.55);display:flex;align-items:center;justify-content:center;";
   var box = document.createElement("div"); box.style.cssText = "background:var(--card,#fff);border-radius:16px;width:min(1180px,96vw);height:min(860px,92vh);display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;";
   ov.appendChild(box);
   function nsel(){ return Object.keys(sel).filter(function(k){ return sel[k]; }).length; }
   async function addFiles(fs){
-    var n = 0; for(var i = 0; i < fs.length; i++){ if(!/^image\//.test(fs[i].type)) continue; try{ list.push(await shrinkImage(fs[i])); n++; }catch(er){} }
+    snap(); var n = 0; for(var i = 0; i < fs.length; i++){ if(!/^image\//.test(fs[i].type)) continue; try{ list.push(await shrinkImage(fs[i])); n++; }catch(er){} }
     if(n){ dirty = true; toast("已加入 " + n + " 張"); draw(); var g = box.querySelector(".sm-grid"); if(g) g.scrollTop = g.scrollHeight; }
     else toast("剪貼簿裡沒有圖片");
   }
@@ -4655,9 +4656,9 @@ function shotManager(shots, onDone){
     var fi = box.querySelector('input[type=file]'); fi.onchange = function(){ var f = Array.prototype.slice.call(fi.files); fi.value = ""; addFiles(f); };
   }
   function close(){ document.removeEventListener("paste", onPaste, true); document.removeEventListener("keydown", onKey, true); ov.remove(); if(onDone) onDone(list, dirty); }
-  function delSel(){ var k = nsel(); if(!k) return; if(!confirm("刪除選取的 " + k + " 張截圖？")) return; list = list.filter(function(u, i){ return !sel[i]; }); sel = {}; last = -1; dirty = true; draw(); }
+  function delSel(){ var k = nsel(); if(!k) return; if(!confirm("刪除選取的 " + k + " 張截圖？")) return; snap(); list = list.filter(function(u, i){ return !sel[i]; }); sel = {}; last = -1; dirty = true; draw(); }
   function onPaste(e){ var it = (e.clipboardData && e.clipboardData.items) || [], fs = []; for(var i = 0; i < it.length; i++){ if(it[i].kind === "file"){ var f = it[i].getAsFile(); if(f) fs.push(f); } } if(fs.length){ e.preventDefault(); e.stopPropagation(); addFiles(fs); } }
-  function onKey(e){ if(document.getElementById("alb-lb")) return; if(e.key === "Escape"){ e.stopPropagation(); close(); } else if((e.key === "Delete" || e.key === "Backspace") && nsel()){ e.preventDefault(); delSel(); } else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a"){ e.preventDefault(); list.forEach(function(u, i){ sel[i] = true; }); draw(); } }
+  function onKey(e){ if(document.getElementById("alb-lb")) return; if(e.key === "Escape"){ e.stopPropagation(); close(); } else if((e.key === "Delete" || e.key === "Backspace") && nsel()){ e.preventDefault(); delSel(); } else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){ e.preventDefault(); if(hist.length){ list = hist.pop(); sel = {}; last = -1; dirty = true; draw(); toast("已復原"); } } else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a"){ e.preventDefault(); list.forEach(function(u, i){ sel[i] = true; }); draw(); } }
   box.addEventListener("click", async function(e){
     var b = e.target.closest("[data-s]"); if(!b) return; var a = b.dataset.s, i = Number(b.dataset.i);
     if(a === "done") close();
@@ -8067,11 +8068,14 @@ async function hwkMark(iid){
   var cid = HWK.cid, hid = HWK.hid, it = HWK.items[iid]; if(!it) return;
   await hwkLoadMine(); var d = hwkDlg("hwkedit", "min(1100px,98vw)"), stamps = hwkStamps(), ops = JSON.parse(JSON.stringify(it.ops || [])), tool = "pen", cur = null, color = "#e02424", size = 1, dirty = false;
   var im = new Image(); await new Promise(function(r){ im.onload = r; im.onerror = r; im.src = it.img; });
-  d.innerHTML = '<form method="dialog" class="rec-form"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><b>' + esc(it.name || "（未命名）") + '</b><button type="button" class="btn primary" data-e="save">💾 存好</button><button type="button" class="btn" data-e="undo">↶ 上一步</button><button type="button" class="btn" data-e="clear">清除批改</button><button type="button" class="btn" data-e="cancel">取消</button>' +
+  d.innerHTML = '<form method="dialog" class="rec-form"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px;"><b>' + esc(it.name || "（未命名）") + '</b><button type="button" class="btn primary" data-e="save">💾 存好</button><button type="button" class="btn" data-e="undo" title="Ctrl／⌘＋Z">↶ 上一步</button><button type="button" class="btn" data-e="clear">清除批改</button><button type="button" class="btn" data-e="cancel">取消</button>' +
     '<span class="note">筆顏色</span><input type="color" data-e="color" value="#e02424"><span class="note">大小</span><input type="range" data-e="size" min="0.5" max="3" step="0.1" value="1" style="width:100px;"></div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button type="button" class="btn on" data-e="tool" data-t="pen">🖊 畫筆</button>' + stamps.map(function(s){ return '<button type="button" class="btn" data-e="tool" data-t="' + esc(s.id) + '" style="color:' + s.c + ';border-color:' + s.c + ';padding:3px 8px;font-weight:700;">' + esc(s.t) + (/^m/.test(s.id) ? ' <span data-e="delstamp" data-t="' + esc(s.id) + '" title="刪掉這個自訂印章" style="opacity:.6;">✕</span>' : '') + '</button>'; }).join("") + '<button type="button" class="btn" data-e="mine">＋ 自訂印章</button></div>' +
     '<div style="text-align:center;background:#eee;border-radius:8px;padding:4px;"><canvas id="hwk-cv" style="max-width:100%;max-height:66vh;touch-action:none;cursor:crosshair;background:#fff;"></canvas></div></form>';
   d.onclose = null; if(!d.open) d.showModal();
+  var redo = [];
+  var kz = function(e){ if(!d.open || !((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key))) return; if(/^(input|textarea|select)$/i.test((e.target.tagName || ''))) return; e.preventDefault(); e.stopPropagation(); if(e.shiftKey || /y/i.test(e.key)){ if(redo.length){ ops.push(redo.pop()); paint(); } } else if(ops.length){ redo.push(ops.pop()); paint(); } };
+  document.addEventListener("keydown", kz, true); d.addEventListener("close", function(){ document.removeEventListener("keydown", kz, true); }, { once: true });
   var cv = document.getElementById("hwk-cv"), x = cv.getContext("2d"); cv.width = im.naturalWidth || it.w || 800; cv.height = im.naturalHeight || it.h || 600;
   function stampOf(id){ return stamps.filter(function(s){ return s.id === id; })[0]; }
   function paint(){
@@ -8083,14 +8087,14 @@ async function hwkMark(iid){
   }
   function pos(e){ var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; }
   cv.onpointerdown = function(e){ e.preventDefault(); cv.setPointerCapture(e.pointerId); var p = pos(e); dirty = true;
-    if(tool === "pen") cur = { t: "pen", c: color, w: Math.max(2, cv.width / 220) * size, p: [p] }; else cur = { t: "stamp", id: tool, x: p[0], y: p[1], s: size }; paint(); };
+    redo.length = 0; if(tool === "pen") cur = { t: "pen", c: color, w: Math.max(2, cv.width / 220) * size, p: [p] }; else cur = { t: "stamp", id: tool, x: p[0], y: p[1], s: size }; paint(); };
   cv.onpointermove = function(e){ if(!cur) return; var p = pos(e); if(cur.t === "pen") cur.p.push(p); else { cur.x = p[0]; cur.y = p[1]; } paint(); };
   cv.onpointerup = function(){ if(cur){ ops.push(cur); cur = null; paint(); } };
   paint();
   d.onclick = async function(ev){
     var b = ev.target.closest && ev.target.closest("[data-e]"); if(!b) return; var a = b.dataset.e;
     if(a === "tool"){ tool = b.dataset.t; d.querySelectorAll('[data-e="tool"]').forEach(function(z){ z.classList.toggle("on", z === b); }); cv.style.cursor = tool === "pen" ? "crosshair" : "copy"; return; }
-    if(a === "undo"){ ops.pop(); paint(); return; }
+    if(a === "undo"){ if(ops.length) redo.push(ops.pop()); paint(); return; }
     if(a === "clear"){ if(ops.length && confirm("清除這張所有的批改？")){ ops = []; paint(); } return; }
     if(a === "mine"){ var t = prompt("自訂印章的文字：", ""); if(!t || !t.trim()) return; var col = prompt("顏色（例如 #d0213f，空白＝藍色）：", "#1f3fb0") || "#1f3fb0"; var my = hwkMine(); my.push({ id: "m" + Date.now(), t: t.trim(), c: col, k: t.trim().length > 4 ? "long" : "small" }); await hwkSaveMine(my); toast("已加入（所有電腦都會看到），下次打開批改畫面就會出現"); return; }
     if(a === "delstamp"){ ev.stopPropagation(); if(!confirm("刪掉這個自訂印章？")) return; await hwkSaveMine(hwkMine().filter(function(z){ return z.id !== b.dataset.t; })); toast("已刪除，下次打開批改畫面生效"); return; }
@@ -9731,7 +9735,7 @@ function bingoDrawFill(d){
 function bgOwnerCount(d){ var o = d.owner || {}; return Object.keys(o).length; }
 function bingoDrawPlay(d){
   var cfg = d.cfg, done = d.phase === "done", html = '<div class="bg-wrap play"><div class="head-row"><div style="flex:1;"><h2>賓果 Bingo' + (done ? '　結束！ Finished!' : '') + '</h2></div>' +
-    (B.teacher ? '<div class="tools">' + (done ? '' : bLockBtn(d)) + '<button class="btn sm" data-b="undo"' + ((B.undo && B.undo.length) ? '' : ' disabled') + ' title="按錯了：回到上一步（可以連續回上好幾步）">↩ 上一步' + ((B.undo && B.undo.length) ? '（' + B.undo.length + '）' : '') + '</button><button class="btn sm" data-b="end">' + (done ? '再來一局' : '結束這局') + '</button>' + (done ? '<button class="btn sm ghost" data-b="close">關閉賓果</button>' : '') + '</div>' : '') + '</div>' + bgMyBar(d);
+    (B.teacher ? '<div class="tools">' + (done ? '' : bLockBtn(d)) + '<button class="btn sm" data-b="undo"' + ((B.undo && B.undo.length) ? '' : ' disabled') + ' title="按錯了：回到上一步（Ctrl／⌘＋Z，可以連續回上好幾步）">↩ 上一步' + ((B.undo && B.undo.length) ? '（' + B.undo.length + '）' : '') + '</button><button class="btn sm" data-b="end">' + (done ? '再來一局' : '結束這局') + '</button>' + (done ? '<button class="btn sm ghost" data-b="close">關閉賓果</button>' : '') + '</div>' : '') + '</div>' + bgMyBar(d);
   if(done){
     var win = bA(d.winners);
     html += '<div class="panel bg-win">' + (win.length ? (d.byCells ? '沒有人連成線，佔格最多的是 Most squares：' + win.map(function(k){ return bChip(d, k, ' <small>' + Object.keys(d.owner || {}).filter(function(c){ return d.owner[c] === k; }).length + ' 格 squares</small>'); }).join(" ") : '賓果得主 Winner：' + win.map(function(k){ return bChip(d, k, ' <small>' + ((d.lines || {})[k] || 0) + ' 條線 lines</small>'); }).join(" ")) : (d.byCells ? '' : '這局沒有人連成線。 No lines this round.')) + '</div>';
@@ -9780,6 +9784,12 @@ function bingoPersonalHtml(d, done){
 // ----- 按鈕 -----
 var BG_UNDO_KEYS = ["phase", "order", "turn", "tturn", "lock", "owner", "pending", "boards", "marks", "called", "current", "lines", "winners", "wheel", "announce", "cells", "pool", "byCells"];
 var BG_UNDO_ACTS = ["fill", "tap", "right", "wrong", "call", "mark", "skip", "ordnext", "end", "shuf", "ordreset"];
+document.addEventListener("keydown", function(e){
+  if(!(e.ctrlKey || e.metaKey) || e.shiftKey || (e.key || "").toLowerCase() !== "z" || !B || !B.teacher || S.tab !== "bingo") return;
+  var t = e.target, tg = (t && t.tagName) || ""; if(/^(input|textarea|select)$/i.test(tg) || (t && t.isContentEditable)) return;
+  if(document.querySelector("dialog[open]")) return;
+  e.preventDefault(); bingoClick({ target: { closest: function(){ return { dataset: { b: "undo" } }; } } });
+});
 async function bingoClick(e){
   var b = e.target.closest("[data-b]"); if(!b || !B) return; var a = b.dataset.b, d = B.data || {}, base = B.path;
   if(a === "undo"){
