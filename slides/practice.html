@@ -5693,7 +5693,10 @@ window.mmTA = (function(){
       throw e;
     }
   }
+  // 老師改了這一頁的內容（不是放映時的翻步驟、音效、播放狀態）：記下時間，「版本與還原」才能列出最近改過的頁
+  var PROG_RUNTIME = { revealStep: 1, strokesRevSeq: 1, strokesRevBy: 1, lastEvent: 1, wrongFlash: 1, mediaState: 1, editedAt: 1 };
   function writeProgress(qId, patch){
+    if(!isStudent && patch && typeof patch === "object" && Object.keys(patch).some(function(k){ return !PROG_RUNTIME[k]; })) patch = Object.assign({}, patch, { editedAt: Date.now() });
     var pk = inRoom() ? examPrivateFor(qId) : null;
     if(pk && pk !== "__none__"){ update(ref(db, "rooms/" + activeRoomId + "/examProg/" + pk + "/" + qId), isWhiteboardQ(qId) ? wbPrivatePatch(qId, patch) : patch); return; }
     if(isStudent && choiceVoteOn() && patch.multiPicks && isChoiceQ(qId)){ set(ref(db, "rooms/" + activeRoomId + "/votes/" + qId + "/" + myId), { name: myName || "學生", picks: patch.multiPicks, at: Date.now() });

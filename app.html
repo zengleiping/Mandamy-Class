@@ -742,7 +742,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-0157";
+var MM_BUILD = "20261222-0225";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -7917,26 +7917,50 @@ async function verOpen(pid){
   try{ snaps = await fbGet(verBase(cid, pid)) || {}; }catch(e){}
   try{ if(rid0) curProj = await fbGet("rooms/" + rid0 + "/project"); }catch(e){}
   var rec = (S.classRooms && S.classRooms[cid] && S.classRooms[cid][pid]) || {}, olds = rec.old || {};
-  var pvBtn = function(kind, k){ return '<button type="button" class="btn" data-v="pv" data-kind="' + kind + '" data-k="' + esc(k) + '" title="看這個版本前幾頁的縮圖">👁 看內容</button>'; };
+  var pvBtn = function(kind, k){ return '<button type="button" class="btn" data-v="pv" data-kind="' + kind + '" data-k="' + esc(k) + '" title="看這個版本最後改過的 10 頁縮圖">👁 看內容</button>'; };
   var pvBox = function(kind, k){ return '<div class="ver-pv" data-pvk="' + kind + ':' + esc(k) + '" style="display:none;gap:6px;flex-wrap:wrap;padding:6px 0 10px 26px;"></div>'; };
   var curRow = '<div class="cp-row" style="display:flex;gap:8px;align-items:center;background:#f3f8ff;border-radius:8px;padding:6px;"><span style="flex:1;">📍 <b>目前這份</b>　<span class="note">' + esc(curProj ? verSummary(curProj) : "（還沒有存檔）") + '</span></span>' + (curProj ? pvBtn("cur", "now") : '') + '</div>' + pvBox("cur", "now");
   var rows = Object.keys(snaps).sort().reverse().map(function(k){ var v = snaps[k]; return '<div class="cp-row" style="display:flex;gap:8px;align-items:center;"><span style="flex:1;">💾 ' + verFmt(k) + (v.auto ? '　<span class="note">自動存檔</span>' : (v.label ? '　' + esc(v.label) : '')) + '<br><span class="note" style="margin-left:22px;">' + esc(verSummary(v.project)) + '</span></span>' + pvBtn("snap", k) + '<button type="button" class="btn" data-v="snap" data-k="' + esc(k) + '">還原</button><button type="button" class="btn" data-v="del" data-k="' + esc(k) + '" title="刪掉這個版本">🗑</button></div>' + pvBox("snap", k); });
   var orows = Object.keys(olds).filter(function(k){ return olds[k]; }).sort().reverse().map(function(k){ return '<div class="cp-row" style="display:flex;gap:8px;align-items:center;"><span style="flex:1;">⏪ ' + verFmt(k) + ' 按「重建」之前的存檔</span>' + pvBtn("old", k) + '<button type="button" class="btn" data-v="old" data-k="' + esc(k) + '">還原</button></div>' + pvBox("old", k); });
-  d.innerHTML = '<form method="dialog" class="rec-form"><h3 style="margin-top:0">🕘 版本與還原</h3><p class="note">每個版本下面寫著有幾頁、章節叫什麼；按「👁 看內容」可以看前幾頁的縮圖，跟「目前這份」比一比再決定。還原前，目前這份會先自動存成一個版本，還原後也可以馬上按「↩ 倒回剛剛」。</p><div class="row" style="margin:6px 0 10px;"><button type="button" class="btn primary" data-v="new">💾 把現在這份存成版本</button></div>' +
+  d.innerHTML = '<form method="dialog" class="rec-form"><h3 style="margin-top:0">🕘 版本與還原</h3><p class="note">每個版本下面寫著有幾頁、章節叫什麼；按「👁 看內容」可以看這個版本最後改過的 10 頁縮圖，跟「目前這份」比一比再決定。還原前，目前這份會先自動存成一個版本，還原後也可以馬上按「↩ 倒回剛剛」。</p><div class="row" style="margin:6px 0 10px;"><button type="button" class="btn primary" data-v="new">💾 把現在這份存成版本</button></div>' +
     curRow + '<h4 style="margin:12px 0 4px">已存的版本（自己存的留 10 個；每 5 分鐘自動存一次，留最近 12 個）</h4>' + (rows.join("") || '<p class="note">還沒有。</p>') +
     (orows.length ? '<h4 style="margin:12px 0 4px">「重建」之前的舊存檔</h4>' + orows.join("") : '') + '<div class="row" style="margin-top:12px;"><button type="button" class="btn" data-v="close">關閉</button></div></form>';
-  // 縮圖：前 8 頁，用畫面上的簡報 iframe 畫
+  // 縮圖：這個版本「最後改過的 10 頁」。有 editedAt（老師改內容時記下的時間）就用它；
+  // 沒有的舊資料，就跟前後的版本比，推算每一頁大約是在哪兩個版本之間改的。
+  var RTK = { revealStep: 1, strokesRevSeq: 1, strokesRevBy: 1, lastEvent: 1, wrongFlash: 1, mediaState: 1, editedAt: 1, votes: 1 };
+  function pgSig(q, pr){ var o = {}; Object.keys(pr || {}).sort().forEach(function(kk){ if(!RTK[kk]) o[kk] = pr[kk]; }); var t = ""; try{ t = JSON.stringify(o); }catch(e){} return cpQSig(q) + "|" + t; }
+  var snapKeys = Object.keys(snaps).sort();   // 舊 → 新
   async function preview(kind, k, box){
-    var proj = null, prog = {}, ridX = null;
-    if(kind === "snap"){ proj = snaps[k] && snaps[k].project; prog = (snaps[k] && snaps[k].progress) || {}; }
-    else { ridX = kind === "cur" ? rid0 : olds[k]; if(!ridX) return; try{ proj = await fbGet("rooms/" + ridX + "/project"); }catch(e){} }
+    var proj = null, prog = {}, ridX = null, at = 0;
+    if(kind === "snap"){ proj = snaps[k] && snaps[k].project; prog = (snaps[k] && snaps[k].progress) || {}; at = Number(k); }
+    else {
+      ridX = kind === "cur" ? rid0 : olds[k]; if(!ridX) return; at = kind === "cur" ? Date.now() : Number(k);
+      box.innerHTML = '<span class="note">讀取中…</span>';
+      try{ proj = await fbGet("rooms/" + ridX + "/project"); prog = (await fbGet("rooms/" + ridX + "/sharedProgress")) || {}; }catch(e){}
+    }
     if(!proj){ box.innerHTML = '<span class="note">讀不到這個版本的內容</span>'; return; }
-    var fl = cpFlat(proj), show = fl.slice(0, 8);
-    box.innerHTML = show.map(function(x){ return '<div style="width:140px;text-align:center;"><img data-pq="' + esc(x.qid) + '" style="width:140px;height:92px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;"><div class="note" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + x.n + '. ' + esc((x.q && x.q.title) || "") + '</div></div>'; }).join("") + (fl.length > 8 ? '<span class="note" style="align-self:center;">…共 ' + fl.length + ' 頁</span>' : '');
-    for(var i = 0; i < show.length; i++){
-      var x = show[i], pr = prog[x.qid];
-      if(ridX && pr === undefined){ try{ pr = await fbGet("rooms/" + ridX + "/sharedProgress/" + x.qid); }catch(e){} }
-      var url = await cpThumb(x.q, pr || {}, 280), im = box.querySelector('img[data-pq="' + x.qid + '"]');
+    var fl = cpFlat(proj), older = snapKeys.filter(function(sk){ return Number(sk) < at; }).reverse();   // 由近到遠
+    var rows = fl.map(function(x){
+      var pr = prog[x.qid] || {}, ed = Number(pr.editedAt) || 0, sig = pgSig(x.q, pr), since = 0, before = 0;
+      if(!ed && kind !== "old"){
+        // 往回找：一直跟這版一樣的最早那個版本之前，就是它被改的時間
+        var lastSame = at, found = false;
+        for(var i = 0; i < older.length; i++){
+          var ov = snaps[older[i]], oq = null; if(ov && ov.project){ cpFlat(ov.project).some(function(y){ if(y.qid === x.qid){ oq = y.q; return true; } return false; }); }
+          var osig = oq ? pgSig(oq, (ov.progress || {})[x.qid] || {}) : null;
+          if(osig === sig){ lastSame = Number(older[i]); continue; }
+          since = Number(older[i]); before = lastSame; found = true; break;
+        }
+        if(!found){ since = 0; before = older.length ? Number(older[older.length - 1]) : 0; }
+      }
+      return { x: x, pr: pr, ed: ed, since: since, before: before, key: ed || before || 0 };
+    });
+    rows.sort(function(a, b){ return b.key - a.key || b.x.n - a.x.n; });
+    var show = rows.slice(0, 10);
+    var when = function(r){ if(r.ed) return verFmt(r.ed) + " 改的"; if(r.since) return verFmt(r.since) + "～" + verFmt(r.before) + " 之間改的"; if(r.before) return verFmt(r.before) + " 以前就是這樣"; return "看不出修改時間"; };
+    box.innerHTML = '<div class="note" style="width:100%;">最後改過的 ' + show.length + ' 頁（共 ' + fl.length + ' 頁）：</div>' + show.map(function(r){ return '<div style="width:150px;text-align:center;"><img data-pq="' + esc(r.x.qid) + '" style="width:150px;height:98px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:6px;"><div style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">第 ' + r.x.n + ' 頁 ' + esc((r.x.q && r.x.q.title) || "") + '</div><div class="note" style="font-size:11.5px;">' + esc(when(r)) + '</div></div>'; }).join("");
+    for(var j = 0; j < show.length; j++){
+      var url = await cpThumb(show[j].x.q, show[j].pr || {}, 300), im = box.querySelector('img[data-pq="' + show[j].x.qid + '"]');
       if(im && url) im.src = url; else if(im) im.alt = "（無法預覽）";
     }
   }
