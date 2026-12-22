@@ -157,6 +157,15 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .tl-main{ flex:1; min-width:200px; }
   .tl-act{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
   .lib-wrap{ display:flex; flex:1; min-height:0; overflow:hidden; }
+  /* 教材預覽：左欄往左收、上方列往上收（libHide） */
+  .shell:has(.lib-cards){ overflow:hidden; } .shell:has(.lib-cards) .top, .shell:has(.lib-cards) .lib-tabs{ transition:margin-top .28s ease, visibility .28s; flex-shrink:0; } .lib-one .lib-nav{ transition:margin-left .28s ease, visibility .28s; }
+  .shell.hide-t .top{ margin-top:calc(-1 * var(--topH)); visibility:hidden; } .shell.hide-t .lib-tabs{ margin-top:calc(-1 * var(--tabH)); visibility:hidden; }
+  .lib-one{ position:relative; } .shell.hide-l .lib-one .lib-nav{ margin-left:-250px; visibility:hidden; }
+  .lib-h{ position:absolute; z-index:8; border:1.5px solid var(--line); background:var(--surface); color:var(--ink-soft); font-size:15px; font-weight:700; line-height:1; padding:0; cursor:pointer; box-shadow:0 2px 8px rgba(43,35,32,.1); } .lib-h:hover{ color:var(--seal); border-color:var(--seal); }
+  .lib-h.l{ left:250px; top:50%; width:20px; height:64px; margin-top:-32px; border-left:0; border-radius:0 12px 12px 0; transition:left .28s ease; } .shell.hide-l .lib-h.l{ left:0; }
+  .lib-h.t{ top:0; left:62%; width:64px; height:18px; margin-left:-32px; border-top:0; border-radius:0 0 12px 12px; }
+  @media (min-width:761px){ .shell.hide-l .lib-one #libsel{ display:block; font:inherit; font-size:20px; font-weight:700; padding:6px 10px; border-radius:10px; border:1.5px solid var(--line); background:var(--surface); max-width:46%; } .shell.hide-l .lib-one .les-head h2{ display:none; } }
+  @media (max-width:760px){ .lib-h{ display:none; } } @media (prefers-reduced-motion:reduce){ .top, .lib-tabs, .lib-nav, .lib-h{ transition:none !important; } }
   .lib-nav{ width:250px; flex:none; overflow:auto; padding:12px 10px 44px; border-right:1px solid var(--line); background:var(--surface); }
   .lib-it{ display:block; width:100%; text-align:left; border:1.5px solid transparent; background:none; border-radius:12px; padding:8px 10px; margin-bottom:4px; font:inherit; font-size:15.5px; cursor:pointer; color:var(--ink); }
   .lib-it .note{ display:block; font-size:13.5px; margin-top:2px; }
@@ -791,7 +800,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1152";
+var MM_BUILD = "20261222-1153";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -2479,9 +2488,9 @@ function renderLibrary(){
     html = '<div class="tabs lib-tabs"><button class="tab" data-libback="1">‹ 返回</button><div class="lib-books">' + tabsHtml + '<button class="tab" data-libadd="1" title="新增一本教材">＋</button></div>' +
       '<div class="lib-acts"><button class="tab' + (tidy ? ' on' : '') + '" data-libtidy="1" title="整理建議、未分類、最近刪除">🧹 整理' + (tidyN ? ' <span class="chip" style="background:#FBEBC8;">' + tidyN + '</span>' : '') + '</button>' +
       mnuHtml("⋯ 更多", "我的圖片、新增、匯入、設定、刪除教材", [['data-libgal="1"', '🖼 我的圖片', '課程庫裡所有圖片，可以搜尋'], ['data-libadd="1"', '＋ 新增教材'], ['data-libimp="1"', '⬆ 匯入課次', '別的老師分享的檔案，加到「' + esc(bookTitle(cur)) + '」'], hiddenN ? ['data-libunhide="1"', '顯示已隱藏的教材（' + hiddenN + '）'] : null].concat(tidy ? [] : ["-", ['data-libren="1"', '⚙️ 改這本的名稱和系列', esc(bookTitle(cur))], cur === DEFAULT_BOOK ? ['data-libhide="1"', '隱藏這本'] : ['data-libdel="1"', '🗑 刪除這本教材', esc(bookTitle(cur)), 1]])) + '</div></div>' +
-      '<div class="lib-wrap' + (view && key.charAt(0) !== "_" ? ' lib-one' : '') + '">' + nav + '<div class="lib-pane' + (view === "words" && key.charAt(0) !== "_" ? ' lib-cards' : '') + '">' + pane + '</div></div>';
+      '<div class="lib-wrap' + (view && key.charAt(0) !== "_" ? ' lib-one' : '') + '">' + nav + (view === "words" && key.charAt(0) !== "_" ? '<button class="lib-h l" data-libh="l"></button><button class="lib-h t" data-libh="t"></button>' : '') + '<div class="lib-pane' + (view === "words" && key.charAt(0) !== "_" ? ' lib-cards' : '') + '">' + pane + '</div></div>';
   }
-  shell(html, { flush: true }); setCrumb([]);
+  shell(html, { flush: true }); setCrumb([]); libHideApply();
   var main = document.getElementById("main"), onIt = main.querySelector(".lib-it.on"), lsel = document.getElementById("libsel");
   if(onIt && innerWidth > 760) onIt.scrollIntoView({ block: "nearest" });
   if(lsel) lsel.onchange = function(){ S.lib = { book: cur, key: lsel.value }; renderLibrary(); };
@@ -2543,6 +2552,7 @@ function renderLibrary(){
   main.onclick = async function(e){
     var b = e.target.closest("button"); if(!b) return;
     if(b.dataset.viewall){ S.libView = null; renderLibrary(); return; }
+    if(b.dataset.libh){ var hh = S.libHide || {}, w0 = b.dataset.libh, all0 = !(hh.l && hh.t); S.libHide = w0 === "all" ? { l: all0, t: all0 } : { l: w0 === "l" ? !hh.l : hh.l, t: w0 === "t" ? !hh.t : hh.t }; libHideApply(); return; }
     if(b.dataset.libsub){ S.libSub = b.dataset.libsub; renderLibrary(); return; }
     if(b.dataset.libback){ S.lib = null; S.libView = null; render(); return; }
     if(b.dataset.lk){ S.lib = { book: cur, key: b.dataset.lk, tidy: S.lib.tidy }; renderLibrary(); return; }
@@ -2841,13 +2851,26 @@ async function libImportLesson(file, cur){
 // 只看一種：生詞・語法・課文（直接顯示卡片）、簡報、練習題
 function libKindIds(key, view){ var ps = ((S.plat.lessons || {})[key] || {}).projects || {}; return Object.keys(ps).filter(function(p){ var q = ps[p].quiz || 0, n = ps[p].slides || 0; return view === "quiz" ? q > 0 : n > 0 || !q; }); }
 function libKindText(key, view){ var n = libKindIds(key, view).length; return n ? (view === "quiz" ? "練習題 " : "簡報 ") + n + " 份" : (view === "quiz" ? "沒有練習題" : "沒有簡報"); }
+// 教材預覽時收起左欄／上方列；換課、換分頁時保持收著，離開預覽就恢復
+function libHideApply(){
+  var sh = document.querySelector(".shell"); if(!sh) return;
+  var on = !!sh.querySelector(".lib-cards"), h = (on && S.libHide) || {}, top = sh.querySelector(".top"), tabs = sh.querySelector(".lib-tabs"), phone = innerWidth <= 760;
+  if(!on) S.libHide = null;
+  if(top) sh.style.setProperty("--topH", top.offsetHeight + "px"); if(tabs) sh.style.setProperty("--tabH", tabs.offsetHeight + "px");
+  sh.classList.toggle("hide-l", !!h.l); sh.classList.toggle("hide-t", !!h.t);
+  sh.querySelectorAll("[data-libh]").forEach(function(b){
+    var k = b.dataset.libh, hid = k === "l" ? h.l : k === "t" ? h.t : h.t && (h.l || phone);
+    b.textContent = k === "l" ? (hid ? "›" : "‹") : k === "t" ? (hid ? "⌄" : "⌃") : hid ? "顯示欄位" : "隱藏欄位";
+    b.title = k === "l" ? (hid ? "顯示左邊的課次" : "收起左邊的課次") : k === "t" ? (hid ? "顯示上方列" : "收起上方列") : hid ? "把左欄和上方列叫回來" : "左欄和上方列都收起來，畫面更大"; b.setAttribute("aria-label", b.title);
+  });
+}
 function libViewHtml(key, view, all){
   var L = S.plat.lessons || {}, l = L[key] || {}, nm = function(k){ var x = L[k] || {}; return x.unit ? "📚 " + (x.title || "") : x.noNum ? (x.title || "（未命名）") : "第 " + x.no + " 課　" + (x.title || ""); };
   var h = '<div class="les-head"><h2>' + esc(nm(key)) + '</h2><select id="libsel" aria-label="選課次">' + all.map(function(k){ return '<option value="' + esc(k) + '"' + (k === key ? ' selected' : '') + '>' + esc(nm(k)) + '</option>'; }).join("") + '</select>';
   var more = '<button class="btn sm ghost" data-viewall="1" title="生詞、簡報、練習題、哪些班在用">全部內容 ›</button>';
   if(view === "words"){
     var sub = S.libSub || "vocab", lp = lessonParam(key); embedBankSet(lessonBookOf(key));
-    return h + [["vocab", "生詞"], ["grammar", "語法"], ["text", "課文"]].map(function(t){ return '<button class="tab' + (t[0] === sub ? ' on' : '') + '" data-libsub="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '<span style="flex:1;"></span>' + more + (l.unit ? '' : '<button class="btn sm primary" data-bank="1">編輯</button>') + '</div>' +
+    return h + [["vocab", "生詞"], ["grammar", "語法"], ["text", "課文"]].map(function(t){ return '<button class="tab' + (t[0] === sub ? ' on' : '') + '" data-libsub="' + t[0] + '">' + t[1] + '</button>'; }).join("") + '<span style="flex:1;"></span><button class="btn sm" data-libh="all"></button>' + more + (l.unit ? '' : '<button class="btn sm primary" data-bank="1">編輯</button>') + '</div>' +
       (lp ? lessonHtmlFrame("index.html?v=" + MM_V + "&embed=1&lib=1&" + lp + "&tab=" + sub) : '<div class="empty"><p class="note">這本教材還沒有生詞庫。</p></div>');
   }
   var ps = l.projects || {}, ids = libKindIds(key, view), dup = libDupSet(), q = view === "quiz";
