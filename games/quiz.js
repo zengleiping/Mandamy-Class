@@ -17,6 +17,7 @@
   var ANS_KIND = { w2p: "p", w2t: "t", p2w: "w", t2w: "w", w2i: "i", i2w: "w", a2w: "w", a2t: "t" };
   var SAY_RATE = 1.1;   // 聽聲音題：念的速度
   function audioTexts(qs){ return qs.filter(function(Q){ return Q.type === "a2w" || Q.type === "a2t"; }).map(function(Q){ return Q.w.w; }); }
+  function big(n, k){ return innerWidth >= 900 && innerHeight >= 560 ? Math.round(n * k) : n; }   // 投影時字放大
   var COLORS = ["#D9534F", "#4C7FBF", "#E0A526", "#4C8577"], LETTERS = ["A", "B", "C", "D"];
 
   function slotMs(o){ return (Number(o.sec) || 15) * 1000 + REVEAL; }
@@ -79,11 +80,11 @@
     function emit(){ if(spectate || !o.onScore) return; o.onScore(Object.assign({}, sc, { q: lastQ, streak: streak, time: now() - startAt })); }
     function promptOf(Q){
       var w = Q.w;
-      if(Q.type === "p2w") return { html: '<span class="fit' + (o.phon === "zy" ? " zh" : "") + '" data-fmax="44" data-fmin="16">' + MG.esc(w.p) + '</span>', lab: "找出這個讀音的詞語 Find the word" };
-      if(Q.type === "t2w") return { html: '<span class="fit" data-fmax="38" data-fmin="14">' + MG.esc(MG.trOf(w, lang)) + '</span>', lab: "找出這個意思的詞語 Find the word" };
+      if(Q.type === "p2w") return { html: '<span class="fit' + (o.phon === "zy" ? " zh" : "") + '" data-fmax="' + big(44, 1.9) + '" data-fmin="16">' + MG.esc(w.p) + '</span>', lab: "找出這個讀音的詞語 Find the word" };
+      if(Q.type === "t2w") return { html: '<span class="fit" data-fmax="' + big(38, 1.9) + '" data-fmin="14">' + MG.esc(MG.trOf(w, lang)) + '</span>', lab: "找出這個意思的詞語 Find the word" };
       if(Q.type === "i2w") return { html: MG.picHtml(MG.picOf(w)), lab: "找出圖片的詞語 Find the word", pic: 1 };
       if(Q.type === "a2w" || Q.type === "a2t") return { html: '<button class="mg-btn big qz-play">🔊 再聽一次 Play again</button>', lab: Q.type === "a2w" ? "聽聲音，選出詞語 Listen, pick the word" : "聽聲音，選出意思 Listen, pick the meaning", audio: 1 };
-      return { html: '<span class="fit zh" data-fmax="52" data-fmin="18">' + MG.esc(w.w) + '</span>', lab: Q.kind === "p" ? MG.ph("找出拼音 Find the pinyin", o.phon) : Q.kind === "i" ? "找出圖片 Find the picture" : "找出意思 Find the meaning" };
+      return { html: '<span class="fit zh" data-fmax="' + big(52, 1.9) + '" data-fmin="18">' + MG.esc(w.w) + '</span>', lab: Q.kind === "p" ? MG.ph("找出拼音 Find the pinyin", o.phon) : Q.kind === "i" ? "找出圖片 Find the picture" : "找出意思 Find the meaning" };
     }
     function enter(i, start){
       cur = i; t0 = start; phase = ""; chosen = -1; lastPts = 0; sawAsk = false;
@@ -93,7 +94,7 @@
       qEl.className = "qz-prompt" + (p.pic ? " pic" : ""); qEl.innerHTML = p.html; msg.textContent = ""; msg.className = "qz-msg";
       optsEl.innerHTML = Q.opts.map(function(op, k){
         var txt = MG.sideText(op.w, Q.kind, lang), zh = Q.kind === "w" || (o.phon === "zy" && Q.kind === "p");
-        return '<button class="qz-opt" data-k="' + k + '" style="--c:' + COLORS[k] + '"><b>' + LETTERS[k] + '</b>' + (Q.kind === "i" ? MG.picHtml(txt) : '<span class="fit' + (zh ? " zh" : "") + '" data-fmax="' + (zh ? 30 : 22) + '" data-fmin="11">' + MG.esc(txt) + '</span>') + '</button>';
+        return '<button class="qz-opt" data-k="' + k + '" style="--c:' + COLORS[k] + '"><b>' + LETTERS[k] + '</b>' + (Q.kind === "i" ? MG.picHtml(txt) : '<span class="fit' + (zh ? " zh" : "") + '" data-fmax="' + big(zh ? 30 : 22, 1.6) + '" data-fmin="11">' + MG.esc(txt) + '</span>') + '</button>';
       }).join("");
       requestAnimationFrame(function(){ MG.fitAll(optsEl); MG.fitAll(qEl); });
       if(p.audio){ var pb = MG.$(".qz-play", qEl); if(pb) pb.onclick = function(){ say(Q); }; }

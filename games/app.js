@@ -106,6 +106,15 @@
   }
 
   // ---------- 老師：設定頁 ----------
+  var SETUP_GAMES = [
+    { id: "quiz", e: "🎯", t: "快問快答", d: "一題一題四選一，越快分數越高" },
+    { id: "blast", img: "../icons/act-blast.png", t: "Blast", d: "答案從畫面掉下來，點對的那個" },
+    { id: "whack", e: "🔨", t: "打貓咪", d: "地洞冒出舉著答案的貓或地鼠，打對的那隻" },
+    { id: "match", img: "../icons/act-match.png", t: "配對", d: "詞語和讀音、翻譯或圖片配成一對" },
+    { id: "order", e: "👂", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，每輪多一個詞" },
+    { id: "cards", e: "🃏", t: "翻卡選題", d: "輪流選一張蓋著的卡，翻開生詞答題，幫小組得分" },
+    { id: "find", e: "🔍", t: "找東西", d: "操控的人看不到目標，照同學說的上下左右前後走" }
+  ];
   function viewSetup(){
     var c = G.cfg, ctx = G.ctx, m = c.match, b = c.blast, qz = c.quiz, od = c.order;
     var pctOpts = function(v){ var s = ""; for(var p = 0; p <= 100; p += 10) s += '<option value="' + p + '"' + (p === v ? " selected" : "") + '>' + (p ? p + "%" : "不用") + '</option>'; return s; };
@@ -168,7 +177,7 @@
       '<div class="note" style="margin-top:6px;">上面出一個題目，地洞裡同時冒出 4 隻地鼠，每隻舉著一個答案，點對的那隻。打錯、或讓對的那隻縮回去都會少一條命。可以老師投影試玩、出作業連結讓學生自己玩，也可以開即時多人：個人比分數，開「分組」就是小組比賽（沒設時間時即時多人用 90 秒）。</div></div>';
     var gameOpts = c.game === "find" ? findOpts : c.game === "whack" ? whackOpts : c.game === "cards" ? cardsOpts : c.game === "quiz" ? quizOpts : c.game === "order" ? orderOpts : c.game === "match" ?
       '<div class="mg-opt"><label>模式</label>' + seg("match.mode", m.mode, [["speed", "比速度：全部配完"], ["timed", "限時：時間內配越多越好"]]) +
-      '<label>時間（限時模式）</label><span><input type="number" class="mg-num" min="15" max="600" step="5" data-num="match.seconds" value="' + m.seconds + '"> 秒</span>' +
+      '' + (m.mode === "timed" ? '<label>時間</label><span><input type="number" class="mg-num" min="15" max="600" step="5" data-num="match.seconds" value="' + m.seconds + '"> 秒</span>' : '') +
       '<label>配對方式</label>' + seg("match.pair", m.pair, [["p", "詞語 ↔ 拼音"], ["t", "詞語 ↔ 翻譯"], ["pt", "詞語 ↔ 拼音＋翻譯"], ["i", "詞語 ↔ 圖片"]]) +
       '<label>一次幾組</label>' + seg("match.batch", m.batch, [[4, "4"], [5, "5"], [6, "6"], [8, "8"]]) + '</div>' :
       '<div class="mg-opt"><label>題目</label>' + seg("blast.q", b.q, [["w2p", "看詞語選拼音"], ["w2t", "看詞語選翻譯"], ["p2w", "看拼音選詞語"], ["t2w", "看翻譯選詞語"], ["w2i", "看詞語選圖片"], ["i2w", "看圖片選詞語"]]) +
@@ -181,36 +190,35 @@
 
     gameOpts = MG.ph(gameOpts, c.phon);
     var gm = c[c.game], thList = c.game === "match" ? MG.MATCH_THEMES : MG.THEME_ORDER, hasTheme = c.game === "match" || c.game === "blast";
-    gameOpts += (!hasTheme ? '' : '<div class="mg-opt" style="margin-top:12px;"><label>主題（背景）</label><div><div class="th-list">' + thList.map(function(id){ return '<button type="button" class="th-card' + (gm.theme === id ? " on" : "") + '" data-theme="' + id + '">' + MG.themeSwatch(id) + '<b>' + MG.esc(MG.THEMES[id].name) + '</b></button>'; }).join("") + '</div>' +
+    var lookOpts = (!hasTheme ? '' : '<div class="mg-opt" style="margin-top:12px;"><label>主題（背景）</label><div><div class="th-list">' + thList.map(function(id){ return '<button type="button" class="th-card' + (gm.theme === id ? " on" : "") + '" data-theme="' + id + '">' + MG.themeSwatch(id) + '<b>' + MG.esc(MG.THEMES[id].name) + '</b></button>'; }).join("") + '</div>' +
       '<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-weight:400;"><input type="checkbox" data-chk="' + c.game + '.themeFree"' + (gm.themeFree !== false ? " checked" : "") + '> 學生自己練習時可以換主題</label><div class="note" style="margin-top:4px;">選主題時，背景音樂會換成搭配的曲子（下面還可以改）。</div></div></div>') +
       '<div class="mg-opt" style="margin-top:12px;"><label>背景音樂</label><div class="mg-row">' + seg(c.game + ".music", gm.music || "", [["", "關"]].concat(MG.MUSIC_ORDER.map(function(k){ return [k, MG.MUSIC[k].name]; }))) + (gm.music ? '<button type="button" class="mg-btn sm" data-preview="' + gm.music + '">試聽</button>' : '') + '</div>' +
       '<label></label><label style="display:flex;gap:6px;align-items:center;font-weight:400;"><input type="checkbox" data-chk="live.stuMusic"' + (c.live.stuMusic !== false ? " checked" : "") + '> 即時多人時，學生的裝置也播放音樂和音效（學生可以自己關掉）</label></div>';
-    app.innerHTML = '<div class="mg-wrap">' +
-      '<div id="lv-resume"></div><div class="mg-head"><h2>生詞遊戲</h2><span class="note">' + MG.esc(ctx.cls ? ctx.cls.name : "沒有指定班級") + '</span><span class="grow"></span></div>' +
-      '<div class="mg-panel"><div class="mg-games">' +
-      '<button class="mg-game' + (c.game === "match" ? " on" : "") + '" data-game="match"><img class="mg-game-img" src="../icons/act-match.png" alt=""><b>配對 Match</b><span class="note">詞語和拼音／翻譯配成一對，比速度或限時。</span></button>' +
-      '<button class="mg-game' + (c.game === "blast" ? " on" : "") + '" data-game="blast"><img class="mg-game-img" src="../icons/act-blast.png" alt=""><b>Blast</b><span class="note">答案從畫面掉下來，點對的那個。可以選主題。</span></button>' +
-      '<button class="mg-game' + (c.game === "whack" ? " on" : "") + '" data-game="whack"><span class="mg-game-img mg-game-emo">🔨</span><b>打貓咪 Whack-a-Cat</b><span class="note">地洞冒出舉著答案牌的像素貓（也可以選地鼠），打對的那隻。自己玩，或分組競賽。</span></button>' +
-      '<button class="mg-game' + (c.game === "quiz" ? " on" : "") + '" data-game="quiz"><span class="mg-game-img mg-game-emo">🎯</span><b>快問快答 Quiz</b><span class="note">像 Kahoot：一題一題出，四選一，越快分數越高。全班同一秒進到同一題。</span></button>' +
-      '<button class="mg-game' + (c.game === "order" ? " on" : "") + '" data-game="order"><span class="mg-game-img mg-game-emo">👂</span><b>聽音排序 Listen &amp; Order</b><span class="note">聽一串詞語，拖成聽到的順序；每輪多一個詞，越來越難。被淘汰也能旁觀練習、復活。</span></button>' +
-      '<button class="mg-game' + (c.game === "find" ? " on" : "") + '" data-game="find"><span class="mg-game-img mg-game-emo">🔍</span><b>找東西 Find It</b><span class="note">操控的人看不到目標，只能照同學說的「上面、下面、左邊、右邊、前面、後面」走，找到櫃子裡的東西。只有即時多人。</span></button>' +
-      '<button class="mg-game' + (c.game === "cards" ? " on" : "") + '" data-game="cards"><span class="mg-game-img mg-game-emo">🃏</span><b>翻卡選題 Card Pick</b><span class="note">蓋著的卡（數字、水果或動物），學生自己選一張，翻開是生詞，答對幫小組得分。只有即時多人。</span></button></div></div>' +
-      (c.game === "find" ? '' : '<div class="mg-panel"><h3>出題範圍 <span class="note">勾選課次，設定每一課抽幾成的生詞</span></h3>' +
-      '<div class="mg-row" style="margin-bottom:10px;"><span class="note">從最近一課往前：100%、80%、60%、40%、20%</span><select class="mg-sel" id="sc-rec" style="max-width:280px;">' + recOpts + '</select><button class="mg-btn sm" id="sc-preset">套用</button><button class="mg-btn sm ghost" id="sc-clear">全部不用</button><button class="mg-btn sm" id="sc-custom" title="不用教材的生詞，自己輸入想考的詞語">✏️ 自己輸入生詞</button></div>' +
+    // 版面：換遊戲（一排）→ 出題範圍 → 這個遊戲的設定 → 外觀和音樂（收合）；「開始」固定在畫面下面
+    var ui = G.ui = G.ui || {}, open = function(k, def){ return (ui[k] == null ? def : ui[k]) ? " open" : ""; };
+    var oldList = MG.$(".sc-list"), keepTop = oldList ? oldList.scrollTop : 0;
+    var info = SETUP_GAMES.filter(function(g){ return g.id === c.game; })[0] || SETUP_GAMES[0];
+    var used = selL.map(function(l){ return MG.esc((l.short || l.title)) + (l.pct < 100 ? " " + l.pct + "%" : ""); });
+    var rule = ""; gameOpts = gameOpts.replace(/<div class="note" style="margin-top:6px;">([^<]*)<\/div>/, function(m, t){ rule = t; return ""; });
+    var hasSupp = ctx.lessons.some(function(l){ return (l.words || []).some(function(w){ return w.s; }); }), solo = !MG.isLiveOnly(c.game);
+    app.innerHTML = '<div class="mg-wrap mg-setup"><div id="lv-resume"></div>' +
+      '<div class="mg-pick" role="group" aria-label="換遊戲">' + SETUP_GAMES.map(function(g){ return '<button class="mg-pk' + (g.id === c.game ? " on" : "") + '" data-game="' + g.id + '">' + (g.img ? '<img src="' + g.img + '" alt="">' : '<span>' + g.e + '</span>') + g.t + '</button>'; }).join("") + '</div>' +
+      '<div class="mg-head"><h2>' + MG.esc(info.t) + '</h2><span class="note">' + info.d + '</span></div>' +
+      (c.game === "find" ? '' : '<details class="mg-panel mg-fold" data-ui="scope"' + open("scope", !sum) + '><summary><h3>出題範圍</h3><span class="mg-sumtx">' + (sum ? used.join("、") + '　<b>共 ' + sum + ' 個生詞</b>' : '<b>還沒選，請勾選課次</b>') + '</span><span class="mg-chg">' + (sum ? '改課次' : '選課次') + '</span></summary>' +
       (rows ? '<div class="sc-list"><div class="sc-row head"><span></span><span>課次</span><span class="n">生詞</span><span>抽幾成</span><span></span></div>' + rows + '</div>' : '<p class="note">這個班的教材還沒有生詞。</p>') +
-      (ctx.lessons.some(function(l){ return (l.words || []).some(function(w){ return w.s; }); }) ? '<label class="mg-row" style="margin-top:10px;cursor:pointer;"><input type="checkbox" data-supp="1"' + (c.supp ? ' checked' : '') + '><b>加入補充生詞</b><span class="note">老師補充給程度較好學生的詞（例如動物），不要求全班都會；勾選後上面選的課次也會出補充生詞</span></label>' : '') +
-      '<div class="mg-row" style="margin-top:10px;"><span>抽題方式</span>' + seg("sample", c.sample, [["fixed", "固定（照課本順序取前面的）"], ["random", "隨機（每次不一樣）"]]) + '</div><div class="mg-row" style="margin-top:8px;"><span>一局最多</span>' + seg("cap", c.cap, [[10, "10 個"], [20, "20 個"], [30, "30 個"], [50, "50 個"], [0, "不限"]]) + '<span class="note">超過時每一課照比例一起減少</span><span class="grow" style="flex:1"></span><span class="sc-sum">共 ' + sum + ' 個生詞</span></div></div>') +
-      (c.game === "find" ? '' : '<div class="mg-panel"><h3>讀音 <span class="note">遊戲裡顯示注音、拼音，或兩個一起（班上有人學注音、有人學拼音時用）</span></h3>' + seg("phon", c.phon || "zy", [["zy", "注音"], ["py", "拼音"], ["both", "注音＋拼音（同時顯示）"]]) + '</div>') +
-      (c.game === "find" ? '' : '<div class="mg-panel"><h3>翻譯語言 <span class="note">配對的翻譯、Blast 的意思都用這個語言</span></h3><div class="mg-row"><select class="mg-sel" id="lang">' + langOpts + '</select><button class="mg-btn sm" id="tr-edit">檢查／修改翻譯、拼音、圖片</button><span class="note" id="tr-miss"></span></div></div>') +
-      '<div class="mg-panel"><h3>' + (c.game === "match" ? "配對設定" : c.game === "blast" ? "Blast 設定" : MG.gameTitle(c.game).split(" ")[0] + "設定") + '</h3>' + gameOpts + '</div>' +
-      '<div class="mg-panel"><h3>開始</h3><div class="mg-row">' +
-      '<button class="mg-btn big primary" id="go-live">即時多人遊戲</button>' +
-      (MG.isLiveOnly(c.game) ? '' : '<button class="mg-btn big" id="go-solo">老師投影試玩</button>' +
-      '<button class="mg-btn big" id="go-link">作業／自主練習連結</button>') +
-      (ctx.cls ? '<button class="mg-btn big" id="go-groups">分組</button>' : '') +
-      '</div><p class="note" style="margin-top:8px;">即時多人：學生用手機或電腦輸入房間代碼（或掃 QR code）加入，只要填名字。' + (MG.isLiveOnly(c.game) ? '這個遊戲只能開即時多人。' : '作業連結：學生自己練習，成績會記在這裡。') + '</p>' +
-      (MG.isLiveOnly(c.game) ? '' : '<div class="mg-row" style="margin-top:6px;"><button class="mg-btn sm ghost" id="go-results">查看作業連結的成績</button></div>') + '</div>' +
-      '</div>';
+      (hasSupp ? '<label class="mg-row" style="margin-top:10px;cursor:pointer;"><input type="checkbox" data-supp="1"' + (c.supp ? ' checked' : '') + '><b>加入補充生詞</b></label>' : '') +
+      '<div class="mg-row" style="margin-top:10px;"><button class="mg-btn sm" id="sc-custom" title="不用教材的生詞，自己輸入想考的詞語">✏️ 自己輸入生詞</button><button class="mg-btn sm ghost" id="sc-clear">全部不勾</button></div>' +
+      '<div class="mg-row" style="margin-top:10px;"><span class="note">複習用：從</span><select class="mg-sel" id="sc-rec" style="max-width:260px;">' + recOpts + '</select><span class="note">往前五課，越舊抽越少（100%、80%…20%）</span><button class="mg-btn sm" id="sc-preset">套用</button></div>' +
+      '<div class="mg-opt" style="margin-top:12px;"><label>一局最多</label><div>' + seg("cap", c.cap, [[10, "10 個"], [20, "20 個"], [30, "30 個"], [50, "50 個"], [0, "不限"]]) + '</div><label>怎麼抽</label><div>' + seg("sample", c.sample, [["fixed", "照課本順序"], ["random", "隨機（每次不一樣）"]]) + '</div></div></details>') +
+      '<div class="mg-panel"><h3>設定</h3>' + gameOpts +
+      (c.game === "find" ? '' : '<div class="mg-opt mg-lang"><label>讀音</label><div>' + seg("phon", c.phon || "zy", [["zy", "注音"], ["py", "拼音"], ["both", "注音＋拼音"]]) + '</div><label>翻譯語言</label><div class="mg-row"><select class="mg-sel" id="lang">' + langOpts + '</select><button class="mg-btn sm" id="tr-edit">檢查／修改翻譯、拼音、圖片</button><span class="note" id="tr-miss"></span></div></div>') + '</div>' +
+      (rule ? '<details class="mg-panel mg-fold" data-ui="rule"' + open("rule", false) + '><summary><h3>怎麼玩、怎麼計分</h3></summary><p class="note" style="margin:0;">' + rule + '</p></details>' : '') +
+      '<details class="mg-panel mg-fold" data-ui="look"' + open("look", false) + '><summary><h3>' + (hasTheme ? "背景和音樂" : "音樂") + '</h3><span class="mg-sumtx">' + (hasTheme ? MG.esc((MG.THEMES[gm.theme] || {}).name || "") + '、' : '') + (gm.music ? '音樂：' + MG.esc((MG.MUSIC[gm.music] || {}).name || "") : '沒有音樂') + '</span></summary>' + lookOpts + '</details>' +
+      '<div class="mg-start"><button class="mg-btn big primary" id="go-live" title="學生用手機或電腦輸入房間代碼（或掃 QR code）加入">即時多人遊戲</button>' +
+      (solo ? '<button class="mg-btn big" id="go-solo" title="投影給全班看，不用學生的裝置">老師投影玩</button><button class="mg-btn big" id="go-link" title="學生自己練習，成績會記在這裡">作業連結</button>' : '<span class="note">這個遊戲要學生用自己的裝置加入</span>') +
+      '<span class="grow"></span>' + (ctx.cls ? '<button class="mg-btn sm ghost" id="go-groups">分組名單</button>' : '') + (solo ? '<button class="mg-btn sm ghost" id="go-results">作業成績</button>' : '') + '</div></div>';
+    var nl = MG.$(".sc-list"); if(nl) nl.scrollTop = keepTop;
+    MG.$$("details[data-ui]").forEach(function(d){ d.addEventListener("toggle", function(){ ui[d.dataset.ui] = d.open; }); });
     bindSetup();
     updateMissing();
     var cur = MG.Live && MG.Live.current && MG.Live.current();
@@ -225,7 +233,7 @@
   function bindSetup(){
     app.onclick = function(e){
       var t;
-      if((t = e.target.closest("[data-game]"))){ G.cfg.game = t.dataset.game; saveCfg(); viewSetup(); return; }
+      if((t = e.target.closest("[data-game]"))){ G.cfg.game = t.dataset.game; saveCfg(); window.scrollTo(0, 0); viewSetup(); return; }
       if((t = e.target.closest("[data-seg] button"))){ var seg = t.closest("[data-seg]").dataset.seg, v = t.dataset.v; setPath(seg, /^\d+$/.test(v) ? Number(v) : v); if(seg === "phon" && (v === "zy" || v === "both")) G.cfg.blast.input = "tap"; saveCfg(); viewSetup(); return; }
       if((t = e.target.closest("[data-theme]"))){ var gc = G.cfg[G.cfg.game], th = MG.THEMES[t.dataset.theme]; gc.theme = t.dataset.theme; if(gc.music && th && th.music) gc.music = th.music; saveCfg(); viewSetup(); return; }
       if(e.target.id === "sc-preset"){ presetFrom(MG.$("#sc-rec").value); saveCfg(); viewSetup(); return; }
@@ -237,7 +245,7 @@
       if(e.target.id === "go-link"){ if(checkPool()) makeLink(); return; }
       if(e.target.id === "go-results"){ viewResults(); return; }
       if(e.target.id === "go-apply"){ if(checkPool()) MG.Live.applyToRoom(); return; }
-      if(e.target.id === "go-live"){ if(checkPool()){ if(MG.Live) MG.Live.teacherStart(); else MG.toast("即時多人遊戲還沒準備好"); } return; }
+      if(e.target.id === "go-live"){ if(checkPool()){ window.scrollTo(0, 0); if(MG.Live) MG.Live.teacherStart(); else MG.toast("即時多人遊戲還沒準備好"); } return; }
       if(e.target.id === "go-groups"){ if(MG.Groups) MG.Groups.openEditor(); return; }
     };
     app.onchange = function(e){
@@ -352,6 +360,7 @@
   function gameOpts(cfg){ return { lang: cfg.lang, phon: cfg.phon, match: cfg.match, blast: cfg.blast, whack: cfg.whack, quiz: cfg.quiz, order: cfg.order }; }
 
   function teacherSolo(){
+    window.scrollTo(0, 0);
     var seed = MG.newSeed(), words = poolFor(seed), cfg = G.cfg;
     var run = function(){
       var g = MG.playGame(app, cfg.game, words, Object.assign(gameOpts(cfg), { seed: seed, title: MG.gameTitle(cfg.game),

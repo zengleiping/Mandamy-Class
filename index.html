@@ -403,6 +403,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   }
   .draw-btn:hover{ filter:brightness(1.06); transform:translateY(-1px); }
   .draw-btn:active{ transform:translateY(0); }
+  .draw-btn.sec{ background:var(--card); color:var(--ink); border:1px solid var(--border); box-shadow:var(--shadow); }
   .draw-btn.active{ background:var(--accent-soft); color:var(--accent); box-shadow:inset 0 0 0 2px var(--accent); }
 
   .flashcard-view{ display:flex; flex-direction:row; align-items:flex-start; justify-content:center; gap:28px; flex-wrap:wrap; }
@@ -560,17 +561,17 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   }
 
   /* 側邊計分板（字卡練習模式／語法遊戲共用，較精簡） */
-  .side-scoreboard{ width:220px; flex:none; }
+  .side-scoreboard{ width:260px; flex:none; }
   .side-scoreboard .score-panel{ max-width:none; padding:14px 16px; }
   .side-scoreboard .score-panel h3{ font-size:14.5px; margin-bottom:8px; }
   .side-scoreboard .score-rows{ gap:6px; }
-  .side-scoreboard .score-row{ gap:5px; flex-wrap:wrap; }
-  .side-scoreboard .score-name-input{ min-width:0; flex:1 1 100%; font-size:14px; padding:6px 9px; }
+  .side-scoreboard .score-row{ gap:4px; }
+  .side-scoreboard .score-name-input{ min-width:0; flex:1 1 0; font-size:14.5px; padding:6px 8px; }
   .side-scoreboard .score-value{ font-size:15.5px; min-width:20px; }
   .side-scoreboard .score-btn{ width:24px; height:24px; font-size:14.5px; }
   .side-scoreboard .score-remove{ font-size:15.5px; padding:2px 4px; }
-  .side-scoreboard .score-actions{ flex-direction:column; gap:6px; margin-top:10px; }
-  .side-scoreboard .score-actions .reveal-btn{ width:100%; font-size:13.5px; padding:8px 10px; margin-top:0; }
+  .side-scoreboard .score-actions{ gap:6px; margin-top:10px; } .side-scoreboard .score-actions .settle-btn{ flex:1 1 100%; }
+  .side-scoreboard .score-actions .reveal-btn{ flex:1 1 0; white-space:nowrap; font-size:13px; padding:8px 6px; margin-top:0; }
   .reveal-btn{
     margin-top:10px; border:none; padding:11px 20px; border-radius:12px; font-size:15px; font-weight:700;
     background:var(--accent-soft); color:var(--accent); cursor:pointer; transition:.15s;
@@ -631,14 +632,14 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
     min-width:0; height:32px; display:flex; align-items:center; justify-content:center;
     font-size:15px; font-weight:700; border-radius:8px; color:var(--ink);
   }
-  .dtq-cal-day.empty{ visibility:hidden; }
+  .dtq-cal-day.empty{ visibility:hidden; padding:0; }
   .dtq-cal-day.weekend{ color:var(--accent); }
   .dtq-cal-day.today{ background:var(--brand); color:#fff; box-shadow:0 2px 8px rgba(0,0,0,.15); }
 
   /* 賓果卡 */
   .bingo-view{ display:flex; justify-content:center; }
   .bingo-wrap{ width:100%; max-width:1260px; display:flex; flex-direction:column; align-items:center; gap:12px; }
-  .bingo-grid{ width:100%; max-width:560px; display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+  .bingo-grid{ width:100%; max-width:560px; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
   .bingo-grid.shared-grid{ max-width:960px; gap:7px; }
   .bingo-cell{
     aspect-ratio:1; background:var(--card); border:1px solid var(--border); border-radius:12px;
@@ -651,7 +652,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   .bingo-cell.free{ background:var(--accent-soft); color:var(--accent); font-size:13.5px; cursor:default; }
   .bingo-cell.free:hover{ transform:none; }
   .bingo-cell.bingo-line{ box-shadow:0 0 0 3px var(--brand-dark) inset; }
-  .bingo-cell.mini{ aspect-ratio:1.3; font-size:14px; border-radius:9px; padding:2px; }
+  .bingo-cell.mini{ aspect-ratio:1.3; font-size:14px; border-radius:9px; padding:2px; min-width:0; overflow-wrap:anywhere; word-break:normal; line-height:1.15; }
   .bingo-cell.readonly{ cursor:default; }
   .bingo-cell.readonly:hover{ transform:none; }
   .bingo-cell.shared-cell{ border-radius:9px; padding:3px; }
@@ -712,7 +713,8 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   .caller-chip.called{ background:var(--brand); color:#fff; border-color:transparent; text-decoration:line-through; opacity:.8; }
 
   /* 翻卡遊戲 */
-  .flip-view{ display:flex; flex-direction:column; align-items:center; gap:16px; }
+  .flip-view{ display:flex; align-items:flex-start; justify-content:center; gap:18px; } .flip-view .flip-wrap{ flex:1 1 auto; min-width:0; }
+  @media (max-width:900px){ .flip-view{ flex-direction:column; align-items:center; } }
   .score-panel{
     width:100%; max-width:820px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
     padding:18px 20px; box-shadow:var(--shadow);
@@ -1462,7 +1464,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
     </optgroup>
   </select>
   <button class="draw-btn" id="bingoGenBtn">🎉 產生賓果卡</button>
-  <button class="draw-btn" id="bingoWheelBtn">🎡 轉盤決定誰先開始</button>
+  <button class="draw-btn sec" id="bingoWheelBtn">🎡 轉盤決定誰先開始</button>
 </div>
 
 <div class="toolbar" id="flipToolbar" style="display:none;">
@@ -1511,9 +1513,9 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
 
 <div class="toolbar" id="orderToolbar" style="display:none;">
   <button class="draw-btn" id="orderBudgetBtn">💵 抽籤決定預算</button>
-  <button class="draw-btn" id="orderWheelBtn">🎡 轉盤決定誰當老闆</button>
-  <button class="draw-btn" id="orderMenuBtn">📋 菜單</button>
-  <button class="draw-btn" id="orderShuffleBtn">🔀 隨機換一批</button>
+  <button class="draw-btn sec" id="orderWheelBtn">🎡 轉盤決定誰當老闆</button>
+  <button class="draw-btn sec" id="orderMenuBtn">📋 菜單</button>
+  <button class="draw-btn sec" id="orderShuffleBtn">🔀 隨機換一批</button>
 </div>
 
 <div class="toolbar" id="dtqToolbar" style="display:none;"></div>
@@ -1541,8 +1543,8 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
     <div id="bingoStage" class="bingo-wrap"></div>
   </div>
   <div id="flipView" class="flip-view" style="display:none;">
-    <div id="flipScoreboard"></div>
     <div id="flipStage" class="flip-wrap"></div>
+    <div id="flipScoreboard" class="side-scoreboard"></div>
   </div>
   <div id="kinshipView" class="kinship-view" style="display:none;">
     <div id="kinshipStage" class="kinship-wrap"></div>
@@ -1564,7 +1566,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   </div>
 </main>
 
-<footer>由 Claude 依對話產生・資料來源：教師課堂生詞庫＋國家華語測驗推動工作委員會「華語八千詞表」(TOCFL 2.0)・寫字練習筆順資料來自 Hanzi Writer／Make Me a Hanzi</footer>
+<footer>資料來源：教師課堂生詞庫＋國家華語測驗推動工作委員會「華語八千詞表」(TOCFL 2.0)・寫字練習筆順資料來自 Hanzi Writer／Make Me a Hanzi</footer>
 
 <!-- 老師專區（登入後才看得到的所有雲端功能入口：生詞同步、教材庫管理、時空膠囊、接力故事、班級接力故事…） -->
 <div id="cloudSyncOverlay" class="bell-overlay" style="display:none;">
@@ -2736,19 +2738,11 @@ let selectedFlipLessons = new Set();
 let flipCards = null;
 let flipDisplayMode = 'both';
 let flipFace = 'py2zh';   // py2zh：一面是注音＋拼音、翻過來是中文；zh2py：反過來；num：蓋牌只看號碼（舊玩法）
-let flipTeams = [
-  { name:'南伊', score:0 },
-  { name:'愛黛', score:0 },
-  { name:'佳婷', score:0 },
-  { name:'佳依', score:0 },
-];
+// 計分板預設四組；由平台開啟、班上 8 人以下時，換成班上學生的名字（initActRoster）
+function defaultTeams(){ return [1,2,3,4].map(()=>({ name:'', score:0 })); }
+let flipTeams = defaultTeams();
 
-let practiceTeams = [
-  { name:'南伊', score:0 },
-  { name:'愛黛', score:0 },
-  { name:'佳婷', score:0 },
-  { name:'佳依', score:0 },
-];
+let practiceTeams = defaultTeams();
 
 // 語法小遊戲：親屬稱謂「是」句型練習
 // 每筆 fact 代表一段親屬關係：b 是 a 的 rel；若有 revRel，a 也是 b 的 revRel
@@ -2813,12 +2807,7 @@ const KINSHIP_QUESTIONS = buildKinshipQuestions();
 
 let kinshipCurrent = null;
 let kinshipRevealed = false;
-let kinshipTeams = [
-  { name:'南伊', score:0 },
-  { name:'愛黛', score:0 },
-  { name:'佳婷', score:0 },
-  { name:'佳依', score:0 },
-];
+let kinshipTeams = defaultTeams();
 
 let selectedQaLessons = new Set();
 let qaQuestionCount = 3;
@@ -2827,7 +2816,7 @@ let qaCurrentQuestions = [];
 let qaUsedIndices = [];
 
 let orderSelection = null; // {food, foodQty, drink, drinkQty, extra, extraQty}
-let orderShowMenu = false;
+let orderShowMenu = window.innerWidth >= 900;   // 大螢幕直接看得到菜單
 const ORDER_BUDGET_OPTIONS = [50,60,70,80,90,100,120,150];
 const ORDER_QTY_OPTIONS = [1,2,3,4,5];
 let orderBudget = null; // 客人抽籤抽到的預算（塊），還沒抽的時候是 null
@@ -2939,7 +2928,7 @@ function updateBingoDateSummary(){
   const el = document.getElementById('bingoDateSummary');
   if(!el) return;
   const dates = uniqueVocabDates();
-  if(!dates.length) el.textContent = '尚無生詞日期';
+  if(!dates.length) el.textContent = '全部日期';
   else if(selectedBingoDates.size === 0) el.textContent = '未選擇日期';
   else if(selectedBingoDates.size === dates.length) el.textContent = '全部日期';
   else if(selectedBingoDates.size === 1) el.textContent = formatChipDate(Array.from(selectedBingoDates)[0]);
@@ -3069,7 +3058,7 @@ function getBingoPool(){
   if(bingoFilterMode === 'manual'){
     return actVocab().filter(v => manualBingoWords.has(wordKey(v)));
   }
-  return actVocab().filter(v => selectedBingoLessons.has(v['課別']) && selectedBingoDates.has(v['新增日期']));
+  return actVocab().filter(v => selectedBingoLessons.has(v['課別']) && (v['新增日期'] ? selectedBingoDates.has(v['新增日期']) : selectedBingoDates.size === uniqueVocabDates().length));   // 沒有日期的生詞：選「全部日期」時一起用
 }
 
 function drawCard(){
@@ -4139,6 +4128,7 @@ function renderActivities(){
   document.getElementById('kinshipToolbar').style.display = activityTab === 'kinship' ? 'flex' : 'none';
   document.getElementById('qaToolbar').style.display = activityTab === 'qa' ? 'flex' : 'none';
   document.getElementById('orderToolbar').style.display = activityTab === 'order' ? 'flex' : 'none';
+  document.getElementById('orderMenuBtn').classList.toggle('active', orderShowMenu);
   document.getElementById('dtqToolbar').style.display = activityTab === 'dtq' ? 'flex' : 'none';
   if(activityTab === 'flashcard') renderFlashcard();
   else if(activityTab === 'bingo') renderBingo();
@@ -4465,7 +4455,7 @@ function renderScoreboardGeneric(teams, containerId){
   if(!el) return;
   const rows = teams.map((t, i)=>`
     <div class="score-row">
-      <input class="score-name-input" data-score-name="${i}" value="${(t.name||'').replace(/"/g,'&quot;')}" placeholder="組別名稱（可填一人或多人）">
+      <input class="score-name-input" data-score-name="${i}" value="${(t.name||'').replace(/"/g,'&quot;')}" placeholder="第 ${i+1} 組">
       <button class="score-btn minus" data-score-minus="${i}" title="扣一分">－</button>
       <span class="score-value">${t.score}</span>
       <button class="score-btn" data-score-plus="${i}" title="加一分">＋</button>
@@ -4773,7 +4763,10 @@ function computeDynamicQaQuestions(word){
 
 function qaQuestionsFor(v){
   if(!v) return [];
-  return computeDynamicQaQuestions(v['生詞']) || v['問題'] || [];
+  const own = computeDynamicQaQuestions(v['生詞']) || v['問題'] || [];
+  if(own.length) return own;
+  const w = v['生詞'];   // 還沒寫題目的生詞：先用通用題目，不要抽到空白卡
+  return [`「${w}」是什麼意思？請用中文說說看。`, `請用「${w}」說一個句子。`, `看到「${w}」，你會想到什麼？`, `請用「${w}」問同學一個問題。`, `什麼時候會用到「${w}」這個詞？`];
 }
 
 function drawQaWord(){
@@ -4894,7 +4887,7 @@ function renderOrderDialogue(){
       : `<span class="order-budget-badge" title="錢不夠買！">⚠️</span>`);
   // 錢夠：總金額這句維持原樣收尾，後面接付錢／找錢的對話（本來就有自己的「謝謝光臨」）。
   // 錢不夠：老闆要明講「你的錢不夠喔！」，不能還若無其事地說「謝謝光臨」。
-  const totalLineText = canPay ? `這樣一共${totalHtml}。` : `這樣一共${totalHtml}，你的錢不夠喔！ <span class="en">Not enough money!</span>`;
+  const totalLineText = canPay || orderBudget === null ? `這樣一共${totalHtml}。` : `這樣一共${totalHtml}，你的錢不夠喔！ <span class="en">Not enough money!</span>`;
   const closingHtml = canPay ? `
       <div class="dialogue-line"><div class="dialogue-speaker">客人</div><div class="dialogue-text">謝謝，這裡是${moneyKuaiQianHtml(orderBudget)}。</div></div>
       <div class="dialogue-line"><div class="dialogue-speaker">老闆</div><div class="dialogue-text">收您${moneyKuaiQianHtml(orderBudget)}，找您${moneyKuaiQianHtml(orderBudget - total)}，謝謝光臨。</div></div>
@@ -5208,7 +5201,7 @@ function renderFlip(){
     stage.innerHTML = `
       <div class="empty">
         <div class="big">🃏</div>
-        <p>選好課次與張數後，點選上面的「發牌」開始遊戲！每張卡一面是注音＋拼音、另一面是中文：學生看著注音拼音猜是哪個詞，點一下卡片翻過來對答案（也可以改成先看中文、翻過來是注音拼音）。選「所選課次全部生詞」可以把目前範圍內的生詞全部列出來。</p>
+        <p>選好課次與張數後，點上面的「發牌」開始！學生看著卡片上的讀音猜是哪個詞，點一下卡片翻過來對答案。</p>
       </div>`;
     return;
   }
@@ -5877,6 +5870,20 @@ try {
 let wheelRotation = 0;
 let wheelSpinning = false;
 
+// 由平台開啟時：計分板和轉盤直接用這個班的名單（老師自己改過的不覆蓋）
+async function initActRoster(){
+  try{
+    if(!new URLSearchParams(location.search).get('activity') || window.parent === window || !window.parent.mmActRoster) return;
+    const names = (await window.parent.mmActRoster()).map(x => String(x || '').trim()).filter(Boolean);
+    if(names.length < 2) return;
+    if(names.length <= 8){
+      [flipTeams, practiceTeams, kinshipTeams].forEach(t=>{ if(t.every(x => !x.name && !x.score)) t.splice(0, t.length, ...names.map(n => ({ name:n, score:0 }))); });
+      renderScoreboard(); renderPracticeScoreboard(); renderKinshipScoreboard();
+    }
+    if(names.length <= 20) wheelNames = names.slice();
+  }catch(e){ /* 讀不到名單就用預設的組別 */ }
+}
+setTimeout(initActRoster, 0);
 function saveWheelNames(){
   try { localStorage.setItem('wheelNames', JSON.stringify(wheelNames)); } catch(e){ /* 忽略儲存失敗 */ }
 }
@@ -5894,7 +5901,7 @@ function renderWheelNamesEdit(){
       ${wheelNames.length > 2 ? `<button class="wheel-name-remove" data-wheel-remove="${i}">✕</button>` : ''}
     </div>
   `).join('');
-  const addHtml = `<button class="wheel-add-btn" id="wheelAddBtn"${wheelNames.length >= 8 ? ' disabled' : ''}>＋ 新增學生</button>`;
+  const addHtml = `<button class="wheel-add-btn" id="wheelAddBtn"${wheelNames.length >= 20 ? ' disabled' : ''}>＋ 新增學生</button>`;
   wrap.innerHTML = rowsHtml + addHtml;
 }
 function renderWheelCircle(){
@@ -5977,7 +5984,7 @@ document.getElementById('wheelNamesEdit').addEventListener('click', e=>{
     }
     return;
   }
-  if(e.target.id === 'wheelAddBtn' && wheelNames.length < 8){
+  if(e.target.id === 'wheelAddBtn' && wheelNames.length < 20){
     wheelNames.push('');
     saveWheelNames();
     renderWheel();
@@ -6014,6 +6021,7 @@ function openBudgetOverlay(){
   if(amountEl) amountEl.textContent = '？？';
   if(resultEl) resultEl.textContent = '';
   budgetOverlay.style.display = 'flex';
+  rollBudget();   // 按一次就開始抽，不用再按第二次
 }
 const budgetOverlay = setupOverlay('budgetOverlay', 'budgetCloseBtn');
 document.getElementById('budgetRollBtn').addEventListener('click', rollBudget);
@@ -9080,7 +9088,7 @@ window.mmTA = (function(){
   if(!pp.get('embed')) return;
   document.body.classList.add('embed');
   var st = document.createElement('style');
-  st.textContent = 'body.embed header, body.embed .quick-links, body.embed nav.tabs, body.embed #lessonFilter, body.embed .zoom-control, body.embed .lesson-chips:not(#textLessonChips){display:none !important;}';
+  st.textContent = 'body.embed header, body.embed .quick-links, body.embed nav.tabs, body.embed #lessonFilter, body.embed .zoom-control, body.embed .lesson-chips:not(#textLessonChips){display:none !important;}' + (pp.get('activity') ? 'body.embed footer{display:none;} body.embed .toolbar{padding-top:12px;}' : '');
   document.head.appendChild(st);
   if(pp.get('manage')){
     var ms = document.createElement('style');
