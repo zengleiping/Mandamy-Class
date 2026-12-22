@@ -135,6 +135,8 @@
   function countdownTool(id, icon, name, key, defTitle){
     CT.add({ id: id, cat: "time", icon: icon, name: name, w: 430, h: 420, build: function(bd, win){
       var list = CT.load(key, [], true), box = h("div");
+      // 以前「考試日程」和「重要日子」是兩個工具：把考試那份併進來（只併一次，原本的資料留著備份）
+      var old = CT.load("exams", [], true); if(old.length && !CT.load("exams_merged", false, true)){ list = list.concat(old); CT.save(key, list, true); CT.save("exams_merged", true, true); }
       var ti = h("input", { class: "ct-inp", placeholder: defTitle, style: "flex:1;" }), di = h("input", { class: "ct-inp", type: "date" });
       bd.appendChild(h("div", { class: "ct-row" }, [ti, di, h("button", { class: "ct-btn pri", text: "＋ 新增", onclick: function(){ if(!ti.value.trim() || !di.value){ CT.toast("請輸入名稱和日期"); return; } list.push({ t: ti.value.trim(), d: di.value }); CT.save(key, list, true); ti.value = ""; draw(); } })]));
       bd.appendChild(box);
@@ -151,6 +153,5 @@
       draw();
     }});
   }
-  countdownTool("exam", "📝", "考試日程倒數", "exams", "例如：期中考");
-  countdownTool("days", "🎉", "重要日子倒數", "days", "例如：校慶、旅行");
+  countdownTool("days", "🎉", "倒數日", "days", "例如：期中考、校慶");
 })();
