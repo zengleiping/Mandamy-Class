@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script src="storage-safe.js"></script>
 <script src="firebase-config.js"></script>
 
 <meta charset="UTF-8">
@@ -475,6 +476,10 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .tab-dd-sep{ height:1px; background:var(--line); margin:5px 4px; }
   .tab-dd-item.sm{ font-size:13.5px; font-weight:600; color:var(--ink-soft); }
   .tab-dd-item:hover{ background:var(--paper); } .tab-dd-item.on{ color:var(--seal); font-weight:700; }
+  /* 課次頁右上角：常用的留著，其他收進「更多」 */
+  .tb-r{ margin-left:auto; display:flex; align-items:center; gap:2px; flex:none; padding-bottom:5px; }
+  .tb-b, .tb-r .mnu-dots{ display:inline-flex; align-items:center; gap:5px; height:36px; box-sizing:border-box; padding:0 11px; border:0; border-radius:10px; background:none; font:inherit; font-size:15.5px; font-weight:700; color:var(--ink-soft); white-space:nowrap; cursor:pointer; } .tb-b:hover, .tb-r .mnu-dots:hover{ background:var(--surface-2); color:var(--ink); } .tb-b img{ width:1.3em; height:1.3em; }
+  .tb-b.go{ margin-left:8px; padding:0 16px; background:var(--seal); color:#fff; } .tb-b.go:hover{ background:var(--seal); color:#fff; filter:brightness(.95); }
   .tab.focus-btn{ margin-left:auto; color:var(--seal); border:1.5px solid var(--seal); border-radius:10px; padding:4px 12px; margin-bottom:5px; font-size:14.5px; }
 </style>
 </head>
@@ -836,7 +841,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1501";
+var MM_BUILD = "20261222-1502";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -9422,7 +9427,9 @@ function renderLessonCommon(no, open, teacher, liveStudent){
   var cur = tabs.filter(function(t){ return t[0] === S.tab; })[0];
   var live = S.live && S.live.on;
   var html = '<div class="tabs">' + (liveStudent ? '' : '<button class="tab" data-back="1">‹ 返回</button>' + tabs.filter(function(t){ return t[0] !== "bingo"; }).map(function(t){ var on = t[0] === S.tab || (t[0] === "activities" && S.tab === "bingo"); var btn = '<button class="tab' + (on ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; return teacher && (t[0] === "slides" || t[0] === "quiz") ? lessonDeckMenu(no, t[0], btn) : (teacher && t[0] === "material" ? lessonMaterialMenu(no, btn) : btn); }).join("") + (teacher ? '<!--copyto-->' : '') +
-    (teacher ? '<button class="tab focus-btn" data-actmenu="1" style="margin-left:auto;" title="叫出課堂活動選單（常用、最近用過）">⚡ 活動選單</button><button class="tab focus-btn" data-brk="1" style="margin-left:6px;" title="下課休息倒數：時間到會響鈴提醒回來上課（上課中，學生畫面也會一起倒數）">下課鬧鐘</button>' + (live ? '<button class="tab focus-btn" id="endchip" data-endchip="1" style="margin-left:6px;" title="這堂課幾點下課（來自課表；點一下可以調整）。時間到會自動跳出下課提醒">⏰ 下課時間</button>' : '') + '<button class="tab focus-btn" data-draw="1" style="margin-left:6px;" title="籤筒：從班上同學隨機抽一位（不重複，抽完換下一輪；學生的畫面也看得到抽到誰）"><img src="icons/draw-wheel.png" alt="" style="width:1.25em;height:1.25em;vertical-align:-.25em;margin-right:3px;">籤筒</button><button class="tab focus-btn" data-hwk="1" style="margin-left:6px;" title="作業批改：用筆和印章批改作業圖片，一鍵放到簡報最前面">📝 作業</button><button class="tab focus-btn" data-ct="1" style="margin-left:6px;" title="開關畫面底部的課堂工具列：計時器、分組、記分板、搶答、白板、實物投影…，視窗可以自由拖曳">🧰 工具箱</button>' : '') + (teacher ? ((live ? '<button class="tab focus-btn" data-fs="1" style="margin-left:6px;" title="瀏覽器全螢幕（Esc 退出，不會結束上課）">⛶ 全螢幕</button><button class="tab focus-btn" data-focus="1" style="margin-left:6px;">' + (S.focus ? "顯示欄位" : "隱藏欄位") + '</button><button class="tab focus-btn" data-copylink="1" style="margin-left:6px;" title="複製學生上課連結（臨時要再貼給學生時用）">🔗 複製連結</button><button class="tab focus-btn" data-live="1" style="margin-left:6px;background:var(--seal);color:#fff;">⏹ 結束上課</button>' : '<button class="tab focus-btn" data-copylink="1" style="margin-left:6px;" title="複製學生上課連結（臨時要再貼給學生時用）">🔗 複製連結</button><button class="tab focus-btn" data-live="1" title="開始上課：學生會自動跟著你的畫面，並隱藏上方與左側欄位">🎬 開始上課</button>')) : '')) + '</div>';
+    (teacher ? '<span class="tb-r"><button class="tb-b" data-draw="1" title="籤筒：從班上同學隨機抽一位（不重複，抽完換下一輪；學生的畫面也看得到抽到誰）"><img src="icons/draw-wheel.png" alt="">籤筒</button><button class="tb-b" data-brk="1" title="下課休息倒數：時間到會響鈴提醒回來上課（上課中，學生畫面也會一起倒數）">⏰ 鬧鐘</button>' + (live ? '<button class="tb-b" id="endchip" data-endchip="1" title="這堂課幾點下課（來自課表；點一下可以調整）。時間到會自動跳出下課提醒">下課時間</button>' : '') + '<button class="tb-b" data-copylink="1" title="複製學生上課連結，貼給學生">🔗 複製連結</button>' +
+      mnuHtml("更多 ▾", "工具箱、批改作業、活動選單", [['data-ct="1"', "🧰 工具箱", "計時器、分組、記分板、搶答、白板"], ['data-hwk="1"', "📝 批改作業", "改好的會放到簡報最前面"], live ? ['data-actmenu="1"', "⚡ 課堂活動"] : null, live ? "-" : null, live ? ['data-fs="1"', "⛶ 全螢幕"] : null, live ? ['data-focus="1"', S.focus ? "顯示欄位" : "隱藏欄位"] : null]) +
+      '<button class="tb-b go" data-live="1"' + (live ? '>⏹ 結束上課' : ' title="開始上課：學生會自動跟著你的畫面，並隱藏上方與左側欄位">🎬 開始上課') + '</button></span>' : '')) + '</div>';
   var sub = '', frame = '', role = teacher ? '' : '&role=student';
   if(S.tab === "material"){
     var subs = [["vocab","生詞"],["grammar","語法"],["text","課文"]].filter(function(s){ return teacher || open[s[0]]; });
@@ -9788,8 +9795,8 @@ function endTick(){
   if(!(S.teacher && S.live && S.live.on && S.sel && S.sel.c)){ if(END.el) endClose(); END.auto = false; return; }
   var e = endToday(), now = Date.now();
   if(chip){
-    if(!e){ var o0 = null; try{ o0 = JSON.parse(localStorage.getItem(endKey()) || "null"); }catch(er){} chip.textContent = o0 && o0.off ? "⏰ 今天不提醒下課" : "⏰ 設定下課時間"; chip.classList.remove("warn"); }
-    else { var left = e.endAt - now; chip.textContent = "⏰ " + endHM(e.endAt) + " 下課" + (left > 0 ? "（還有 " + Math.ceil(left / 60000) + " 分鐘）" : "（時間到）"); chip.classList.toggle("warn", left <= 5 * 60000); }
+    if(!e){ var o0 = null; try{ o0 = JSON.parse(localStorage.getItem(endKey()) || "null"); }catch(er){} chip.textContent = o0 && o0.off ? "今天不提醒下課" : "設定下課時間"; chip.classList.remove("warn"); }
+    else { var left = e.endAt - now; chip.textContent = endHM(e.endAt) + " 下課" + (left > 0 ? "（還有 " + Math.ceil(left / 60000) + " 分鐘）" : "（時間到）"); chip.classList.toggle("warn", left <= 5 * 60000); }
   }
   if(e && now >= e.endAt && !END.el){
     var dk = "mm_end_done_" + endKey(), done = ""; try{ done = localStorage.getItem(dk) || ""; }catch(er){}

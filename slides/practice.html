@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script src="../storage-safe.js"></script>
 <script src="../firebase-config.js"></script>
 <script>window.FIREBASE_CONFIG = window.FIREBASE_CONFIG || { apiKey: "offline", authDomain: "offline.invalid", databaseURL: "https://offline-default-rtdb.firebaseio.com/", projectId: "offline", appId: "offline" };   /* 離線教課：頁面從快取打開、抓不到設定檔時的備用值（不會連到任何專案） */</script>
 
@@ -1646,6 +1647,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   /* 平台裡的簡報／測驗頁：上方計時／房間列縮小（會用到，但不是重點） */
   body.embed .topbar{ padding:2px 10px; gap:4px; }
   body.embed .topbar .room-cluster{ padding:2px 10px; gap:6px; font-size:12.5px; }
+  .room-cluster{ flex-wrap:wrap; } .room-cluster > span, .room-cluster .toggle{ white-space:nowrap; } .room-cluster .toggle{ display:inline-flex; margin:0; }
   body.embed .topbar .room-cluster *{ font-size:12.5px !important; }
   body.embed .topbar .room-code b{ font-size:13.5px !important; }
   body.embed .topbar-actions .btn{ padding:3px 6px; font-size:12.5px; }
@@ -4266,8 +4268,7 @@ window.mmTA = (function(){
       root.style.setProperty("--seal-ring", bgMode === "dark" ? "rgba(240,153,106,0.55)" : "rgba(232,130,90,0.42)");
     }
 
-    localStorage.setItem("hanyu_theme_bg", bgMode);
-    localStorage.setItem("hanyu_theme_accent", accentColor);
+    try{ localStorage.setItem("hanyu_theme_bg", bgMode); localStorage.setItem("hanyu_theme_accent", accentColor); }catch(e){}
     currentBgMode = bgMode; currentAccentColor = accentColor;
 
     document.querySelectorAll(".btn-theme-bg").forEach(function(b){
@@ -7041,14 +7042,14 @@ window.mmTA = (function(){
     if(inRoom()){
       var c2 = document.createElement("div"); c2.className = "room-cluster";
       var onlineCount = 0; if(roomData && roomData.presence){ Object.keys(roomData.presence).forEach(function(k){ if(roomData.presence[k].online) onlineCount++; }); }
-      c2.innerHTML = `<span class="room-code">房間 Room <b>${activeRoomId}</b></span><span class="presence-dot ${onlineCount > 1 ? 'online' : ''}"></span><span style="font-size:13.5px;">${isStudent ? `已加入 Joined（${myName}）` : `在線 Online：${onlineCount} 人`}</span>`;
+      c2.innerHTML = `<span class="room-code">房間 <b>${activeRoomId}</b></span><span class="presence-dot ${onlineCount > 1 ? 'online' : ''}"></span><span style="font-size:13.5px;">${isStudent ? `已加入 Joined（${myName}）` : `${onlineCount} 人在線`}</span>`;
       if(!isStudent){
         var toggleOpen = document.createElement("label"); toggleOpen.className = "toggle" + (isOpenForStudent() ? " on" : "");
-        toggleOpen.innerHTML = '<span class="toggle-track"></span><span>' + (isOpenForStudent() ? "開放作答 Open" : "鎖定作答 Locked") + '</span>';
+        toggleOpen.innerHTML = '<span class="toggle-track"></span><span>' + "學生可以作答" + '</span>';
         toggleOpen.onclick = function(){ update(ref(db, "rooms/" + activeRoomId), { isOpen: !isOpenForStudent() }); };
         c2.appendChild(toggleOpen);
         var toggleCursor = document.createElement("label"); toggleCursor.className = "toggle" + (cursorOn ? " on" : "");
-        toggleCursor.innerHTML = '<span class="toggle-track"></span><span>' + (cursorOn ? "指標分享 Cursor On" : "指標關閉 Cursor Off") + '</span>';
+        toggleCursor.innerHTML = '<span class="toggle-track"></span><span>' + "分享我的指標" + '</span>';
         toggleCursor.onclick = function(){
           cursorOn = !cursorOn;
           if(!cursorOn) clearMyRoomCursor(); // 關掉指標分享時，順便把自己之前留在房間裡的游標位置清掉，不留舊資料
@@ -7057,7 +7058,7 @@ window.mmTA = (function(){
         c2.appendChild(toggleCursor);
         var toggleInk = document.createElement("label"); var inkShared = !!(roomData && roomData.shareInk === true); toggleInk.className = "toggle" + (inkShared ? " on" : "");
         toggleInk.title = "預設：學生在投影片上的畫記只有老師看得到（省流量）。打開後，之後的畫記全班都看得到。";
-        toggleInk.innerHTML = '<span class="toggle-track"></span><span>' + (inkShared ? "學生畫記互相可見 Shared" : "學生畫記僅老師可見 Private") + '</span>';
+        toggleInk.innerHTML = '<span class="toggle-track"></span><span>' + "學生互看畫記" + '</span>';
         toggleInk.onclick = function(){ update(ref(db, "rooms/" + activeRoomId), { shareInk: !inkShared }); };
         c2.appendChild(toggleInk);
       }
