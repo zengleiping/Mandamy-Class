@@ -199,6 +199,9 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .rl-b{ grid-column:3; min-width:0; } .rl-t{ display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; } .rl-t b{ font-size:17.5px; } .rl-s{ font-size:14.5px; color:var(--ink-soft); } .rl-c{ margin-top:2px; font-size:16px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; } .rl-c.none{ color:var(--ink-soft); font-size:14.5px; } .rl-x{ font-size:14.5px; color:var(--ink-soft); margin-top:2px; } .rl-x i{ font-style:normal; margin:0 7px; } .rl-g{ grid-column:4; text-align:center; line-height:1.15; } .rl-g b{ font-size:22px; display:block; } .rl-g span{ font-size:13px; color:var(--ink-soft); }
   .rm-dl{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:8px 18px; margin:0; } .rm-dl dt{ color:var(--ink-soft); white-space:nowrap; } .rm-dl dd{ margin:0; overflow-wrap:anywhere; } .rm-dl dd > div + div{ margin-top:3px; } .rv-list.ro{ display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:8px; } .rv-list.ro .rv-row{ display:block; padding:8px 12px; } .rv-list.ro .rv-w{ font-size:19px; } .rv-list.ro .rv-tr{ font-size:14.5px; margin-top:2px; } .rec-bar{ position:sticky; top:var(--rb-top,0px); z-index:30; background:var(--paper,#FAF7F2); padding:8px 0; }
   @media (max-width:640px){ .rl-act{ width:100%; } #rl-q{ flex:1 1 100%; width:auto; } .rl{ padding:4px 4px 8px; } .rl-r{ grid-template-columns:auto 50px minmax(0,1fr) auto; gap:0 8px; padding:12px 8px; } .rl-d b{ font-size:17px; } .rm-dl{ grid-template-columns:1fr; gap:2px; } .rm-dl dd{ margin-bottom:8px; } .rl-chips{ flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; } .rl-chip{ flex:none; } }
+  .act-les{ display:flex; flex-wrap:wrap; gap:10px 20px; align-items:center; } .al-main{ flex:1 1 300px; min-width:0; } .al-now{ font-size:21px; display:flex; flex-wrap:wrap; gap:6px 10px; margin:2px 0; } .al-l{ overflow-wrap:anywhere; } .al-l:not(:only-child){ font-size:16.5px; background:var(--surface-2); border-radius:99px; padding:4px 6px 4px 14px; } .al-l button{ border:0; background:none; font:inherit; font-size:14px; color:var(--ink-soft); cursor:pointer; padding:4px 8px; } .al-q{ flex:1 1 100%; display:flex; flex-wrap:wrap; gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:12px; } .al-q .rl-chip{ font-weight:400; }
+  .apl-b{ border:1.5px solid var(--line); border-radius:12px; padding:0 6px; margin-bottom:8px; } .apl-b > summary{ cursor:pointer; font-weight:700; padding:10px 8px; } .apl-l{ display:flex; gap:12px; align-items:center; padding:10px; border-radius:10px; cursor:pointer; margin:0; } .apl-l:hover{ background:var(--surface-2); } .apl-l > span:nth-child(2){ flex:1; } .apl-l input{ width:20px; height:20px; accent-color:var(--seal); margin:0; } .apl-l.no{ opacity:.5; cursor:default; } .apl-b[open]{ padding-bottom:6px; }
+  .pr-set .ps-l{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px; } .pr-set .ps-i{ display:inline-flex; align-items:center; background:#FBE3D6; border-radius:99px; padding:4px 4px 4px 14px; font-weight:700; } .pr-set .ps-i button{ border:0; background:none; font:inherit; cursor:pointer; padding:4px 10px; color:#A8431F; } .pr-set input[type=number]{ width:80px; padding:8px 10px; border-radius:10px; border:1.5px solid var(--line); background:var(--surface-2); font:inherit; }
   .am-pop{ width:520px; max-width:calc(100vw - 16px); } .am-g{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px; padding:0 4px; } .am-why{ padding:0 12px 6px; font-size:13.5px; color:#8A5A12; }
   .mnu-pop button.am-t{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 2px; border:0; background:none; border-radius:12px; font:inherit; color:var(--ink); cursor:pointer; min-width:0; text-align:center; } .mnu-pop button.am-t:hover{ background:var(--surface-2); } .am-t b{ font-size:15.5px; line-height:1.25; white-space:nowrap; }
   .act-ic{ position:relative; width:60px; height:60px; border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:34px; line-height:1; flex:none; } .act-ic img{ width:46px; height:46px; object-fit:contain; } .act-ic i{ position:absolute; right:-5px; bottom:-5px; font-size:20px; font-style:normal; }
@@ -257,8 +260,6 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .act-e{ font-size:28px; line-height:1.1; } .act-go b{ font-size:17.5px; }
   .act-grid{ grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); align-items:start; }
   .act-go{ flex-direction:row; align-items:center; gap:12px; padding:14px 16px; } .act-tx{ display:flex; flex-direction:column; gap:3px; min-width:0; } .act-go b{ padding-right:30px; }
-  .act-grp{ border:1.5px solid var(--line); background:var(--surface); border-radius:14px; padding:14px 12px 10px; display:flex; flex-direction:column; gap:6px; } .act-gt{ font-size:17.5px; padding:0 4px; } .act-grp > .note{ padding:0 4px; }
-  .act-row{ position:relative; } .act-play .act-ic{ width:48px; height:48px; border-radius:12px; font-size:27px; } .act-play .act-ic img{ width:36px; height:36px; } .act-play .act-ic i{ font-size:16px; } .act-play{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:1.5px solid var(--line); background:var(--surface-2); border-radius:10px; padding:8px 40px 8px 12px; font:inherit; color:var(--ink); cursor:pointer; } .act-play:hover{ border-color:var(--seal); background:#FBE3D6; } .act-play b{ font-size:16px; }
   .act-star{ position:absolute; top:4px; right:4px; width:36px; height:36px; border:0; background:none; font-size:20px; line-height:1; cursor:pointer; color:var(--ink-soft); border-radius:8px; } .act-star.on{ color:var(--seal); } .act-star:hover{ color:var(--seal); }
   .act-rec{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:14px 0 2px; } .act-fold{ margin-top:18px; } .act-fold > summary{ cursor:pointer; font-weight:700; font-size:16px; color:var(--ink-soft); margin-bottom:10px; }
   .act-img{ width:56px; height:56px; object-fit:contain; margin-bottom:4px; }
@@ -829,7 +830,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1219";
+var MM_BUILD = "20261222-1221";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -3100,11 +3101,37 @@ function slotRowHtml(sl, withDate, onDate){
     mnuHtml("⋯", "調課、修改、刪除", [sl.resched ? ['data-a="slot-unresched" data-id="' + sl.id + '"', '取消調課', '這堂課照常上'] : (ci || sl.start) ? ['data-a="slot-resched" data-id="' + sl.id + '"', '調課', '這堂課沒上：記下原因，並安排補課'] : null, !sl.resched && ci && ci.obj ? ['data-a="slot-pre" data-id="' + sl.id + '"', '🎯 複習問題'] : null, ['data-a="slot-edit" data-id="' + sl.id + '"', '修改時間或班級'], "-", ['data-a="slot-del" data-id="' + sl.id + '"', '🗑 刪除', '', 1]]) + '</div></div>';
 }
 function dayWord(d){ var t = ymd(new Date()), w = "日一二三四五六"[new Date(d + "T00:00:00").getDay()]; return d === t ? "今天" : d === ymd(new Date(Date.now() + 86400000)) ? "明天" : md(d) + "（" + w + "）"; }
-// ---------- 上課前提醒：開始前 30、15、10 分鐘各跳一次；可以關掉今天的提醒，隔天自動恢復（記在這台裝置）----------
-var PRE_REM = { at: [30, 15, 10], el: null, id: null };
+// ---------- 上課前提醒：預設開始前 30、15、10 分鐘各跳一次，時間可以自己改；可以關掉今天的提醒，隔天自動恢復（記在這台裝置）----------
+var PRE_REM = { def: [30, 15, 10], el: null, id: null };
+function preRemAt(){ var v = (S.plat && S.plat.meta || {}).preRem; if(v == null) return PRE_REM.def; if(v === "none") return []; return String(v).split(",").map(Number).filter(function(n){ return n > 0; }).sort(function(a, b){ return b - a; }); }   // 上課前幾分鐘提醒：老師自己設定，跟著帳號走
+function openPreRem(){
+  var at = preRemAt().slice(), d = document.createElement("dialog"); d.className = "pr-set"; d.style.cssText = "max-width:460px;width:94vw;box-sizing:border-box;padding:22px 24px;"; document.body.appendChild(d);
+  var add = function(n){ n = Math.round(Number(n)); if(!(n >= 1 && n <= 180)){ toast("請填 1 到 180 分鐘"); return; } if(at.indexOf(n) < 0) at.push(n); at.sort(function(a, b){ return b - a; }); draw(); };
+  function draw(){
+    d.innerHTML = '<h3 style="margin:0;">上課提醒</h3><div class="note" style="margin-top:4px;">每堂課開始前，這些時間各提醒一次</div><div class="ps-l">' + (at.length ? at.map(function(n){ return '<span class="ps-i">' + n + ' 分鐘前<button type="button" data-p="rm" data-n="' + n + '" aria-label="拿掉 ' + n + ' 分鐘前">✕</button></span>'; }).join("") : '<span class="note">沒有設定時間，每天都不會提醒</span>') + '</div>' +
+      '<div class="tools" style="align-items:center;"><span>再加一次：上課前</span><input type="number" id="ps-n" min="1" max="180" inputmode="numeric" aria-label="上課前幾分鐘"><span>分鐘</span><button type="button" class="btn sm" data-p="add">加入</button></div>' +
+      '<div class="tools" style="margin-top:8px;">' + [60, 45, 30, 20, 15, 10, 5].filter(function(n){ return at.indexOf(n) < 0; }).map(function(n){ return '<button type="button" class="btn sm ghost" data-p="q" data-n="' + n + '">＋ ' + n + ' 分</button>'; }).join("") + '</div>' +
+      '<label style="display:flex;gap:10px;align-items:center;margin:16px 0 0;border-top:1px solid var(--line);padding-top:14px;"><input type="checkbox" id="ps-off"' + (off ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--seal);"> 今天先不要提醒（明天自動恢復）</label>' +
+      '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;"><button type="button" class="btn sm ghost" data-p="no">取消</button><button type="button" class="btn sm primary" data-p="ok">儲存</button></div>';
+    d.querySelector("#ps-off").onchange = function(){ off = this.checked; }; d.querySelector("#ps-n").onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); add(this.value); d.querySelector("#ps-n").focus(); } };
+  }
+  var off = preRemOff(), end = function(){ try{ d.close(); }catch(e){} d.remove(); }; draw(); d.oncancel = function(e){ e.preventDefault(); end(); };
+  d.onclick = async function(e){
+    var b = e.target.closest("[data-p]"); if(!b) return; var a = b.dataset.p;
+    if(a === "rm"){ at = at.filter(function(n){ return n !== Number(b.dataset.n); }); draw(); } else if(a === "q") add(b.dataset.n); else if(a === "add") add(d.querySelector("#ps-n").value); else if(a === "no") end();
+    else if(a === "ok"){
+      var t = d.querySelector("#ps-n").value; if(t){ add(t); if(at.indexOf(Math.round(Number(t))) < 0) return; }
+      var v = at.length ? at.join(",") : "none"; b.disabled = true;
+      try{ await fbSet("teacherPlatform/" + S.teacher.id + "/meta/preRem", v); }catch(er){ b.disabled = false; toast("沒有存成功，請檢查網路"); return; }
+      S.plat.meta = S.plat.meta || {}; S.plat.meta.preRem = v; end(); if(off !== preRemOff()) preRemSet(off, true); preRemRedraw(); toast(!at.length ? "已關掉上課提醒" : "上課前 " + at.join("、") + " 分鐘會提醒" + (off ? "（今天先不提醒）" : ""));
+    }
+  };
+  d.showModal();
+}
+function preRemRedraw(){ document.querySelectorAll("[data-prerem=set].pr-tg").forEach(function(b){ b.outerHTML = preRemBtnHtml(); }); }
 function preRemOff(){ try{ return localStorage.getItem("mm_prerem_off") === ymd(new Date()); }catch(e){ return !!PRE_REM.off && PRE_REM.off === ymd(new Date()); } }
-function preRemSet(off){ PRE_REM.off = off ? ymd(new Date()) : null; try{ if(off) localStorage.setItem("mm_prerem_off", PRE_REM.off); else localStorage.removeItem("mm_prerem_off"); }catch(e){} if(off) preRemHide(); document.querySelectorAll("[data-prerem=toggle]").forEach(function(b){ b.outerHTML = preRemBtnHtml(); }); toast(off ? "今天不會再提醒上課，明天自動恢復" : "已恢復今天的上課提醒"); }
-function preRemBtnHtml(){ var off = preRemOff(); return '<button type="button" class="btn sm ghost pr-tg" data-prerem="toggle" aria-pressed="' + !off + '" title="' + (off ? '按一下恢復今天的提醒' : '上課前 30、15、10 分鐘會跳提醒。按一下，今天就不提醒') + '">' + (off ? '🔕 今天不提醒' : '🔔 上課提醒：開') + '</button>'; }
+function preRemSet(off, quiet){ PRE_REM.off = off ? ymd(new Date()) : null; try{ if(off) localStorage.setItem("mm_prerem_off", PRE_REM.off); else localStorage.removeItem("mm_prerem_off"); }catch(e){} if(off) preRemHide(); preRemRedraw(); if(!quiet) toast(off ? "今天不會再提醒上課，明天自動恢復" : "已恢復今天的上課提醒"); }
+function preRemBtnHtml(){ var at = preRemAt(), off = preRemOff(); return '<button type="button" class="btn sm ghost pr-tg" data-prerem="set" title="設定上課前幾分鐘提醒，或今天先關掉">' + (off || !at.length ? '🔕 ' : '🔔 ') + (!at.length ? '上課提醒：關' : off ? '今天不提醒' : '上課前 ' + at.join("、") + ' 分提醒') + '</button>'; }
 function preRemStart(x){ return x.start ? new Date(x.date + "T" + x.start + ":00").getTime() : NaN; }
 function preRemBtn(sl){ return sl.some(function(x){ return !x.resched && x.date === ymd(new Date()) && preRemStart(x) > Date.now(); }) ? preRemBtnHtml() : ''; }
 function preRemHide(){ if(PRE_REM.el){ PRE_REM.el.remove(); PRE_REM.el = null; PRE_REM.id = null; } }
@@ -3114,7 +3141,7 @@ function preRemTick(){
   if(preRemOff()) return;
   var done = {}; try{ done = JSON.parse(localStorage.getItem("mm_prerem_done") || "{}") || {}; }catch(e){ done = PRE_REM.done || {}; } if(done.day !== day) done = { day: day };
   slotsOn(day).filter(function(x){ return !x.resched && x.date === day && x.start; }).reverse().forEach(function(x){
-    var n = left(x); if(!(n > 0)) return; var hit = PRE_REM.at.filter(function(a){ return n <= a; }).pop(); if(!hit) return;   // 現在落在哪一段（晚一點才打開平台，只跳最近的那一次）
+    var n = left(x); if(!(n > 0)) return; var hit = preRemAt().filter(function(a){ return n <= a; }).pop(); if(!hit) return;   // 現在落在哪一段（晚一點才打開平台，只跳最近的那一次）
     var key = x.id + "|" + x.start; if(done[key] && done[key] <= hit) return;
     done[key] = hit; PRE_REM.done = done; try{ localStorage.setItem("mm_prerem_done", JSON.stringify(done)); }catch(e){} preRemShow(x, n);
   });
@@ -3124,13 +3151,13 @@ function preRemShow(x, n){
   var perm = "Notification" in window && Notification.permission === "default";
   d.className = "pr-card"; d.setAttribute("role", "alert"); d.setAttribute("popover", "manual");
   d.innerHTML = '<div class="pr-h"><span><b class="pr-n">' + n + '</b> 分鐘後上課</span><button type="button" class="btn sm ghost" data-prerem="close" title="關閉" aria-label="關閉這次提醒">✕</button></div><div class="pr-c">' + esc(nm) + '</div><div class="note">' + esc(x.start + (x.end ? "–" + x.end : "")) + '</div>' + (nf && nf.lesson ? '<div class="nx">' + nextShortHtml(nf) + '</div>' : '') +
-    '<div class="pr-b">' + (ci && ci.obj ? '<button type="button" class="btn sm primary" data-prerem="go">進入上課</button>' : '') + (u ? '<a class="btn sm" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">🔗 ' + esc(linkName(x, u)) + '</a>' : '') + '<button type="button" class="btn sm ghost" data-prerem="off">今天不再提醒</button></div>' + (perm ? '<button type="button" class="pr-p" data-prerem="perm">看別的分頁時也要提醒我</button>' : '');
+    '<div class="pr-b">' + (ci && ci.obj ? '<button type="button" class="btn sm primary" data-prerem="go">進入上課</button>' : '') + (u ? '<a class="btn sm" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">🔗 ' + esc(linkName(x, u)) + '</a>' : '') + '<button type="button" class="btn sm ghost" data-prerem="off">今天不再提醒</button><button type="button" class="btn sm ghost" data-prerem="set">改提醒時間</button></div>' + (perm ? '<button type="button" class="pr-p" data-prerem="perm">看別的分頁時也要提醒我</button>' : '');
   document.body.appendChild(d); try{ d.showPopover(); }catch(e){} PRE_REM.el = d; PRE_REM.id = x.id;
   if(document.hidden) try{ if("Notification" in window && Notification.permission === "granted"){ var nt = new Notification(n + " 分鐘後上課", { body: nm + "　" + x.start, tag: "mm-prerem" }); nt.onclick = function(){ window.focus(); nt.close(); }; } }catch(e){}
 }
 document.addEventListener("click", function(e){
   var b = e.target.closest && e.target.closest("[data-prerem]"); if(!b) return; var a = b.dataset.prerem;
-  if(a === "toggle") preRemSet(!preRemOff()); else if(a === "off") preRemSet(true); else if(a === "close") preRemHide();
+  if(a === "set") openPreRem(); else if(a === "off") preRemSet(true); else if(a === "close") preRemHide();
   else if(a === "go"){ var id = PRE_REM.id; preRemHide(); schedAct("slot-go", { id: id }); }
   else if(a === "perm"){ try{ Notification.requestPermission().then(function(r){ b.textContent = r === "granted" ? "好，看別的分頁時也會跳" : "瀏覽器沒有允許通知，只會在平台的畫面上跳"; b.disabled = true; }); }catch(er){} }
 });
@@ -8097,19 +8124,13 @@ var ACT_GROUPS = [
   { t: "寵物", d: "用點數鼓勵學生，預設不開放", ids: ["petgame", "petpark"] }, { ids: ["wheel"] }, { ids: ["capsule"] }
 ];
 function actStarHtml(a){ var on = actFavs().indexOf(a.id) >= 0; return '<button class="act-star' + (on ? ' on' : '') + '" data-actfav="' + a.id + '" title="' + (on ? '取消常用' : '設為常用') + '" aria-label="' + (on ? '取消常用：' : '設為常用：') + esc(a.t) + '">' + (on ? '★' : '☆') + '</button>'; }
-function actRowHtml(a, attr){ return '<div class="act-row"><button class="act-play" ' + attr + '="' + a.id + '">' + actTile(a) + '<span class="act-tx"><b>' + esc(a.t) + '</b><span class="note">' + esc(a.d) + '</span></span></button>' + actStarHtml(a) + '</div>'; }
 function actGridHtml(attr, filter){
-  var ok = filter || function(){ return true; }, pick = function(ids){ return ids.map(actById).filter(Boolean).filter(ok); };
-  var favs = pick(actFavs()), rec = pick(actRecent()).filter(function(a){ return favs.indexOf(a) < 0; }).slice(0, 5), out = "", open = false, fold = false;
-  if(favs.length) out += '<h3 class="act-h">★ 常用</h3><div class="act-grid">' + favs.map(function(a){ return actCardHtml(a, attr); }).join("") + '</div>';
-  if(rec.length) out += '<div class="act-rec"><b>最近用過</b>' + rec.map(function(a){ return '<button class="btn sm" ' + attr + '="' + a.id + '">' + esc(a.t) + '</button>'; }).join("") + '</div>';
-  ACT_GROUPS.forEach(function(g){
-    if(g.h){ if(open) out += '</div>'; if(g.fold){ out += '<details class="act-fold"><summary>' + esc(g.h) + '</summary>'; fold = true; } else out += '<h3 class="act-h">' + esc(g.h) + '</h3>'; out += '<div class="act-grid">'; open = true; return; }
-    var as = pick(g.ids); if(!as.length) return;
-    if(as.length === 1){ out += actCardHtml(as[0], attr); return; }
-    out += '<div class="act-card act-grp"><b class="act-gt">' + esc(g.t) + '</b><span class="note">' + esc(g.d) + '</span>' + as.map(function(a){ return actRowHtml(a, attr); }).join("") + '</div>';
-  });
-  return out + '</div>' + (fold ? '</details>' : '') + '<p class="note" style="margin-top:12px;">按 ☆ 可以把常用的活動放到最上面。計時器、分組、記分板在「工具箱」。</p>';
+  var ok = filter || function(){ return true; }, used = {}, pick = function(ids){ return ids.map(actById).filter(function(a){ if(!a || !ok(a) || used[a.id]) return false; used[a.id] = 1; return true; }); }, out = "", secs = [];
+  var grid = function(as){ return '<div class="act-grid">' + as.map(function(a){ return actCardHtml(a, attr); }).join("") + '</div>'; }, favs = pick(actFavs());
+  if(favs.length) out += '<h3 class="act-h">★ 常用</h3>' + grid(favs);
+  ACT_GROUPS.forEach(function(g){ if(g.h) secs.push({ h: g.h, fold: g.fold, ids: [] }); else secs[secs.length - 1].ids = secs[secs.length - 1].ids.concat(g.ids); });
+  secs.forEach(function(x){ var as = pick(x.ids), h = x.h.replace(/^[^\u4e00-\u9fff]+/, ""); if(!as.length) return; out += x.fold ? '<details class="act-fold"><summary>' + esc(h) + '</summary>' + grid(as) + '</details>' : '<h3 class="act-h">' + esc(h) + '</h3>' + grid(as); });
+  return out + '<p class="note" style="margin-top:12px;">按 ☆ 可以把常用的活動放到最上面。計時器、分組、記分板在「工具箱」。</p>';
 }
 async function actToggleFav(id){
   var f = actFavs().slice(), i = f.indexOf(id); if(i >= 0) f.splice(i, 1); else f.push(id);
@@ -8117,15 +8138,20 @@ async function actToggleFav(id){
   try{ await fbSet("teacherPlatform/" + S.teacher.id + "/meta/actFav", f); }catch(e){}
 }
 function actClassDefault(){
-  if(S.act && S.act.cls) return S.act.cls;
   var today = ymd(new Date()), sl = slotsOn(today).filter(function(x){ return x.c && getCls({ s: x.s, t: x.t, c: x.c }); })[0];
   if(sl) return sl.s + "|" + sl.t + "|" + sl.c;
   var all = allClassesList().filter(function(x){ return x.latest; }); return all.length === 1 ? all[0].sel.s + "|" + all[0].sel.t + "|" + all[0].sel.c : "";
 }
 // 用這個班、這幾課的生詞開始一個活動（課堂活動頁和上方列的選單共用）
-function actRun(id, sel, ls){
+async function actRun(id, sel, ls){
   var a = actById(id), lsel = ls[0] || "";
-  if((a.need === "class" || a.need === "classOnly") && !sel){ toast("「" + a.t + "」需要先選班級"); var ac = document.getElementById("act-cls"); if(ac) ac.focus(); return false; }
+  if((a.need === "class" || a.need === "classOnly") && !sel){   // 只有這幾個一定要知道是哪一班（要用學生名單或學生的寵物），按下去才問
+    var cs = allClassesList(), lt = cs.filter(function(x){ return x.latest; }), v = null; if(!cs.length){ toast("「" + a.t + "」要用到學生名單，請先到「班級」新增班級"); return false; }
+    if(cs.length === 1) v = cs[0].sel.s + "|" + cs[0].sel.t + "|" + cs[0].sel.c;
+    else { var it = function(x){ return { v: x.sel.s + "|" + x.sel.t + "|" + x.sel.c, t: x.school + " " + x.cls.name + (x.latest ? "" : "（" + x.year + "）") }; }, old = cs.filter(function(x){ return !x.latest; }); v = await askChoice("「" + a.t + "」要給哪一班？", [{ label: "這學期", items: lt.map(it) }, { label: "其他年度", items: old.map(it) }].filter(function(g){ return g.items.length; }), "開始", actClassDefault()); }
+    if(!v) return false; var vp = v.split("|"); sel = { s: vp[0], t: vp[1], c: vp[2] };
+    if(id === "pbingo"){ var ck = lessonKeys(getCls(sel)); if(ck.indexOf(lsel) < 0){ lsel = actDefaultLesson(ck, actCurLesson(getCls(sel), sel)); ls = [lsel]; if(lsel) toast("這個班的教材沒有選的那一課，先用" + lessonShort(lsel).no); } }
+  }
   actNoteRecent(id);
   if(a.pet){ if(!window.CT){ toast("工具箱還沒載入完成，請稍後再試"); return; } S.act = null; S.sel = sel; S.lib = null; S.rec = null; S.grades = null; S.day = null; S.settings = false; S.hw = null; S.lesson = null; render(); window.CT.showDock(true); window.CT.open(a.pet); return; }
   if(a.need === "lesson" && !actVocabCount(ls)){ toast("選的課次還沒有生詞，請按「選課次」多勾幾課"); return; }
@@ -8139,8 +8165,8 @@ function actRun(id, sel, ls){
 // 上方列「課堂活動」下拉選單：常用 → 最近用過 → 其他 → 少用的（收合）
 function actMenuCtx(){
   if(S.sel && S.sel.c && S.lesson) return { sel: S.sel, ls: [S.lesson], here: true };
-  var cv = S.sel && S.sel.c ? S.sel.s + "|" + S.sel.t + "|" + S.sel.c : S.act && S.act.cls != null ? S.act.cls : actClassDefault(), p = cv.split("|"), sel = cv ? { s: p[0], t: p[1], c: p[2] } : null, cls = sel ? getCls(sel) : null; if(!cls) sel = null;
-  var keys = lessonKeys(cls || null), ls = ((S.act && S.act.ls) || []).filter(function(k){ return keys.indexOf(k) >= 0; }); if(!ls.length){ var lk = S.act && S.act.lesson && keys.indexOf(S.act.lesson) >= 0 ? S.act.lesson : actDefaultLesson(keys, actCurLesson(cls, sel)); if(lk) ls = [lk]; }
+  var sel = S.sel && S.sel.c ? S.sel : null, cls = sel ? getCls(sel) : null; if(!cls) sel = null;
+  var keys = lessonKeys(cls || null), ls = ((S.act && S.act.ls) || []).filter(function(k){ return keys.indexOf(k) >= 0; }); if(!ls.length){ var lk = S.act && S.act.lesson && keys.indexOf(S.act.lesson) >= 0 ? S.act.lesson : actDefaultLesson(keys, actWantLesson(sel)); if(lk) ls = [lk]; }
   return { sel: sel, ls: ls, cls: cls };
 }
 function actMenuHtml(on){
@@ -8150,48 +8176,48 @@ function actMenuHtml(on){
   var favs = fresh(pick(actFavs())), rec = fresh(pick(actRecent())).slice(0, 4), item = function(a){ return '<button type="button" class="am-t" data-actm="' + a.id + '" title="' + esc(a.t + "：" + a.d) + '">' + actTile(a) + '<b>' + esc(actShort(a)) + '</b></button>'; };
   used = {}; fresh(favs); fresh(rec); var oth = fresh(pick(other)), rr = fresh(pick(rare));
   var sec = function(t, as){ return as.length ? '<div class="am-h">' + t + '</div><div class="am-g">' + as.map(item).join("") + '</div>' : ''; };
-  var c = actMenuCtx(), cl = c.sel ? getCls(c.sel) : null, ln = c.ls.map(function(k){ return lessonTitle(k).replace(/^.*?(第 \d+ 課).*$/, "$1"); }).join("、");
-  var want = cl && !c.here && !(S.act && (S.act.lesson || (S.act.ls || []).length)) ? actCurLesson(cl, c.sel) : null, sn = function(k){ var a = lessonShort(k); return a.no || a.name; };
+  var c = actMenuCtx(), ln = c.ls.map(function(k){ return lessonTitle(k).replace(/^.*?(第 \d+ 課).*$/, "$1"); }).join("、");
+  var want = !c.here && !(S.act && (S.act.lesson || (S.act.ls || []).length)) ? actWantLesson(c.sel) : null, sn = function(k){ var a = lessonShort(k); return a.no || a.name; };
   var why = want && c.ls.length === 1 && String(want) !== String(c.ls[0]) ? sn(want) + "還沒有生詞，先用" + sn(c.ls[0]) : "";
-  var h = '<button type="button" class="rm-i am-top" data-actm="_hub"><span>' + (cl ? esc(cl.name) : '還沒選班級') + (ln ? '　' + esc(ln) : '') + '</span><span class="rm-n">換班級、課次 ›</span></button>' + (why ? '<div class="am-why">' + esc(why) + '</div>' : '') + '<hr>' +
+  var h = '<button type="button" class="rm-i am-top" data-actm="_hub"><span>' + (ln ? '用' + esc(ln) + '的生詞' : '還沒選課次') + '</span><span class="rm-n">換課次 ›</span></button>' + (why ? '<div class="am-why">' + esc(why) + '</div>' : '') + '<hr>' +
     sec("★ 常用", favs) + sec("最近用過", rec) + sec(favs.length || rec.length ? "其他" : "遊戲和活動", oth) +
     (rr.length ? '<div class="rm-y"><button type="button" class="rm-h" data-actfold="1" aria-expanded="false">少用的</button><div class="rm-s am-g">' + rr.map(item).join("") + '</div></div>' : '') + '<hr><button type="button" class="rm-i" data-actm="_hub">全部活動（看說明、設常用）</button>';
   return '<details class="mnu"><summary id="actbtn" class="mn' + (on ? ' on' : '') + '" title="直接開始遊戲或活動">課堂活動 ▾</summary><div class="mnu-pop rm-pop am-pop">' + h + '</div></details>';
 }
 function actMenuGo(id, goTop){
-  var c = actMenuCtx(), keep = S.act;
+  var c = actMenuCtx();
   if(S.rec && S.rec.edit !== undefined && !confirm("不儲存就離開？目前填的內容會留在這台裝置，下次新增時可以救回來。")) return;
   if(id !== "_hub" && c.here){ if(S.focus) setFocus(false); if(S.hw){ S.hw = null; render(); } lessonActGo(id); return; }   // 正在某一課裡面（含上課中）：直接用這一課，學生會跟著看到
-  var hub = { cls: c.sel ? c.sel.s + "|" + c.sel.t + "|" + c.sel.c : keep && keep.cls === "" ? "" : null, lesson: c.ls[0] || null, ls: c.ls };
+  var hub = { cls: "", lesson: c.ls[0] || null, ls: c.ls };
   if(id === "_hub"){ goTop(function(){ S.act = hub; })(); return; }
   goTop(function(){ S.act = hub; })(); actRun(id, c.sel, c.ls);
 }
 function renderActHub(){
   S.focus = false;
-  var A = S.act, cv = A.cls != null ? A.cls : actClassDefault(), sel = cv ? (function(p){ return { s: p[0], t: p[1], c: p[2] }; })(cv.split("|")) : null, cls = sel ? getCls(sel) : null;
-  if(!cls){ sel = null; cv = ""; }
-  var keys = cls ? lessonKeys(cls) : lessonKeys(null), lk = A.lesson && keys.indexOf(A.lesson) >= 0 ? A.lesson : actDefaultLesson(keys, actCurLesson(cls, sel));
+  var A = S.act, sel = null, keys = lessonKeys(null), lk = A.lesson && keys.indexOf(A.lesson) >= 0 ? A.lesson : actDefaultLesson(keys, actWantLesson(null));
   var ls = (A.ls || []).filter(function(k){ return keys.indexOf(k) >= 0; }); if(!ls.length && lk) ls = [lk];
   if(A.run){
     var a = actById(A.run), lp = a && a.game ? null : actLessonsParam(ls);
     if(a && a.game) S.gameCtx = { game: a.id, sel: sel, ls: ls };
-    var html0 = '<div class="tabs"><button class="tab" data-actback="1">‹ 回課堂活動</button><span class="note" style="align-self:center;margin-left:8px;">' + esc(a ? a.e + " " + a.t : "") + (a && a.game ? '' : '　｜　' + esc(ls.map(lessonTitle).join("、")) + '（' + actVocabCount(ls) + ' 個生詞）') + '</span>' + (a && a.game ? '' : '<button class="tab" data-actmore="1" style="margin-left:auto;">選課次（可多選）</button>') + '</div>' +
+    var html0 = '<div class="tabs"><button class="tab" data-actback="1">‹ 回課堂活動</button><span class="note" style="align-self:center;margin-left:8px;">' + esc(a ? a.t : "") + (a && a.game ? '' : '　｜　' + esc(ls.map(lessonTitle).join("、")) + '（' + actVocabCount(ls) + ' 個生詞）') + '</span>' + (a && a.game ? '' : '<button class="tab" data-actmore="1" style="margin-left:auto;">選課次（可多選）</button>') + '</div>' +
       (a && a.game ? gameFrameHtml(a.id) : lp ? '<iframe class="frame" id="fr" src="' + esc("index.html?v=" + MM_V + "&embed=1&" + lp + "&tab=activities&activity=" + encodeURIComponent(A.run)) + '" allow="microphone; autoplay; clipboard-write"></iframe>' : '<div class="empty"><p class="note">這一課還沒有生詞，活動沒有內容可以用。</p></div>');
     shell(html0, { flush: true }); setCrumb([]);
     document.getElementById("main").onclick = async function(e){ if(e.target.closest("[data-actback]")){ S.act = { cls: A.cls, lesson: A.lesson, ls: A.ls }; render(); } else if(e.target.closest("[data-actmore]")){ var nk = await actPickLessons(keys, ls); if(nk){ S.act = Object.assign({}, A, { ls: nk }); render(); } } };
     return;
   }
-  var copts = '<option value="">（不指定班級）</option>' + allClassesList().map(function(x){ var v = x.sel.s + "|" + x.sel.t + "|" + x.sel.c; return '<option value="' + esc(v) + '"' + (v === cv ? ' selected' : '') + '>' + esc((x.latest ? "" : x.year + " ") + x.school + " " + x.cls.name) + '</option>'; }).join("");
-  var lsHtml = '<span class="act-ls">' + esc(ls.map(function(k){ return lessonTitle(k).replace(/^.*?(第 \d+ 課)/, "$1"); }).join("、") || "（還沒選）") + '<span class="note">　共 ' + actVocabCount(ls) + ' 個生詞</span></span><button class="btn sm" id="act-les">選課次（可多選）</button>';
-  var html = '<div class="head-row"><div style="flex:1;"><h2>課堂活動</h2><div class="note">先選班級和課次，再點活動就開始。上課中也可以按課次頁右上的「⚡ 活動選單」叫出這個選單。</div></div></div>' +
-    '<div class="panel act-ctx"><label>班級</label><select id="act-cls">' + copts + '</select><label>課次（用哪幾課的生詞）</label>' + lsHtml + '' +
-    (cls ? '<span class="note">選了班級：活動會在這個班的課次頁開啟，「開始上課」時學生會跟著看到。</span>' : '<span class="note">沒選班級也可以直接玩（投影給學生看）；線上賓果、寵物、點名輪盤、時空膠囊需要選班級。</span>') + '</div>' +
+  // 各班目前上到的課：點一下就換，不用翻清單
+  var quick = []; allClassesList().filter(function(x){ return x.latest; }).forEach(function(x){ var k = actCurLesson(x.cls, x.sel); if(k && keys.indexOf(String(k)) >= 0 && lessonCounts(k).vocab && quick.indexOf(String(k)) < 0) quick.push(String(k)); }); quick = quick.filter(function(k){ return !(ls.length === 1 && ls[0] === k); }).slice(0, 5);
+  var nm = function(k){ var x = lessonShort(k); return '<b>' + esc(x.no || x.name) + '</b>' + (x.no ? ' ' + esc(x.name) : ''); }, bk = ls[0] && !isUnit(ls[0]) ? (parseKey(ls[0]) || {}).book : null;
+  var html = '<div class="head-row"><div style="flex:1;"><h2>課堂活動</h2></div></div>' +
+    '<div class="panel act-les"><div class="al-main"><div class="note">用這' + (ls.length > 1 ? '幾' : '一') + '課的生詞玩' + (bk ? '　' + esc(bookTitle(bk)) : '') + '</div><div class="al-now">' + (ls.length ? ls.map(function(k){ return '<span class="al-l" title="' + esc(lessonTitle(k)) + '">' + nm(k) + (ls.length > 1 ? '<button type="button" data-lesrm="' + esc(k) + '" aria-label="拿掉這一課">✕</button>' : '') + '</span>'; }).join("") : '還沒選課次') + '</div><div class="note">' + (ls.length ? '共 ' + actVocabCount(ls) + ' 個生詞' : '') + '</div></div><button class="btn primary" id="act-les">換課次</button>' +
+    (quick.length ? '<div class="al-q"><span class="note">各班上到</span>' + quick.map(function(k){ return '<button type="button" class="rl-chip" data-lesgo="' + esc(k) + '" title="' + esc(lessonTitle(k)) + '">' + nm(k) + '</button>'; }).join("") + '</div>' : '') + '</div>' +
     actGridHtml("data-actrun");
   shell(html); setCrumb([]);
-  var main = document.getElementById("main");
-  document.getElementById("act-cls").onchange = function(){ S.act = { cls: this.value, lesson: null, ls: ls }; render(); };
-  document.getElementById("act-les").onclick = async function(){ var nk = await actPickLessons(keys, ls); if(nk){ S.act = { cls: cv, lesson: nk[0], ls: nk }; render(); } };
+  var main = document.getElementById("main"), setLs = function(nk){ S.act = { cls: "", lesson: nk[0], ls: nk }; render(); };
+  document.getElementById("act-les").onclick = async function(){ var nk = await actPickLessons(keys, ls); if(nk) setLs(nk); };
   main.onclick = async function(e){
+    var g = e.target.closest("[data-lesgo]"); if(g){ setLs([g.dataset.lesgo]); return; }
+    var x = e.target.closest("[data-lesrm]"); if(x){ setLs(ls.filter(function(k){ return k !== x.dataset.lesrm; })); return; }
     var f = e.target.closest("[data-actfav]"); if(f){ await actToggleFav(f.dataset.actfav); render(); return; }
     var b = e.target.closest("[data-actrun]"); if(!b) return;
     var id = b.dataset.actrun;
@@ -8219,7 +8245,10 @@ function actCurLesson(cls, sel){
   var x = classSlots(sel).filter(function(y){ return y.date === today && y.lesson && L[y.lesson]; }).sort(function(a, b){ return (a.start || "").localeCompare(b.start || ""); })[0]; if(x) return x.lesson;
   var nf = classNextFrom(cls, sel); return nf && nf.lesson && L[nf.lesson] ? String(nf.lesson) : classProgress(cls, sel).cur;
 }
+// 沒有指定班級時：先看今天有課的那個班上到哪
+function actWantLesson(sel){ if(!sel){ var v = actClassDefault(); if(v){ var p = v.split("|"); sel = { s: p[0], t: p[1], c: p[2] }; } } var c = sel && getCls(sel); return c ? actCurLesson(c, sel) : null; }
 function actDefaultLesson(keys, cur){
+  if(cur && keys.indexOf(cur) >= 0 && !isUnit(cur)){ var bk0 = (parseKey(cur) || {}).book, same = keys.filter(function(k){ return !isUnit(k) && (parseKey(k) || {}).book === bk0; }); if(same.some(function(k){ return lessonCounts(k).vocab; })) keys = same; }   // 往前找的時候留在同一本教材
   var i = cur ? keys.indexOf(cur) : -1;
   if(i >= 0 && lessonCounts(cur).vocab) return cur;
   for(var j = (i >= 0 ? i : keys.length) - 1; j >= 0; j--){ if(!isUnit(keys[j]) && lessonCounts(keys[j]).vocab) return keys[j]; }
@@ -8258,9 +8287,10 @@ window.addEventListener("message", async function(e){
 // 選好幾課的小視窗
 function actPickLessons(keys, cur, title){
   return new Promise(function(res){
-    var d = document.createElement("dialog"); d.style.cssText = "max-width:640px;width:94vw;";
+    var d = document.createElement("dialog"); d.style.cssText = "max-width:640px;width:94vw;box-sizing:border-box;padding:22px 24px;";
     d.innerHTML = '<h3 style="margin:0 0 6px;">' + esc(title || "用哪幾課的生詞？") + '</h3><div class="note" style="margin-bottom:8px;">可以勾好幾課，生詞會合在一起。</div><div style="max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:4px;">' +
-      keys.map(function(k){ var c = actVocabCount([k]); return '<label style="display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--surface-2);cursor:pointer;"><input type="checkbox" value="' + esc(k) + '"' + (cur.indexOf(k) >= 0 ? ' checked' : '') + (c ? '' : ' disabled') + '> <span style="flex:1;">' + esc(lessonTitle(k)) + '</span><span class="note">' + (c ? c + ' 個生詞' : '沒有生詞') + '</span></label>'; }).join("") +
+      (function(){ var bk = function(k){ return isUnit(k) ? "" : (parseKey(k) || {}).book; }, bs = [], openB = {}; keys.forEach(function(k){ if(bs.indexOf(bk(k)) < 0) bs.push(bk(k)); }); cur.forEach(function(k){ openB[bk(k)] = 1; });
+        return bs.map(function(b){ var ks = keys.filter(function(k){ return bk(k) === b; }); return '<details class="apl-b"' + (openB[b] || bs.length === 1 ? ' open' : '') + '><summary>' + esc(b ? bookTitle(b) : "複習單元") + '</summary>' + ks.map(function(k){ var c = actVocabCount([k]), x = lessonShort(k); return '<label class="apl-l' + (c ? '' : ' no') + '"><input type="checkbox" value="' + esc(k) + '"' + (cur.indexOf(k) >= 0 ? ' checked' : '') + (c ? '' : ' disabled') + '><span><b>' + esc(x.no || x.name) + '</b>' + (x.no ? '　' + esc(x.name) : '') + '</span><span class="note">' + (c ? c + ' 個生詞' : '沒有生詞') + '</span></label>'; }).join("") + '</details>'; }).join(""); })() +
       '</div><div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;"><span class="note" id="apl-n"></span><span><button class="btn sm ghost" data-x="0">取消</button> <button class="btn sm primary" data-x="1">確定</button></span></div>';
     document.body.appendChild(d);
     var cnt = function(){ var ks = Array.prototype.map.call(d.querySelectorAll("input:checked"), function(x){ return x.value; }); d.querySelector("#apl-n").textContent = "已選 " + ks.length + " 課・共 " + actVocabCount(ks) + " 個生詞"; return ks; };
