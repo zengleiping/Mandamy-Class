@@ -3,6 +3,8 @@
 <head>
 <script src="../storage-safe.js"></script>
 <script src="../firebase-config.js"></script>
+<script src="../fb-boot.js?v=1"></script>
+<script defer src="../vendor/firebase.js?v=12.18.0"></script>
 <script>window.FIREBASE_CONFIG = window.FIREBASE_CONFIG || { apiKey: "offline", authDomain: "offline.invalid", databaseURL: "https://offline-default-rtdb.firebaseio.com/", projectId: "offline", appId: "offline" };   /* 離線教課：頁面從快取打開、抓不到設定檔時的備用值（不會連到任何專案） */</script>
 
 
@@ -39,7 +41,7 @@
 <!-- 替換瀏覽器分頁標籤的灰色地球圖示 (Favicon) -->
 <link rel="icon" id="dynamic-favicon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='52' r='38' fill='%2398D7FF' stroke='%231C211E' stroke-width='4'/%3E%3Cpath d='M 14 44 C 20 22, 38 16, 50 16 C 62 16, 80 22, 86 44 C 76 52, 66 38, 50 44 C 34 38, 24 52, 14 44 Z' fill='%2395D165' stroke='%231C211E' stroke-width='3.5'/%3E%3Cpath d='M 22 75 C 36 90, 64 90, 78 75 C 66 78, 34 78, 22 75 Z' fill='%2395D165' stroke='%231C211E' stroke-width='3.5'/%3E%3Cellipse cx='37' cy='36' rx='5.5' ry='3.5' fill='%23FF859A'/%3E%3Cellipse cx='63' cy='36' rx='5.5' ry='3.5' fill='%23FF859A'/%3E%3Crect x='36' y='30' width='2.5' height='5' rx='1.2' fill='%231C211E'/%3E%3Crect x='61.5' y='30' width='2.5' height='5' rx='1.2' fill='%231C211E'/%3E%3Cellipse cx='50' cy='32' rx='4.5' ry='3.5' fill='%231C211E'/%3E%3Cpath d='M 50 67 C 36 55, 31 43, 39 37 C 45 32, 50 37, 50 40 C 50 37, 55 32, 61 37 C 69 43, 64 55, 50 67 Z' fill='%23FF7A8E' stroke='%231C211E' stroke-width='3.5'/%3E%3Cpath d='M 14 56 C 20 48, 38 52, 38 58 C 36 64, 20 64, 14 56 Z' fill='%2398D7FF' stroke='%231C211E' stroke-width='3.5'/%3E%3Cpath d='M 86 56 C 80 48, 62 52, 62 58 C 64 64, 80 64, 86 56 Z' fill='%2398D7FF' stroke='%231C211E' stroke-width='3.5'/%3E%3Cellipse cx='78' cy='18' rx='11' ry='9' fill='%23FFFFFF' stroke='%231C211E' stroke-width='3'/%3E%3Cpath d='M 71 24 L 67 29 L 75 26 Z' fill='%23FFFFFF' stroke='%231C211E' stroke-width='2'/%3E%3C/svg%3E">
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&display=swap"><style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&display=swap" media="print" onload="this.media=\'all\'"><style>
 /* 芫荽只有一種粗細、筆畫偏細：整站文字稍微加粗一點，比較好讀 */
 body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; text-rendering:optimizeLegibility; -webkit-font-smoothing:antialiased; }
 /* 英文、數字、拼音用 Times New Roman（只限拉丁字母範圍，注音的聲調符號才會跟注音一樣用芫荽）；中文、注音用芫荽 */
@@ -47,7 +49,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
 @font-face{font-family:"MM Latin";src:local("Times New Roman"),local("TimesNewRomanPSMT"),local("Times");unicode-range:U+0000-02AF,U+0300-036F,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F;}@font-face{font-family:"MM Latin";font-weight:700;src:local("Times New Roman Bold"),local("TimesNewRomanPS-BoldMT"),local("Times Bold"),local("Times-Bold");unicode-range:U+0000-02AF,U+0300-036F,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F;}</style>
 <!-- SheetJS: 支援 Excel 匯入與匯出 -->
 <script src="../tts-config.js"></script>
-<script src="vendor/xlsx.full.min.js"></script>
+<script>/* 匯入匯出用的大檔案只有老師需要，學生的手機不下載 */ if(!/[?&]role=student(&|$)/.test(location.search)) document.write('<script src="vendor/xlsx.full.min.js"><\/script>');</script>
 <!-- HanziWriter：生字練習教室用來畫筆順動畫，預設就會自己去 CDN 抓任何漢字的筆順資料，不用自己維護字庫 -->
 <script src="vendor/hanzi-writer.min.js"></script>
 <!-- pinyin-pro：小白板「文字」工具打字加註音（拼音）用，載入後掛在 window.pinyinPro 上；
@@ -69,7 +71,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
 <!-- pdf.js：小白板大題「匯入簡報」用，把老師上傳的 PDF（簡報軟體另存新檔／匯出成 PDF）每一頁
      轉成一張圖片，各自變成一題小白板小題（背景圖），這樣就能沿用既有的小白板畫記功能，不用
      重新設計一套資料結構。瀏覽器沒辦法直接解析 .pptx 檔案本身，所以請老師先匯出成 PDF。 -->
-<script src="vendor/pdf.min.js"></script>
+<script>if(!/[?&]role=student(&|$)/.test(location.search)) document.write('<script src="vendor/pdf.min.js"><\/script>');</script>
 <script>
   try{
     if(typeof pdfjsLib !== "undefined"){
@@ -81,9 +83,9 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
      圖片悄悄上傳，老師端可以確認學生是不是真的看得到、看得對——跟小白板既有「查看全班寫字」
      監看（用筆畫資料重畫）不同，這裡是畫面本身的忠實快照，就算學生那邊資料同步正常但畫面其實
      沒顯示出來（圖片沒load出來、當掉），老師這邊也看得出來。 -->
-<script src="vendor/html2canvas.min.js"></script>
+<script defer src="vendor/html2canvas.min.js"></script>
 <!-- JSZip：匯入 PowerPoint（.pptx）時解開檔案（.pptx 本質上是 zip）；自託管，離線也能用 -->
-<script src="vendor/jszip.min.js"></script>
+<script>if(!/[?&]role=student(&|$)/.test(location.search)) document.write('<script src="vendor/jszip.min.js"><\/script>');</script>
 <style>
 
   :root{
@@ -631,7 +633,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .media-audio{width:260px;height:36px;}
   .media-video{max-width:320px;max-height:220px;border-radius:10px;border:1.5px solid rgba(28,33,30,0.12);}
   .media-block.media-plain{background:none;border:0;padding:0;}
-  .gal-wrap{ position:fixed; inset:0; z-index:15000; background:var(--paper,#faf6f0); display:flex; flex-direction:column; }
+  .gal-wrap{ position:fixed; top:0;right:0;bottom:0;left:0; z-index:15000; background:var(--paper,#faf6f0); display:flex; flex-direction:column; }
   .gal-top{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:14px 20px; border-bottom:1px solid rgba(0,0,0,.08); background:var(--surface,#fff); }
   .gal-top h2{ margin:0; font-size:20px; }
   .gal-q{ flex:1; min-width:240px; padding:9px 12px; border-radius:10px; border:1.5px solid rgba(0,0,0,.15); font-size:15px; }
@@ -680,7 +682,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
      被 transform 的祖先底下，會以那個祖先的框當基準，蓋不滿整個瀏覽器視窗）。搬過去、搬回來
      都是同一份 DOM 節點，畫筆內容、事件監聽都不會重建或遺失。 */
   .board-area.canvas-fs-active{
-    position:fixed; inset:0; z-index:9000;
+    position:fixed; top:0;right:0;bottom:0;left:0; z-index:9000;
     background:var(--paper);
     padding:14px; box-sizing:border-box;
     display:flex; margin:0;
@@ -802,7 +804,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   @keyframes popSuccess{
     0%{ transform:scale(0.96); } 50%{ transform:scale(1.04); } 100%{ transform:scale(1); }
   }
-  .match-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;}
+  .match-svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;}
 
   /* 寫字板版面 */
   .draw-board-layout{ display:flex; align-items:flex-start; justify-content:center; gap:16px; width:100%; }
@@ -1065,7 +1067,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .anim-row{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
   .anim-row select{ font-size:13.5px; padding:3px 4px; border-radius:6px; border:1.5px solid rgba(28,33,30,.2); background:var(--surface); color:var(--ink); }
   .anim-row button{ font-size:13.5px; padding:3px 8px; border-radius:6px; border:1.5px solid var(--seal); background:var(--seal-soft); color:var(--seal); cursor:pointer; font-weight:700; }
-  .master-layer{ position:absolute; inset:0; pointer-events:none; z-index:0; overflow:hidden; user-select:none; }
+  .master-layer{ position:absolute; top:0;right:0;bottom:0;left:0; pointer-events:none; z-index:0; overflow:hidden; user-select:none; }
   .mm-timer{ position:fixed; top:16px; right:16px; z-index:30000; display:flex; align-items:center; gap:8px; padding:8px 14px; background:rgba(28,33,30,.92); color:#fff; border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,.35); font-variant-numeric:tabular-nums; cursor:grab; user-select:none; touch-action:none; }
   .mm-timer .mt-t{ font-size:34px; font-weight:800; letter-spacing:1px; }
   .mm-timer button{ border:none; background:rgba(255,255,255,.18); color:#fff; border-radius:8px; padding:4px 9px; cursor:pointer; font-size:15.5px; }
@@ -1105,7 +1107,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .table-tools input[type=number]{ width:42px; padding:2px 4px; }
   .table-tools .tt-hint{ width:100%; color:var(--ink-soft); font-size:12.5px; }
   .shape-table-btn{ width:100%; margin:2px 0 6px; padding:5px 8px; border-radius:8px; border:1.5px solid var(--seal); background:var(--seal-soft); color:var(--seal); font-weight:700; font-size:14px; cursor:pointer; }
-  .laser-layer{ position:absolute; inset:0; z-index:60; cursor:none; touch-action:none; }
+  .laser-layer{ position:absolute; top:0;right:0;bottom:0;left:0; z-index:60; cursor:none; touch-action:none; }
   .laser-dot{ position:absolute; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%; background:radial-gradient(circle,#fff 0 12%,#ff1e1e 30%,rgba(255,30,30,.55) 60%,rgba(255,30,30,0) 75%); box-shadow:0 0 14px 4px rgba(255,30,30,.55); pointer-events:none; }
   .laser-trail{ position:absolute; width:12px; height:12px; margin:-6px 0 0 -6px; border-radius:50%; background:rgba(255,40,40,.6); pointer-events:none; animation:laserFade .42s ease-out forwards; }
   @keyframes laserFade{ to{ opacity:0; transform:scale(.3); } }
@@ -1157,15 +1159,15 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   /* 貼上的圖片：圖片本身畫在筆跡下面（可以在圖上寫字圈重點），上面另外疊一個透明的 .image-proxy 負責點選／拖曳／縮放。 */
 
   /* 2026-09-30 嵌入媒體（YouTube／音檔），全班同步播放 */
-  .media-layer{ position:absolute; inset:0; z-index:4; pointer-events:none; }
+  .media-layer{ position:absolute; top:0;right:0;bottom:0;left:0; z-index:4; pointer-events:none; }
   .media-box{ position:absolute; pointer-events:auto; background:#1d1a17; border-radius:10px; box-shadow:0 4px 16px rgba(0,0,0,.28); overflow:hidden; display:flex; flex-direction:column; min-width:160px; }
   .media-bar{ display:flex; align-items:center; gap:6px; padding:3px 8px; background:#3a332d; color:#fff; font-size:13.5px; cursor:grab; user-select:none; touch-action:none; }
   .media-bar .media-title{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .media-bar button{ background:transparent; border:none; color:#fff; cursor:pointer; font-size:15.5px; padding:0 4px; }
   .media-body{ position:relative; width:100%; }
   .media-yt .media-body{ aspect-ratio:16/9; }
-  .media-yt .media-body iframe, .media-yt .media-body .yt-host{ position:absolute; inset:0; width:100%; height:100%; border:0; }
-  .media-shield{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:transparent; color:#fff; font-weight:700; cursor:default; }
+  .media-yt .media-body iframe, .media-yt .media-body .yt-host{ position:absolute; top:0;right:0;bottom:0;left:0; width:100%; height:100%; border:0; }
+  .media-shield{ position:absolute; top:0;right:0;bottom:0;left:0; display:flex; align-items:center; justify-content:center; background:transparent; color:#fff; font-weight:700; cursor:default; }
   .media-shield.need-tap{ background:rgba(0,0,0,.55); cursor:pointer; font-size:18px; }
   .media-audio-row{ display:flex; align-items:center; gap:8px; padding:8px 10px; color:#fff; }
   .media-audio-row .ma-play{ width:34px; height:34px; border-radius:50%; border:none; background:var(--seal,#c25b45); color:#fff; font-size:17px; cursor:pointer; flex:none; }
@@ -1177,13 +1179,23 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   /* 影片／YouTube 全螢幕：⛶ 按鈕（老師在標題列、學生在右上角）；Esc 或再按一次離開。不支援原生全螢幕的裝置改用整頁覆蓋 */
   .media-fs-btn{ font-size:16px; }
   .media-fs-float{ position:absolute; top:6px; right:6px; z-index:6; width:34px; height:34px; border-radius:8px; border:none; background:rgba(0,0,0,.55); color:#fff; font-size:18px; cursor:pointer; }
-  .media-box:fullscreen, .media-box.media-pfs{ position:fixed !important; left:0 !important; top:0 !important; width:100vw !important; height:100vh !important; max-width:none !important; border-radius:0 !important; background:#000; z-index:99999; }
-  .media-box.media-pfs{ inset:0; }
-  .media-box:fullscreen .media-body, .media-box.media-pfs .media-body{ flex:1; min-height:0; display:flex; flex-direction:column; aspect-ratio:auto !important; }
-  .media-box:fullscreen .media-body video, .media-box.media-pfs .media-body video{ flex:1; min-height:0; max-height:none !important; height:auto !important; width:100% !important; object-fit:contain; }
-  .media-box:fullscreen .media-resize, .media-box.media-pfs .media-resize{ display:none; }
-  .media-box:fullscreen .media-yt .yt-host, .media-box.media-pfs .yt-host{ position:absolute; inset:0; }
-  .media-box:fullscreen.media-yt .media-body, .media-box.media-pfs.media-yt .media-body{ position:relative; }
+  .media-fs-float .fs-out{ display:none; } .media-box.media-pfs .media-fs-float{ width:auto; height:40px; padding:0 14px; top:10px; right:10px; font-size:16px; background:#E8825A; } .media-box.media-pfs .fs-in{ display:none; } .media-box.media-pfs .fs-out{ display:inline; }
+  .student-mode .media-box{ background:#F2EAE0; } .student-mode .media-box .media-audio-row{ color:#2B2320; }
+  .yt-wait{ position:absolute; left:0; top:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:10px; text-align:center; background:#F2EAE0 center/cover no-repeat; color:#2B2320; font-size:15.5px; font-weight:700; z-index:2; }
+  .yt-wait span, .yt-wait a{ background:rgba(255,255,255,.94); color:#2B2320; padding:6px 12px; border-radius:10px; text-decoration:none; } .yt-wait a{ background:#E8825A; color:#fff; }
+  .media-box.media-pfs{ position:fixed !important; left:0 !important; top:0 !important; width:100vw !important; height:100vh !important; max-width:none !important; border-radius:0 !important; background:#000; z-index:99999; }
+  .media-box:fullscreen{ position:fixed !important; left:0 !important; top:0 !important; width:100vw !important; height:100vh !important; max-width:none !important; border-radius:0 !important; background:#000; z-index:99999; }
+  .media-box.media-pfs{ top:0;right:0;bottom:0;left:0; }
+  .media-box.media-pfs .media-body{ flex:1; min-height:0; display:flex; flex-direction:column; aspect-ratio:auto !important; }
+  .media-box:fullscreen .media-body{ flex:1; min-height:0; display:flex; flex-direction:column; aspect-ratio:auto !important; }
+  .media-box.media-pfs .media-body video{ flex:1; min-height:0; max-height:none !important; height:auto !important; width:100% !important; object-fit:contain; }
+  .media-box:fullscreen .media-body video{ flex:1; min-height:0; max-height:none !important; height:auto !important; width:100% !important; object-fit:contain; }
+  .media-box.media-pfs .media-resize{ display:none; }
+  .media-box:fullscreen .media-resize{ display:none; }
+  .media-box.media-pfs .yt-host{ position:absolute; top:0;right:0;bottom:0;left:0; }
+  .media-box:fullscreen .media-yt .yt-host{ position:absolute; top:0;right:0;bottom:0;left:0; }
+  .media-box.media-pfs.media-yt .media-body{ position:relative; }
+  .media-box:fullscreen.media-yt .media-body{ position:relative; }
 
   /* 2026-10-01 上方工具列＋可自訂／可收合：老師自己決定每個工具放左側、上方或隱藏，順序也能調 */
   .draw-toolbar-top{ display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; gap:6px; padding:6px 10px; background:var(--surface-2); border:1.5px solid rgba(28,33,30,0.16); border-radius:14px; box-shadow:var(--shadow); margin-bottom:8px; width:100%; box-sizing:border-box; }
@@ -1243,7 +1255,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .movable-text.editing .text-content{ outline:none; white-space:pre-wrap; min-width:1em; min-height:1em; caret-color:currentColor; user-select:text; -webkit-user-select:text; }
   .text-layer .movable-text.editing, .text-layer .movable-text.editing .text-content{ pointer-events:auto !important; }
   .movable-text.editing .resize-handle, .movable-text.editing .tb-edge, .movable-text.editing .text-step-badge{ display:none !important; }
-  .tb-modal-back{ position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:20000; display:flex; align-items:center; justify-content:center; }
+  .tb-modal-back{ position:fixed; top:0;right:0;bottom:0;left:0; background:rgba(0,0,0,.4); z-index:20000; display:flex; align-items:center; justify-content:center; }
   .tb-modal{ background:var(--surface); color:var(--ink); border-radius:16px; padding:18px 20px; width:min(460px,92vw); max-height:86vh; overflow:auto; box-shadow:0 20px 50px rgba(0,0,0,.35); }
   .tb-modal h3{ margin:0 0 4px; font-size:17px; } .tb-modal .tb-hint{ font-size:13.5px; color:var(--ink-soft); margin-bottom:10px; }
   .tb-sec-title{ font-size:13.5px; font-weight:800; color:var(--seal); margin:12px 0 4px; }
@@ -1260,11 +1272,11 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .shape-layer{ display:none; }
   .shape-in{ display:block; width:100%; height:100%; overflow:visible; }
   .shape-svg.wide{ left:-45% !important; right:auto !important; width:190% !important; }
-  .shape-svg{ position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; overflow:visible; }
+  .shape-svg{ position:absolute; top:0;right:0;bottom:0;left:0; width:100%; height:100%; display:block; pointer-events:none; overflow:visible; }
   .arrange-opt{ justify-content:flex-start; }
   .arrange-layers-btn{ width:100%; text-align:left; padding:6px 10px; border-radius:8px; border:1.5px solid var(--seal); background:var(--seal-soft); color:var(--seal); font-weight:700; font-size:14px; cursor:pointer; margin-bottom:4px; }
   /* 2026-10-01 選取工具（框選／群組）與層級面板 */
-  .select-layer{ position:absolute; inset:0; z-index:40; pointer-events:none; }
+  .select-layer{ position:absolute; top:0;right:0;bottom:0;left:0; z-index:40; pointer-events:none; }
   .select-item-box{ position:absolute; border:1.5px dashed #1E88E5; border-radius:3px; pointer-events:none; }
   .select-union-box{ position:absolute; border:2px solid var(--seal); border-radius:4px; pointer-events:none; box-shadow:0 0 0 1px rgba(255,255,255,.7); }
   .select-marquee{ position:absolute; border:1.5px dashed var(--seal); background:rgba(232,130,90,.12); pointer-events:none; }
@@ -1360,7 +1372,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .shape-type-btn.active{ background:var(--seal); color:#fff; border-color:var(--seal); }
   .shape-fill-btn{ width:100%; padding:6px 8px; font-size:13.5px; font-weight:600; border-radius:8px; border:1.5px solid rgba(28,33,30,0.14); background:var(--surface); color:var(--ink); cursor:pointer; }
   .shape-fill-btn.active{ background:var(--seal); color:#fff; border-color:var(--seal); }
-  .image-layer{ position:absolute; inset:0; z-index:1; pointer-events:none; overflow:visible; }   /* 老師編輯時，畫布外的工作區也看得到圖片；放映／學生端用 stageArea 的 clip-path 裁成白色畫布 */
+  .image-layer{ position:absolute; top:0;right:0;bottom:0;left:0; z-index:1; pointer-events:none; overflow:visible; }   /* 老師編輯時，畫布外的工作區也看得到圖片；放映／學生端用 stageArea 的 clip-path 裁成白色畫布 */
   .board-image{ position:absolute; transform:translate(-50%,-50%); height:auto; max-width:none; user-select:none; -webkit-user-drag:none; }
   .board-image.step-hidden{ opacity:0.35; }
   .image-proxy{
@@ -1475,7 +1487,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     width:100%; height:100%; display:block; border-radius:6px; pointer-events:none;
   }
   .native-color-swatch-wrap input[type="color"]{
-    position:absolute; inset:0; width:100%; height:100%; border:none; padding:0; cursor:pointer; opacity:0;
+    position:absolute; top:0;right:0;bottom:0;left:0; width:100%; height:100%; border:none; padding:0; cursor:pointer; opacity:0;
   }
   .native-color-swatch-dot{
     position:absolute; right:-3px; bottom:-3px; width:13px; height:13px; border-radius:50%;
@@ -1537,19 +1549,19 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     background-image: linear-gradient(to right, var(--seal-ring) 2px, transparent 2px), linear-gradient(to bottom, var(--seal-ring) 2px, transparent 2px); background-size:33.333% 33.333%;
   }
 
-  .bg-img-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:0;border-radius:15px;}
-  canvas#paint-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;touch-action:none;cursor:crosshair;}
-  canvas.trace-overlay-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;}
+  .bg-img-layer{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:0;border-radius:15px;}
+  canvas#paint-canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:2;touch-action:none;cursor:crosshair;}
+  canvas.trace-overlay-canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:2;pointer-events:none;}
   /* 2026-09-29：底圖（尤其匯入投影片的每一頁）圖片還沒載入完成前，cWrap 的長寬比例還是暫時的預設值
      （見 BOARD_ASPECT_RATIO），這時候如果就開始畫記，那幾筆的百分比座標會是用「錯的」比例算出來的，
      之後圖片一載入完成、比例校正回正確值，這幾筆就會跟其他人（甚至自己之後畫的）對不齊，尤其投影片
      文字間距很密時特別明顯。用這層蓋住畫布擋住下筆，直到圖片載入完成、比例確定了才能畫，從源頭避免
      用錯誤比例算出來的座標被存下來。 */
-  .bg-loading-guard{ position:absolute; inset:0; z-index:50; cursor:wait; }
+  .bg-loading-guard{ position:absolute; top:0;right:0;bottom:0;left:0; z-index:50; cursor:wait; }
 
   /* 個人描紅練習：整塊蓋住 cWrap 的獨立疊層，跟共用畫布完全分開，只有自己看得到 */
   .personal-trace-overlay{
-    position:absolute; inset:0; z-index:100000; display:flex; flex-direction:column;
+    position:absolute; top:0;right:0;bottom:0;left:0; z-index:100000; display:flex; flex-direction:column;
     background:var(--surface); border-radius:16px; overflow:hidden;
     -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
   }
@@ -1568,11 +1580,11 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   }
   .personal-trace-mini-btn:hover{ border-color:var(--seal); background:var(--surface-2); }
   .personal-trace-canvas-wrap{ position:relative; flex-grow:1; min-height:0; }
-  canvas.personal-trace-canvas{ position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+  canvas.personal-trace-canvas{ position:absolute; top:0;right:0;bottom:0;left:0; width:100%; height:100%; touch-action:none; }
   canvas.personal-trace-canvas:last-child{ cursor:crosshair; }
 
   /* 每畫完一筆的即時比對結果：在筆畫結束點附近彈出一個小圖示，淡出後消失 */
-  .stroke-check-fx-layer{ position:absolute; inset:0; pointer-events:none; z-index:100001; overflow:visible; }
+  .stroke-check-fx-layer{ position:absolute; top:0;right:0;bottom:0;left:0; pointer-events:none; z-index:100001; overflow:visible; }
   .stroke-check-fx{
     position:absolute; transform:translate(-50%,-50%); font-size:26px; font-weight:800;
     opacity:0; animation: stroke-check-pop 1.1s ease-out forwards;
@@ -1583,7 +1595,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     75%{ opacity:1; transform:translate(-50%,-50%) scale(1); }
     100%{ opacity:0; transform:translate(-50%,-60%) scale(1); }
   }
-  .text-layer{position:absolute;inset:0;z-index:3;pointer-events:none;}
+  .text-layer{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;pointer-events:none;}
 
   .movable-text{
     position:absolute;pointer-events:auto;font-family:MM Latin,Iansui,serif; font-weight:700;line-height:1;color:var(--ink);user-select:none; padding:0 !important;border:1.5px dashed transparent;border-radius:4px;white-space:nowrap; cursor:grab;transform:translate(-50%, -50%); background: transparent !important; width: max-content; max-width: max-content; transition:border-color .15s ease;
@@ -1613,6 +1625,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .rb-teach-btn{ display:none; }
   body.teach-avail:not(.teach-mode) .rb-teach-btn{ display:inline-flex; }
   /* 上課模式：工具列一定要放得下，不能讓整頁捲動——按鈕縮小，螢幕太矮就排成兩欄 */
+  .board-area:not(.canvas-fs-active) .pt-timer{ display:none !important; }   /* 平常左上角就有計時器；放映時它被蓋住才需要這顆 */
   body.teach-mode .stage-wrap{ overflow:hidden !important; }
   body.teach-mode .stage-wrap > .stage{ height:100% !important; max-height:100% !important; min-height:0 !important; }
   body.teach-mode .board-area:not(.canvas-fs-active){ height:100%; max-height:100%; min-height:0; }
@@ -1805,7 +1818,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .draw-toolbar-top.rb-collapsed.rb-peek{ position:relative; }
   .draw-toolbar-top.rb-collapsed.rb-peek .rb-panels{ display:block; position:absolute; left:0; right:0; top:100%; z-index:9004; background:var(--surface,#fff); border:1.5px solid rgba(28,33,30,.15); border-radius:0 0 12px 12px; box-shadow:0 10px 24px rgba(0,0,0,.22); }
   /* 學生在投影片上自己打的字：存在各自的 stexts/{學生} 底下，不動老師的投影片文字；全班都看得到，只有自己能改 */
-  .stext-layer{ position:absolute; inset:0; pointer-events:none; z-index:6; overflow:visible; }
+  .stext-layer{ position:absolute; top:0;right:0;bottom:0;left:0; pointer-events:none; z-index:6; overflow:visible; }
   .stext{ position:absolute; white-space:pre-wrap; font-weight:700; line-height:1.25; max-width:80%; text-shadow:0 0 3px rgba(255,255,255,.9); }
   .stext.mine{ outline:1.5px dashed rgba(224,112,77,.55); outline-offset:2px; border-radius:3px; }
 .passage-card{ max-width:980px; margin:4px auto 14px; padding:14px 22px 16px; background:#FFFCF5; border:1.5px solid rgba(28,33,30,.14); border-left:6px solid var(--seal); border-radius:14px; box-shadow:0 1px 6px rgba(0,0,0,.05); }
@@ -1881,7 +1894,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   }
   .movable-text:hover .resize-handle, .movable-text.active .resize-handle{ display:block; }
 
-  .multi-cursor-container{position:absolute;inset:0;pointer-events:none;z-index:99999;overflow:visible;}
+  .multi-cursor-container{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:99999;overflow:visible;}
   .peer-cursor{
     position:absolute;pointer-events:none;display:flex;align-items:center;gap:6px; transform:translate(-50%,-50%);transition:left .06s linear, top .06s linear;
   }
@@ -1895,7 +1908,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
 
   /* 表情氣泡飄浮動畫：送出純表情訊息時，畫面上會飄幾顆放大的表情做視覺回饋（見 spawnReactionBubbles），
      跟下面「課堂對話」是兩回事——這層只是動畫特效，蓋在整個教學舞台上，不接收滑鼠事件。 */
-  .reaction-fx-layer{position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:99998;}
+  .reaction-fx-layer{position:absolute; top:0;right:0;bottom:0;left:0; pointer-events:none; overflow:hidden; z-index:99998;}
   .reaction-bubble{
     position:absolute; bottom:6%; font-size:26px; opacity:0; will-change:transform, opacity;
     animation: reaction-rise 2.1s ease-out forwards;
@@ -1971,7 +1984,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .chat-msg-image-wrap{ background:transparent !important; padding:0 !important; line-height:0; }
   .chat-msg-image{ display:block; max-width:170px; max-height:170px; border-radius:12px; cursor:zoom-in; object-fit:cover; }
   .chat-image-lightbox{
-    position:fixed; inset:0; z-index:9800; background:rgba(20,20,20,0.82);
+    position:fixed; top:0;right:0;bottom:0;left:0; z-index:9800; background:rgba(20,20,20,0.82);
     display:flex; align-items:center; justify-content:center; cursor:zoom-out; padding:24px;
   }
   .chat-image-lightbox img{ max-width:100%; max-height:100%; border-radius:10px; box-shadow:0 10px 40px rgba(0,0,0,0.5); }
@@ -2088,7 +2101,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .bg5-tbl th, .bg5-tbl td{ padding:4px 8px; border-bottom:1px solid var(--line,#e3d6c0); text-align:left; }
   .bg5-ol{ margin:4px 0 0 20px; padding:0; font-size:15px; }
   .bg5-ol small{ color:var(--ink-soft); }
-  #bingo5-ov{ position:fixed; inset:0; z-index:99999; background:rgba(0,0,0,.62); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  #bingo5-ov{ position:fixed; top:0;right:0;bottom:0;left:0; z-index:99999; background:rgba(0,0,0,.62); display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .bg5-ov-box{ background:#fff; border-radius:24px; padding:30px 50px; text-align:center; animation:bg5Pop .6s cubic-bezier(.3,1.6,.5,1); box-shadow:0 12px 60px rgba(0,0,0,.4); max-width:90vw; }
   .bg5-ov-star{ font-size:clamp(50px,9vw,90px); }
   .bg5-ov-name{ font-family:MM Latin,Iansui,serif; font-size:clamp(42px,9vw,96px); font-weight:800; color:var(--seal,#E8825A); line-height:1.15; word-break:break-all; }
@@ -2110,7 +2123,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     width:100%; height:100%; color:var(--ink-soft); text-align:center; padding:24px;
   }
   .hanzi-teacher-placeholder .big-icon{ font-size:48px; }
-  canvas.hanzi-paint-canvas{ position:absolute; inset:0; width:100%; height:100%; z-index:2; touch-action:none; cursor:crosshair; }
+  canvas.hanzi-paint-canvas{ position:absolute; top:0;right:0;bottom:0;left:0; width:100%; height:100%; z-index:2; touch-action:none; cursor:crosshair; }
 
   .wp-empty-hint{ color:var(--ink-soft); font-size:14.5px; text-align:center; padding:24px 8px; }
   .wp-thumb-grid{
@@ -2122,24 +2135,24 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   }
   .wp-thumb-tile:hover{ border-color:var(--seal); transform:translateY(-2px); }
   .wp-thumb-canvas-wrap{ position:relative; width:100%; aspect-ratio:1/1; background:var(--surface); }
-  .wp-thumb-canvas-wrap canvas{ position:absolute; inset:0; width:100%; height:100%; }
+  .wp-thumb-canvas-wrap canvas{ position:absolute; top:0;right:0;bottom:0;left:0; width:100%; height:100%; }
   .wp-thumb-name{
     font-size:13px; font-weight:700; text-align:center; padding:4px 4px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   }
 
   /* 老師縮圖放大檢視 */
   .wp-zoom-canvas-wrap{ position:relative; width:100%; max-width:360px; aspect-ratio:1/1; margin:0 auto; }
-  .wp-zoom-canvas-wrap canvas{ position:absolute; inset:0; width:100%; height:100%; background:var(--surface-2); border-radius:12px; }
+  .wp-zoom-canvas-wrap canvas{ position:absolute; top:0;right:0;bottom:0;left:0; width:100%; height:100%; background:var(--surface-2); border-radius:12px; }
 
   /* 「看全班畫面」監看（跟上面生字練習的筆畫縮圖牆共用 .wp-thumb-grid／.wp-thumb-tile／.wp-empty-hint，
      這裡另外補圖片版的縮圖框、更新時間標籤，畫面比例改成 4:3（螢幕形狀）而不是生字用的正方形）。 */
   .wp-thumb-img-wrap{ position:relative; width:100%; aspect-ratio:4/3; background:var(--surface); overflow:hidden; }
-  .wp-thumb-img-wrap img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#fff; }
+  .wp-thumb-img-wrap img{ position:absolute; top:0;right:0;bottom:0;left:0; width:100%; height:100%; object-fit:contain; background:#fff; }
   .wp-thumb-updated{ font-size:11px; text-align:center; padding:0 4px 5px; color:var(--ink-soft); }
   .wp-thumb-tile-stale{ border-color:#C0392B !important; }
   .wp-thumb-tile-stale .wp-thumb-updated{ color:#C0392B; font-weight:700; }
   .wp-zoom-img-wrap{ position:relative; width:100%; max-width:560px; aspect-ratio:4/3; margin:0 auto; background:var(--surface-2); border-radius:12px; overflow:hidden; }
-  .wp-zoom-img-wrap img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#fff; }
+  .wp-zoom-img-wrap img{ position:absolute; top:0;right:0;bottom:0;left:0; width:100%; height:100%; object-fit:contain; background:#fff; }
   /* 看全班畫面點開某位學生：放到幾乎整個螢幕 */
   #student-zoom-dialog[open]{ display:flex; flex-direction:column; height:96vh; max-height:96vh; }
   #student-zoom-dialog .dialog-head{ padding-top:10px; padding-bottom:6px; }
@@ -2799,7 +2812,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
       <button type="button" class="btn btn-sm" id="btn-add-q-media">＋ 新增媒體 Add Media</button> <button type="button" class="btn btn-sm" id="btn-add-q-youtube">▶ YouTube 網址</button>
 
       <div class="teacher-note-field">
-        <label style="margin-top:0;">🔒 老師備注（僅老師可見，學生看不到）Teacher Notes (teacher only, hidden from students)</label>
+        <label style="margin-top:0;">📝 老師備註（僅老師可見，學生看不到）Teacher Notes (teacher only, hidden from students)</label>
         <textarea id="f-teacher-note" rows="3" placeholder="例如：聽力題腳本、答案解析、上課提示……學生端絕對不會顯示這裡的內容"></textarea>
         <p class="teacher-note-hint">💡 這段文字只會顯示在老師畫面（上課／備課／房間內皆同），學生端永遠不會渲染這段內容。</p>
       </div>
@@ -2900,7 +2913,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
         <label>注音（自動填入，可以修改；多個字用空格隔開）</label>
         <input type="text" id="f-hanzi-zy" placeholder="例如：ㄕㄡˇ">
         <label>提示圖片（選填；放在「圖片」提示裡給學生看）</label>
-        <div style="display:flex;gap:8px;align-items:center;"><button type="button" class="btn btn-sm" id="btn-hanzi-img">📷 選圖片</button><span id="hanzi-img-tip" style="font-size:13px;color:var(--ink-soft);">還沒有圖片</span><button type="button" class="btn btn-sm btn-ghost" id="btn-hanzi-img-clear" style="display:none;">移除</button></div>
+        <div style="display:flex;gap:8px;align-items:center;"><button type="button" class="btn btn-sm" id="btn-hanzi-img">📁 選圖片</button><span id="hanzi-img-tip" style="font-size:13px;color:var(--ink-soft);">還沒有圖片</span><button type="button" class="btn btn-sm btn-ghost" id="btn-hanzi-img-clear" style="display:none;">移除</button></div>
         <input type="file" id="f-hanzi-img" accept="image/*" style="display:none;">
         <div class="hint" style="font-size:13px;color:var(--ink-soft);margin-top:4px;">只勾「注音」或「圖片」時，學生看不到答案的國字，要自己寫出來；學生寫完可以按「看答案」核對。</div>
       </div>
@@ -3299,7 +3312,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
 <script>
 // 平台裡的簡報頁（嵌入）如果程式出錯，在畫面上方顯示一條紅色提示（不然只會一片空白，看不出哪裡壞了）
 (function(){
-  if(!/[?&]embed=1/.test(location.search)) return;
+  if(!/[?&]embed=1/.test(location.search) || /[?&]role=student(&|$)/.test(location.search)) return;   // 學生不需要看到程式錯誤，由 stuWait 處理
   var shown = 0;
   function show(msg){
     if(shown++ > 2) return;
@@ -3317,34 +3330,22 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
 <script type="module">
 (async function(){
   try{
-    var mods = await Promise.all([
-      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js"),
-      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js"),
-      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js")
-    ]);
+    var fbC = await window.mmFBConnect(), mods = fbC.mods;
     var appMod = mods[0], dbMod = mods[1], authMod = mods[2];
-    var fbApp = appMod.initializeApp(window.FIREBASE_CONFIG);
-    window.db = dbMod.getDatabase(fbApp);
+    var fbApp = fbC.app;
+    window.db = fbC.db;
     window.ref = dbMod.ref; window.onValue = dbMod.onValue; window.set = dbMod.set;
     window.update = dbMod.update; window.onDisconnect = dbMod.onDisconnect; window.goOffline = dbMod.goOffline; window.goOnline = dbMod.goOnline;
     window.serverTimestamp = dbMod.serverTimestamp; window.get = dbMod.get; window.runTransaction = dbMod.runTransaction;
     window.push = dbMod.push; window.remove = dbMod.remove;
-    window.auth = authMod.getAuth(fbApp);
+    window.auth = fbC.auth;
     window.mmAuthApi = authMod;
-    // 先看看有沒有上次留下來的登入（例如老師的 Firebase 帳號），有就沿用；沒有才用匿名登入
-    var firstUser = await new Promise(function(resolve){ var un = authMod.onAuthStateChanged(window.auth, function(u){ try{ if(un) un(); }catch(e){} resolve(u); }); });
-    if(!firstUser){
-      await new Promise(function(resolve, reject){
-        authMod.onAuthStateChanged(window.auth, function(user){ if(user) resolve(user); });
-        authMod.signInAnonymously(window.auth).catch(reject);
-      });
-    }
     window.__firebaseReady = true;
     window.dispatchEvent(new Event("firebase-bridge-ready"));
     // 2026-10-01：Firebase Storage（存大型媒體，例如匯入簡報裡的音檔）。不影響主流程：載不到（離線、或專案沒開 Storage）
     // 就只是「音檔只存在這台裝置」，不會讓整個 Firebase 連線失敗。
     try{
-      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-storage.js").then(function(sm){
+      Promise.resolve(mods[3]).then(function(sm){
         // Firebase Storage 沒有回應時（例如專案沒開通、被擋住），官方 SDK 會在背景重試長達 10 分鐘才放棄，畫面看起來就是「一直卡住不動」。
         // 這裡加上逾時：小檔案 30 秒（大檔案依大小加長）沒完成就當作失敗，馬上回報原因。
         var tmo = function(pr, ms, what){ return new Promise(function(res, rej){ var t = setTimeout(function(){ var e = new Error(what + "逾時：雲端檔案儲存沒有回應（可能尚未開通、被網路擋住或網路太慢）"); e.code = "timeout"; rej(e); }, ms); pr.then(function(v){ clearTimeout(t); res(v); }, function(e){ clearTimeout(t); rej(e); }); }); };
@@ -4239,6 +4240,7 @@ window.mmTA = (function(){
   function applyTheme(bgMode, accentColor, syncToFirebase){
     if(syncToFirebase === undefined) syncToFirebase = true;
     var root = document.documentElement;
+    if(bgMode === "dark" && /[?&]role=student(&|$)/.test(location.search)) bgMode = "light";   // 老師的深色主題不帶給學生：手機上整片深色，看起來就像黑畫面
 
     if(bgMode === "dark"){
       root.style.setProperty("--paper", "#221C17"); root.style.setProperty("--surface", "#2C2520");
@@ -6365,7 +6367,7 @@ window.mmTA = (function(){
   function showTimeUpOverlay(){
     if(document.getElementById("timeup-overlay")) return;
     var ov = document.createElement("div"); ov.id = "timeup-overlay";
-    ov.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(20,20,18,.82);display:flex;align-items:center;justify-content:center;padding:20px;";
+    ov.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;background:rgba(20,20,18,.82);display:flex;align-items:center;justify-content:center;padding:20px;";
     ov.innerHTML = '<div style="background:#fff;color:#2b2622;border-radius:24px;padding:36px 44px;max-width:520px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);">' +
       '<div style="font-size:64px;line-height:1;">⏰</div>' +
       '<div style="font-size:30px;font-weight:800;margin:14px 0 6px;color:#B23B32;">時間到！Time\'s up!</div>' +
@@ -7489,7 +7491,7 @@ window.mmTA = (function(){
       '.frame{--k:1;width:calc(var(--W) * 1px * var(--k));height:calc(var(--H) * 1px * var(--k));border:2px solid rgba(232,130,90,.42);border-radius:14px;overflow:hidden;margin:0 auto;background:#fff}' +
       '.scaler{transform:scale(var(--k));transform-origin:0 0}' +
       '.canvas{position:relative;overflow:hidden;background:#fff}.canvas>img,.canvas>svg{position:absolute}' +
-      '.canvas .bg{inset:0;width:100%;height:100%;object-fit:contain}.canvas .pic{transform:translate(-50%,-50%);max-width:none}.canvas .ink,.canvas .shp{inset:0;width:100%;height:100%}' +
+      '.canvas .bg{top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain}.canvas .pic{transform:translate(-50%,-50%);max-width:none}.canvas .ink,.canvas .shp{top:0;right:0;bottom:0;left:0;width:100%;height:100%}' +
       '.mt{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;width:max-content}.mt .tl{white-space:pre;min-height:1em}.mt[style*="pre-wrap"] .tl{white-space:pre-wrap}' +
       '.zy-r{display:inline-flex;align-items:center;vertical-align:middle}.zy-s{display:inline-flex;align-items:center;margin-left:.06em;font-size:.36em;font-weight:600;line-height:1;opacity:.88}.zy-col{display:inline-flex;flex-direction:column;align-items:center}.zy-m{display:flex;flex-direction:column;align-items:center}.zy-ch{display:block;line-height:1.02}.zy-n{line-height:1;margin-bottom:.1em}.zy-t{margin-left:.08em;align-self:center}' +
       '.mt:has(ruby){line-height:2.15;padding-top:.3em}.mt ruby{ruby-position:over}.mt rt{font-size:.42em;font-weight:600;opacity:.8;letter-spacing:0}' +
@@ -7789,7 +7791,7 @@ window.mmTA = (function(){
     if(!SLT.box){
       SLT.btn = document.createElement("button"); SLT.btn.id = "slt-btn"; SLT.btn.type = "button"; SLT.btn.onclick = function(){ SLT.open = true; slTransDraw(); };
       SLT.box = document.createElement("div"); SLT.box.id = "slt-box";
-      SLT.box.innerHTML = '<div id="slt-head"><b>📝 中文翻譯 Translation</b><button type="button" id="slt-zo" title="縮小">A−</button><button type="button" id="slt-zi" title="放大">A＋</button><button type="button" id="slt-close">收起 ▾</button></div><div id="slt-typing" style="display:none;padding:6px 12px;font-size:15.5px;background:#FFF8F1;border-bottom:1px solid #EBDDD0;"></div><div id="slt-list"></div>';
+      SLT.box.innerHTML = '<div id="slt-head"><b>🌐 中文翻譯 Translation</b><button type="button" id="slt-zo" title="縮小">A−</button><button type="button" id="slt-zi" title="放大">A＋</button><button type="button" id="slt-close">收起 ▾</button></div><div id="slt-typing" style="display:none;padding:6px 12px;font-size:15.5px;background:#FFF8F1;border-bottom:1px solid #EBDDD0;"></div><div id="slt-list"></div>';
       SLT.box.querySelector("#slt-zo").onclick = function(){ SLT.scale = Math.max(0.6, (SLT.scale || 1) - 0.2); slTransDraw(); };
       SLT.box.querySelector("#slt-zi").onclick = function(){ SLT.scale = Math.min(3, (SLT.scale || 1) + 0.2); slTransDraw(); };
       document.body.appendChild(SLT.btn); document.body.appendChild(SLT.box);
@@ -7808,7 +7810,7 @@ window.mmTA = (function(){
       return '<div class="slt-row"><div>' + slWordHtml(e, mode) + '</div>' + Object.keys(SLT_LANG).filter(function(l){ return langs.indexOf(l) !== -1 && (e.tr || {})[l]; }).map(function(l){ return '<div class="slt-t"><i>' + SLT_LANG[l] + '</i>' + slEsc(e.tr[l]) + '</div>'; }).join("") + '</div>';
     }).join("");
     SLT.box.style.display = SLT.open ? "flex" : "none"; SLT.btn.style.display = SLT.open ? "none" : "block";
-    SLT.btn.innerHTML = '📝 翻譯<br><b>' + ids.length + '</b>';
+    SLT.btn.innerHTML = '🌐 翻譯<br><b>' + ids.length + '</b>';
   }
 
   /* 學生閒置保護：在房間裡超過 10 分鐘沒有動作（滑鼠、觸控、鍵盤都沒動，老師也沒有換頁）就暫停連線，不再接收房間資料，
@@ -7826,7 +7828,7 @@ window.mmTA = (function(){
       off = true;
       try{ if(window.goOffline && window.db) window.goOffline(window.db); }catch(e){}
       ov = document.createElement("div");
-      ov.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(40,34,30,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:22px;text-align:center;cursor:pointer;padding:20px;";
+      ov.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;background:rgba(40,34,30,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:22px;text-align:center;cursor:pointer;padding:20px;";
       ov.innerHTML = '<div style="font-size:44px;">💤</div><div>你已經閒置超過 10 分鐘，連線已暫停。</div><div style="font-size:18px;opacity:.85;">點一下畫面繼續上課<br>You have been idle for 10 minutes. Tap anywhere to continue.</div>';
       ov.addEventListener("pointerdown", function(e){ e.preventDefault(); resume(); });
       ov.addEventListener("keydown", resume);
@@ -7840,7 +7842,45 @@ window.mmTA = (function(){
     }, 15000);
   })();
 
+  /* 學生畫面的等待說明：連線中、老師還沒開始、讀取失敗都用這個，學生任何時候都看得到字，不會是一片空白或黑色 */
+  var stuWaitEl = null;
+  function stuWait(zh, en, btn){
+    if(!isStudent) return;
+    if(!zh){ if(stuWaitEl){ stuWaitEl.remove(); stuWaitEl = null; } return; }
+    if(!stuWaitEl){ stuWaitEl = document.createElement("div"); stuWaitEl.id = "stu-wait"; stuWaitEl.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#FAF7F2;color:#2B2320;font-size:19px;line-height:1.7;"; document.body.appendChild(stuWaitEl); }
+    stuWaitEl.innerHTML = '<div><div>' + escapeHtml(zh) + '</div><div style="font-size:15.5px;color:#6B5F55;">' + escapeHtml(en || "") + '</div>' + (btn ? '<button type="button" class="btn btn-primary" style="margin-top:14px;font-size:18px;padding:12px 28px;">重新載入 Reload</button>' : '') + '</div>';
+    if(btn) stuWaitEl.querySelector("button").onclick = function(){ location.reload(); };
+    if(window.__embedReveal) window.__embedReveal();
+  }
+  var stuGot = false, stuErrN = 0;
+  // 收到房間資料、畫完之後：有內容就收起說明；沒有內容就說清楚現在的狀況
+  function stuAfterRender(err){
+    if(!isStudent) return;
+    stuGot = true;
+    if(err){
+      console.error("學生畫面更新失敗", err);
+      if(stuErrN++ < 2 && !stageEl.children.length){ stuWait("畫面重新整理中…", "Refreshing…"); setTimeout(function(){ try{ lastStageSignature = null; renderStage(); stuAfterRender(); }catch(e){ stuAfterRender(e); } }, 1500); return; }
+      if(!stageEl.children.length) stuWait("這一頁沒有畫出來，請按重新載入。", "This page didn't load. Tap Reload.", true);
+      return;
+    }
+    if(!roomData || !roomData.project) stuWait("老師還沒開始這一段，開始後這裡會自動出現。", "Waiting for your teacher…", true);
+    else if(!getCurrentQInfo()) stuWait("老師正在準備內容，請稍候…", "Your teacher is preparing…");
+    else stuWait(null);
+  }
+  if(isStudent){
+    // 手機鎖住或切到別的 App 再回來：有些手機會把畫布清掉（變黑或變空白），重新連線並重畫一次
+    document.addEventListener("visibilitychange", function(){
+      if(document.hidden || !inRoom()) return;
+      try{ goOnline(db); }catch(e){}
+      setTimeout(function(){ if(roomData && roomData.project && !(document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName))) try{ renderStage(); }catch(e){} }, 300);
+    });
+    window.addEventListener("pageshow", function(e){ if(e.persisted) location.reload(); });
+  }
   function startRoom(rId, role){
+    if(role === "student"){
+      stuWait("連線中…", "Connecting…");
+      setTimeout(function(){ if(!stuGot) stuWait("還在連線…網路比較慢，連上之後會自動打開。", "Still connecting — it will open by itself.", true); }, 10000);
+    }
     activeRoomId = rId; roomRole = role;
     if(role === "teacher"){ setTimeout(function(){ repairRoomMedia(true); }, 5000); }   // 進房間後檢查有沒有學生拿不到的圖片
     if(role === "teacher" && window.parent !== window){ try{ window.parent.postMessage({ mm: "room", id: rId }, "*"); }catch(e){} } // 平台嵌入：通知外殼，學生會自動進房
@@ -7854,6 +7894,13 @@ window.mmTA = (function(){
     }
     onValue(ref(db, "rooms/" + rId), function(snap){
       roomData = snap.val() || {};
+      try{ roomGot(); stuAfterRender(); }catch(erR){ if(!isStudent) throw erR; stuAfterRender(erR); if(window.__embedReveal) window.__embedReveal(); }
+    }, function(er){
+      if(!isStudent){ console.error(er); return; }
+      stuGot = true; stuWait("暫時連不到老師的教室，會自動再試一次。", "Can't reach the class yet — retrying.", true);
+      setTimeout(function(){ location.reload(); }, 8000);
+    });
+    function roomGot(){
       try{ window.__mmNotes.refresh(); }catch(erN){}
       try{ slTransDraw(); }catch(erT){ console.warn("slTransDraw", erT); }
       if(roomData.theme) applyTheme(roomData.theme.bgMode || "light", roomData.theme.accent || "seal", false);
@@ -7880,12 +7927,13 @@ window.mmTA = (function(){
       // 要手動點回大廳再進來才看得到東西
       lobbyView.style.display = "none"; classroomView.style.display = "grid";
       if(roomData.project) document.getElementById("brand-sub").textContent = roomData.project.title;
-      renderTopbar(); renderSidebar(); renderStage(); renderTimerWidget(); refreshExamPicker();
+      if(isStudent){ [renderTopbar, renderSidebar].forEach(function(f){ try{ f(); }catch(eS){ console.warn(eS); } }); renderStage(); [renderTimerWidget, refreshExamPicker].forEach(function(f){ try{ f(); }catch(eS){ console.warn(eS); } }); }   // 旁邊的小東西出錯時，內容照樣要出來
+      else { renderTopbar(); renderSidebar(); renderStage(); renderTimerWidget(); refreshExamPicker(); }
       if(window.__attempt) attemptBarRender();
       if(window.__grade) gradeBarRender();
       if(window.__capture && !window.__captureStarted && roomData.project){ window.__captureStarted = true; setTimeout(runCaptureJob, 1500); }
       if(window.__embedReveal) setTimeout(window.__embedReveal, 80);
-    });
+    }
     onValue(ref(db, "roomCursors/" + rId), function(snap){ lastCursorsData = snap.val(); renderMultiCursors(lastCursorsData); });
     // 游標資料帶有時間：很久沒動（或上次上課殘留、對方已經關掉頁面）的游標不要一直留在畫面上，每 5 秒清一次
     if(!window.__cursorPruneTimer) window.__cursorPruneTimer = setInterval(function(){ if(lastCursorsData) renderMultiCursors(lastCursorsData); }, 5000);
@@ -8012,7 +8060,7 @@ window.mmTA = (function(){
   var chatOpen = false;
   var chatListenerRoomId = null;
   var chatLastSeenTs = 0;
-  var EMOJI_ONLY_RE = /^(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}|\s)+$/u;
+  var EMOJI_ONLY_RE = null; try{ EMOJI_ONLY_RE = new RegExp("^(?:\\p{Emoji_Presentation}|\\p{Extended_Pictographic}|\\s)+$", "u"); }catch(e){ EMOJI_ONLY_RE = /^[\ud83c-\ud83e\udc00-\udfff\u2600-\u27bf\ufe0f\u200d\s]+$/; }   // 舊瀏覽器看不懂 \p{…}，寫死的話整份程式都不會跑
 
   function ensureReactionUI(){
     if(chatBubbleBtn){ chatBubbleBtn.style.display = "flex"; return; }
@@ -9488,7 +9536,7 @@ window.mmTA = (function(){
 
   /* ===== 大綱檢視（Outline）：一次看全部大題與小題／投影片，可以上下移、選位置移動、點進去、編輯、隱藏 ===== */
   function mvPick(title, optsHtml, onOk){
-    var ov = document.createElement("div"); ov.style.cssText = "position:fixed;inset:0;z-index:30000;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;";
+    var ov = document.createElement("div"); ov.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:30000;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;";
     ov.innerHTML = '<div style="background:var(--surface,#fff);border-radius:14px;padding:18px 20px;width:min(460px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.3);"><div style="font-weight:700;margin-bottom:10px;">' + title + '</div><select id="mvp-sel" style="width:100%;padding:8px;font-size:15px;">' + optsHtml + '</select><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button type="button" class="btn btn-ghost" id="mvp-no">取消 Cancel</button><button type="button" class="btn primary" id="mvp-ok">移動 Move</button></div></div>';
     document.body.appendChild(ov);
     ov.querySelector("#mvp-no").onclick = function(){ ov.remove(); };
@@ -9592,7 +9640,7 @@ window.mmTA = (function(){
         '<button type="button" class="tb-row ss-hidesel" style="cursor:pointer;margin:0;padding:3px 10px;"' + (pk.length ? '' : ' disabled') + ' title="選取的投影片：學生看不到、翻頁跳過">隱藏選取</button><button type="button" class="tb-row ss-showsel" style="cursor:pointer;margin:0;padding:3px 10px;"' + (pk.length ? '' : ' disabled') + '>顯示選取</button>' +
         '<span style="width:100%;height:0;"></span>' +
         '<button type="button" class="tb-row ss-undo" style="cursor:pointer;margin:0;padding:3px 10px;" title="Ctrl／⌘＋Z">↶ 復原</button><button type="button" class="tb-row ss-redo" style="cursor:pointer;margin:0;padding:3px 10px;" title="Ctrl／⌘＋Shift＋Z">↷ 重做</button>' +
-        '<button type="button" class="tb-row ss-copy" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="複製選取的投影片，可以貼在這裡或別一課的簡報">📋 複製</button><button type="button" class="tb-row ss-cut" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="剪下選取的投影片，再按貼上放到新位置">✂ 剪下</button><button type="button" class="tb-row ss-paste" style="cursor:pointer;margin:0;padding:3px 10px;" title="貼在選取的最後一張後面（沒有選就貼在目前這張後面）">📥 貼上' + (clipN ? '（' + clipN + ' 張）' : '') + '</button>' +
+        '<button type="button" class="tb-row ss-copy" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="複製選取的投影片，可以貼在這裡或別一課的簡報">📋 複製</button><button type="button" class="tb-row ss-cut" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="剪下選取的投影片，再按貼上放到新位置">✂ 剪下</button><button type="button" class="tb-row ss-paste" style="cursor:pointer;margin:0;padding:3px 10px;" title="貼在選取的最後一張後面（沒有選就貼在目前這張後面）">📋 貼上' + (clipN ? '（' + clipN + ' 張）' : '') + '</button>' +
         '<button type="button" class="tb-row ss-delsel" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="刪除選取的投影片">🗑 刪除</button><button type="button" class="tb-row ss-up" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片整批往前移一格">◀ 前移一格</button><button type="button" class="tb-row ss-dn" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片整批往後移一格">▶ 後移一格</button><button type="button" class="tb-row ss-first" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片移到所在章節的最前面">⏮ 移到最前</button><button type="button" class="tb-row ss-last" style="cursor:pointer;margin:0;padding:3px 10px;"' + dis + ' title="選取的投影片移到所在章節的最後面">⏭ 移到最後</button><select class="ss-tosec" style="padding:3px 6px;width:auto;max-width:220px;"' + (pk.length ? '' : ' disabled') + ' title="把選取的投影片搬到別的章節（放在該章節最後）"><option value="">移到章節…</option>' + keys.map(function(k){ return '<option value="' + k + '">' + escapeHtml(secs[k].title) + '</option>'; }).join("") + '</select>' +
         '<span style="color:var(--ink-soft);font-size:13px;">隱藏的投影片學生看不到、翻頁會跳過、老師仍看得到（變淡）。先勾選卡片右上角的「選」，再按上面的按鈕就能整批複製、剪下、貼上、刪除或移動；也可以直接拖著其中一張，整批一起搬到想放的位置。</span>';
       bar.querySelector(".ss-all").onclick = function(){ flatOrder.forEach(function(id){ picked[id] = true; }); render(); };
@@ -9883,10 +9931,11 @@ window.mmTA = (function(){
         }
       };
     }
+    function pvIc(n){ return '<img src="' + new URL("icons/" + n, location.href).href + '" alt="" style="width:1.2em;height:1.2em;vertical-align:-.25em;object-fit:contain;">'; }   // 跟工具列同一組圖示
     var css = 'body{margin:0;font-family:MM Latin,Iansui,serif;background:#1c211e;color:#f4efe6;display:flex;flex-direction:column;height:100vh;overflow:hidden}header{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#2a312d;flex-wrap:wrap}header b{flex:1;font-size:17px;min-width:120px}#timer{font-size:24px;font-variant-numeric:tabular-nums;font-weight:800}button{font:inherit;font-weight:700;padding:7px 13px;border-radius:10px;border:1.5px solid #8a9a90;background:#3a443e;color:#fff;cursor:pointer}button:hover{border-color:#e8825a}#exit{background:#B23B32;border-color:#B23B32}.tools{display:flex;gap:6px;align-items:center;padding:6px 14px;background:#232a26;flex-wrap:wrap}.tl.on{background:#e8825a;border-color:#e8825a}#col{width:38px;height:32px;padding:0;border:none;background:none}.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;padding:8px}.wrap{position:relative;max-width:100%;max-height:100%;display:flex}#big{max-width:100%;max-height:calc(100vh - 330px);min-height:120px;background:#fff;border-radius:6px;display:block;object-fit:contain}#ov{position:absolute;touch-action:none}.bottom{display:flex;gap:12px;padding:8px 14px;background:#232a26;align-items:stretch;max-height:150px}#note{flex:1;white-space:pre-wrap;font-size:17px;line-height:1.5;background:#fff8e6;color:#2b2b2b;border-radius:10px;padding:8px 12px;overflow:auto}.nx{display:flex;flex-direction:column;gap:2px;font-size:13.5px;color:#9fb0a5;max-width:210px}.nx img{width:180px;border-radius:6px;background:#fff}.nav{display:flex;gap:10px;padding:8px 14px;background:#2a312d}.nav button{flex:1;font-size:18px;padding:10px}';
     var html = '<!doctype html><html lang="zh-Hant"><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&display=swap"><style>@font-face{font-family:"MM Latin";src:local("Times New Roman"),local("TimesNewRomanPSMT"),local("Times");unicode-range:U+0000-02AF,U+0300-036F,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F;}@font-face{font-family:"MM Latin";font-weight:700;src:local("Times New Roman Bold"),local("TimesNewRomanPS-BoldMT"),local("Times Bold"),local("Times-Bold");unicode-range:U+0000-02AF,U+0300-036F,U+1E00-1EFF,U+2000-206F,U+20A0-20CF,U+2100-214F;}</style><meta charset="utf-8"><title>簡報者檢視</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>' + css + '</style></head><body>' +
       '<header><b id="t">簡報者檢視</b><span id="pos" style="font-size:14.5px;color:#c9d4cc"></span><span id="timer">00:00</span><button id="tp">暫停</button><button id="tr">歸零</button><button id="exit" title="關閉這個視窗，回到放映視窗">✕ 結束簡報者檢視</button></header>' +
-      '<div class="tools"><button class="tl" data-t="none" title="指標（不畫）">🖱 指標</button><button class="tl" data-t="laser" title="雷射筆（L）：放映視窗會出現紅點">🔴 雷射筆</button><button class="tl" data-t="pen" title="筆：直接畫在投影片上">🖊 筆</button><input type="color" id="col" value="#E53935" title="筆的顏色"><button class="tl" data-t="hl" title="螢光筆">🖍 螢光筆</button><button class="tl" data-t="erase" title="橡皮擦：點到的筆跡整條擦掉">🧽 橡皮擦</button><span style="flex:1"></span><span style="font-size:13.5px;color:#9fb0a5">在下面的投影片上操作，放映視窗會同步看到</span></div>' +
+      '<div class="tools"><button class="tl" data-t="none" title="指標（不畫）">🖱 指標</button><button class="tl" data-t="laser" title="雷射筆（L）：放映視窗會出現紅點">🔴 雷射筆</button><button class="tl" data-t="pen" title="筆：直接畫在投影片上">' + pvIc("tool-pen.png") + ' 筆</button><input type="color" id="col" value="#E53935" title="筆的顏色"><button class="tl" data-t="hl" title="螢光筆">🖍 螢光筆</button><button class="tl" data-t="erase" title="橡皮擦：點到的筆跡整條擦掉">' + pvIc("tool-eraser.png") + ' 橡皮擦</button><span style="flex:1"></span><span style="font-size:13.5px;color:#9fb0a5">在下面的投影片上操作，放映視窗會同步看到</span></div>' +
       '<div class="stage"><div class="wrap"><img id="big" alt=""><canvas id="ov"></canvas></div></div>' +
       '<div class="bottom"><div id="note"></div><div class="nx"><span>下一張 Next</span><img id="nimg" alt=""><span id="ntitle"></span></div></div>' +
       '<div class="nav"><button id="pv">◀ 上一步</button><button id="nx">下一步 ▶</button></div>' +
@@ -11294,7 +11343,7 @@ window.mmTA = (function(){
 
   function openMoveSection(secs, secId){
     var keys = getSortedSectionKeys(), cur = keys.indexOf(secId);
-    var ov = document.createElement("div"); ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;";
+    var ov = document.createElement("div"); ov.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;";
     var opts = '<option value="0">移到最前面（第 1 大題）</option>';
     keys.forEach(function(k, i){ if(k === secId) return; opts += '<option value="' + (i + 1) + '">移到「' + escapeHtml(secs[k].title || ("第 " + (i + 1) + " 大題")) + '」的後面</option>'; });
     ov.innerHTML = '<div style="background:var(--surface,#fff);border-radius:14px;padding:18px 20px;width:min(420px,92vw);box-shadow:0 8px 30px rgba(0,0,0,.3);"><div style="font-weight:700;margin-bottom:10px;">移動「' + escapeHtml(secs[secId].title || "") + '」（目前第 ' + (cur + 1) + ' 大題）</div><select id="mv-sel" style="width:100%;padding:8px;font-size:15px;">' + opts + '</select><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button type="button" class="btn btn-ghost" id="mv-no">取消</button><button type="button" class="btn primary" id="mv-ok">移動</button></div></div>';
@@ -12777,7 +12826,7 @@ window.mmTA = (function(){
         '<div class="mmn-tools"><button type="button" data-f="zhuyin" title="選取的字加注音（沒選字＝整張）">注音</button><button type="button" data-f="pinyin" title="選取的字加拼音">拼音</button><button type="button" data-f="both" title="注音＋拼音都加">注音＋拼音</button><button type="button" data-f="off" title="拿掉注音／拼音">清除</button><button type="button" data-a="reading" title="選一個字再按：手動改這個字的讀音（多音字判斷錯的時候用）。畫面上的注音／拼音也可以直接點一下修改">改讀音</button>' +
         '<span class="mmn-sep"></span>' + FC.map(function(c){ return '<i data-c="' + c + '" style="background:' + c + '" title="字的顏色"></i>'; }).join("") + '<i data-c="" class="mmn-dc" title="預設顏色">∅</i>' +
         '<span class="mmn-sep"></span><button type="button" data-a="bold" title="粗體"><b>B</b></button></div>' +
-        '<div class="mmn-pen"><button type="button" data-pa="pen" class="on" title="畫筆">✏️ 畫筆</button><button type="button" data-pa="erase" title="橡皮擦：點到或拖過的筆跡會被擦掉">🧽 橡皮擦</button><span class="mmn-sep"></span>' + FC.map(function(c, i){ return '<i data-pc="' + c + '" style="background:' + c + '"' + (i ? '' : ' class="sel"') + ' title="筆的顏色"></i>'; }).join("") + '<span class="mmn-sep"></span><button type="button" data-pw="2">細</button><button type="button" data-pw="4" class="on">中</button><button type="button" data-pw="8">粗</button><span class="mmn-sep"></span><button type="button" data-pa="undo" title="復原上一筆">↶</button><button type="button" data-pa="clear" title="清除全部筆跡">清除</button><button type="button" data-pa="done" title="畫完了">完成</button></div>' +
+        '<div class="mmn-pen"><button type="button" data-pa="pen" class="on" title="畫筆">✏️ 畫筆</button><button type="button" data-pa="erase" title="橡皮擦：點到或拖過的筆跡會被擦掉"><img src="../slides/icons/tool-eraser.png" alt="" style="width:1.2em;height:1.2em;vertical-align:-.25em;object-fit:contain;"> 橡皮擦</button><span class="mmn-sep"></span>' + FC.map(function(c, i){ return '<i data-pc="' + c + '" style="background:' + c + '"' + (i ? '' : ' class="sel"') + ' title="筆的顏色"></i>'; }).join("") + '<span class="mmn-sep"></span><button type="button" data-pw="2">細</button><button type="button" data-pw="4" class="on">中</button><button type="button" data-pw="8">粗</button><span class="mmn-sep"></span><button type="button" data-pa="undo" title="復原上一筆">↶</button><button type="button" data-pa="clear" title="清除全部筆跡">清除</button><button type="button" data-pa="done" title="畫完了">完成</button></div>' +
         '<div class="mmn-main"><div class="mmn-body"><div class="mmn-imgs"></div><div class="mmn-view" title="點一下開始編輯"></div><div class="mmn-edit" spellcheck="false"></div></div><canvas class="mmn-ink"></canvas></div>';
       var view = el.querySelector(".mmn-view"), ed = el.querySelector(".mmn-edit");
       ed.contentEditable = "plaintext-only"; if(ed.contentEditable !== "plaintext-only") ed.contentEditable = "true";
@@ -14149,7 +14198,7 @@ window.mmTA = (function(){
     // hover 顯示 popover 的機制（.tool-btn-v-wrap + .color-popover）。
     vToolbar.innerHTML = `
       <button type="button" class="tool-btn-v" id="btn-canvas-fs" title="投影片放映（全螢幕）：整個畫面都是投影片，工具列浮在上面 Slide show — toolbar floats on top"><span class="tool-btn-v-icon">⛶</span><span class="tool-btn-v-label">放映</span></button>
-      ${!isStudent ? `<button type="button" class="tool-btn-v" id="btn-prep-mode" title="切換到備課版面：完整功能區＋投影片清單（上課中隨時可以切回「上課模式」）"><span class="tool-btn-v-icon">🧰</span><span class="tool-btn-v-label">完整<br>工具</span></button>` : ''}
+      ${!isStudent ? `<button type="button" class="tool-btn-v" id="btn-prep-mode" title="切換到備課版面：完整功能區＋投影片清單（上課中隨時可以切回「上課模式」）"><span class="tool-btn-v-icon">✎</span><span class="tool-btn-v-label">完整<br>工具</span></button>` : ''}
       ${(isMultiSlideDeck || !isStudent) ? `
       <div class="slide-nav-row">
         <button type="button" class="tool-btn-v slide-nav-btn" id="btn-slide-prev" ${slideIndex <= 0 ? 'disabled' : ''} title="上一步／上一頁 Previous step or slide（鍵盤 ←）"><span class="tool-btn-v-icon">◀</span></button>
@@ -15051,7 +15100,7 @@ window.mmTA = (function(){
       rbGroup("show", "上課", [itemNode("fs"), itemNode("present")]);
       rbGroup("show", "畫重點", [rbBtn("🔴", "雷射筆", clickOf(".pt-laser"), "雷射筆（快速鍵 L）"), rbBtn("🖍", "螢光筆", clickOf(".pt-hl"), "螢光筆：半透明黃色粗筆")]);
       if(itemNode("notes")) rbGroup("show", "只有老師看得到", [rbBtn("📝", "備忘稿", clickOf("#btn-notes"), "顯示／隱藏這一頁的備忘稿")]);
-      var ptIc = itemNode("present"); ptIc = ptIc && ptIc.querySelector(".tool-btn-v-icon"); if(ptIc) ptIc.textContent = "⏱";   // 原本跟雷射筆同一個紅點，分不出來
+      var ptIc = itemNode("present"); ptIc = ptIc && ptIc.querySelector(".tool-btn-v-icon"); if(ptIc) ptIc.textContent = "🖥";   // 紅點是雷射筆、碼錶是計時器，都不要跟它們一樣
       // ---- 更多工具 ----
       rbGroup("view", "找東西", [rbBtn("🔎", "尋找和取代", function(){ openFindReplace(); }, "尋找與取代（Ctrl/⌘+H）"), rbBtn("☰", "圖層清單", function(){ toggleLayersPanel(); }, "列出這一頁所有東西：選取、調整上下層、隱藏")]);
       rbGroup("view", "其他", [moreToolsWrap]);
@@ -15117,8 +15166,8 @@ window.mmTA = (function(){
         } else if(!inFs && fsSlots.length){
           fsSlots.forEach(function(s2){ if(s2.ph.parentNode) s2.ph.parentNode.replaceChild(s2.n, s2.ph); }); fsSlots = [];
         }
-        // 放映／上課模式的簡單工具列多一個「籤筒」：直接叫出平台的抽籤畫面（放映中也能抽人）
-        if(inFs && !isStudent && window.parent !== window){
+        // 放映時平台上方列被蓋住，工具列才補一個「籤筒」；平常右上角就有，不重複放
+        if(presenting && !isStudent && window.parent !== window){
           if(!rbDrawBtn){ rbDrawBtn = rbBtn('<img class="tool-btn-v-icon-img" src="../icons/draw-wheel.png" alt="">', "籤筒", function(){ try{ window.parent.postMessage({ mm: "openDraw" }, "*"); }catch(e){} }, "籤筒：從班上同學隨機抽一位"); rbDrawBtn.id = "btn-fs-draw"; }
           if(rbDrawBtn.parentNode !== vToolbar) vToolbar.appendChild(rbDrawBtn);
         } else if(rbDrawBtn && rbDrawBtn.parentNode){ rbDrawBtn.parentNode.removeChild(rbDrawBtn); }
@@ -17212,7 +17261,7 @@ window.mmTA = (function(){
       if(m.kind === "audio" || m.kind === "video") buildAudioBody(h, body); else buildYouTubeBody(h, body);
       if(m.kind !== "audio"){
         var fsBtn = root.querySelector(".media-fs-btn");
-        if(!fsBtn){ fsBtn = document.createElement("button"); fsBtn.type = "button"; fsBtn.className = "media-fs-float"; fsBtn.textContent = "⛶"; fsBtn.title = "全螢幕（Esc 離開）"; body.appendChild(fsBtn); }
+        if(!fsBtn){ fsBtn = document.createElement("button"); fsBtn.type = "button"; fsBtn.className = "media-fs-float"; fsBtn.innerHTML = '<span class="fs-in">⛶</span><span class="fs-out">✕ 回到簡報</span>'; fsBtn.title = "全螢幕（Esc 離開）"; body.appendChild(fsBtn); }
         var isFs = function(){ return document.fullscreenElement === root || document.webkitFullscreenElement === root || root.classList.contains("media-pfs"); };
         var exitFs = function(){ root.classList.remove("media-pfs"); if(document.fullscreenElement === root){ try{ document.exitFullscreen(); }catch(e){} } else if(document.webkitFullscreenElement === root){ try{ document.webkitExitFullscreen(); }catch(e){} } };
         fsBtn.onpointerdown = function(e){ e.stopPropagation(); };
@@ -17226,7 +17275,7 @@ window.mmTA = (function(){
         document.addEventListener("fullscreenchange", fsWatch); document.addEventListener("webkitfullscreenchange", fsWatch);
         fsBtn.onclick = function(e){
           e.stopPropagation();
-          if(isFs()){ exitFs(); syncFs(false); return; }
+          if(isFs()){ exitFs(); syncFs(false); if(isStudent) h.fsOff = true; return; }
           syncFs(true);
           var rq = root.requestFullscreen || root.webkitRequestFullscreen;
           if(rq){ try{ var pr = rq.call(root); if(pr && pr.catch) pr.catch(function(){ root.classList.add("media-pfs"); }); }catch(er){ root.classList.add("media-pfs"); } }
@@ -17295,7 +17344,16 @@ window.mmTA = (function(){
       var shield = null;
       if(isStudent){ shield = document.createElement("div"); shield.className = "media-shield"; body.appendChild(shield); }
       var pending = null, ready = false;
-      function failMsg(){ body.innerHTML = '<div style="padding:16px;color:#fff;font-size:14.5px">無法載入 YouTube（網路或被擋住）<br><a style="color:#ffd" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + m.ytId + '">在新分頁開啟 Open on YouTube</a></div>'; body.style.aspectRatio = "auto"; }
+      // 影片還沒好之前先放封面和說明，不讓學生看到黑框；一直播不出來就給「在 YouTube 打開」
+      var yw = null;
+      function ytWait(txt, link){
+        if(!isStudent) return; if(!txt){ if(yw){ yw.remove(); yw = null; } return; }
+        if(!yw){ yw = document.createElement("div"); yw.className = "yt-wait"; yw.style.backgroundImage = "url(https://i.ytimg.com/vi/" + encodeURIComponent(m.ytId) + "/hqdefault.jpg)"; body.appendChild(yw); }
+        yw.innerHTML = "<span>" + txt + "</span>" + (link ? '<a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + encodeURIComponent(m.ytId) + '">▶ 在 YouTube 打開</a>' : "");
+      }
+      ytWait("影片載入中… Loading");
+      if(isStudent) setTimeout(function(){ if(!ready && yw) ytWait("影片還沒載入好", true); }, 9000);
+      function failMsg(){ if(isStudent){ ytWait("這支影片在這裡播不出來", true); return; } body.innerHTML = '<div style="padding:16px;color:#fff;font-size:14.5px">無法載入 YouTube（網路或被擋住）<br><a style="color:#ffd" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + m.ytId + '">在新分頁開啟 Open on YouTube</a></div>'; body.style.aspectRatio = "auto"; }
       function pubState(playing){ if(Date.now() < h.suppressUntil) return; try{ publishMedia(h, playing, h.player.getCurrentTime()); }catch(e){} }
       h.getPos = function(){ try{ return h.player.getCurrentTime(); }catch(e){ return 0; } };
       h.applyState = function(st){
@@ -17324,7 +17382,7 @@ window.mmTA = (function(){
           playerVars: { controls: isStudent ? 0 : 1, disablekb: 1, rel: 0, modestbranding: 1, playsinline: 1, fs: 0 },
           events: {
             onReady: function(){
-              ready = true;
+              ready = true; ytWait(null);
               if(pending){ var st = pending; pending = null; h.applyState(st); }
               if(!isStudent){
                 h.timer = setInterval(function(){
@@ -17339,6 +17397,7 @@ window.mmTA = (function(){
                 }, 1000);
               }
             },
+            onError: function(){ if(isStudent) failMsg(); },
             onStateChange: function(ev){
               if(isStudent) return;
               if(ev.data === 1) pubState(true);
@@ -17351,11 +17410,22 @@ window.mmTA = (function(){
       });
       function root0(){ return h.root; }
     }
+    function mediaHasPicture(h){
+      if(h.audio) return h.audio.readyState >= 2;
+      try{ var s = h.player && h.player.getPlayerState && h.player.getPlayerState(); return s === 1 || (s === 2 && h.hadPlay); }catch(e){ return false; }
+    }
+    function stuFs(h){
+      var st = h.lastState || {}, pic = mediaHasPicture(h); if(pic) h.hadPlay = true;
+      var stale = st.playing && Date.now() - h.fsAt > 15000;   // 老師播放中每 4 秒會更新一次；太久沒更新＝老師已經離開這一頁
+      h.root.classList.toggle("media-pfs", !!(st.fs && !h.fsOff && pic && !stale));
+    }
     function applyMediaState(h, st){
       if(!h || !st || !h.applyState) return;
       h.lastState = st;
       // 老師按全螢幕：學生也跟著全螢幕（瀏覽器不允許沒有點擊就開原生全螢幕，所以學生端用整頁覆蓋的方式）
-      if(isStudent && h.root && !!st.fs !== !!h.lastFs){ h.lastFs = !!st.fs; h.root.classList.toggle("media-pfs", !!st.fs); }
+      // 學生端只有「影片真的有畫面了」才蓋滿整頁；播不出來、老師已經離開（很久沒有更新）、或學生自己按了離開，就看得到原本的簡報，不會是一整片黑
+      if(isStudent && h.root && st.seq !== h.fsSeq){ h.fsSeq = st.seq; h.fsAt = Date.now(); }
+      if(isStudent && h.root){ if(!st.fs) h.fsOff = false; stuFs(h); if(st.fs && !h.fsTimer) h.fsTimer = setInterval(function(){ if(!h.root.isConnected){ clearInterval(h.fsTimer); h.fsTimer = null; return; } stuFs(h); }, 1000); }
       if(st.seq === h.lastSeq) return;
       if(st.by === deviceInstanceId){ h.lastSeq = st.seq; return; }
       h.lastSeq = st.seq;
@@ -18392,7 +18462,7 @@ window.mmTA = (function(){
       renderImages();
       var cb = cWrap.getBoundingClientRect(), er = el.getBoundingClientRect();
       var bx = (er.left - cb.left) / cb.width * 100, by = (er.top - cb.top) / cb.height * 100, bw = er.width / cb.width * 100, bh = er.height / cb.height * 100;
-      var ui = document.createElement("div"); ui.className = "crop-ui"; ui.style.cssText = "position:absolute;inset:0;z-index:9500;touch-action:none;";
+      var ui = document.createElement("div"); ui.className = "crop-ui"; ui.style.cssText = "position:absolute;top:0;right:0;bottom:0;left:0;z-index:9500;touch-action:none;";
       ui.innerHTML = '<div class="cp-dim" data-d="t"></div><div class="cp-dim" data-d="b"></div><div class="cp-dim" data-d="l"></div><div class="cp-dim" data-d="r"></div><div class="cp-frame"></div>' +
         ["nw", "n", "ne", "e", "se", "s", "sw", "w"].map(function(h){ return '<div class="cp-h" data-h="' + h + '"></div>'; }).join("") +
         '<div class="cp-bar"><span>拖曳四邊或四角決定要留下的範圍</span><button type="button" data-c="ok">✓ 完成</button><button type="button" data-c="reset">重設</button><button type="button" data-c="cancel">✕ 取消</button></div>';
@@ -19453,7 +19523,7 @@ window.mmTA = (function(){
         rows.push({ t: "⧉ 複製", k: "Ctrl/⌘ C", f: function(){ copySelection(); mcToast2("已複製"); } });
       }
       rows.push({ t: "📋 貼上", k: "Ctrl/⌘ V", f: function(){ if(hasClip){ window.__mmPastePos = null; pasteSelClip(); } else pasteFromSystem(false, { x: p.x, y: p.y }); } });
-      rows.push({ t: "🖼 貼上圖片（來自剪貼簿）", f: function(){ pasteFromSystem(true, { x: p.x, y: p.y }); }, em: true });
+      rows.push({ t: "📋 貼上圖片（來自剪貼簿）", f: function(){ pasteFromSystem(true, { x: p.x, y: p.y }); }, em: true });
       if(hasSel){
         rows.push({ sep: 1 });
         if(one && one.k === "image"){ var im = images.find(function(x){ return x.id === one.id; }); if(im){ rows.push({ t: "✂ 裁剪圖片", f: function(){ startCropEdit(im); } }); rows.push({ t: "🪄 去背", f: function(){ openRemoveBg(im); } }); } }
@@ -20786,7 +20856,7 @@ window.mmTA = (function(){
       var html5 = '<div class="bg5-head"><div><b>' + escapeHtml(q.title || "賓果卡") + '</b>' + (q.desc ? '<div class="bg5-note">' + escapeHtml(q.desc) + '</div>' : '') + '</div></div><div class="bg5-status"><button type="button" class="bg5-qbtn" data-a="demo" title="How to play">▶ 操作示範 Demo</button>' + status + (demoOpen ? bingoDemoHtml() : '') + (msg ? '<div class="bg5-warn">' + escapeHtml(msg) + '</div>' : '') + '</div>' +
         '<div class="bg5-body"><div class="bg5-bank"><div class="bg5-cap">生詞表 Word list（' + words.length + '）</div><div class="bg5-words">' + bank + '</div></div>' +
         '<div class="bg5-cardwrap"><div class="bg5-grid">' + grid + '</div>' +
-        (playing ? '' : '<div class="bg5-btns">' + (rec.ready ? '<button type="button" class="btn btn-sm" data-a="unready">修改卡片 Edit card</button>' : '<button type="button" class="btn btn-sm" data-a="rand">🎲 隨機填滿剩下的格子 Fill the rest randomly</button><button type="button" class="btn btn-sm btn-ghost" data-a="clearcell">清掉這一格 Clear square</button><button type="button" class="btn btn-sm btn-ghost" data-a="clearall">全部清空 Clear all</button><button type="button" class="btn btn-sm btn-primary" data-a="ready"' + (filled < 25 ? ' disabled' : '') + '>我填好了 Done</button>') + '</div>') + '</div></div>';
+        (playing ? '' : '<div class="bg5-btns">' + (rec.ready ? '<button type="button" class="btn btn-sm" data-a="unready">修改卡片 Edit card</button>' : '<button type="button" class="btn btn-sm" data-a="rand">🔀 隨機填滿剩下的格子 Fill the rest randomly</button><button type="button" class="btn btn-sm btn-ghost" data-a="clearcell">清掉這一格 Clear square</button><button type="button" class="btn btn-sm btn-ghost" data-a="clearall">全部清空 Clear all</button><button type="button" class="btn btn-sm btn-primary" data-a="ready"' + (filled < 25 ? ' disabled' : '') + '>我填好了 Done</button>') + '</div>') + '</div></div>';
       // 別人點格子、填卡也會讓全班的畫面重畫；我的卡片沒變就不要換掉整個畫面（少閃、少卡，也避免瀏覽器自動翻譯來回覆蓋）
       if(wrap.__bg5 !== html5){ wrap.innerHTML = html5; wrap.__bg5 = html5; }
       wrap.onclick = function(e){
@@ -20833,7 +20903,7 @@ window.mmTA = (function(){
       var bingoMap = pg().bingo || {}, wins = pg().bingoWins || {}, sids = Object.keys(bingoMap);
       var drawName = lastDrawPick ? lastDrawPick.name : "", names = [], seenN = {};
       sids.forEach(function(k){ var n = bingoMap[k].name; if(n && !seenN[n]){ seenN[n] = 1; names.push(n); } });
-      var opts = '<option value="">（先不記是誰說的）</option>' + (drawName ? '<option value="__draw"' + (whoSel === "__draw" || (!whoSel && drawName) ? ' selected' : '') + '>🎡 籤筒剛抽到：' + escapeHtml(drawName) + '</option>' : '') + names.map(function(n){ return '<option value="' + escapeHtml(n) + '"' + (whoSel === n ? ' selected' : '') + '>' + escapeHtml(n) + '</option>'; }).join("") + '<option value="__other"' + (whoSel === "__other" ? ' selected' : '') + '>其他（自己打）…</option>';
+      var opts = '<option value="">（先不記是誰說的）</option>' + (drawName ? '<option value="__draw"' + (whoSel === "__draw" || (!whoSel && drawName) ? ' selected' : '') + '>籤筒剛抽到：' + escapeHtml(drawName) + '</option>' : '') + names.map(function(n){ return '<option value="' + escapeHtml(n) + '"' + (whoSel === n ? ' selected' : '') + '>' + escapeHtml(n) + '</option>'; }).join("") + '<option value="__other"' + (whoSel === "__other" ? ' selected' : '') + '>其他（自己打）…</option>';
       var chips = words.map(function(w){
         var c = calledW[w]; return '<button type="button" class="bg5-tw' + (c ? ' called' : '') + '" data-w="' + escapeHtml(w) + '" title="' + (c ? '再點一下取消這一個' : '點一下＝這個詞唸過了（記下順序和是誰說的）') + '">' + (c ? '<span class="bg5-n">' + c.n + '</span>' : '') + escapeHtml(w) + (c && c.by ? '<small>' + escapeHtml(c.by) + '</small>' : '') + '</button>';
       }).join("");
@@ -20936,7 +21006,7 @@ window.mmTA = (function(){
         h = stuPanel(s0, mine, false);
       } else {
         var cur = st().t;
-        h += '<div class="th-ctl"><button type="button" class="btn btn-sm" data-d="-5">−5</button><button type="button" class="btn btn-sm" data-d="-1">−1</button><button type="button" class="btn btn-sm" data-d="-0.1">−0.1</button><button type="button" class="btn btn-sm" data-d="0.1">＋0.1</button><button type="button" class="btn btn-sm" data-d="1">＋1</button><button type="button" class="btn btn-sm" data-d="5">＋5</button><button type="button" class="btn btn-sm" data-a="rand">🎲 隨機 Random</button></div>';
+        h += '<div class="th-ctl"><button type="button" class="btn btn-sm" data-d="-5">−5</button><button type="button" class="btn btn-sm" data-d="-1">−1</button><button type="button" class="btn btn-sm" data-d="-0.1">−0.1</button><button type="button" class="btn btn-sm" data-d="0.1">＋0.1</button><button type="button" class="btn btn-sm" data-d="1">＋1</button><button type="button" class="btn btn-sm" data-d="5">＋5</button><button type="button" class="btn btn-sm" data-a="rand">🔀 隨機 Random</button></div>';
         h += '<div class="th-ctl"><button type="button" class="btn btn-sm' + (s0.auto ? ' btn-primary' : '') + '" data-a="auto">' + (s0.auto ? '⏸ 停止自動變化 Stop auto' : '▶ 自動變化 Auto change') + '</button><button type="button" class="btn btn-sm' + (s0.showNum ? ' btn-primary' : '') + '" data-a="num">' + (s0.showNum ? '學生看得到數字 Number shown' : '隱藏數字（學生要看溫度計）Number hidden') + '</button><button type="button" class="btn btn-sm' + (s0.reveal ? ' btn-primary' : '') + '" data-a="reveal">' + (s0.reveal ? '已公布答案 Revealed' : '公布答案 Reveal') + '</button></div>';
         h += '<div style="margin-top:10px;padding:10px 12px;border:1.5px dashed var(--line,#c9b8a5);border-radius:12px;"><div class="bg5-cap">👀 學生看到的畫面 What students see</div><div style="pointer-events:none;opacity:.92;">' + stuPanel(s0, null, true) + '</div></div>';
         var ids = Object.keys(ans).filter(function(k){ return k !== "teacher"; });
@@ -21055,10 +21125,10 @@ window.mmTA = (function(){
       var prev = document.createElement("div"); prev.className = "hanzi-teacher-placeholder";
       prev.innerHTML = '<div style="font-size:13px;color:var(--ink-soft);margin-bottom:6px;">👀 學生看到的畫面（預覽）：學生會在下面的九宮格裡寫字</div>' +
         '<div style="position:relative;width:min(360px,80%);aspect-ratio:1/1;background:#fff;border:2px solid var(--line,#d8cbb8);border-radius:10px;margin:0 auto;overflow:hidden;">' +
-        '<div style="position:absolute;inset:6%;border:1.5px solid #e2a99a;"></div>' +
+        '<div style="position:absolute;top:6%;right:6%;bottom:6%;left:6%;border:1.5px solid #e2a99a;"></div>' +
         '<div style="position:absolute;left:50%;top:6%;bottom:6%;border-left:1.5px dashed #e2a99a;"></div>' +
         '<div style="position:absolute;top:50%;left:6%;right:6%;border-top:1.5px dashed #e2a99a;"></div>' +
-        '<div style="position:absolute;inset:6%;background:linear-gradient(45deg,transparent calc(50% - .75px),#efd5cc calc(50% - .75px),#efd5cc calc(50% + .75px),transparent calc(50% + .75px)),linear-gradient(-45deg,transparent calc(50% - .75px),#efd5cc calc(50% - .75px),#efd5cc calc(50% + .75px),transparent calc(50% + .75px));"></div></div>' +
+        '<div style="position:absolute;top:6%;right:6%;bottom:6%;left:6%;background:linear-gradient(45deg,transparent calc(50% - .75px),#efd5cc calc(50% - .75px),#efd5cc calc(50% + .75px),transparent calc(50% + .75px)),linear-gradient(-45deg,transparent calc(50% - .75px),#efd5cc calc(50% - .75px),#efd5cc calc(50% + .75px),transparent calc(50% + .75px));"></div></div>' +
         '<p class="hanzi-teacher-hint">點左側「👀 查看全班寫字」可以看全班縮圖牆，點縮圖能放大看單一學生。</p>';
       stageArea.appendChild(prev);
 
@@ -21987,8 +22057,12 @@ window.mmTA = (function(){
   /* ================== 啟動流程（大廳 / 學生加入房間） ================== */
   function joinAsStudent(){
     // 網址已經帶著名字（平台學生直接進房）時，這裡會在雲端連線準備好之前就被呼叫，要先等 Firebase 就緒
+    stuWait("連線中…", "Connecting…");
     waitForFirebase().then(function(ready){
-      if(!ready){ alert("無法連線到雲端服務，請檢查網路後重新整理。\nCan't reach the cloud service — check your connection and reload."); return; }
+      if(!ready){   // 背景會一直重試，連上了就自動進去
+        stuWait("還在連線…網路比較慢，連上之後會自動打開。", "Still connecting — it will open by itself.", true);
+        window.addEventListener("firebase-bridge-ready", joinAsStudent, { once: true }); if(window.__firebaseFailed) setTimeout(function(){ location.reload(); }, 8000); return;
+      }
       attachPresence(urlRoom, myId, myName);
       startRoom(urlRoom, "student");
     });

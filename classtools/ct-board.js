@@ -3,7 +3,7 @@
   "use strict"; var CT = window.CT, h = CT.h, pad = CT.pad;
 
   // ---- 全功能塗鴉白板 ----
-  CT.add({ id: "paint", cat: "board", icon: "🖍️", name: "塗鴉白板", w: 760, h: 540, build: function(bd, win){
+  CT.add({ id: "paint", cat: "board", icon: "🖊️", name: "塗鴉白板", w: 760, h: 540, build: function(bd, win){
     bd.style.cssText += "display:flex;flex-direction:column;padding:6px;";
     var color = "#222222", size = 4, tool = "pen", bg = "#ffffff", undo = [], drawing = false, last = null;
     var cv = h("canvas", { style: "flex:1;min-height:0;width:100%;border:1.5px solid #d9c9b5;border-radius:10px;touch-action:none;background:#fff;cursor:crosshair;" }), ctx2 = null;

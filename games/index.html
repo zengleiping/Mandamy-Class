@@ -3,6 +3,8 @@
 <head>
 <script src="../storage-safe.js"></script>
 <script src="../firebase-config.js"></script>
+<script src="../fb-boot.js?v=1"></script>
+<script defer src="../vendor/firebase.js?v=12.18.0"></script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -10,7 +12,7 @@
 <meta name="theme-color" content="#E8825A">
 <title>生詞遊戲｜曼米中文</title>
 <link rel="icon" href="../icons/logo.svg">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&amp;display=swap" media="print" onload="this.media=\'all\'">
 <link rel="stylesheet" href="games.css?v=20261201">
 <script>
   if(/[?&]embed=1(&|$)/.test(location.search)) document.documentElement.classList.add("mg-embed");
@@ -19,26 +21,14 @@
 <script type="module">
 (async function(){
   try{
-    var mods = await Promise.all([
-      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js"),
-      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js"),
-      import("https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js")
-    ]);
-    var fbApp = mods[0].initializeApp(window.FIREBASE_CONFIG);
-    import("https://www.gstatic.com/firebasejs/12.18.0/firebase-storage.js").then(function(sm){
+    var fbC = await window.mmFBConnect(), mods = fbC.mods;
+    var fbApp = fbC.app;
+    Promise.resolve(mods[3]).then(function(sm){
       window.storageApi = { storage: sm.getStorage(fbApp), ref: sm.ref, uploadBytes: sm.uploadBytes, getDownloadURL: sm.getDownloadURL };
     }).catch(function(e){ console.warn("檔案儲存載入失敗", e); });
-    window.db = mods[1].getDatabase(fbApp);
+    window.db = fbC.db;
     window.ref = mods[1].ref; window.get = mods[1].get; window.set = mods[1].set; window.update = mods[1].update; window.onValue = mods[1].onValue; window.onDisconnect = mods[1].onDisconnect;
-    window.auth = mods[2].getAuth(fbApp);
-    // 老師在平台已經登入的話沿用同一個身分；沒有就用匿名登入（學生只要輸入名字）
-    var first = await new Promise(function(resolve){ var un = mods[2].onAuthStateChanged(window.auth, function(u){ try{ if(un) un(); }catch(e){} resolve(u); }); });
-    if(!first){
-      await new Promise(function(resolve, reject){
-        mods[2].onAuthStateChanged(window.auth, function(u){ if(u) resolve(u); });
-        mods[2].signInAnonymously(window.auth).catch(reject);
-      });
-    }
+    window.auth = fbC.auth;
     window.__firebaseReady = true;
   }catch(e){ console.error("Firebase 連線失敗：", e); window.__firebaseFailed = true; }
   window.dispatchEvent(new Event("firebase-bridge-ready"));

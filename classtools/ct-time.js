@@ -15,7 +15,7 @@
     var sty = h("button", { class: "ct-btn", onclick: function(){ style = style === "num" ? "pie" : "num"; CT.save("timer_style", style); paint(); } });
     var ctl = h("div", { class: "ct-row", style: "justify-content:center;" }, [go, h("button", { class: "ct-btn", text: "↺ 重設", onclick: function(){ set(total); } }), sty, h("button", { class: "ct-btn", text: "⛶ 大字", title: "全螢幕大字，點一下或按 Esc 關閉", onclick: openBig })]);
     bd.appendChild(disp); bd.appendChild(pie); bd.appendChild(msg); bd.appendChild(ctl); bd.appendChild(presets); bd.appendChild(adj);
-    if(CT.ctx().openBreak) bd.appendChild(h("div", { class: "ct-row", style: "justify-content:center;" }, [h("button", { class: "ct-btn", text: "🔔 下課鬧鐘（學生畫面也會一起倒數）", onclick: function(){ CT.ctx().openBreak(); } })]));
+    if(CT.ctx().openBreak) bd.appendChild(h("div", { class: "ct-row", style: "justify-content:center;" }, [h("button", { class: "ct-btn", text: "⏰ 下課鬧鐘（學生畫面也會一起倒數）", onclick: function(){ CT.ctx().openBreak(); } })]));
     function pieSvg(){
       var f = Math.max(0, Math.min(1, left / total)), a = f * 2 * Math.PI, R = 100, x = 110 + R * Math.sin(a), y = 110 - R * Math.cos(a), bg = f > 0.5 ? 1 : 0;
       var path = f >= 0.9999 ? '<circle cx="110" cy="110" r="100" fill="#E0524A"/>' : f <= 0 ? "" : '<path d="M110 110 L110 10 A100 100 0 ' + bg + ' 1 ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' Z" fill="#E0524A"/>';
@@ -38,7 +38,7 @@
     function closeBig(){ if(big){ big.remove(); big = null; document.removeEventListener("keydown", esc, true); } }
     function esc(e){ if(e.key === "Escape") closeBig(); }
     function openBig(){
-      closeBig(); big = h("div", { class: "ct-keep", style: "position:fixed;inset:0;z-index:9990;background:#FAF7F2;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;", onclick: closeBig }, [h("div", { style: "font-size:min(30vw,48vh);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;" }), h("div", { class: "ct-muted", style: "margin-top:1em;", text: "點一下或按 Esc 回到原本畫面" })]);
+      closeBig(); big = h("div", { class: "ct-keep", style: "position:fixed;top:0;right:0;bottom:0;left:0;z-index:9990;background:#FAF7F2;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;", onclick: closeBig }, [h("div", { style: "font-size:min(30vw,48vh);font-weight:800;font-variant-numeric:tabular-nums;line-height:1;" }), h("div", { class: "ct-muted", style: "margin-top:1em;", text: "點一下或按 Esc 回到原本畫面" })]);
       document.body.appendChild(big); document.addEventListener("keydown", esc, true); paint();
     }
     win.onClose(function(){ stop(); closeBig(); }); paint();

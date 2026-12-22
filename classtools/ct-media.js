@@ -98,9 +98,9 @@
     var stage = h("div", { style: "flex:1;min-height:0;background:#111;border-radius:10px;overflow:hidden;position:relative;" });
     var inner = h("div", { style: "position:absolute;left:50%;top:50%;transform-origin:center center;" });
     var video = h("video", { autoplay: "true", playsinline: "true", muted: "true", style: "width:100%;height:100%;object-fit:contain;display:block;background:#000;" }); video.muted = true;
-    var frozen = h("canvas", { style: "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;" });
+    var frozen = h("canvas", { style: "position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:contain;display:none;" });
     inner.appendChild(video); inner.appendChild(frozen); stage.appendChild(inner);
-    var info = h("div", { style: "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#ddd;text-align:center;padding:14px;" });
+    var info = h("div", { style: "position:absolute;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#ddd;text-align:center;padding:14px;" });
     stage.appendChild(info);
     var bConn = h("button", { class: "ct-btn pri", text: "📱 開啟手機連線", onclick: openSession });
     var bFreeze = h("button", { class: "ct-btn", text: "⏸ 定格", onclick: toggleFreeze }), bMir = h("button", { class: "ct-btn", text: "↔ 鏡像", onclick: function(){ mirror = !mirror; bMir.classList.toggle("on", mirror); layout(); } }), bRot = h("button", { class: "ct-btn", text: "⟳ 旋轉", onclick: function(){ rot = (rot + 90) % 360; layout(); } });

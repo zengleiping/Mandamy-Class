@@ -11,7 +11,7 @@
       bg: "radial-gradient(ellipse at 30% 20%, #3B3F7A 0%, #1C1F45 45%, #0E1030 100%)",
       deco: function(){
         var s = ""; for(var i = 0; i < 70; i++){ var x = (i * 137.5) % 100, y = (i * 61.8 * 1.7) % 100, r = (i % 5 === 0) ? 2.2 : 1.2; s += '<circle cx="' + x.toFixed(1) + '%" cy="' + y.toFixed(1) + '%" r="' + r + '" fill="#fff" opacity="' + (0.35 + (i % 4) * 0.15) + '"/>'; }
-        return '<svg width="100%" height="100%" style="position:absolute;inset:0">' + s + '<circle cx="88%" cy="82%" r="46" fill="#E8825A" opacity=".55"/><ellipse cx="88%" cy="82%" rx="74" ry="14" fill="none" stroke="#F2C14E" stroke-width="4" opacity=".5"/></svg>';
+        return '<svg width="100%" height="100%" style="position:absolute;top:0;right:0;bottom:0;left:0">' + s + '<circle cx="88%" cy="82%" r="46" fill="#E8825A" opacity=".55"/><ellipse cx="88%" cy="82%" rx="74" ry="14" fill="none" stroke="#F2C14E" stroke-width="4" opacity=".5"/></svg>';
       },
       shape: function(i){
         var c = pick(["#8D7B6A", "#9A8676", "#7E6F63", "#A08A73"], i);
@@ -25,7 +25,7 @@
       bg: "linear-gradient(#9FD3F5 0%, #CFEAFB 60%, #F4FBFF 100%)",
       deco: function(){
         function cloud(x, y, s){ return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')" fill="#fff" opacity=".9"><ellipse cx="0" cy="0" rx="40" ry="22"/><ellipse cx="30" cy="-12" rx="30" ry="24"/><ellipse cx="62" cy="2" rx="34" ry="20"/></g>'; }
-        return '<svg width="100%" height="100%" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0">' + cloud(120, 140, 1.2) + cloud(700, 90, 1) + cloud(480, 380, .8) + cloud(850, 520, 1.1) + '<path d="M0 650 Q250 590 500 640 T1000 630 V700 H0Z" fill="#9CCB86"/></svg>';
+        return '<svg width="100%" height="100%" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" style="position:absolute;top:0;right:0;bottom:0;left:0">' + cloud(120, 140, 1.2) + cloud(700, 90, 1) + cloud(480, 380, .8) + cloud(850, 520, 1.1) + '<path d="M0 650 Q250 590 500 640 T1000 630 V700 H0Z" fill="#9CCB86"/></svg>';
       },
       shape: function(i){
         var c = pick(["#E8825A", "#5B9BD5", "#F2C14E", "#C8607A", "#4C8577", "#9B7BD4"], i);
@@ -38,7 +38,7 @@
       name: "海底泡泡", music: "ocean", dir: -1,
       bg: "linear-gradient(#4FB3C9 0%, #2E8FA8 55%, #1F6F89 100%)",
       deco: function(){
-        return '<svg width="100%" height="100%" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0"><path d="M0 120 Q250 80 500 120 T1000 110" stroke="#fff" stroke-width="3" fill="none" opacity=".25"/><path d="M60 700 Q70 600 50 520 Q40 460 70 400" stroke="#3E9C6E" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M110 700 Q130 620 100 560" stroke="#57B585" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M900 700 Q880 610 910 540 Q930 490 905 430" stroke="#3E9C6E" stroke-width="14" fill="none" stroke-linecap="round"/><ellipse cx="500" cy="700" rx="600" ry="40" fill="#E8D6A8" opacity=".8"/></svg>';
+        return '<svg width="100%" height="100%" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" style="position:absolute;top:0;right:0;bottom:0;left:0"><path d="M0 120 Q250 80 500 120 T1000 110" stroke="#fff" stroke-width="3" fill="none" opacity=".25"/><path d="M60 700 Q70 600 50 520 Q40 460 70 400" stroke="#3E9C6E" stroke-width="14" fill="none" stroke-linecap="round"/><path d="M110 700 Q130 620 100 560" stroke="#57B585" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M900 700 Q880 610 910 540 Q930 490 905 430" stroke="#3E9C6E" stroke-width="14" fill="none" stroke-linecap="round"/><ellipse cx="500" cy="700" rx="600" ry="40" fill="#E8D6A8" opacity=".8"/></svg>';
       },
       shape: function(i){
         var c = pick(["#BFF3FF", "#D9F7FF", "#E6E1FF", "#FFE6F2"], i);
@@ -52,7 +52,7 @@
       bg: "linear-gradient(#FFF6E3 0%, #FCE9C8 100%)",
       deco: function(){
         var s = ""; for(var i = 0; i < 14; i++){ var x = (i * 173) % 1000, y = (i * 97) % 700; s += '<path d="M' + x + ' ' + y + ' q12 -18 26 0 q-12 18 -26 0z" fill="#9CCB86" opacity=".35" transform="rotate(' + (i * 40) + ' ' + x + ' ' + y + ')"/>'; }
-        return '<svg width="100%" height="100%" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0">' + s + '<rect x="0" y="650" width="1000" height="50" fill="#D9A86C" opacity=".6"/></svg>';
+        return '<svg width="100%" height="100%" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" style="position:absolute;top:0;right:0;bottom:0;left:0">' + s + '<rect x="0" y="650" width="1000" height="50" fill="#D9A86C" opacity=".6"/></svg>';
       },
       shape: function(i){
         var k = Math.abs(i) % 4;

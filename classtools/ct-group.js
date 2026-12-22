@@ -33,14 +33,14 @@
 
   CT.cats = [{ id: "play", name: "🎯 上課互動" }, { id: "time", name: "⏰ 時間和秩序" }, { id: "show", name: "🖥 展示和書寫" }, { id: "rare", name: "少用的工具", fold: true }];
   group("play", "🏆", "記分板", [["teamscore", "小組"], ["honor", "個人"]]);
-  group("play", "🎲", "骰子硬幣", [["dice", "骰子"], ["coin", "硬幣"], ["rps", "猜拳"]]);
+  group("play", "🪙", "骰子硬幣", [["dice", "骰子"], ["coin", "硬幣"], ["rps", "猜拳"]]);
   group("time", "⏱️", "計時器", [["timer", "倒數"], ["stopwatch", "碼錶"]]);
   group("time", "🚦", "指令牌", [["light", "紅綠燈"], ["symbols", "活動指令"]]);
   group("time", "📢", "教室聲音", [["db", "音量偵測"], ["noise", "背景音"]]);
   group("show", "🖼️", "播放教材", [["gallery", "圖片"], ["pdf", "PDF"], ["video", "影片"], ["web", "網頁"]]);
   group("show", "📱", "實物投影", [["doccam", "用手機拍"], ["camera", "用電腦鏡頭"]]);
   group("show", "🗒️", "便利貼和貼紙", [["notes", "便利貼"], ["stamp", "貼紙"]]);
-  set("draw", { cat: "play", name: "抽籤" }); set("groups", { cat: "play", name: "分組" }); set("buzz", { cat: "play", name: "手機搶答", live: true }); set("poll", { cat: "play", name: "投票", live: true });
+  set("draw", { cat: "play", name: "籤筒", img: "icons/draw-wheel.png" }); set("groups", { cat: "play", name: "分組" }); set("buzz", { cat: "play", name: "手機搶答", live: true }); set("poll", { cat: "play", name: "投票", live: true });
   set("flow", { name: "今天的流程" }); set("days", { name: "倒數日" });
   set("paint", { cat: "show", name: "白板" }); set("qr", { cat: "show", name: "QR Code" }); set("links", { cat: "show", name: "網站捷徑" }); set("rec", { cat: "show", name: "錄影錄音" });
   set("clock", { cat: "rare", name: "時鐘" }); set("calendar", { cat: "rare" }); set("timetable", { cat: "rare" }); set("contact", { cat: "rare", name: "聯絡簿草稿" }); set("marquee", { cat: "rare", name: "跑馬燈" });

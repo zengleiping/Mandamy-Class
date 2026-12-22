@@ -71,7 +71,7 @@
     var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }, TR = { 1: "rotateX(0) rotateY(0)", 6: "rotateY(180deg)", 2: "rotateY(-90deg)", 5: "rotateY(90deg)", 3: "rotateX(-90deg)", 4: "rotateX(90deg)" };
     var S = 5.2, FACES = [[1, "rotateY(0)"], [6, "rotateY(180deg)"], [2, "rotateY(90deg)"], [5, "rotateY(-90deg)"], [3, "rotateX(90deg)"], [4, "rotateX(-90deg)"]];
     function mk(){ var cube = h("div", { style: "width:" + S + "em;height:" + S + "em;position:relative;transform-style:preserve-3d;transition:transform 1.2s cubic-bezier(.2,.8,.3,1);" });
-      FACES.forEach(function(f){ var face = h("div", { style: "position:absolute;inset:0;background:#fff;border:2px solid #444;border-radius:.6em;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:.5em;box-sizing:border-box;transform:" + f[1] + " translateZ(" + (S / 2) + "em);backface-visibility:hidden;" });
+      FACES.forEach(function(f){ var face = h("div", { style: "position:absolute;top:0;right:0;bottom:0;left:0;background:#fff;border:2px solid #444;border-radius:.6em;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:.5em;box-sizing:border-box;transform:" + f[1] + " translateZ(" + (S / 2) + "em);backface-visibility:hidden;" });
         for(var i = 0; i < 9; i++) face.appendChild(h("i", { style: "place-self:center;width:.95em;height:.95em;border-radius:50%;background:" + (PIPS[f[0]].indexOf(i) >= 0 ? (f[0] === 1 ? "#C0392B" : "#222") : "transparent") + ";" }));
         cube.appendChild(face); });
       cube.style.transform = TR[1]; return cube; }
@@ -88,7 +88,7 @@
   CT.add({ id: "coin", cat: "fun", icon: "🪙", name: "3D 金幣翻轉", w: 380, h: 400, build: function(bd, win){
     var turns = 0, face = 0, res = h("div", { class: "ct-big ct-c", style: "font-size:2.4em;min-height:1.3em;" });
     var coin = h("div", { style: "width:8em;height:8em;position:relative;transform-style:preserve-3d;transition:transform 1.4s cubic-bezier(.2,.8,.3,1);" });
-    function side(txt, rot, bg){ return h("div", { style: "position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:3.6em;font-weight:800;color:#8a5a00;border:.25em solid #E0A82E;box-sizing:border-box;background:" + bg + ";backface-visibility:hidden;transform:" + rot + ";", text: txt }); }
+    function side(txt, rot, bg){ return h("div", { style: "position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:3.6em;font-weight:800;color:#8a5a00;border:.25em solid #E0A82E;box-sizing:border-box;background:" + bg + ";backface-visibility:hidden;transform:" + rot + ";", text: txt }); }
     coin.appendChild(side("正", "rotateY(0)", "radial-gradient(circle at 35% 30%,#FFF1A8,#F2C94C 60%,#D9A21E)")); coin.appendChild(side("反", "rotateY(180deg)", "radial-gradient(circle at 35% 30%,#FFF1A8,#F2C94C 60%,#D9A21E)"));
     var stage = h("div", { style: "display:flex;justify-content:center;perspective:900px;padding:1.4em 0;" }, [coin]);
     bd.appendChild(stage); bd.appendChild(res); bd.appendChild(h("div", { class: "ct-row", style: "justify-content:center;" }, [h("button", { class: "ct-btn pri", style: "font-size:1.2em;", text: "🪙 擲硬幣", onclick: flip })]));
