@@ -180,7 +180,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .mnu-dots{ min-width:36px; height:36px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:0 10px; border-radius:10px; font-weight:700; font-size:15.5px; color:var(--ink-soft); white-space:nowrap; } .mnu-dots:hover, .mnu[open] > .mnu-dots{ background:var(--surface-2); color:var(--ink); }
   .mnu-pop{ position:fixed; z-index:70; min-width:210px; max-width:300px; padding:6px; background:var(--surface); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 24px rgba(0,0,0,.16); }
   .mnu-pop button{ display:block; width:100%; text-align:left; border:0; background:none; padding:9px 12px; border-radius:8px; font:inherit; font-size:15px; font-weight:700; color:var(--ink); cursor:pointer; } .mnu-pop button:hover{ background:var(--surface-2); } .mnu-pop button.del{ color:#B23B32; } .mnu-pop button small{ display:block; font-size:13px; font-weight:400; color:var(--ink-soft); margin-top:1px; }
-  .rm-pop{ width:290px; max-height:calc(100vh - 90px); overflow:auto; } .rm-pop .rm-i, .rm-pop .rm-h{ display:flex; align-items:center; gap:8px; } .rm-n{ margin-left:auto; font-weight:400; font-size:14px; color:var(--ink-soft); } .rm-h::before{ content:"▸"; color:var(--ink-soft); } .rm-y.open .rm-h::before{ content:"▾"; } .rm-s{ display:none; margin:0 0 4px 14px; border-left:2px solid var(--line); padding-left:4px; } .rm-y.open .rm-s{ display:block; } .mnu-pop .rm-i.on{ background:var(--seal-soft,#FBE3D8); color:var(--seal); }
+  .rm-pop{ width:290px; max-height:calc(100vh - 90px); overflow:auto; } .rm-pop .rm-i, .rm-pop .rm-h{ display:flex; align-items:center; gap:8px; } .rm-n{ margin-left:auto; font-weight:400; font-size:14px; color:var(--ink-soft); } .rm-h::before{ content:"▸"; color:var(--ink-soft); } .rm-y.open .rm-h::before{ content:"▾"; } .rm-s{ display:none; margin:0 0 4px 14px; border-left:2px solid var(--line); padding-left:4px; } .rm-y.open .rm-s{ display:block; } .mnu-pop .rm-c{ padding:7px 12px 7px 28px; font-weight:400; } .mnu-pop .rm-c.on{ font-weight:700; } .mnu-pop .rm-i.on{ background:var(--seal-soft,#FBE3D8); color:var(--seal); }
   .mnu-pop hr{ border:0; border-top:1px solid var(--line); margin:5px 4px; }
   .les-head{ display:flex; align-items:center; gap:6px; margin-bottom:12px; } .les-head h2{ font-size:24px; margin:0; } .les-head .les-ren{ border:0; background:none; font-size:15px; padding:6px 8px; border-radius:8px; cursor:pointer; opacity:.65; } .les-head .les-ren:hover{ opacity:1; background:var(--surface-2); }
   .sec-h{ display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; } .sec-h h3{ margin:0; } .sec-h .sp{ flex:1; }
@@ -803,7 +803,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1158";
+var MM_BUILD = "20261222-1159";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -3892,26 +3892,26 @@ function blankStudent(name){ var st = { name: name || "" }; RUBRIC.forEach(funct
 // 這筆記錄屬於哪個年度、哪個學校：先看存下來的班級，舊記錄用班名對；同名的班有好幾個年度時看日期
 function recPlaceFn(){
   var sch = schoolsOf(), byKey = {}, byLab = {};
-  allClassesList().forEach(function(x){ var o = { y: x.sel.s, t: x.sel.t }; byKey[x.sel.s + "|" + x.sel.t + "|" + x.sel.c] = o; recLabelsOfClass(x.sel).forEach(function(l){ (byLab[l] = byLab[l] || []).push(o); }); });
+  allClassesList().forEach(function(x){ var o = { y: x.sel.s, t: x.sel.t, c: x.sel.c }; byKey[x.sel.s + "|" + x.sel.t + "|" + x.sel.c] = o; recLabelsOfClass(x.sel).forEach(function(l){ (byLab[l] = byLab[l] || []).push(o); }); });
   function inYear(y, d){ var m = /(\d{2,3})\s*學年度?(?:.*?第?\s*([12一二上下])\s*學?期)?/.exec((sch[y] || {}).name || ""); if(!m || !d) return false; var a = Number(m[1]) + 1911, mo = Number(d.slice(5, 7)), dy = Number(d.slice(0, 4)) - (mo < 8 ? 1 : 0), first = mo >= 8 || mo === 1; return dy === a && (!m[2] || /[1一上]/.test(m[2]) === first); }
   return function(r){
     var o = byKey[r.classKey]; if(o) return o;
     var c = byLab[r.classLabel] || []; return c.filter(function(x){ return inYear(x.y, r.date); })[0] || c[0] || null;
   };
 }
-function recInScope(pl){ var sc = S.recScope; return !sc || (sc === "?" ? !pl : !!pl && (sc === pl.y || sc === pl.y + "|" + pl.t)); }
-function recScopeName(){ var sc = S.recScope; if(!sc) return ""; if(sc === "?") return "沒有對應班級的記錄"; var a = sc.split("|"), y = schoolsOf()[a[0]]; if(!y) return ""; return y.name + (a[1] && (y.terms || {})[a[1]] ? "　" + y.terms[a[1]].name : ""); }
-// 上方列「記錄與成績」下拉選單：先點年度，再點那個年度裡的學校
+function recInScope(pl){ var sc = S.recScope; return !sc || (sc === "?" ? !pl : !!pl && (sc === pl.y || sc === pl.y + "|" + pl.t || sc === pl.y + "|" + pl.t + "|" + pl.c)); }
+function recScopeName(){ var sc = S.recScope; if(!sc) return ""; if(sc === "?") return "沒有對應班級的記錄"; var a = sc.split("|"), y = schoolsOf()[a[0]]; if(!y) return ""; var t = a[1] && (y.terms || {})[a[1]], c = t && a[2] && (t.classes || {})[a[2]]; if((a[1] && !t) || (a[2] && !c)) return ""; return y.name + (t ? "　" + t.name : "") + (c ? "　" + c.name : ""); }
+// 上方列「記錄與成績」下拉選單：先點年度，再點那個年度裡的學校或班級
 function recMenuHtml(on){
   var sch = schoolsOf(), m = recMap(), at = recPlaceFn(), n = {}, none = 0, all = Object.keys(m), cur = on ? S.recScope || (S.grades ? "" : "all") : null;
-  all.forEach(function(k){ var o = at(m[k]); if(!o){ none++; return; } n[o.y] = (n[o.y] || 0) + 1; var k2 = o.y + "|" + o.t; n[k2] = (n[k2] || 0) + 1; });
+  all.forEach(function(k){ var o = at(m[k]); if(!o){ none++; return; } n[o.y] = (n[o.y] || 0) + 1; var k2 = o.y + "|" + o.t; n[k2] = (n[k2] || 0) + 1; k2 += "|" + o.c; n[k2] = (n[k2] || 0) + 1; });
   var ys = sortedBy(sch, true), op = S.recScope && S.recScope !== "?" ? S.recScope.split("|")[0] : ys.filter(function(y){ return n[y]; })[0] || ys[0];
   var item = function(v, t, c, cls){ return '<button type="button" class="rm-i' + (cls || '') + (cur === v ? ' on' : '') + '" data-recgo="' + esc(v) + '">' + t + (c == null ? '' : '<span class="rm-n">' + c + '</span>') + '</button>'; };
   var h = item("all", "全部記錄", all.length) + '<hr>' + ys.map(function(y){
     var terms = sch[y].terms || {}, ts = sortedBy(terms, false);
-    return '<div class="rm-y' + (y === op ? ' open' : '') + '"><button type="button" class="rm-h" data-recyr="1" aria-expanded="' + (y === op) + '">' + esc(sch[y].name) + '<span class="rm-n">' + (n[y] || 0) + '</span></button><div class="rm-s">' + item(y, ts.length > 1 ? "這個年度全部學校" : "這個年度全部", null) + ts.map(function(t){ return item(y + "|" + t, esc(terms[t].name), n[y + "|" + t] || 0); }).join("") + '</div></div>';
+    return '<div class="rm-y' + (y === op ? ' open' : '') + '"><button type="button" class="rm-h" data-recyr="1" aria-expanded="' + (y === op) + '">' + esc(sch[y].name) + '<span class="rm-n">' + (n[y] || 0) + '</span></button><div class="rm-s">' + item(y, ts.length > 1 ? "這個年度全部學校" : "這個年度全部", null) + ts.map(function(t){ var cl = terms[t].classes || {}; return item(y + "|" + t, esc(terms[t].name), n[y + "|" + t] || 0, " rm-sc") + sortedBy(cl, false).map(function(c){ var k = y + "|" + t + "|" + c; return item(k, esc(cl[c].name), n[k] || 0, " rm-c"); }).join(""); }).join("") + '</div></div>';
   }).join("") + (none ? item("?", "沒有對應班級的記錄", none) : "") + '<hr>' + item("_batch", "⚡ 快速補填") + item("_grades", "📊 跨班成績");
-  return '<details class="mnu"><summary id="recbtn" class="mn' + (on ? ' on' : '') + '" title="選年度和學校">記錄與成績 ▾</summary><div class="mnu-pop rm-pop">' + h + '</div></details>';
+  return '<details class="mnu"><summary id="recbtn" class="mn' + (on ? ' on' : '') + '" title="選年度、學校、班級">記錄與成績 ▾</summary><div class="mnu-pop rm-pop">' + h + '</div></details>';
 }
 function recLabels(ids){ var set = {}; (ids || Object.keys(recMap())).forEach(function(k){ var l = recMap()[k].classLabel; if(l) set[l] = (set[l] || 0) + 1; }); return Object.keys(set).map(function(k){ return { label: k, count: set[k] }; }).sort(function(a, b){ return b.count - a.count; }); }
 function recWeekNo(date, label){
@@ -4060,10 +4060,11 @@ function renderRecords(){
   var ids = pool.filter(function(k){ return f === "all" || (f === "__makeup" ? recNeedsMakeup(m[k]) : m[k].classLabel === f); }).sort(function(a, b){ var d = (m[b].date || "").localeCompare(m[a].date || ""); return d || ((m[b].seq || 0) - (m[a].seq || 0)); });
   var junkN = recDupJunk().length;
   var html = recTabsHtml("list") + (junkN ? '<div class="panel" style="background:#FBEBC8;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div style="flex:1;min-width:220px;"><b>🧹 有 ' + junkN + ' 筆自動產生的記錄重複了</b><div class="note">翻譯機自動存生詞時另外開的、只有生詞沒有分數，跟同一天同一班的課堂記錄重複。</div></div><button class="btn sm primary" data-r="mergejunk">合併到原本的記錄</button></div>' : '') + '<div class="head-row"><div style="flex:1;"><h2>課堂記錄</h2><div class="note">' + (S.recScope ? '<b style="color:var(--ink);">' + esc(recScopeName()) + '</b>　' : '') + (Object.keys(m).length ? '共 ' + pool.length + ' 筆' : '還沒有任何記錄') + (S.recScope ? '　<a href="#" data-r="noscope">看全部</a>' : '') + '</div></div><div><button class="btn primary" data-r="batch">⚡ 快速補填</button> <button class="btn" data-r="new">新增記錄</button> <button class="btn sm" data-r="trend">學生趨勢</button> <button class="btn sm" data-r="review">生詞複習</button> <button class="btn sm" data-r="diary" title="依學生、月份排成學校要交的周記表格（教學內容、評量、學習反應）">📔 教學周記</button> <button class="btn sm" data-r="comments">學期評語</button> <button class="btn sm" data-r="import">匯入舊記錄…</button> <button class="btn sm' + (S.recSel ? ' primary' : '') + '" data-r="selmode">' + (S.recSel ? '結束選取' : '選取刪除') + '</button><input type="file" id="rec-imp" accept=".json,application/json" style="display:none;"></div></div>';
-  var labels = recLabels(pool);
+  var labels = recLabels(pool), oneCls = !!S.recScope && S.recScope.split("|").length === 3;   // 選到一個班：直接看這班的統計，不用再列班級按鈕
+  if(oneCls && labels.length === 1) labels[0].hide = 1;
   var needMk = pool.filter(function(k){ return recNeedsMakeup(m[k]); }).length;
-  if(labels.length) html += '<div class="tools" style="margin-bottom:12px;"><button class="btn sm' + (f === "all" ? ' primary' : '') + '" data-r="filter" data-f="all">全部 ' + pool.length + '</button>' + (needMk ? '<button class="btn sm' + (f === "__makeup" ? ' primary' : '') + '" data-r="filter" data-f="__makeup" style="' + (f === "__makeup" ? '' : 'background:#F7D9D5;color:#B23B32;') + '">待補課 ' + needMk + '</button>' : '') + labels.map(function(l){ return '<button class="btn sm' + (f === l.label ? ' primary' : '') + '" data-r="filter" data-f="' + esc(l.label) + '">' + esc(l.label) + ' ' + l.count + '</button>'; }).join("") + '</div>';
-  if(f !== "all" && f !== "__makeup"){
+  if(labels.length) html += '<div class="tools" style="margin-bottom:12px;"><button class="btn sm' + (f === "all" ? ' primary' : '') + '" data-r="filter" data-f="all">全部 ' + pool.length + '</button>' + (needMk ? '<button class="btn sm' + (f === "__makeup" ? ' primary' : '') + '" data-r="filter" data-f="__makeup" style="' + (f === "__makeup" ? '' : 'background:#F7D9D5;color:#B23B32;') + '">待補課 ' + needMk + '</button>' : '') + labels.filter(function(l){ return !l.hide; }).map(function(l){ return '<button class="btn sm' + (f === l.label ? ' primary' : '') + '" data-r="filter" data-f="' + esc(l.label) + '">' + esc(l.label) + ' ' + l.count + '</button>'; }).join("") + '</div>';
+  if((f !== "all" && f !== "__makeup") || (f === "all" && oneCls)){
     var real = ids.filter(function(k){ return !m[k].isAbsence; }), tot = [];
     real.forEach(function(k){ (m[k].students || []).forEach(function(s){ if(!s.absent) tot.push(stTotal(s)); }); });
     html += '<div class="panel"><div class="tools" style="gap:28px;"><div><b style="font-size:20px;">' + ids.length + '</b><div class="note">已記錄堂數</div></div><div><b style="font-size:20px;">' + (tot.length ? (tot.reduce(function(a, b){ return a + b; }, 0) / tot.length).toFixed(1) : "—") + '</b><div class="note">平均總分</div></div><div><b style="font-size:20px;">' + (ids.length - real.length) + '</b><div class="note">請假／調課</div></div></div></div>';
@@ -7163,7 +7164,7 @@ var TOUR_STEPS = [
   { sel: "#navcls", t: "🏫 班級", d: "建立班級（一對一學生也一樣）、拿給學生的連結、看每一堂課的進度和作業。" },
   { sel: "#libbtn", t: "📚 教材", d: "點開可以直接選要看生詞・語法・課文、簡報，還是練習題。生詞、語法、課文、簡報和測驗題都放在這裡。有現成的《學華語向前走》教材，也可以自己新增課次。" },
   { sel: "#actbtn", t: "🎲 課堂活動", d: "上課時用的遊戲、抽籤、找東西、計時器…選好班級和課次就能開始，學生用自己的手機或電腦加入。" },
-  { sel: "#recbtn", t: "📊 記錄與成績", d: "每堂課上了什麼、學生的作業和考試成績，都在這裡查。點開先選年度，再選學校。" },
+  { sel: "#recbtn", t: "📊 記錄與成績", d: "每堂課上了什麼、學生的作業和考試成績，都在這裡查。點開先選年度，再選學校或班級。" },
   { sel: "#ubtn", t: "🧪 測試教室", d: "點右上角的頭像就會看到。不確定怎麼操作的時候，先到這裡扮演學生試一次，不會影響真正的班級。" },
   { sel: "#ubtn", t: "⚙️ 設定和說明", d: "備份、助教管理都在「設定」。任何時候想再看一次導覽或操作說明，按這裡的「❓ 新手說明」。" }
 ];
@@ -7330,7 +7331,7 @@ async function renderGrades(){
   try{ var r = await Promise.all([fbGet("teacherPlatform/" + tid + "/homework"), fbGet("teacherPlatform/" + tid + "/examAttempts")]); hw = r[0] || {}; ea = r[1] || {}; }catch(e){ shell('<div class="empty"><p class="note">讀取失敗，請檢查網路。</p></div>'); return; }
   if(!S.grades) return;
   var byPid = {}, cmap = {};
-  allClassesList().forEach(function(x){ if(S.recScope === "?" || recInScope({ y: x.sel.s, t: x.sel.t })) cmap[x.sel.c] = x; });
+  allClassesList().forEach(function(x){ if(S.recScope === "?" || recInScope({ y: x.sel.s, t: x.sel.t, c: x.sel.c })) cmap[x.sel.c] = x; });
   Object.keys(hw).forEach(function(cid){
     var x = cmap[cid]; if(!x) return; var its = (hw[cid] || {}).items || {}, roster = (hw[cid] || {}).roster; roster = Array.isArray(roster) ? roster : (roster ? Object.keys(roster).map(function(k){ return roster[k]; }) : []);
     Object.keys(its).forEach(function(iid){
