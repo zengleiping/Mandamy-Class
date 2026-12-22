@@ -885,6 +885,14 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     font-variant-numeric:tabular-nums;
   }
 
+  .snc-row{ display:flex; align-items:center; justify-content:center; gap:3px; white-space:nowrap; } .snc-step{ display:block; } .snc-step:empty{ display:none; }
+  .slide-nav-counter input.snc-in[type="text"]{ width:30px; min-width:0; height:auto; margin:0; flex:none; box-sizing:border-box; padding:4px 1px; border:1.5px solid rgba(28,33,30,.18); border-radius:7px; background:var(--surface); font:inherit; font-size:13px; text-align:center; color:var(--ink); }
+  .slide-nav-counter input.snc-in[type="text"]:focus{ outline:none; border-color:var(--seal); }
+  .snc-btn{ border:0; background:none; padding:6px 2px; font:inherit; font-size:12px; color:inherit; cursor:pointer; border-radius:7px; } .snc-btn:hover{ background:var(--paper); }
+  .snj{ position:fixed; z-index:100000; width:290px; max-width:calc(100vw - 16px); max-height:min(70vh,560px); overflow:auto; overscroll-behavior:contain; box-sizing:border-box; padding:6px; background:var(--surface,#fff); border:1.5px solid rgba(28,33,30,.14); border-radius:14px; box-shadow:0 12px 30px rgba(0,0,0,.2); }
+  .snj button{ display:grid; grid-template-columns:30px 84px 1fr; gap:10px; align-items:center; width:100%; padding:6px; border:0; background:none; border-radius:10px; font:inherit; font-size:14px; text-align:left; color:var(--ink); cursor:pointer; } .snj button:hover{ background:var(--paper); } .snj button.on{ background:rgba(232,130,92,.18); }
+  .snj b{ text-align:right; font-size:15px; font-variant-numeric:tabular-nums; } .snj img.q-thumb{ width:84px; height:52px; object-fit:contain; margin:0; background:#fff; border:1px solid rgba(28,33,30,.12); border-radius:5px; } .snj img:not([src]){ background:var(--paper); } .snj span{ overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+
   /* 匯入簡報時的進度提示：固定在畫面下方置中，轉檔（PDF 每一頁→圖片）需要一點時間，
      讓老師知道正在跑、跑到第幾頁，不會以為當掉了。 */
   .import-slides-toast{
@@ -5706,6 +5714,7 @@ window.mmTA = (function(){
 
   // 全班上課中（學生在老師開的房間裡、不是各自作答的考卷、也不是批改檢視）：翻題／翻頁只有老師能決定。
   // 各自作答的考卷（attempt）和自己練習（不在房間）不受影響。
+  function closeSlideJump(){ var b = document.querySelector(".snj"); if(b){ if(b._off) b._off(); b.remove(); } }
   function studentNavLocked(){ return !!(isStudent && inRoom() && !window.__attempt && !window.__grade); }
   function setCurrentQ(qId){
     if(studentNavLocked()) return;
@@ -14144,7 +14153,7 @@ window.mmTA = (function(){
         <button type="button" class="tool-btn-v slide-nav-btn" id="btn-slide-prev" ${slideIndex <= 0 ? 'disabled' : ''} title="上一步／上一頁 Previous step or slide（鍵盤 ←）"><span class="tool-btn-v-icon">◀</span></button>
         <button type="button" class="tool-btn-v slide-nav-btn" id="btn-slide-next" ${slideIndex >= slideSiblingIds.length - 1 ? 'disabled' : ''} title="下一步／下一頁 Next step or slide（鍵盤 → 或空白鍵）"><span class="tool-btn-v-icon">▶</span></button>
       </div>
-      <div class="slide-nav-counter">${slideIndex + 1} / ${slideSiblingIds.length}</div>` : ''}
+      <div class="slide-nav-counter"><span class="snc-row"><input class="snc-in" type="text" inputmode="numeric" maxlength="4" value="${slideIndex + 1}" aria-label="跳到第幾頁" title="輸入頁數，按 Enter 跳過去"><button type="button" class="snc-btn" title="從清單選一頁" aria-label="從清單選一頁">/ ${slideSiblingIds.length} ▾</button></span><span class="snc-step"></span></div>` : ''}
       ${!isStudent ? `
       <div class="slide-edit-row">
         <button type="button" class="tool-btn-v slide-edit-btn" id="btn-slide-add-after" title="在這一張後面新增一張空白投影片 Add a blank slide after this one"><span class="tool-btn-v-icon">＋</span><span class="tool-btn-v-label">新增頁</span></button>
@@ -15667,11 +15676,56 @@ window.mmTA = (function(){
       if(btnSlideNext){ btnSlideNext.disabled = navLk || (isStudent ? stepIdx(slideIndex, 1) < 0 : !(cur < mx || stepIdx(slideIndex, 1) >= 0)); if(navLk) btnSlideNext.title = "翻頁由老師控制"; }
       var counterEl = tbq.one(".slide-nav-counter");
       if(counterEl){
-        var txt = isMultiSlideDeck ? (slideIndex + 1) + " / " + slideSiblingIds.length : "";
-        if(!isStudent && mx > 0) txt += (txt ? " · " : "") + "步驟 " + Math.min(cur, mx) + "/" + mx;
-        counterEl.textContent = txt;
+        var sIn = counterEl.querySelector(".snc-in"), sBtn = counterEl.querySelector(".snc-btn");
+        counterEl.querySelector(".snc-row").style.display = isMultiSlideDeck ? "" : "none"; sIn.disabled = sBtn.disabled = navLk;
+        counterEl.querySelector(".snc-step").textContent = !isStudent && mx > 0 ? "步驟 " + Math.min(cur, mx) + "/" + mx : "";
       }
     }
+    // 頁數：直接輸入數字，或按 ▾ 從清單挑一頁跳過去
+    function slideJump(i){
+      closeSlideJump(); var id = slideSiblingIds[i]; if(!id || id === q.id || studentNavLocked()) return;
+      if(!isStudent) writeProgress(id, { revealStep: 0 });
+      setCurrentQ(id);
+    }
+    function openSlideJump(anchor){
+      if(document.querySelector(".snj")){ closeSlideJump(); return; }
+      var box = document.createElement("div"), all = {}; getAllQuestionsList().forEach(function(it){ all[it.question.id] = it.question; });
+      box.className = "snj"; box.setAttribute("role", "listbox"); box.setAttribute("aria-label", "選一頁");
+      slideSiblingIds.forEach(function(id, i){
+        var hid = isQHiddenById(id); if(hid && isStudent) return;
+        var b = document.createElement("button"), im = document.createElement("img"), n = document.createElement("b"), t = document.createElement("span"), c = slideThumbCache[id];
+        b.type = "button"; b.className = i === slideIndex ? "on" : ""; b.setAttribute("role", "option"); b.setAttribute("aria-selected", i === slideIndex ? "true" : "false");
+        im.className = "q-thumb"; im.alt = ""; im.dataset.thumbQid = id; if(c) im.src = c.url; n.textContent = i + 1; t.textContent = ((all[id] || {}).title || "") + (hid ? "（隱藏）" : "");
+        b.appendChild(n); b.appendChild(im); b.appendChild(t); b.onclick = function(){ slideJump(i); }; box.appendChild(b);
+      });
+      ["pointerdown", "wheel", "touchmove"].forEach(function(ev){ box.addEventListener(ev, function(e){ e.stopPropagation(); }, { passive: true }); });
+      document.body.appendChild(box);
+      var a = anchor.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight, side = a.left < innerWidth / 3 && a.top > 60 && a.right + 12 + w < innerWidth;
+      box.style.left = Math.max(8, Math.min(innerWidth - w - 8, side ? a.right + 12 : a.right - w)) + "px"; box.style.top = Math.max(8, Math.min(innerHeight - h - 8, side ? a.top - 60 : a.bottom + 6)) + "px";
+      var on = box.querySelector(".on"); if(on) box.scrollTop = on.offsetTop - box.clientHeight / 2 + on.offsetHeight / 2;
+      // 看得到的那幾頁才畫縮圖
+      var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(!e.isIntersecting) return; io.unobserve(e.target); var id = e.target.dataset.thumbQid; if(!slideThumbCache[id]) scheduleSlideThumb(id); }); }, { root: box });
+      box.querySelectorAll("img").forEach(function(im){ io.observe(im); });
+      var out = function(e){ if(!box.contains(e.target) && !anchor.contains(e.target)) closeSlideJump(); }, esc1 = function(e){ if(e.key === "Escape"){ e.stopPropagation(); e.preventDefault(); closeSlideJump(); } };
+      document.addEventListener("pointerdown", out, true); document.addEventListener("keydown", esc1, true);
+      box._off = function(){ io.disconnect(); document.removeEventListener("pointerdown", out, true); document.removeEventListener("keydown", esc1, true); };
+    }
+    (function(){
+      closeSlideJump();   // 換頁會重畫，舊的清單收起來
+      var si = tbq.one(".snc-in"), sb = tbq.one(".snc-btn"); if(!si || !sb) return;
+      si.onfocus = function(){ si.select(); }; si.onclick = function(e){ e.stopPropagation(); };
+      si.onkeydown = function(e){
+        e.stopPropagation(); if(e.isComposing) return;
+        if(e.key === "Escape"){ si.value = slideIndex + 1; si.blur(); }
+        else if(e.key === "Enter"){ e.preventDefault(); si.blur(); }
+      };
+      si.onblur = function(){
+        var n = parseInt(si.value.replace(/[０-９]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 65248); }), 10);
+        if(!n){ si.value = slideIndex + 1; return; }
+        n = Math.max(1, Math.min(slideSiblingIds.length, n)); si.value = n; if(n - 1 !== slideIndex) slideJump(n - 1);
+      };
+      sb.onclick = function(e){ e.stopPropagation(); openSlideJump(sb); };
+    })();
     tbq.all(".trans-opt").forEach(function(b){
       b.onclick = function(e){
         e.stopPropagation();

@@ -830,7 +830,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1500";
+var MM_BUILD = "20261222-1234";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -1257,6 +1257,12 @@ function openTbcl(){
   document.getElementById("tbclclose").onclick = closeTbcl;
 }
 function closeTbcl(){ if(!TBCLV.ov) return; TBCLV.ov.parentNode.removeChild(TBCLV.ov); TBCLV.ov = null; document.body.classList.remove("syn-open"); }
+// 教科書和教師手冊（tools/textbook）：要用才載入
+function openShelf(){
+  var api = { S: S, V: MM_V, DEFAULT_BOOK: DEFAULT_BOOK, fbGet: fbGet, fbSet: fbSet, fbUpdate: fbUpdate, esc: esc, uid: uid, toast: toast, askText: askText, askChoice: askChoice, mnuHtml: mnuHtml, arrOf: arrOf, safeUrl: safeUrl, ymd: ymd, lkey: lkey, parseKey: parseKey, lessonKeys: lessonKeys, lessonShort: lessonShort, isUnit: isUnit, bookTitle: bookTitle, findBookByTitle: findBookByTitle, syncLessonIndex: syncLessonIndex, trReading: trReading, trLoadPinyin: trLoadPinyin };
+  if(window.mmShelfOpen) return window.mmShelfOpen(api);
+  var s = document.createElement("script"); s.src = "tools/textbook/shelf.js?v=" + MM_V; s.onload = function(){ window.mmShelfOpen(api); }; s.onerror = function(){ s.remove(); toast("沒有載入成功，請檢查網路再試一次"); }; document.head.appendChild(s);
+}
 var SYN = { ov: null };
 function synBase(){
   if(S.teacher) return "teacherPlatform/" + S.teacher.id + "/synNotes/" + hwSkey(S.teacher.me || S.teacher.id);
@@ -2286,7 +2292,7 @@ function shell(inner, opts){
   document.body.classList.toggle("ta", isTA());
   root.innerHTML = '<div class="shell' + (S.focus ? ' focus' : '') + '"><div class="top">' +
     '<a href="#" class="brand" id="brandhome" title="回到首頁" style="text-decoration:none;color:inherit;cursor:pointer;"><img src="icons/logo.svg" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:6px;">曼米中文' + (isT ? '' : '<small>學生</small>') + '</a><div class="crumb" id="crumb"></div><div class="grow"></div>' +
-    (isT ? '<nav class="mainnav">' + [["navhome", "🏠", "首頁", topArea() === "home"], ["navcls", "🏫", "班級", topArea() === "cls"], ["libbtn", "📚", "教材", topArea() === "lib", "owner-only"], ["actbtn", "🎲", "課堂活動", topArea() === "act"], ["recbtn", "📊", "記錄與成績", topArea() === "rec"], ["prepbtn", "🔎", "備課工具", false]].map(function(n){ return n[0] === "libbtn" ? libMenuHtml(n[3]) : n[0] === "recbtn" ? recMenuHtml(n[3]) : n[0] === "actbtn" ? actMenuHtml(n[3]) : n[0] === "prepbtn" ? mnuHtml("備課工具 ▾", "等級檢核、近義詞", [['id="tbclbtn"', "等級檢核", "貼上文章或生詞，看每個詞是哪一級"], ['id="synbtn"', "近義詞", "查意思相近的詞和用法差別"]]).replace('class="mnu-dots"', 'id="prepbtn" class="mn"') : '<button class="mn' + (n[3] ? ' on' : '') + (n[4] ? ' ' + n[4] : '') + '" id="' + n[0] + '">' + n[2] + '</button>'; }).join("") + '</nav>' +
+    (isT ? '<nav class="mainnav">' + [["navhome", "🏠", "首頁", topArea() === "home"], ["navcls", "🏫", "班級", topArea() === "cls"], ["libbtn", "📚", "教材", topArea() === "lib", "owner-only"], ["actbtn", "🎲", "課堂活動", topArea() === "act"], ["recbtn", "📊", "記錄與成績", topArea() === "rec"], ["prepbtn", "🔎", "備課工具", false]].map(function(n){ return n[0] === "libbtn" ? libMenuHtml(n[3]) : n[0] === "recbtn" ? recMenuHtml(n[3]) : n[0] === "actbtn" ? actMenuHtml(n[3]) : n[0] === "prepbtn" ? mnuHtml("備課工具 ▾", "教科書、等級檢核、近義詞", [['id="shelfbtn"', "教科書和教師手冊", "放 PDF，可以搜尋內容、抓生詞"], ['id="tbclbtn"', "等級檢核", "貼上文章或生詞，看每個詞是哪一級"], ['id="synbtn"', "近義詞", "查意思相近的詞和用法差別"]]).replace('class="mnu-dots"', 'id="prepbtn" class="mn"') : '<button class="mn' + (n[3] ? ' on' : '') + (n[4] ? ' ' + n[4] : '') + '" id="' + n[0] + '">' + n[2] + '</button>'; }).join("") + '</nav>' +
          '<button class="btn sm" id="newtab" title="開新分頁：用同一個畫面再開一個分頁，可以一邊上課一邊查別班教材、或對照生詞與投影片">⧉</button><button class="btn sm" id="bell" title="新的繳交">🔔</button><span class="umenu"><button class="btn sm ughost" id="ubtn" title="' + esc(S.teacher.name) + '"><img src="icons/teacher.png" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:middle;"><span class="mn-t"> ' + esc(S.teacher.name) + ' ▾</span></button><div class="udrop" id="udrop">' + (window.top === window ? '<button id="labbtn">🧪 測試教室</button>' : '') + '<button id="helpbtn">❓ 新手說明</button><button class="owner-only" id="setbtn">⚙️ 設定</button><button id="logout">登出</button></div></span>'
          : '<span class="crumb">👤 ' + esc(S.student ? S.student.name : "") + '</span><button class="btn sm" id="leave">離開</button>') +
     '</div><div class="body">' + '<main class="main' + (opts.flush ? ' flush' : '') + '" id="main">' + inner + '</main></div></div>';
@@ -2313,6 +2319,7 @@ function shell(inner, opts){
     document.querySelectorAll("[data-actm]").forEach(function(b){ b.onclick = function(){ actMenuGo(b.dataset.actm, goTop); }; });
     document.getElementById("synbtn").onclick = openSynonyms;
     document.getElementById("tbclbtn").onclick = openTbcl;
+    document.getElementById("shelfbtn").onclick = openShelf;
     var lb = document.getElementById("labbtn"); if(lb) lb.onclick = openLab;
     document.getElementById("ubtn").onclick = function(e){ e.stopPropagation(); document.getElementById("udrop").classList.toggle("open"); };
     document.addEventListener("click", function(){ var u = document.getElementById("udrop"); if(u) u.classList.remove("open"); });
