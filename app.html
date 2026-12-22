@@ -208,7 +208,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .hc-sc{ font-size:13px; color:var(--ink-soft); margin-bottom:-7px; } .hc-nm{ font-size:20px; line-height:1.3; font-family:MM Latin,Iansui,serif; }
   .hc-nx{ align-self:flex-start; font-size:14.5px; padding:3px 11px; border-radius:99px; background:var(--bamboo-soft); color:#2F6356; font-variant-numeric:tabular-nums; } .hc-nx.now{ background:var(--seal); color:#fff; } .hc-nx.none{ background:none; padding:3px 0; color:var(--ink-soft); font-size:13.5px; }
   .hc-pg{ display:flex; flex-direction:column; gap:1px; border-top:1px solid var(--line); padding-top:7px; margin-top:auto; font-size:14.5px; line-height:1.45; } .hc-pg small{ font-size:12px; color:var(--ink-soft); } .hc-ls{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .hc-p{ font-size:13px; color:var(--ink-soft); }
-  .td-h{ display:flex; align-items:center; gap:8px; margin-bottom:4px; } .td-h h3{ margin:0; flex:1; } .td-b{ display:flex; gap:2px; } .td-n{ margin-left:6px; color:var(--seal); font-weight:800; } .td-min{ padding-top:8px; padding-bottom:8px; } .td-min .td-h{ margin:0; } .td-min #htodo, .td-off{ display:none; }
+  .td-h{ display:flex; align-items:center; gap:8px; margin-bottom:4px; } .td-h h3{ margin:0; flex:1; } .td-b{ display:flex; gap:2px; } .td-n{ margin-left:6px; color:var(--seal); font-weight:800; } .td-off{ display:none; }
   #htodo .slot{ flex-wrap:nowrap; } #htodo .slot-main{ min-width:0; } #htodo .slot-act{ width:auto; flex:none; }
   .home-2{ display:grid; grid-template-columns:3fr 2fr; gap:0 16px; align-items:start; } .home-2.one{ grid-template-columns:1fr; } .home-2 > .panel{ min-width:0; } @media(max-width:1000px){ .home-2{ grid-template-columns:1fr; } }
   .hc-w:has(.hc:hover){ border-color:var(--seal); background:#FBE3D6; }
@@ -816,7 +816,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1211";
+var MM_BUILD = "20261222-1212";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -3083,7 +3083,7 @@ function slotRowHtml(sl, withDate, onDate){
   var who = ci && ci.cls ? (sl.title ? slotLabel(sl) : ci.cls === slotText(sl) ? ci.school : slotText(sl) === ci.school ? ci.cls : ci.school + " " + ci.cls) : "";
   var plan = isNext ? '<div class="nx"><span class="nx-l">接著上</span>' + nextShortHtml(nf) + '</div>' + (les && nf.lesson && String(nf.lesson) !== String(sl.lesson) ? '<div class="note">課表排的是 ' + esc((ls0.no + " " + ls0.name).trim()) + '</div>' : '') : les ? '<div class="nx">' + lesH + '</div>' : ci && ci.cls ? '<div class="note">未指定課次</div>' : '';
   return '<div class="slot"><div class="slot-time">' + esc(slotTimeOn(sl, onDate || sl.date)) + '</div><div class="slot-main"><div>' + chip + (who ? '　<span class="note">' + esc(who) + '</span>' : '') + (withDate ? '　<span class="note">' + esc(sl.date) + '</span>' : '') + '</div>' + plan + (sl.note ? '<div class="note">' + esc(sl.note) + '</div>' : '') + '</div>' +
-    '<div class="slot-act">' + (u ? '<a class="btn sm" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">🔗 開啟連結</a>' : '') + (sl.resched ? '<span class="chip" style="background:#FDECEA;color:#B23B32;">' + esc(reschedInfoText(sl)) + '</span>' + (sl.resched.mode !== "moved" && sl.resched.mode !== "skip" ? '<button class="btn sm primary" data-a="slot-mk" data-id="' + sl.id + '">安排補課</button>' : sl.resched.mode === "moved" ? '<button class="btn sm" data-a="slot-mk" data-id="' + sl.id + '">改補課日期</button>' : '') : (!sl.s ? '' : !recSlotNeeds(sl.id) ? '<span class="note">✓已記錄</span>' : '<button class="btn sm" data-a="slot-rec" data-id="' + sl.id + '">填記錄</button>') + (ci ? '<button class="btn sm primary" data-a="slot-go" data-id="' + sl.id + '">進入上課</button>' : '')) +
+    '<div class="slot-act">' + (u ? '<a class="btn sm" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">🔗 ' + esc(linkName(sl, u)) + '</a>' : '') + (sl.resched ? '<span class="chip" style="background:#FDECEA;color:#B23B32;">' + esc(reschedInfoText(sl)) + '</span>' + (sl.resched.mode !== "moved" && sl.resched.mode !== "skip" ? '<button class="btn sm primary" data-a="slot-mk" data-id="' + sl.id + '">安排補課</button>' : sl.resched.mode === "moved" ? '<button class="btn sm" data-a="slot-mk" data-id="' + sl.id + '">改補課日期</button>' : '') : (!sl.s ? '' : !recSlotNeeds(sl.id) ? '<span class="note">✓已記錄</span>' : '<button class="btn sm" data-a="slot-rec" data-id="' + sl.id + '">填記錄</button>') + (ci ? '<button class="btn sm primary" data-a="slot-go" data-id="' + sl.id + '">進入上課</button>' : '')) +
     mnuHtml("⋯", "調課、修改、刪除", [sl.resched ? ['data-a="slot-unresched" data-id="' + sl.id + '"', '取消調課', '這堂課照常上'] : (ci || sl.start) ? ['data-a="slot-resched" data-id="' + sl.id + '"', '調課', '這堂課沒上：記下原因，並安排補課'] : null, !sl.resched && ci && ci.obj ? ['data-a="slot-pre" data-id="' + sl.id + '"', '🎯 複習問題'] : null, ['data-a="slot-edit" data-id="' + sl.id + '"', '修改時間或班級'], "-", ['data-a="slot-del" data-id="' + sl.id + '"', '🗑 刪除', '', 1]]) + '</div></div>';
 }
 function dayWord(d){ var t = ymd(new Date()), w = "日一二三四五六"[new Date(d + "T00:00:00").getDay()]; return d === t ? "今天" : d === ymd(new Date(Date.now() + 86400000)) ? "明天" : md(d) + "（" + w + "）"; }
@@ -6985,15 +6985,14 @@ function renderStudentRoom(){
   shell('<iframe class="frame" id="fr" src="' + esc("slides/practice.html?v=" + MM_V + "&embed=1&room=" + encodeURIComponent(S.roomJoin) + "&role=student&name=" + encodeURIComponent(st.name)) + '" allow="microphone; camera; autoplay; clipboard-write" style="width:100%;height:calc(100vh - 56px);border:0;"></iframe>', { flush: true });
   setCrumb([st.school, st.term, st.cls.name, "房間 " + S.roomJoin]);
 }
-var TODO_VIEW = null;   // 待辦："" 展開、"min" 縮成一行、"off" 關掉（記在這台裝置）
-function todoView(){ if(TODO_VIEW == null){ try{ TODO_VIEW = localStorage.getItem("mm_todo_view") || ""; }catch(e){ TODO_VIEW = ""; } } return TODO_VIEW; }
+var TODO_OPEN = false;   // 待辦平常只是右上角一顆小按鈕；自己按了才展開，重新打開平台又是小的
 function renderPlatformHome(){
   S.focus = false;
   // 順序：今天要上的課 → 待辦 → 班級 → 整個月；排課的按鈕都在月課表上面
-  var tp = todayPanelHtml(), tv = todoView();
-  var html = '<div class="head-row"><div style="flex:1;"><h2>歡迎，' + esc(S.teacher.name) + '</h2></div>' + (tv === "off" ? '<button class="btn sm" data-tdv="" title="把待辦叫回來">待辦<span class="td-n"></span></button>' : '') + '</div>' + backupBannerHtml() + onboardHtml() + '<div class="home-2' + (tp && !tv ? '' : ' one') + '">' + tp + '<div class="panel td-box' + (tv ? ' td-' + tv : '') + '"><div class="td-h"><h3>待辦<span class="td-n"></span></h3><span class="td-b">' + (tv === "min" ? '<button class="btn sm ghost" data-tdv="">展開 ▾</button>' : '<button class="btn sm ghost" data-tdv="min" title="縮成一行，今天的課變寬">縮小 ▴</button>') + '<button class="btn sm ghost" data-tdv="off" title="先不看；右上角的「待辦」可以叫回來" aria-label="關掉待辦">✕</button></span></div><div id="htodo"></div></div></div>' + makeupPanelHtml() + homeClassesHtml() + '<div class="panel"><h3>月課表</h3>' + calendarHtml() + '</div>';
+  var tp = todayPanelHtml(), tv = TODO_OPEN;
+  var html = '<div class="head-row"><div style="flex:1;"><h2>歡迎，' + esc(S.teacher.name) + '</h2></div>' + '<button class="btn sm" data-tdv="' + (tv ? '' : '1') + '" aria-expanded="' + tv + '" title="' + (tv ? '收起待辦' : '展開待辦') + '">待辦<span class="td-n"></span> ' + (tv ? '▴' : '▾') + '</button>' + '</div>' + backupBannerHtml() + onboardHtml() + '<div class="home-2' + (tp && tv ? '' : ' one') + '">' + tp + '<div class="panel td-box' + (tv ? '' : ' td-off') + '"><div class="td-h"><h3>待辦<span class="td-n"></span></h3><button class="btn sm ghost" data-tdv="">收起 ▴</button></div><div id="htodo"></div></div></div>' + makeupPanelHtml() + homeClassesHtml() + '<div class="panel"><h3>月課表</h3>' + calendarHtml() + '</div>';
   shell(html); setCrumb([]); bindListPage(); autoBackupArm(); var hcn = document.getElementById("hc-new"); if(hcn) hcn.onclick = function(){ S.classes = {}; render(); }; bindHomeTodo(); fillHomeTodo();
-  document.getElementById("main").addEventListener("click", function(e){ var b = e.target.closest("[data-ob]"); if(b) onboardAct(b.dataset.ob); b = e.target.closest("[data-tdv]"); if(b){ try{ localStorage.setItem("mm_todo_view", b.dataset.tdv); }catch(er){} TODO_VIEW = b.dataset.tdv; render(); } });
+  document.getElementById("main").addEventListener("click", function(e){ var b = e.target.closest("[data-ob]"); if(b) onboardAct(b.dataset.ob); b = e.target.closest("[data-tdv]"); if(b){ TODO_OPEN = !!b.dataset.tdv; render(); } });
 }
 async function buildBackup(full){
   var codes = {};
@@ -7325,6 +7324,7 @@ function classLinks(x, nx, all){
   return out;
 }
 // 沒取名字的連結，從網址看是哪個網站
+function linkName(sl, u){ var c = sl.c && getCls(sl), L = (c && c.links) || {}, k = Object.keys(L).filter(function(x){ return safeUrl(L[x].url) === u; })[0]; return (k && L[k].name) || (c && c.linkName) || linkGuess(u); }
 function linkGuess(u){
   var h = ""; try{ h = new URL(safeUrl(u)).hostname.replace(/^www\./, ""); }catch(e){ return "開啟連結"; }
   var m = [[/^meet\.google\.com$/, "Google Meet"], [/(^|\.)padlet\.(com|org)$/, "Padlet"], [/(^|\.)zoom\.us$/, "Zoom"], [/^teams\.(microsoft|live)\.com$/, "Teams"], [/^docs\.google\.com$/, "Google 文件"], [/^drive\.google\.com$/, "Google 雲端硬碟"], [/^classroom\.google\.com$/, "Google Classroom"], [/(^|\.)youtube\.com$|^youtu\.be$/, "YouTube"], [/(^|\.)canva\.com$/, "Canva"], [/(^|\.)line\.me$/, "LINE"]].filter(function(r){ return r[0].test(h); })[0];
@@ -7362,7 +7362,7 @@ document.addEventListener("click", function(e){
   var b = e.target.closest && e.target.closest("[data-lkedit]"); if(!b || !S.teacher) return;
   e.preventDefault(); e.stopPropagation(); var p = b.dataset.lkedit.split("|"); openClassLinks({ s: p[0], t: p[1], c: p[2] });
 }, true);
-function lkEditBtn(sel, n){ return '<button type="button" class="btn sm ghost owner-only hc-le" data-lkedit="' + esc(sel.s + "|" + sel.t + "|" + sel.c) + '" title="新增、改名或刪除這個班的連結">' + (n ? '編輯連結' : '＋ 連結') + '</button>'; }
+function lkEditBtn(sel, n){ return '<button type="button" class="btn sm ghost owner-only hc-le" data-lkedit="' + esc(sel.s + "|" + sel.t + "|" + sel.c) + '" title="新增、改名或刪除這個班的連結">' + (n ? '編輯' : '＋ 連結') + '</button>'; }
 function homeClassesHtml(){
   var list = allClassesList().filter(function(x){ return !x.test; }), today = ymd(new Date());
   if(!list.length) return '';
