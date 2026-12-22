@@ -791,7 +791,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1145";
+var MM_BUILD = "20261222-1152";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -9611,14 +9611,14 @@ async function googleEntry(code, user, silent){
   viewGooglePick(code, user, idx, roster);
 }
 function viewGooglePending(code, user, link){
-  i18nStart(true);
+  i18nStart(false);   // 學生頁固定中文：之前每次更新都先畫中文再換語言，手機、平板上會一直閃
   root.innerHTML = '<div class="center-wrap"><div class="card"><h2 style="text-align:center;">等老師確認</h2><p class="sub" style="text-align:center;">你的 Google 帳號（' + esc(user.email || "") + '）已經申請連結到「<b>' + esc(link.name) + '</b>」。<br>老師確認後，下次就能直接用 Google 登入。</p><button class="btn primary" id="gre" style="width:100%;margin-top:14px;">重新檢查</button><p class="sub" style="margin-top:14px;"><a href="#" id="gback">改用名字登入</a>　<a href="#" id="gout">換一個 Google 帳號</a></p></div></div>';
   document.getElementById("gre").onclick = function(){ googleEntry(code, user, false); };
   document.getElementById("gback").onclick = function(e){ e.preventDefault(); viewStudentEntry("", code); };
   document.getElementById("gout").onclick = async function(e){ e.preventDefault(); await googleSignOut(); viewStudentEntry("", code); };
 }
 function viewGooglePick(code, user, idx, roster){
-  i18nStart(true);
+  i18nStart(false);   // 學生頁固定中文：之前每次更新都先畫中文再換語言，手機、平板上會一直閃
   root.innerHTML = '<div class="center-wrap"><div class="card"><h2 style="text-align:center;">這個 Google 帳號是誰？</h2><p class="sub" style="text-align:center;">' + esc(user.displayName || "") + '（' + esc(user.email || "") + '）<br>第一次使用，請選你在班上的名字，老師確認後就會連結起來。</p>' +
     (roster.length ? '<label>我是</label><select id="gpn">' + roster.map(function(n){ return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join("") + '</select>' : '<label>你的名字</label><input type="text" id="gpt" autocomplete="off">') +
     '<div class="err" id="gpe"></div><button class="btn primary" id="gpgo" style="width:100%;margin-top:14px;">送出申請</button><p class="sub" style="margin-top:14px;"><a href="#" id="gback">改用名字登入</a>　<a href="#" id="gout">換一個 Google 帳號</a></p></div></div>';
@@ -9637,7 +9637,7 @@ function viewGooglePick(code, user, idx, roster){
   };
 }
 function viewStudentEntry(msg, codeIn){
-  i18nStart(true);
+  i18nStart(false);   // 學生頁固定中文：之前每次更新都先畫中文再換語言，手機、平板上會一直閃
   var saved = ""; try{ saved = localStorage.getItem("mm_student_name") || ""; }catch(e){}
   root.innerHTML = '<div class="center-wrap"><div class="card"><img src="icons/logo.svg" alt="曼米中文" style="width:84px;height:84px;display:block;margin:0 auto 8px;"><h2 style="text-align:center;">曼米中文</h2><p class="sub" style="text-align:center;">學生入口</p>' +
     '<label>班級代碼</label><input type="text" id="sc" value="' + esc(codeIn || "") + '" style="text-transform:uppercase;letter-spacing:.15em;" autocomplete="off">' +
@@ -9689,7 +9689,7 @@ function viewStudentEntry(msg, codeIn){
   document.getElementById("sn").addEventListener("keydown", function(e){ if(e.key === "Enter") go(); });
 }
 async function startStudent(code, name, pw, opts){
-  i18nStart(true);
+  i18nStart(false);   // 學生頁固定中文：之前每次更新都先畫中文再換語言，手機、平板上會一直閃
   root.innerHTML = '<div class="center-wrap"><div class="note">載入中…</div></div>';
   try{
     var idx = await fbGet("classCodes/" + code);
