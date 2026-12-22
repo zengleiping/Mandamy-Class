@@ -2529,8 +2529,8 @@ function pickChineseVoice(){
          null;
 }
 if('speechSynthesis' in window){
-  zhVoice = pickChineseVoice();
-  speechSynthesis.addEventListener('voiceschanged', ()=>{ zhVoice = pickChineseVoice(); });
+  // iOS 15 以前的 speechSynthesis 沒有 addEventListener：直接呼叫會讓整頁程式停住，學生看到的就是空白
+  try{ zhVoice = pickChineseVoice(); speechSynthesis.onvoiceschanged = ()=>{ zhVoice = pickChineseVoice(); }; }catch(e){}
 }
 function browserSpeak(text, onstart){
   return new Promise(res=>{

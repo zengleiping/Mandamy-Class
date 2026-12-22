@@ -30,6 +30,10 @@
     def(Element.prototype, "setPointerCapture", function(){}); def(Element.prototype, "releasePointerCapture", function(){}); def(Element.prototype, "hasPointerCapture", function(){ return false; });
     if(!("isConnected" in Node.prototype)) Object.defineProperty(Node.prototype, "isConnected", { get: function(){ return D.documentElement.contains(this); } });
   }
+  // iOS 13 以前的 matchMedia 只有 addListener
+  if(W.MediaQueryList && !MediaQueryList.prototype.addEventListener){ MediaQueryList.prototype.addEventListener = function(t, f){ this.addListener(f); }; MediaQueryList.prototype.removeEventListener = function(t, f){ this.removeListener(f); }; }
+  // App 內建瀏覽器常常沒有剪貼簿功能：補一個舊方法，按「複製」才不會沒反應
+  if(!navigator.clipboard) try{ Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: function(t){ return new Promise(function(ok, no){ var a = D.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;left:0;top:0;opacity:0;"; D.body.appendChild(a); a.focus(); a.select(); var r = false; try{ r = D.execCommand("copy"); }catch(e){} D.body.removeChild(a); if(r) ok(); else no(new Error("copy")); }); } } }); }catch(e){}
   if(W.Blob){
     var rd = function(b, how){ return new Promise(function(ok, no){ var r = new FileReader(); r.onload = function(){ ok(r.result); }; r.onerror = function(){ no(r.error); }; r[how](b); }); };
     def(Blob.prototype, "text", function(){ return rd(this, "readAsText"); }); def(Blob.prototype, "arrayBuffer", function(){ return rd(this, "readAsArrayBuffer"); });
