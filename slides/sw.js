@@ -8,12 +8,17 @@
  *
  * 更新這個檔案或 vendor/ 內容時，把 CACHE_VERSION 加一號，舊快取會在新版啟用時自動清掉。
  */
-var CACHE_VERSION = "v6";
+var CACHE_VERSION = "v7";
 var PRECACHE = "mandamy-precache-" + CACHE_VERSION;
 var RUNTIME = "mandamy-runtime-" + CACHE_VERSION;
 
 var PRECACHE_URLS = [
   "practice.html",
+  "../vendor/firebase.js?v=12.18.0",
+  "../fb-boot.js?v=1",
+  "../storage-safe.js",
+  "../firebase-config.js",
+  "../tts-config.js",
   "manifest.webmanifest",
   "icons/icon-180.png",
   "icons/icon-192.png",
@@ -123,6 +128,10 @@ self.addEventListener("fetch", function(event){
     }
     if(/\/vendor\//.test(path) || /\/icons\//.test(path) || /\/manifest\.webmanifest$/.test(path)){
       event.respondWith(cacheFirst(request, PRECACHE));
+      return;
+    }
+    if(/\/(storage-safe|fb-boot|firebase-config|tts-config)\.js$/.test(path)){   // 每次都拿最新版，沒網路才用存起來的
+      event.respondWith(fetch(request).catch(function(){ return caches.match(request, { ignoreSearch: true }); }));
       return;
     }
     return; // 其他同網域請求（例如 index.html、rules.json）照常走網路

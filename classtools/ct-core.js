@@ -54,14 +54,14 @@
     "#ct-more .ct-tool{display:flex;flex-direction:column;align-items:center;gap:2px;padding:.5em .3em;border:1.5px solid #d9c9b5;border-radius:12px;background:#fff;cursor:pointer;font-size:.9em;font-family:inherit;color:inherit;} #ct-more .ct-tool:hover{background:#FDECE6;border-color:var(--seal,#C0623A);} #ct-more .ct-tool b{font-size:1.7em;font-weight:400;line-height:1.1;} #ct-more .ct-nm{font-weight:700;} #ct-more .ct-tool small{font-size:.8em;color:#8a7a6a;text-align:center;line-height:1.25;}",
     ".ct-fold{margin-top:10px;} .ct-fold summary{cursor:pointer;font-weight:700;color:#8a7a6a;margin-bottom:4px;} .ct-foot{border-top:1.5px solid #eadfce;margin-top:10px;padding-top:8px;}",
     ".ct-tabs{display:flex;gap:4px;margin:0 0 8px;padding:3px;background:#f5ebdf;border-radius:10px;flex:none;} .ct-tab{flex:1;border:0;background:transparent;border-radius:8px;padding:.35em .5em;font:inherit;font-weight:700;color:#8a7a6a;cursor:pointer;white-space:nowrap;} .ct-tab.on{background:#fff;color:var(--seal,#C0623A);box-shadow:0 1px 3px rgba(0,0,0,.15);} .ct-pane{display:none;flex:1;min-height:0;overflow:auto;position:relative;} .ct-pane.on{display:block;} .ct-pane.on[style*=flex]{display:flex!important;} .ct-pane[style*=flex]:not(.on){display:none!important;}",
-    "#ct-wall{position:fixed;inset:0;z-index:8000;display:none;} body.ct-clean #ct-wall{display:block;}",
+    "#ct-wall{position:fixed;top:0;right:0;bottom:0;left:0;z-index:8000;display:none;} body.ct-clean #ct-wall{display:block;}",
     "body.ct-clean:not(.ct-off) > *:not(.ct-win):not(#ct-wall):not(#ct-dock):not(#ct-more):not(.ct-layer):not(.ct-keep):not(.toast):not(#drawov):not(#brk):not(script):not(style):not(link){display:none!important;}",
     "#ct-dock{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:9800;display:flex;gap:2px;align-items:center;background:rgba(255,255,255,.95);border:2px solid #d9c9b5;border-radius:18px;padding:4px 8px;box-shadow:0 6px 20px rgba(0,0,0,.28);font-size:calc(14px * var(--ct-s,1));max-width:98vw;overflow-x:auto;}",
     ".ct-dk{display:flex;flex-direction:column;align-items:center;gap:0;border:0;background:transparent;border-radius:12px;padding:.25em .55em;cursor:pointer;color:var(--ink,#2a2018);font-family:inherit;min-width:3.2em;white-space:nowrap;flex:none;} .ct-dk b{font-size:1.5em;font-weight:400;line-height:1.15;} .ct-dk span{font-size:.78em;} .ct-dk:hover{background:#FDECE6;} .ct-dk.on{background:#FDECE6;box-shadow:inset 0 -3px 0 var(--seal,#C0623A);} .ct-sep{width:1px;align-self:stretch;background:#d9c9b5;margin:3px 4px;flex:none;}",
     "#ct-more{position:fixed;left:50%;bottom:calc(72px * var(--ct-s,1));transform:translateX(-50%);z-index:9810;width:min(760px,96vw);max-height:calc(100vh - 100px * var(--ct-s,1));overflow:auto;background:#fff;border:2px solid #d9c9b5;border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.3);font-size:calc(15px * var(--ct-s,1));} #ct-more .ct-tool{position:relative;} .ct-star{position:absolute;right:2px;top:0;border:0;background:none;cursor:pointer;line-height:1.2;font-size:1.1em;color:#E0A82E;padding:2px 4px;}",
     "body.ct-off .ct-win,body.ct-off #ct-dock,body.ct-off #ct-more,body.ct-off .ct-layer,body.ct-off #ct-wall{display:none!important;}",
     ".ct-mini{font-variant-numeric:tabular-nums;color:#C0623A;display:none;margin-right:.3em;} .ct-win.ct-min .ct-mini{display:inline;} .ct-btn-on{background:#FDECE6!important;}",
-    ".ct-layer{position:fixed;inset:0;z-index:8990;pointer-events:none;} .ct-layer > *{pointer-events:auto;}",
+    ".ct-layer{position:fixed;top:0;right:0;bottom:0;left:0;z-index:8990;pointer-events:none;} .ct-layer > *{pointer-events:auto;}",
     ".ct-stamp{position:fixed;font-size:56px;line-height:1;cursor:grab;user-select:none;touch-action:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3));}",
     "@keyframes ctPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}"
   ].join("\n");
@@ -152,12 +152,16 @@
   // 工具合併後，舊的釘選改指到新的工具，重複的只留一個
   function normPins(){ var seen = {}; CT.pins = CT.pins.map(function(id){ return CT.alias[id] || id; }).filter(function(id){ if(seen[id]) return false; return (seen[id] = true); }); }
   function togglePin(id){ normPins(); var i = CT.pins.indexOf(id); if(i >= 0) CT.pins.splice(i, 1); else CT.pins.push(id); CT.save("pins", CT.pins); CT.refreshDock(); if(document.getElementById("ct-more")) CT.openMore(true); }
+  function ico(t){ return h("b", t.img ? { html: '<img src="' + t.img + '" alt="" style="width:1.1em;height:1.1em;object-fit:contain;display:block;margin:0 auto;">' } : { text: t.icon }); }
+  // 畫面上別的地方已經有同一個功能時（例如簡報頁右上角的籤筒、左上角的倒數），這裡就不重複放；那邊看不到了會自動放回來
+  function dup(id){ try{ return !!(ctx().dup && ctx().dup(id)); }catch(e){ return false; } }
+  function dupSig(){ return CT.pins.filter(dup).join(); }
   CT.refreshDock = function(){
     var d = document.getElementById("ct-dock"); if(!CT.dockOn){ if(d) d.remove(); return; }
     if(!d){ d = h("div", { id: "ct-dock" }); document.body.appendChild(d); }
-    d.innerHTML = ""; normPins();
-    CT.pins.forEach(function(id){ var t = CT.find(id); if(!t) return; var on = !t.open && CT.wins[t.id];
-      d.appendChild(h("button", { class: "ct-dk" + (on ? " on" : ""), title: t.name, onclick: function(){ CT.toggleTool(id); } }, [h("b", { text: t.icon }), h("span", { text: t.name })])); });
+    d.innerHTML = ""; normPins(); CT.dupSig = dupSig();
+    CT.pins.forEach(function(id){ var t = CT.find(id); if(!t || (dup(id) && !CT.wins[t.id])) return; var on = !t.open && CT.wins[t.id];
+      d.appendChild(h("button", { class: "ct-dk" + (on ? " on" : ""), title: t.name, onclick: function(){ CT.toggleTool(id); } }, [ico(t), h("span", { text: t.name })])); });
     d.appendChild(h("button", { class: "ct-dk", title: "所有工具（可以按星星釘選常用的）", onclick: function(){ CT.openMore(); } }, [h("b", { text: "🧰" }), h("span", { text: "全部工具" })]));
     // 排視窗的按鈕：有開視窗才出現；字級、純淨桌面、桌布收在「更多」最下面
     var nw = Object.keys(CT.wins).length, clean = document.body.classList.contains("ct-clean");
@@ -180,11 +184,11 @@
     var old = document.getElementById("ct-more"); if(old && !keep){ CT.closeMore(); return; } if(old) old.remove();
     var m = h("div", { id: "ct-more" }); document.body.appendChild(m);
     CT.cats.forEach(function(c){
-      var list = CT.tools.filter(function(t){ return t.cat === c.id && !t.hide; }); if(!list.length) return;
+      var list = CT.tools.filter(function(t){ return t.cat === c.id && !t.hide && !(t.id === "draw" && dup("draw")); }); if(!list.length) return;
       var g = h("div", { class: "ct-grid" });
       list.forEach(function(t){
         var pinned = CT.pins.indexOf(t.id) >= 0;
-        g.appendChild(h("div", { class: "ct-tool", role: "button", tabindex: "0", onkeydown: function(ev){ if(ev.target === this && (ev.key === "Enter" || ev.key === " ")){ ev.preventDefault(); this.click(); } }, onclick: function(){ CT.closeMore(); CT.open(t.id); } }, [h("b", { text: t.icon }), h("span", { class: "ct-nm", text: t.name }), h("small", { text: t.has ? t.has.join("・") : t.live ? "上課中才能用" : "" }), h("button", { type: "button", class: "ct-star", title: pinned ? "從下面的工具列拿掉" : "放到下面的工具列", text: pinned ? "★" : "☆", onclick: function(ev){ ev.stopPropagation(); togglePin(t.id); } })]));
+        g.appendChild(h("div", { class: "ct-tool", role: "button", tabindex: "0", onkeydown: function(ev){ if(ev.target === this && (ev.key === "Enter" || ev.key === " ")){ ev.preventDefault(); this.click(); } }, onclick: function(){ CT.closeMore(); CT.open(t.id); } }, [ico(t), h("span", { class: "ct-nm", text: t.name }), h("small", { text: dup(t.id) ? "簡單倒數在畫面左上角" : t.has ? t.has.join("・") : t.live ? "上課中才能用" : "" }), h("button", { type: "button", class: "ct-star", title: pinned ? "從下面的工具列拿掉" : "放到下面的工具列", text: pinned ? "★" : "☆", onclick: function(ev){ ev.stopPropagation(); togglePin(t.id); } })]));
       });
       if(c.fold){ var dt = h("details", { class: "ct-fold" }, [h("summary", { text: c.name + "（" + list.length + "）" }), g]); dt.open = !!CT.foldOpen; dt.ontoggle = function(){ CT.foldOpen = dt.open; }; m.appendChild(dt); }
       else { m.appendChild(h("div", { class: "ct-cat", text: c.name })); m.appendChild(g); }
@@ -206,7 +210,7 @@
     var inC = !!(ctx().inClass && ctx().inClass()); document.body.classList.toggle("ct-off", !inC);
     if(!inC) return;
     var k = classKey(); if(lastKey && k !== lastKey){ CT.closeAll(); }
-    lastKey = k; if(CT.dockOn){ if(!document.getElementById("ct-dock")) CT.refreshDock(); CT.restore(); }
+    lastKey = k; if(CT.dockOn){ if(!document.getElementById("ct-dock") || CT.dupSig !== dupSig()) CT.refreshDock(); CT.restore(); }
     var b = document.querySelector("[data-ct]"); if(b) b.classList.toggle("ct-btn-on", CT.dockOn);
   }, 1200);
   CT.layer = function(){ var l = document.getElementById("ct-layer"); if(!l){ l = h("div", { id: "ct-layer", class: "ct-layer" }); document.body.appendChild(l); } return l; };

@@ -84,7 +84,7 @@ button{ cursor:pointer; }
 .res-table th{ font-size:14px; color:var(--ink-soft); }
 
 /* ---------- 遊戲畫面（共用） ---------- */
-.gm{ position:relative; display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; background:var(--paper); user-select:none; -webkit-user-select:none; }
+.gm{ position:relative; display:flex; flex-direction:column; min-height:100vh; min-height:100vh; min-height:100dvh; background:var(--paper); user-select:none; -webkit-user-select:none; }
 .gm-hud{ display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--surface); border-bottom:1.5px solid var(--line); flex-wrap:wrap; z-index:5; }
 .gm-hud .grow{ flex:1; }
 .gm-stat{ display:flex; flex-direction:column; align-items:center; min-width:62px; line-height:1.1; }
@@ -97,7 +97,7 @@ button{ cursor:pointer; }
 .gm-pop{ position:absolute; pointer-events:none; font-weight:800; font-size:22px; color:var(--bamboo); animation:gmPop .9s ease-out forwards; z-index:20; text-shadow:0 2px 0 #fff; }
 .gm-pop.neg{ color:#C0392B; }
 @keyframes gmPop{ 0%{ transform:translateY(0) scale(.8); opacity:0; } 15%{ opacity:1; transform:translateY(-6px) scale(1.1); } 100%{ transform:translateY(-46px) scale(1); opacity:0; } }
-.gm-count{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(250,247,242,.88); z-index:60; flex-direction:column; }
+.gm-count{ position:fixed; top:0;right:0;bottom:0;left:0; display:flex; align-items:center; justify-content:center; background:rgba(250,247,242,.88); z-index:60; flex-direction:column; }
 .gm-count b{ font-size:min(40vw,220px); font-family:MM Latin,Iansui,serif; color:var(--seal); animation:gmBeat 1s ease-out infinite; line-height:1; }
 .gm-count span{ font-size:20px; color:var(--ink-soft); font-weight:700; margin-top:10px; }
 @keyframes gmBeat{ 0%{ transform:scale(1.4); opacity:.2; } 30%{ transform:scale(1); opacity:1; } 100%{ transform:scale(.95); opacity:1; } }
@@ -134,13 +134,13 @@ button{ cursor:pointer; }
 
 /* ---------- Blast ---------- */
 .bl-stage{ position:relative; flex:1; overflow:hidden; touch-action:none; }
-.bl-bg{ position:absolute; inset:0; }
+.bl-bg{ position:absolute; top:0;right:0;bottom:0;left:0; }
 .bl-q{ position:absolute; left:50%; top:12px; transform:translateX(-50%); z-index:8; background:rgba(255,255,255,.94); border-radius:18px; padding:8px 22px; box-shadow:0 6px 18px rgba(0,0,0,.18); max-width:min(92%,640px); text-align:center; }
 .bl-q small{ display:block; font-size:13.5px; color:var(--ink-soft); font-weight:700; }
 .bl-q .fit{ display:block; max-width:min(80vw,600px); overflow:hidden; white-space:nowrap; font-weight:700; }
 .bl-q .fit.zh{ font-family:var(--zh); }
 .bl-item{ position:absolute; left:0; top:0; width:var(--bw,150px); height:var(--bh,110px); will-change:transform; cursor:pointer; touch-action:none; }
-.bl-item svg.shape{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.bl-item svg.shape{ position:absolute; top:0;right:0;bottom:0;left:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
 .bl-item .lbl{ position:absolute; left:14%; right:14%; top:var(--ly,38%); height:var(--lh,30%); display:flex; align-items:center; justify-content:center; pointer-events:none; }
 .bl-item .lbl .fit{ display:block; width:100%; text-align:center; overflow:hidden; white-space:nowrap; font-weight:800; color:var(--lc,#2B2320); text-shadow:var(--ls,none); line-height:1.1; }
 .bl-item .lbl .fit.zh{ font-family:var(--zh); font-weight:700; }
@@ -259,7 +259,7 @@ img.pic{ max-width:100%; max-height:100%; object-fit:contain; border-radius:8px;
 .ls-g{ display:inline-flex; align-items:center; gap:6px; margin-left:auto; padding-left:10px; border-left:1.5px solid var(--line); flex:none; }
 
 /* Blast 復活挑戰 */
-.bl-rev{ position:absolute; inset:0; z-index:12; display:flex; align-items:center; justify-content:center; background:rgba(43,35,32,.35); padding:14px; }
+.bl-rev{ position:absolute; top:0;right:0;bottom:0;left:0; z-index:12; display:flex; align-items:center; justify-content:center; background:rgba(43,35,32,.35); padding:14px; }
 .bl-rev-card{ background:#fff; border-radius:22px; padding:18px 20px; width:min(520px,100%); text-align:center; box-shadow:0 18px 50px -18px rgba(0,0,0,.5); }
 .bl-rev-card h3{ font-size:24px; color:var(--seal); margin-bottom:2px; }
 .bl-rev-dots{ display:flex; gap:6px; justify-content:center; margin:10px 0; }
@@ -454,7 +454,7 @@ h2 .en, h3 .en{ display:block; margin:2px 0 0; font-size:.6em; }
 
 /* ===== 找東西 Find It ===== */
 .fd-host,.fd-stu{position:relative;padding:12px 12px 18px;border-radius:14px;overflow:hidden;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
-.fd-wall{position:absolute;inset:0;background:#d9b98f url(find/wall.jpg) center/cover;opacity:.55;z-index:0}
+.fd-wall{position:absolute;top:0;right:0;bottom:0;left:0;background:#d9b98f url(find/wall.jpg) center/cover;opacity:.55;z-index:0}
 .fd-host>*:not(.fd-wall),.fd-stu>*:not(.fd-wall){position:relative;z-index:1}
 .fd-turn{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:rgba(255,250,240,.92);border-radius:12px;padding:8px 14px;font-size:20px}
 .fd-turn b{font-size:26px;color:#8a4b1f}.fd-turn small{font-size:14px;color:#777}.fd-turn.me{background:#fff3c4;outline:3px solid #E8825A}.fd-roll{min-width:5em;display:inline-block}

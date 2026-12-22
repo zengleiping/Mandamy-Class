@@ -1,7 +1,10 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
+<script src="storage-safe.js"></script>
 <script src="firebase-config.js"></script>
+<script src="fb-boot.js?v=1"></script>
+<script defer src="vendor/firebase.js?v=12.18.0"></script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -28,20 +31,16 @@
 <script>
   /* Firebase 專案設定在 firebase-config.js */
 </script>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-import { getDatabase, ref, set, get, onValue } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+<script>
 var $ = function(id){ return document.getElementById(id); }, st = $("st"), video = $("v");
 function say(t, cls){ st.textContent = t; st.className = "status " + (cls || ""); }
 var sid = new URLSearchParams(location.search).get("s");
 var ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
 (async function(){
   if(!sid){ say("連結不完整，請重新掃描老師畫面上的 QR Code", "bad"); return; }
-  var db, stream = null, pc = null, facing = "environment", wake = null;
+  var ref, set, get, onValue, db, stream = null, pc = null, facing = "environment", wake = null;
   try{
-    var app = initializeApp(window.FIREBASE_CONFIG); db = getDatabase(app); var auth = getAuth(app);
-    await new Promise(function(res, rej){ onAuthStateChanged(auth, function(u){ if(u) res(u); }); signInAnonymously(auth).catch(rej); });
+    var fbC = await window.mmFBConnect(); db = fbC.db; ref = fbC.mods[1].ref; set = fbC.mods[1].set; get = fbC.mods[1].get; onValue = fbC.mods[1].onValue;
   }catch(e){ say("無法連上雲端，請檢查網路後重新整理", "bad"); return; }
   var base = "docCam/" + sid;
   var snap = await get(ref(db, base)); if(!snap.exists()){ say("這個連線已經失效，請老師重新按「開啟手機連線」再掃描", "bad"); return; }

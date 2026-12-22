@@ -8,7 +8,7 @@
   }
 
   // ---- 手機搶答器 ----
-  CT.add({ id: "buzz", cat: "fun", icon: "🔔", name: "手機搶答器", w: 420, h: 480, build: function(bd, win){
+  CT.add({ id: "buzz", cat: "fun", icon: "🙋", name: "手機搶答器", w: 420, h: 480, build: function(bd, win){
     var unsub = null, rows = h("ol", { style: "margin:8px 0;padding-left:1.8em;font-size:1.25em;" }), stat = h("div", { class: "ct-c", style: "font-weight:800;font-size:1.2em;min-height:1.4em;" });
     needLive(bd);
     var start = h("button", { class: "ct-btn pri", style: "font-size:1.1em;", text: "▶ 開始搶答", onclick: go }), stop = h("button", { class: "ct-btn", text: "⏹ 結束", onclick: function(){ var l = L(); if(l) l.stop(); paint(); } });
@@ -23,7 +23,7 @@
       arr.forEach(function(r, i){ rows.appendChild(h("li", { style: i === 0 ? "font-weight:800;color:#C0623A;font-size:1.3em;" : "", text: r.name + (i === 0 ? "　🥇 最快！" : "") })); });
       if(arr.length === 1) CT.beep(1, 880);
     }
-    function paint(){ var l = L(), t = l && l.current(); stat.textContent = t && t.type === "buzz" && t.open ? "🔔 搶答進行中…" : ""; }
+    function paint(){ var l = L(), t = l && l.current(); stat.textContent = t && t.type === "buzz" && t.open ? "🙋 搶答進行中…" : ""; }
     var l0 = L(); if(l0 && l0.on()){ var t0 = l0.current(); if(t0 && t0.type === "buzz" && t0.open){ unsub = l0.watch(t0.id, show); } } paint();
     win.onClose(function(){ if(unsub){ try{ unsub(); }catch(e){} } var l = L(); if(l && l.on()){ var t = l.current(); if(t && t.type === "buzz") l.stop(); } });
   }});
