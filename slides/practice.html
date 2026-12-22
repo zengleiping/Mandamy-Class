@@ -3068,7 +3068,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   })();
   var DB_NAME = "mandamy-offline", DB_VER = 2;
   var dbPromise = null;
-  var ok = !!window.indexedDB;
+  var ok = false; try{ ok = !!window.indexedDB; }catch(e){}   // 有些瀏覽器連碰都不給碰
 
   function openDb(){
     if(dbPromise) return dbPromise;
@@ -14198,7 +14198,7 @@ window.mmTA = (function(){
     // hover 顯示 popover 的機制（.tool-btn-v-wrap + .color-popover）。
     vToolbar.innerHTML = `
       <button type="button" class="tool-btn-v" id="btn-canvas-fs" title="投影片放映（全螢幕）：整個畫面都是投影片，工具列浮在上面 Slide show — toolbar floats on top"><span class="tool-btn-v-icon">⛶</span><span class="tool-btn-v-label">放映</span></button>
-      ${!isStudent ? `<button type="button" class="tool-btn-v" id="btn-prep-mode" title="切換到備課版面：完整功能區＋投影片清單（上課中隨時可以切回「上課模式」）"><span class="tool-btn-v-icon">✎</span><span class="tool-btn-v-label">完整<br>工具</span></button>` : ''}
+      ${!isStudent ? `<button type="button" class="tool-btn-v" id="btn-prep-mode" title="切換到備課版面：完整功能區＋投影片清單（上課中隨時可以切回「上課模式」）"><span class="tool-btn-v-icon">🧰</span><span class="tool-btn-v-label">完整<br>工具</span></button>` : ''}
       ${(isMultiSlideDeck || !isStudent) ? `
       <div class="slide-nav-row">
         <button type="button" class="tool-btn-v slide-nav-btn" id="btn-slide-prev" ${slideIndex <= 0 ? 'disabled' : ''} title="上一步／上一頁 Previous step or slide（鍵盤 ←）"><span class="tool-btn-v-icon">◀</span></button>
@@ -14886,6 +14886,8 @@ window.mmTA = (function(){
     tbRestore.title = "顯示工具列 Show toolbars";
     tbRestore.onclick = function(e){ e.stopPropagation(); var c = loadTbConfig(); c.hiddenLeft = false; c.hiddenTop = false; c.collapsedLeft = false; c.collapsedTop = false; saveTbConfig(); syncTbCollapse(); requestAnimationFrame(fitCanvasToViewport); setTimeout(fitCanvasToViewport, 60); };
     container.appendChild(tbRestore);
+    // 收合箭頭用畫的：有些電腦上「◀」這個字會變成空白
+    function tbTri(d){ return '<svg width="11" height="11" viewBox="0 0 10 10" aria-hidden="true" style="display:block;margin:auto;pointer-events:none;"><path fill="currentColor" d="' + { l: "M8 1v8L1.5 5z", r: "M2 1v8l6.5-4z", u: "M1 8h8L5 1.5z", d: "M1 2h8L5 8.5z" }[d] + '"/></svg>'; }
     function syncTbCollapse(){
       var c = loadTbConfig();
       var hl = !!c.hiddenLeft, ht = !!c.hiddenTop;
@@ -14895,8 +14897,8 @@ window.mmTA = (function(){
       container.classList.toggle("tb-left-hidden", hl);
       container.classList.toggle("tb-left-collapsed", !!c.collapsedLeft && !hl);
       tbRestore.style.display = (hl && ht) ? "flex" : "none";
-      tbColLeft.textContent = c.collapsedLeft ? "▶" : "◀"; tbColLeft.title = c.collapsedLeft ? "展開工具列 Expand" : "收合工具列 Collapse";
-      tbColTop.textContent = c.collapsedTop ? "▼" : "▲"; tbColTop.title = c.collapsedTop ? "展開上方工具列 Expand" : "收合上方工具列 Collapse";
+      tbColLeft.innerHTML = tbTri(c.collapsedLeft ? "r" : "l"); tbColLeft.title = c.collapsedLeft ? "展開工具列 Expand" : "收合工具列 Collapse";
+      tbColTop.innerHTML = tbTri(c.collapsedTop ? "d" : "u"); tbColTop.title = c.collapsedTop ? "展開上方工具列 Expand" : "收合上方工具列 Collapse";
       var fsNode = tbItems.fs && tbItems.fs.nodes[0];
       var fsBar = fsNode && fsNode.closest && fsNode.closest(".draw-toolbar-vertical, .draw-toolbar-top");
       container.classList.toggle("fs-exit-in-bar", !!(fsBar && !fsBar.classList.contains("tb-collapsed") && !fsBar.classList.contains("tb-hidden")));
@@ -14994,6 +14996,7 @@ window.mmTA = (function(){
     }
     container.insertBefore(topBar, layout);
     if(!(!isStudent && !simpleBoard)) applyToolbarLayout();
+    else { var tc0 = loadTbConfig(); tbColLeft.innerHTML = tbTri(tc0.collapsedLeft ? "r" : "l"); tbColTop.innerHTML = tbTri(tc0.collapsedTop ? "d" : "u"); }   // 老師的版面不套自訂排列，但箭頭一開始就要畫上去
     var __ribbonBuild = function(){
     // ===== 功能區（Ribbon）：跟 PowerPoint 一樣用「頁籤＋群組」排列工具。只有老師的投影片／測驗畫布使用；學生和小白板維持簡單的側邊工具列 =====
     var ribbonMode = !isStudent && !simpleBoard;
