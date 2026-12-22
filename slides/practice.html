@@ -1242,6 +1242,16 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   /* 全螢幕：工具列裡已經有「退出」鈕時，右上角那顆 ✕ 是多餘的（Esc 也能退出），藏起來少一個雜項；
      工具列收合／隱藏（退出鈕不在畫面上）時才會顯示 ✕ */
   .board-area.canvas-fs-active.fs-exit-in-bar .canvas-fs-exit-btn{ display:none; }
+  /* 學生看放映：工具列橫排在最上面、有自己的位置，不蓋住投影片（位置由 placeStuBars 算） */
+  .board-area.canvas-fs-active.stu-bar{ padding:6px; }
+  .board-area.canvas-fs-active.stu-bar .draw-toolbar-vertical:not(.tb-collapsed):not(.tb-hidden){ display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; width:auto; height:auto; max-height:none; overflow:visible; padding:4px 6px; gap:4px; }
+  .board-area.canvas-fs-active.stu-bar .draw-toolbar-top:not(.tb-collapsed):not(.tb-hidden){ flex-wrap:nowrap; max-width:none; padding:4px 6px; }
+  .board-area.canvas-fs-active.stu-bar .tb-head{ width:auto; margin:0; }
+  .board-area.canvas-fs-active.stu-bar .tool-v-sep{ display:none; }
+  .board-area.canvas-fs-active.stu-bar .draw-toolbar-vertical > .tool-btn-v, .board-area.canvas-fs-active.stu-bar .draw-toolbar-vertical > .tool-btn-v-wrap{ width:auto !important; flex:0 0 auto; }
+  .board-area.canvas-fs-active.stu-bar .draw-toolbar-vertical .tool-btn-v{ min-width:52px; width:auto; }
+  .board-area.canvas-fs-active.stu-bar .color-popover{ transform:none !important; }
+  @media (pointer:coarse){ .board-area.canvas-fs-active.stu-bar .canvas-zoom-ctrl{ display:none; } }   /* 手機平板用兩指縮放，這顆會被裁掉一半 */
   .draw-toolbar-vertical .tool-btn-v, .draw-toolbar-top .tool-btn-v{ touch-action:none; -webkit-touch-callout:none; user-select:none; }
   body.tb-drag-active .color-popover{ display:none !important; }
   body.tb-drag-active{ cursor:grabbing; user-select:none; }
@@ -13103,12 +13113,12 @@ window.mmTA = (function(){
       </div>
       <div class="nav-page-group">
         <button type="button" class="btn btn-sm btn-ghost btn-prev-q" ${currentIndex <= 0 ? 'disabled style="opacity:0.4;"' : ''}>◀ 上一題 Prev</button>
-        <span style="font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--ink-soft);">${currentIndex + 1} / ${allList.length}</span>
+        <span style="font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--ink-soft);">${currentIndex + 1} / ${allList.length}</span>
         <button type="button" class="btn btn-sm btn-ghost btn-next-q" ${currentIndex >= allList.length - 1 ? 'disabled style="opacity:0.4;"' : ''}>下一題 Next ▶</button>
       </div>
     `;
     if(studentNavLocked()){
-      navBar.querySelectorAll(".btn-prev-q, .btn-next-q").forEach(function(b){ b.disabled = true; b.style.opacity = "0.35"; b.style.cursor = "not-allowed"; b.title = "翻題由老師控制"; });
+      navBar.querySelectorAll(".btn-prev-q, .btn-next-q").forEach(function(b){ b.disabled = true; b.style.display = "none"; });
       var lk = document.createElement("span"); lk.textContent = "🔒 老師控制翻頁"; lk.style.cssText = "font-size:13px;font-weight:700;color:var(--ink-soft);margin-right:8px;"; var grp = navBar.querySelector(".nav-page-group"); if(grp) grp.insertBefore(lk, grp.firstChild);
     }
     navBar.querySelector(".btn-prev-q").onclick = function(){ if(currentIndex > 0) setCurrentQ(allList[currentIndex - 1].question.id); };
@@ -13938,6 +13948,7 @@ window.mmTA = (function(){
   var pinnedExtraTools = {};
   // 2026-10-01 工具列自訂：哪些工具放左側／上方／隱藏、順序、收合狀態，存在這台裝置的 localStorage（每台裝置各自記，不同步）
   var TB_STORE_KEY = "mandamy-toolbar-layout-v1";
+  var INK_CTX = /Android/i.test(navigator.userAgent) ? {} : { desynchronized: true };
   var TB_DEFAULT = { left: ["fs", "pen", "select", "text", "shape", "eraser"], top: ["nav", "insert", "painter", "transition", "present", "media", "notes", "canvassize", "arrange", "undo", "redo", "clear"], hidden: [], collapsedLeft: false, collapsedTop: false, hiddenLeft: false, hiddenTop: false };
   var tbConfig = null;
   function loadTbConfig(){
@@ -14432,7 +14443,7 @@ window.mmTA = (function(){
       if(!pop) return;
       if(container.classList.contains("canvas-fs-active") || topBar.contains(wrap)){
         var r = wrap.getBoundingClientRect();
-        if(topBar.contains(wrap)){
+        if(topBar.contains(wrap) || container.classList.contains("stu-bar")){
           // 功能區的選單一律用「懸浮」（fixed）：不會被功能區的捲動／裁切吃掉，也不會撐出捲軸
           var pw = pop.offsetWidth || 220;
           pop.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - pw - 8, r.left))) + "px";
@@ -14446,7 +14457,7 @@ window.mmTA = (function(){
         pop.style.left = ""; pop.style.top = "";
       }
       // 面板很高（例如文字工具）時，不能超出畫面上下：整個面板往上／下挪回可見範圍，超過的部分可以捲動
-      if(!topBar.contains(wrap)){
+      if(!topBar.contains(wrap) && !container.classList.contains("stu-bar")){
         var vh = window.innerHeight, ph = Math.min(pop.offsetHeight, vh - 24);
         pop.style.maxHeight = (vh - 24) + "px"; pop.style.marginTop = "";
         if(container.classList.contains("canvas-fs-active")){
@@ -15491,13 +15502,32 @@ window.mmTA = (function(){
     }
     var lastFitW = 0, lastFitH = 0, lastStageW = 0, lastStageH = 0;
     // 舞台區「應該有」的可用寬高（fitCanvasToViewport 與下面的每秒檢查共用同一個算法）
+    // 學生看放映：工具列排在最上面（一排放不下就兩排），回傳要留給它的高度
+    function placeStuBars(){
+      var on = isStudent && container.classList.contains("canvas-fs-active");
+      container.classList.toggle("stu-bar", on);
+      if(!on){ [vToolbar, topBar].forEach(function(b){ b.style.left = b.style.top = ""; }); stageArea.style.marginTop = ""; return 0; }
+      var x = 0, y = 0, row = 0, W = layout.clientWidth, base = layout.getBoundingClientRect(), op = vToolbar.offsetParent, o = op ? op.getBoundingClientRect() : base;
+      [vToolbar, topBar].forEach(function(b){
+        if(!b.offsetWidth) return;
+        b.style.left = "0px"; b.style.top = "0px";
+        var w = b.offsetWidth, h = b.offsetHeight, p = b.offsetParent ? b.offsetParent.getBoundingClientRect() : o;
+        if(x && x + w > W){ x = 0; y += row + 4; row = 0; }
+        b.style.left = Math.round(base.left - p.left + x) + "px"; b.style.top = Math.round(base.top - p.top + y) + "px";
+        x += w + 6; row = Math.max(row, h);
+      });
+      var used = y + row ? y + row + 6 : 0;
+      stageArea.style.marginTop = used + "px";
+      return used;
+    }
     function computeAvail(){
+      var stuTop = placeStuBars();
       var availableHeight, availableWidth;
       if(container.classList.contains("canvas-fs-active")){
         // 全螢幕模式：整個瀏覽器視窗都是作答區，工具列改成浮在畫布上、不佔版面寬度，
         // 所以這裡不用再扣工具列寬度；也不受側欄/頂欄/舞台卡片版面影響，直接用 layout 撐滿的視窗尺寸。
         availableWidth = Math.max(220, layout.clientWidth - 4);
-        availableHeight = Math.max(220, layout.clientHeight - 4);
+        availableHeight = Math.max(160, layout.clientHeight - 4 - stuTop);
       } else {
         var wrapRect = layout.getBoundingClientRect();
         var bottomLimit = stageWrapEl ? stageWrapEl.getBoundingClientRect().bottom : window.innerHeight;
@@ -15589,8 +15619,9 @@ window.mmTA = (function(){
     // 畫布的畫面更新可以跳過瀏覽器正常的排版/合成排隊流程，直接盡快畫到螢幕上——這是目前網頁
     // 唯一能做、專門針對「筆尖碰到螢幕到墨跡真正顯示出來」這段時間的優化（跟先前處理的雲端同步
     // 延遲是不同層面的問題），瀏覽器不支援的話會直接忽略這個選項，不影響原本行為，沒有風險。
-    var ctx = canvas.getContext("2d", { desynchronized: true });
-    var traceCtx = traceCanvas.getContext("2d", { desynchronized: true });
+    // Android 不用低延遲模式：它會繞過瀏覽器正常的合成，在部分手機的顯示晶片上畫布會變成一片黑
+    var ctx = canvas.getContext("2d", INK_CTX);
+    var traceCtx = traceCanvas.getContext("2d", INK_CTX);
     var isDrawing = false;
     var currentPath = [];
     var activeSelectedTextId = null;
@@ -16612,8 +16643,8 @@ window.mmTA = (function(){
     // ✅/🤔/❌ 圖示即時回饋。這份練習紀錄純粹是給自己看的，重新整理頁面或切換題目就會重置，不會同步給
     // 老師或其他同學看到——如果之後想讓老師也能看到練習完成度的統計，需要再另外討論怎麼加。
     // 2026-09-30：同上，這塊是學生自己即時寫字的個人練習畫布，同樣加上 desynchronized:true。
-    var personalCtx = personalPaintCanvas.getContext("2d", { desynchronized: true });
-    var personalGuideCtx = personalGuideCanvas.getContext("2d", { desynchronized: true });
+    var personalCtx = personalPaintCanvas.getContext("2d", INK_CTX);
+    var personalGuideCtx = personalGuideCanvas.getContext("2d", INK_CTX);
     var personalStrokes = [];
     var personalIsDrawing = false;
     var personalCurrentPath = [];
@@ -21214,7 +21245,7 @@ window.mmTA = (function(){
     setupCanvasFullscreen(container, fsBtn, fitCanvasToViewport);
 
     // 2026-09-30：同上，這裡是生字練習自己即時寫字的畫布，同樣加上 desynchronized:true。
-    var ctx = canvas.getContext("2d", { desynchronized: true });
+    var ctx = canvas.getContext("2d", INK_CTX);
     var isDrawing = false;
     var currentPath = [];
 

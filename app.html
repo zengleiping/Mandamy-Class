@@ -114,7 +114,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .top{ display:flex; align-items:center; gap:12px; padding:8px 16px; background:var(--surface); border-bottom:1px solid var(--line); flex-wrap:wrap; }
   .brand{ font-family:MM Latin,Iansui,serif; font-size:19px; font-weight:700; letter-spacing:.04em; }
   .brand small{ font-family:MM Latin,Iansui,serif; font-size:13px; color:var(--ink-soft); margin-left:6px; letter-spacing:0; }
-  .top .grow{ flex:1; }
+  .top .grow{ flex:1; } .ph-only{ display:none; } @media (max-width:640px){ .top .ph-only{ display:inline-flex; } .top .btn.sm{ padding-left:7px; padding-right:7px; } }
   .crumb{ font-size:14.5px; color:var(--ink-soft); font-weight:600; }
   .body{ flex:1; min-height:0; display:flex; }
   .side{ width:270px; flex:none; background:var(--surface); border-right:1px solid var(--line); overflow-y:auto; padding:12px; }
@@ -831,7 +831,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1526";
+var MM_BUILD = "20261222-1709";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -840,6 +840,8 @@ var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才
     if(chip || !document.body) return; chip = document.createElement("div");
     chip.style.cssText = "position:fixed;left:8px;bottom:6px;z-index:60;font-size:11.5px;color:#8a7b70;background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.08);border-radius:10px;padding:1px 8px;cursor:pointer;user-select:none;";
     chip.title = "目前的版本。點一下檢查有沒有新版"; chip.textContent = "版本 " + MM_BUILD.slice(4); chip.onclick = function(){ check(true); }; document.body.appendChild(chip);
+    // 捲動時讓開，不要蓋住輸入框和按鈕；停在最上面才顯示
+    window.addEventListener("scroll", function(){ chip.style.display = window.pageYOffset > 8 ? "none" : ""; }, { passive: true });
   }
   function showBar(j){
     if(bar) return; bar = document.createElement("div");
@@ -1494,7 +1496,7 @@ function trInjectStyle(){
   var st = document.createElement("style"); st.id = "tr-style";
   st.textContent = '#tr-box{--tr-bg:#FBF1E8;--tr-card:#fff;--tr-ink:#3a312b;--tr-org:#E8805A;--tr-grn:#4E7F6E;--tr-line:#EBDDD0;--tr-soft:#FFF8F1}' +
     '#tr-btn{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:9980;display:flex;align-items:center;gap:4px;padding:12px 9px;border-radius:14px 0 0 14px;background:#E8805A;color:#fff;font-size:14.5px;font-weight:700;cursor:pointer;border:0;box-shadow:0 2px 10px rgba(0,0,0,.25);opacity:.9;writing-mode:vertical-rl;letter-spacing:2px}#tr-btn:hover{opacity:1}' +
-    '@media (max-width:640px){#tr-btn,#tts-btn{writing-mode:horizontal-tb!important;width:34px;height:34px;padding:0!important;justify-content:center;text-align:center;letter-spacing:0!important;opacity:.75!important;font-size:16px!important}#tr-btn span,#tts-btn span{display:none}#tts-btn{top:calc(50% + 26px)!important}}' +
+    '@media (max-width:640px){#tr-btn,#tts-btn{display:none!important}#tr-btn,#tts-btn{writing-mode:horizontal-tb!important;width:34px;height:34px;padding:0!important;justify-content:center;text-align:center;letter-spacing:0!important;opacity:.75!important;font-size:16px!important}#tr-btn span,#tts-btn span{display:none}#tts-btn{top:calc(50% + 26px)!important}}' +
     '#tr-box{position:fixed;z-index:9981;display:none;flex-direction:column;background:linear-gradient(160deg,#FCEFE4,#EBF1EA);border:1.5px solid var(--tr-line);border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.28);overflow:hidden;touch-action:none;color:var(--tr-ink)}' +
     '#tr-head{display:flex;align-items:center;gap:6px;padding:9px 12px;cursor:move;user-select:none;touch-action:none;border-bottom:1px solid var(--tr-line)}' +
     '#tr-head b{flex:1;font-size:17px}#tr-head button{background:#fff;color:var(--tr-ink);border:1px solid var(--tr-line);border-radius:99px;padding:4px 12px;font-size:14px;cursor:pointer;font-weight:600}' +
@@ -2294,7 +2296,7 @@ function shell(inner, opts){
   root.innerHTML = '<div class="shell' + (S.focus ? ' focus' : '') + '"><div class="top">' +
     '<a href="#" class="brand" id="brandhome" title="回到首頁" style="text-decoration:none;color:inherit;cursor:pointer;"><img src="icons/logo.svg" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:6px;">曼米中文' + (isT ? '' : '<small>學生</small>') + '</a><div class="crumb" id="crumb"></div><div class="grow"></div>' +
     (isT ? '<nav class="mainnav">' + [["navhome", "🏠", "首頁", topArea() === "home"], ["navcls", "🏫", "班級", topArea() === "cls"], ["libbtn", "📚", "教材", topArea() === "lib", "owner-only"], ["actbtn", "🎲", "課堂活動", topArea() === "act"], ["recbtn", "📊", "記錄與成績", topArea() === "rec"], ["prepbtn", "🔎", "備課工具", false]].map(function(n){ return n[0] === "libbtn" ? libMenuHtml(n[3]) : n[0] === "recbtn" ? recMenuHtml(n[3]) : n[0] === "actbtn" ? actMenuHtml(n[3]) : n[0] === "prepbtn" ? mnuHtml("備課工具 ▾", "教科書、等級檢核、近義詞", [['id="shelfbtn"', "教科書和教師手冊", "放 PDF，可以搜尋內容、抓生詞"], ['id="tbclbtn"', "等級檢核", "貼上文章或生詞，看每個詞是哪一級"], ['id="synbtn"', "近義詞", "查意思相近的詞和用法差別"]]).replace('class="mnu-dots"', 'id="prepbtn" class="mn"') : '<button class="mn' + (n[3] ? ' on' : '') + (n[4] ? ' ' + n[4] : '') + '" id="' + n[0] + '">' + n[2] + '</button>'; }).join("") + '</nav>' +
-         '<button class="btn sm" id="newtab" title="開新分頁：用同一個畫面再開一個分頁，可以一邊上課一邊查別班教材、或對照生詞與投影片">⧉</button><button class="btn sm" id="bell" title="新的繳交">🔔</button><span class="umenu"><button class="btn sm ughost" id="ubtn" title="' + esc(S.teacher.name) + '"><img src="icons/teacher.png" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:middle;"><span class="mn-t"> ' + esc(S.teacher.name) + ' ▾</span></button><div class="udrop" id="udrop">' + (window.top === window ? '<button id="labbtn">🧪 測試教室</button>' : '') + '<button id="helpbtn">❓ 新手說明</button><button class="owner-only" id="setbtn">⚙️ 設定</button><button id="logout">登出</button></div></span>'
+         '<button class="btn sm" id="newtab" title="開新分頁：用同一個畫面再開一個分頁，可以一邊上課一邊查別班教材、或對照生詞與投影片">⧉</button><button class="btn sm ph-only" title="中文翻譯機" onclick="document.getElementById(\'tr-btn\').click()">🌐</button><button class="btn sm ph-only" title="文字轉語音" onclick="document.getElementById(\'tts-btn\').click()">🔊</button><button class="btn sm" id="bell" title="新的繳交">🔔</button><span class="umenu"><button class="btn sm ughost" id="ubtn" title="' + esc(S.teacher.name) + '"><img src="icons/teacher.png" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:middle;"><span class="mn-t"> ' + esc(S.teacher.name) + ' ▾</span></button><div class="udrop" id="udrop">' + (window.top === window ? '<button id="labbtn">🧪 測試教室</button>' : '') + '<button id="helpbtn">❓ 新手說明</button><button class="owner-only" id="setbtn">⚙️ 設定</button><button id="logout">登出</button></div></span>'
          : '<span class="crumb">👤 ' + esc(S.student ? S.student.name : "") + '</span><button class="btn sm" id="leave">離開</button>') +
     '</div><div class="body">' + '<main class="main' + (opts.flush ? ' flush' : '') + '" id="main">' + inner + '</main></div></div>';
   document.body.classList.toggle("frame-tab", !!(isT && S.sel && S.lesson && !S.rec && !S.lib && !S.day && !S.grades && !S.act && (S.tab === "slides" || S.tab === "quiz")));
