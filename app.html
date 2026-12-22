@@ -180,6 +180,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .mnu-dots{ min-width:36px; height:36px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:0 10px; border-radius:10px; font-weight:700; font-size:15.5px; color:var(--ink-soft); white-space:nowrap; } .mnu-dots:hover, .mnu[open] > .mnu-dots{ background:var(--surface-2); color:var(--ink); }
   .mnu-pop{ position:fixed; z-index:70; min-width:210px; max-width:300px; padding:6px; background:var(--surface); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 24px rgba(0,0,0,.16); }
   .mnu-pop button{ display:block; width:100%; text-align:left; border:0; background:none; padding:9px 12px; border-radius:8px; font:inherit; font-size:15px; font-weight:700; color:var(--ink); cursor:pointer; } .mnu-pop button:hover{ background:var(--surface-2); } .mnu-pop button.del{ color:#B23B32; } .mnu-pop button small{ display:block; font-size:13px; font-weight:400; color:var(--ink-soft); margin-top:1px; }
+  .rm-pop{ width:290px; max-height:calc(100vh - 90px); overflow:auto; } .rm-pop .rm-i, .rm-pop .rm-h{ display:flex; align-items:center; gap:8px; } .rm-n{ margin-left:auto; font-weight:400; font-size:14px; color:var(--ink-soft); } .rm-h::before{ content:"▸"; color:var(--ink-soft); } .rm-y.open .rm-h::before{ content:"▾"; } .rm-s{ display:none; margin:0 0 4px 14px; border-left:2px solid var(--line); padding-left:4px; } .rm-y.open .rm-s{ display:block; } .mnu-pop .rm-i.on{ background:var(--seal-soft,#FBE3D8); color:var(--seal); }
   .mnu-pop hr{ border:0; border-top:1px solid var(--line); margin:5px 4px; }
   .les-head{ display:flex; align-items:center; gap:6px; margin-bottom:12px; } .les-head h2{ font-size:24px; margin:0; } .les-head .les-ren{ border:0; background:none; font-size:15px; padding:6px 8px; border-radius:8px; cursor:pointer; opacity:.65; } .les-head .les-ren:hover{ opacity:1; background:var(--surface-2); }
   .sec-h{ display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; } .sec-h h3{ margin:0; } .sec-h .sp{ flex:1; }
@@ -800,7 +801,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1153";
+var MM_BUILD = "20261222-1155";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -2143,7 +2144,7 @@ function restoreFromHash(){
       if(sv.sel && !S.sel) return;
     } else if(!(JSON.stringify(sv.sel || null) === JSON.stringify(S.sel ? { s: S.sel.s, t: S.sel.t || null, c: S.sel.c || null } : null) && (sv.lesson || null) === (S.lesson || null))) return;
     if(sv.hw && S.sel && S.sel.c) S.hw = sv.hw;
-    if(sv.rec){ S.rec = Object.assign({}, sv.rec); if(!S.rec.view) delete S.rec.view; }
+    if(sv.rec){ S.rec = Object.assign({}, sv.rec); S.recScope = S.rec.scope || null; delete S.rec.scope; if(!S.rec.view) delete S.rec.view; }
     if(sv.lib){ S.lib = sv.lib; S.libView = sv.libView || null; }
     if(sv.day) S.day = sv.day;
     S.settings = !!sv.settings; S.grades = sv.grades ? {} : null; if(sv.ctab) S.ctab = sv.ctab; if(sv.act) S.act = sv.act; S.classes = sv.classes ? {} : null;
@@ -2161,7 +2162,7 @@ function saveHash(){
 }
 function applyNavSnap(st){
   S.sel = st.sel; S.lesson = st.lesson; S.tab = st.tab; S.sub = st.sub;
-  S.hw = st.hw; S.rec = st.rec ? Object.assign({}, st.rec) : null; S.lib = st.lib; S.libView = st.libView || null; S.day = st.day; S.settings = !!st.settings; S.grades = st.grades ? {} : null; if(st.ctab) S.ctab = st.ctab; S.act = st.act || null; S.classes = st.classes ? {} : null;
+  S.hw = st.hw; S.rec = st.rec ? Object.assign({}, st.rec) : null; if(S.rec){ S.recScope = S.rec.scope || null; delete S.rec.scope; } S.lib = st.lib; S.libView = st.libView || null; S.day = st.day; S.settings = !!st.settings; S.grades = st.grades ? {} : null; if(st.ctab) S.ctab = st.ctab; S.act = st.act || null; S.classes = st.classes ? {} : null;
   if(S.rec && !S.rec.view) delete S.rec.view;
 }
 // ---------- 瀏覽器的「上一頁／下一頁」：平台內的每個畫面都記成一個歷史紀錄 ----------
@@ -2170,7 +2171,7 @@ function navSnap(){
   if(S.teacher){
     return { k: "t", sel: S.sel ? { s: S.sel.s, t: S.sel.t || null, c: S.sel.c || null } : null, lesson: S.lesson || null, tab: S.tab || null, sub: S.sub || null,
       hw: S.hw ? { view: S.hw.view || "list", id: S.hw.id || null, from: S.hw.from || null, to: S.hw.to || null } : null,
-      rec: S.rec ? { view: S.rec.edit !== undefined ? null : (S.rec.view || null), filter: S.rec.filter || null, label: S.rec.label || null, student: S.rec.student || null } : null,
+      rec: S.rec ? { view: S.rec.edit !== undefined ? null : (S.rec.view || null), filter: S.rec.filter || null, label: S.rec.label || null, student: S.rec.student || null, scope: S.recScope || null } : null,
       lib: S.lib ? { book: S.lib.book || null, key: S.lib.key || null, bank: !!S.lib.bank, pid: S.lib.pid || null, tidy: !!S.lib.tidy, vcards: S.lib.vcards || null, vtool: !!S.lib.vtool, gallery: !!S.lib.gallery } : null, libView: S.lib ? S.libView || null : null, day: S.day || null, settings: !!S.settings, grades: !!S.grades, ctab: S.ctab || null, act: S.act ? { cls: S.act.cls || null, lesson: S.act.lesson || null, run: S.act.run || null } : null, classes: !!S.classes };
   }
   return { k: "s", lesson: S.lesson || null, tab: S.tab || null, sub: S.sub || null, hwOpen: S.hwOpen || null, leaveOpen: !!S.leaveOpen, roomJoin: S.roomJoin || null, examOpen: S.examOpen || null };
@@ -2256,8 +2257,8 @@ function shell(inner, opts){
   document.body.classList.toggle("ta", isTA());
   root.innerHTML = '<div class="shell' + (S.focus ? ' focus' : '') + '"><div class="top">' +
     '<a href="#" class="brand" id="brandhome" title="回到首頁" style="text-decoration:none;color:inherit;cursor:pointer;"><img src="icons/logo.svg" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:6px;">曼米中文' + (isT ? '' : '<small>學生</small>') + '</a><div class="crumb" id="crumb"></div><div class="grow"></div>' +
-    (isT ? '<nav class="mainnav">' + [["navhome", "🏠", "首頁", topArea() === "home"], ["navcls", "🏫", "班級", topArea() === "cls"], ["libbtn", "📚", "教材", topArea() === "lib", "owner-only"], ["actbtn", "🎲", "課堂活動", topArea() === "act"], ["recbtn", "📊", "記錄與成績", topArea() === "rec"], ["tbclbtn", "🔎", "等級檢核", false], ["synbtn", "📖", "近義詞", false]].concat(window.top === window ? [["labbtn", "🧪", "測試教室", false]] : []).map(function(n){ return n[0] === "libbtn" ? libMenuHtml(n[3]) : '<button class="mn' + (n[3] ? ' on' : '') + (n[4] ? ' ' + n[4] : '') + '" id="' + n[0] + '">' + n[2] + '</button>'; }).join("") + '</nav>' +
-         '<button class="btn sm" id="newtab" title="開新分頁：用同一個畫面再開一個分頁，可以一邊上課一邊查別班教材、或對照生詞與投影片">⧉</button><button class="btn sm" id="bell" title="新的繳交">🔔</button><span class="umenu"><button class="btn sm ughost" id="ubtn" title="' + esc(S.teacher.name) + '"><img src="icons/teacher.png" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:middle;"><span class="mn-t"> ' + esc(S.teacher.name) + ' ▾</span></button><div class="udrop" id="udrop"><button id="helpbtn">❓ 新手說明</button><button class="owner-only" id="setbtn">⚙️ 設定</button><button id="logout">登出</button></div></span>'
+    (isT ? '<nav class="mainnav">' + [["navhome", "🏠", "首頁", topArea() === "home"], ["navcls", "🏫", "班級", topArea() === "cls"], ["libbtn", "📚", "教材", topArea() === "lib", "owner-only"], ["actbtn", "🎲", "課堂活動", topArea() === "act"], ["recbtn", "📊", "記錄與成績", topArea() === "rec"], ["tbclbtn", "🔎", "等級檢核", false], ["synbtn", "📖", "近義詞", false]].map(function(n){ return n[0] === "libbtn" ? libMenuHtml(n[3]) : n[0] === "recbtn" ? recMenuHtml(n[3]) : '<button class="mn' + (n[3] ? ' on' : '') + (n[4] ? ' ' + n[4] : '') + '" id="' + n[0] + '">' + n[2] + '</button>'; }).join("") + '</nav>' +
+         '<button class="btn sm" id="newtab" title="開新分頁：用同一個畫面再開一個分頁，可以一邊上課一邊查別班教材、或對照生詞與投影片">⧉</button><button class="btn sm" id="bell" title="新的繳交">🔔</button><span class="umenu"><button class="btn sm ughost" id="ubtn" title="' + esc(S.teacher.name) + '"><img src="icons/teacher.png" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:middle;"><span class="mn-t"> ' + esc(S.teacher.name) + ' ▾</span></button><div class="udrop" id="udrop">' + (window.top === window ? '<button id="labbtn">🧪 測試教室</button>' : '') + '<button id="helpbtn">❓ 新手說明</button><button class="owner-only" id="setbtn">⚙️ 設定</button><button id="logout">登出</button></div></span>'
          : '<span class="crumb">👤 ' + esc(S.student ? S.student.name : "") + '</span><button class="btn sm" id="leave">離開</button>') +
     '</div><div class="body">' + '<main class="main' + (opts.flush ? ' flush' : '') + '" id="main">' + inner + '</main></div></div>';
   document.body.classList.toggle("frame-tab", !!(isT && S.sel && S.lesson && !S.rec && !S.lib && !S.day && !S.grades && !S.act && (S.tab === "slides" || S.tab === "quiz")));
@@ -2271,7 +2272,12 @@ function shell(inner, opts){
   if(isT){
     document.getElementById("bell").onclick = openBell; updateBell();
     var goTop = function(fn){ return function(){ if(S.focus) setFocus(false); if(S.live && S.live.on) pushLive(true); S.sel = null; S.lesson = null; S.tab = null; S.sub = null; S.hw = null; S.rec = null; S.lib = null; S.day = null; S.grades = null; S.act = null; S.classes = null; S.settings = false; S.libView = null; fn(); render(); }; };
-    document.getElementById("recbtn").onclick = goTop(function(){ S.rec = { filter: "all" }; });
+    document.querySelectorAll("[data-recyr]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var d = b.parentNode, op = !d.classList.contains("open"); d.parentNode.querySelectorAll(".rm-y").forEach(function(x){ x.classList.toggle("open", x === d && op); x.firstChild.setAttribute("aria-expanded", x === d && op); }); }; });
+    document.querySelectorAll("[data-recgo]").forEach(function(b){ b.onclick = function(){
+      var v = b.dataset.recgo, gr = !!S.grades;
+      if(S.rec && S.rec.edit !== undefined && !confirm("不儲存就離開？目前填的內容會留在這台裝置，下次新增時可以救回來。")) return;
+      goTop(function(){ S.recSel = null; if(v === "_batch"){ S.rec = { view: "batch" }; return; } if(v === "_grades"){ S.grades = {}; return; } S.recScope = v === "all" ? null : v; if(gr && v !== "?") S.grades = {}; else S.rec = { filter: "all" }; })();
+    }; });
     document.getElementById("navhome").onclick = goTop(function(){});
     document.getElementById("navcls").onclick = goTop(function(){ S.classes = {}; });
     document.getElementById("actbtn").onclick = goTop(function(){ S.act = {}; });
@@ -3880,7 +3886,31 @@ function recMap(){
 }
 function stTotal(st){ var n = 0; RUBRIC.forEach(function(r){ var v = st[r.key]; n += (typeof v === "number" && !isNaN(v)) ? v : 0; }); return n; }
 function blankStudent(name){ var st = { name: name || "" }; RUBRIC.forEach(function(r){ st[r.key] = null; }); return st; }
-function recLabels(){ var set = {}; Object.keys(recMap()).forEach(function(k){ var l = recMap()[k].classLabel; if(l) set[l] = (set[l] || 0) + 1; }); return Object.keys(set).map(function(k){ return { label: k, count: set[k] }; }).sort(function(a, b){ return b.count - a.count; }); }
+// 這筆記錄屬於哪個年度、哪個學校：先看存下來的班級，舊記錄用班名對；同名的班有好幾個年度時看日期
+function recPlaceFn(){
+  var sch = schoolsOf(), byKey = {}, byLab = {};
+  allClassesList().forEach(function(x){ var o = { y: x.sel.s, t: x.sel.t }; byKey[x.sel.s + "|" + x.sel.t + "|" + x.sel.c] = o; recLabelsOfClass(x.sel).forEach(function(l){ (byLab[l] = byLab[l] || []).push(o); }); });
+  function inYear(y, d){ var m = /(\d{2,3})\s*學年度?(?:.*?第?\s*([12一二上下])\s*學?期)?/.exec((sch[y] || {}).name || ""); if(!m || !d) return false; var a = Number(m[1]) + 1911, mo = Number(d.slice(5, 7)), dy = Number(d.slice(0, 4)) - (mo < 8 ? 1 : 0), first = mo >= 8 || mo === 1; return dy === a && (!m[2] || /[1一上]/.test(m[2]) === first); }
+  return function(r){
+    var o = byKey[r.classKey]; if(o) return o;
+    var c = byLab[r.classLabel] || []; return c.filter(function(x){ return inYear(x.y, r.date); })[0] || c[0] || null;
+  };
+}
+function recInScope(pl){ var sc = S.recScope; return !sc || (sc === "?" ? !pl : !!pl && (sc === pl.y || sc === pl.y + "|" + pl.t)); }
+function recScopeName(){ var sc = S.recScope; if(!sc) return ""; if(sc === "?") return "沒有對應班級的記錄"; var a = sc.split("|"), y = schoolsOf()[a[0]]; if(!y) return ""; return y.name + (a[1] && (y.terms || {})[a[1]] ? "　" + y.terms[a[1]].name : ""); }
+// 上方列「記錄與成績」下拉選單：先點年度，再點那個年度裡的學校
+function recMenuHtml(on){
+  var sch = schoolsOf(), m = recMap(), at = recPlaceFn(), n = {}, none = 0, all = Object.keys(m), cur = on ? S.recScope || (S.grades ? "" : "all") : null;
+  all.forEach(function(k){ var o = at(m[k]); if(!o){ none++; return; } n[o.y] = (n[o.y] || 0) + 1; var k2 = o.y + "|" + o.t; n[k2] = (n[k2] || 0) + 1; });
+  var ys = sortedBy(sch, true), op = S.recScope && S.recScope !== "?" ? S.recScope.split("|")[0] : ys.filter(function(y){ return n[y]; })[0] || ys[0];
+  var item = function(v, t, c, cls){ return '<button type="button" class="rm-i' + (cls || '') + (cur === v ? ' on' : '') + '" data-recgo="' + esc(v) + '">' + t + (c == null ? '' : '<span class="rm-n">' + c + '</span>') + '</button>'; };
+  var h = item("all", "全部記錄", all.length) + '<hr>' + ys.map(function(y){
+    var terms = sch[y].terms || {}, ts = sortedBy(terms, false);
+    return '<div class="rm-y' + (y === op ? ' open' : '') + '"><button type="button" class="rm-h" data-recyr="1" aria-expanded="' + (y === op) + '">' + esc(sch[y].name) + '<span class="rm-n">' + (n[y] || 0) + '</span></button><div class="rm-s">' + item(y, ts.length > 1 ? "這個年度全部學校" : "這個年度全部", null) + ts.map(function(t){ return item(y + "|" + t, esc(terms[t].name), n[y + "|" + t] || 0); }).join("") + '</div></div>';
+  }).join("") + (none ? item("?", "沒有對應班級的記錄", none) : "") + '<hr>' + item("_batch", "⚡ 快速補填") + item("_grades", "📊 跨班成績");
+  return '<details class="mnu"><summary id="recbtn" class="mn' + (on ? ' on' : '') + '" title="選年度和學校">記錄與成績 ▾</summary><div class="mnu-pop rm-pop">' + h + '</div></details>';
+}
+function recLabels(ids){ var set = {}; (ids || Object.keys(recMap())).forEach(function(k){ var l = recMap()[k].classLabel; if(l) set[l] = (set[l] || 0) + 1; }); return Object.keys(set).map(function(k){ return { label: k, count: set[k] }; }).sort(function(a, b){ return b.count - a.count; }); }
 function recWeekNo(date, label){
   var same = Object.keys(recMap()).map(function(k){ return recMap()[k]; }).filter(function(r){ return r.classLabel === label && r.date; });
   if(!same.length) return 1;
@@ -4021,12 +4051,15 @@ function renderRecords(){
   if(S.rec && S.rec.view === "comments") return renderComments();
   if(S.rec && S.rec.view === "diary") return renderDiary();
   S.focus = false;
-  var f = S.rec.filter || "all", m = recMap(), ids = Object.keys(m).filter(function(k){ return f === "all" || (f === "__makeup" ? recNeedsMakeup(m[k]) : m[k].classLabel === f); }).sort(function(a, b){ var d = (m[b].date || "").localeCompare(m[a].date || ""); return d || ((m[b].seq || 0) - (m[a].seq || 0)); });
+  if(S.recScope && S.recScope !== "?" && !recScopeName()) S.recScope = null;
+  var f = S.rec.filter || "all", m = recMap(), at = recPlaceFn(), pool = Object.keys(m).filter(function(k){ return recInScope(at(m[k])); });
+  if(S.recScope && f !== "all" && f !== "__makeup" && !pool.some(function(k){ return m[k].classLabel === f; })){ S.recScope = null; pool = Object.keys(m); }   // 從班級頁或存檔回來，那一班不在目前選的年度／學校
+  var ids = pool.filter(function(k){ return f === "all" || (f === "__makeup" ? recNeedsMakeup(m[k]) : m[k].classLabel === f); }).sort(function(a, b){ var d = (m[b].date || "").localeCompare(m[a].date || ""); return d || ((m[b].seq || 0) - (m[a].seq || 0)); });
   var junkN = recDupJunk().length;
-  var html = recTabsHtml("list") + (junkN ? '<div class="panel" style="background:#FBEBC8;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div style="flex:1;min-width:220px;"><b>🧹 有 ' + junkN + ' 筆自動產生的記錄重複了</b><div class="note">翻譯機自動存生詞時另外開的、只有生詞沒有分數，跟同一天同一班的課堂記錄重複。</div></div><button class="btn sm primary" data-r="mergejunk">合併到原本的記錄</button></div>' : '') + '<div class="head-row"><div style="flex:1;"><h2>課堂記錄</h2><div class="note">' + (Object.keys(m).length ? '共 ' + Object.keys(m).length + ' 筆' : '還沒有任何記錄') + '</div></div><div><button class="btn primary" data-r="batch">⚡ 快速補填</button> <button class="btn" data-r="new">新增記錄</button> <button class="btn sm" data-r="trend">學生趨勢</button> <button class="btn sm" data-r="review">生詞複習</button> <button class="btn sm" data-r="diary" title="依學生、月份排成學校要交的周記表格（教學內容、評量、學習反應）">📔 教學周記</button> <button class="btn sm" data-r="comments">學期評語</button> <button class="btn sm" data-r="import">匯入舊記錄…</button> <button class="btn sm' + (S.recSel ? ' primary' : '') + '" data-r="selmode">' + (S.recSel ? '結束選取' : '選取刪除') + '</button><input type="file" id="rec-imp" accept=".json,application/json" style="display:none;"></div></div>';
-  var labels = recLabels();
-  var needMk = Object.keys(m).filter(function(k){ return recNeedsMakeup(m[k]); }).length;
-  if(labels.length) html += '<div class="tools" style="margin-bottom:12px;"><button class="btn sm' + (f === "all" ? ' primary' : '') + '" data-r="filter" data-f="all">全部 ' + Object.keys(m).length + '</button>' + (needMk ? '<button class="btn sm' + (f === "__makeup" ? ' primary' : '') + '" data-r="filter" data-f="__makeup" style="' + (f === "__makeup" ? '' : 'background:#F7D9D5;color:#B23B32;') + '">待補課 ' + needMk + '</button>' : '') + labels.map(function(l){ return '<button class="btn sm' + (f === l.label ? ' primary' : '') + '" data-r="filter" data-f="' + esc(l.label) + '">' + esc(l.label) + ' ' + l.count + '</button>'; }).join("") + '</div>';
+  var html = recTabsHtml("list") + (junkN ? '<div class="panel" style="background:#FBEBC8;display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div style="flex:1;min-width:220px;"><b>🧹 有 ' + junkN + ' 筆自動產生的記錄重複了</b><div class="note">翻譯機自動存生詞時另外開的、只有生詞沒有分數，跟同一天同一班的課堂記錄重複。</div></div><button class="btn sm primary" data-r="mergejunk">合併到原本的記錄</button></div>' : '') + '<div class="head-row"><div style="flex:1;"><h2>課堂記錄</h2><div class="note">' + (S.recScope ? '<b style="color:var(--ink);">' + esc(recScopeName()) + '</b>　' : '') + (Object.keys(m).length ? '共 ' + pool.length + ' 筆' : '還沒有任何記錄') + (S.recScope ? '　<a href="#" data-r="noscope">看全部</a>' : '') + '</div></div><div><button class="btn primary" data-r="batch">⚡ 快速補填</button> <button class="btn" data-r="new">新增記錄</button> <button class="btn sm" data-r="trend">學生趨勢</button> <button class="btn sm" data-r="review">生詞複習</button> <button class="btn sm" data-r="diary" title="依學生、月份排成學校要交的周記表格（教學內容、評量、學習反應）">📔 教學周記</button> <button class="btn sm" data-r="comments">學期評語</button> <button class="btn sm" data-r="import">匯入舊記錄…</button> <button class="btn sm' + (S.recSel ? ' primary' : '') + '" data-r="selmode">' + (S.recSel ? '結束選取' : '選取刪除') + '</button><input type="file" id="rec-imp" accept=".json,application/json" style="display:none;"></div></div>';
+  var labels = recLabels(pool);
+  var needMk = pool.filter(function(k){ return recNeedsMakeup(m[k]); }).length;
+  if(labels.length) html += '<div class="tools" style="margin-bottom:12px;"><button class="btn sm' + (f === "all" ? ' primary' : '') + '" data-r="filter" data-f="all">全部 ' + pool.length + '</button>' + (needMk ? '<button class="btn sm' + (f === "__makeup" ? ' primary' : '') + '" data-r="filter" data-f="__makeup" style="' + (f === "__makeup" ? '' : 'background:#F7D9D5;color:#B23B32;') + '">待補課 ' + needMk + '</button>' : '') + labels.map(function(l){ return '<button class="btn sm' + (f === l.label ? ' primary' : '') + '" data-r="filter" data-f="' + esc(l.label) + '">' + esc(l.label) + ' ' + l.count + '</button>'; }).join("") + '</div>';
   if(f !== "all" && f !== "__makeup"){
     var real = ids.filter(function(k){ return !m[k].isAbsence; }), tot = [];
     real.forEach(function(k){ (m[k].students || []).forEach(function(s){ if(!s.absent) tot.push(stTotal(s)); }); });
@@ -4049,9 +4082,10 @@ function renderRecords(){
     else if(a === "selmode"){ S.recSel = S.recSel ? null : { ids: {} }; render(); }
     else if(a === "selall"){ ids.forEach(function(k){ S.recSel.ids[k] = true; }); render(); }
     else if(a === "selnone"){ S.recSel.ids = {}; render(); }
-    else if(a === "seldup"){ S.recSel.ids = {}; recDupIds().forEach(function(k){ S.recSel.ids[k] = true; }); f = "all"; S.rec.filter = "all"; render(); if(!recDupIds().length) toast("沒有找到重複的記錄"); }
+    else if(a === "seldup"){ S.recSel.ids = {}; recDupIds().forEach(function(k){ S.recSel.ids[k] = true; }); f = "all"; S.rec.filter = "all"; S.recScope = null; render(); if(!recDupIds().length) toast("沒有找到重複的記錄"); }
     else if(a === "seldel"){ recDeleteSelected(); }
     else if(a === "filter"){ S.rec.filter = b.dataset.f; render(); }
+    else if(a === "noscope"){ e.preventDefault(); S.recScope = null; S.rec.filter = "all"; render(); }
     else if(a === "trend" || a === "review" || a === "comments" || a === "diary"){ S.rec.view = a; render(); }
     else if(a === "import"){ document.getElementById("rec-imp").click(); }
   };
@@ -7123,8 +7157,8 @@ var TOUR_STEPS = [
   { sel: "#navcls", t: "🏫 班級", d: "建立班級（一對一學生也一樣）、拿給學生的連結、看每一堂課的進度和作業。" },
   { sel: "#libbtn", t: "📚 教材", d: "點開可以直接選要看生詞・語法・課文、簡報，還是練習題。生詞、語法、課文、簡報和測驗題都放在這裡。有現成的《學華語向前走》教材，也可以自己新增課次。" },
   { sel: "#actbtn", t: "🎲 課堂活動", d: "上課時用的遊戲、抽籤、找東西、計時器…選好班級和課次就能開始，學生用自己的手機或電腦加入。" },
-  { sel: "#recbtn", t: "📊 記錄與成績", d: "每堂課上了什麼、學生的作業和考試成績，之後都在這裡查。" },
-  { sel: "#labbtn", t: "🧪 測試教室", d: "不確定怎麼操作的時候，先到這裡扮演學生試一次，不會影響真正的班級。" },
+  { sel: "#recbtn", t: "📊 記錄與成績", d: "每堂課上了什麼、學生的作業和考試成績，都在這裡查。點開先選年度，再選學校。" },
+  { sel: "#ubtn", t: "🧪 測試教室", d: "點右上角的頭像就會看到。不確定怎麼操作的時候，先到這裡扮演學生試一次，不會影響真正的班級。" },
   { sel: "#ubtn", t: "⚙️ 設定和說明", d: "備份、助教管理都在「設定」。任何時候想再看一次導覽或操作說明，按這裡的「❓ 新手說明」。" }
 ];
 function tourEnd(markDone){
@@ -7281,7 +7315,7 @@ async function renderGrades(){
   try{ var r = await Promise.all([fbGet("teacherPlatform/" + tid + "/homework"), fbGet("teacherPlatform/" + tid + "/examAttempts")]); hw = r[0] || {}; ea = r[1] || {}; }catch(e){ shell('<div class="empty"><p class="note">讀取失敗，請檢查網路。</p></div>'); return; }
   if(!S.grades) return;
   var byPid = {}, cmap = {};
-  allClassesList().forEach(function(x){ cmap[x.sel.c] = x; });
+  allClassesList().forEach(function(x){ if(S.recScope === "?" || recInScope({ y: x.sel.s, t: x.sel.t })) cmap[x.sel.c] = x; });
   Object.keys(hw).forEach(function(cid){
     var x = cmap[cid]; if(!x) return; var its = (hw[cid] || {}).items || {}, roster = (hw[cid] || {}).roster; roster = Array.isArray(roster) ? roster : (roster ? Object.keys(roster).map(function(k){ return roster[k]; }) : []);
     Object.keys(its).forEach(function(iid){
@@ -7295,7 +7329,7 @@ async function renderGrades(){
     });
   });
   var groups = Object.keys(byPid).map(function(k){ return byPid[k]; }).sort(function(a, b){ return b.last.localeCompare(a.last); });
-  var html = recTabsHtml("grades") + '<div class="head-row"><div style="flex:1;"><h2>📊 跨班成績</h2><div class="note">同一份考卷派給不同班時，在這裡比較各班的表現。考卷會依它用的測驗自動歸在一起。</div></div></div>';
+  var html = recTabsHtml("grades") + '<div class="head-row"><div style="flex:1;"><h2>📊 跨班成績</h2><div class="note">' + (S.recScope && S.recScope !== "?" ? '<b style="color:var(--ink);">' + esc(recScopeName()) + '</b>　<a href="#" id="gr-all">看全部</a>　' : '') + '同一份考卷派給不同班時，在這裡比較各班的表現。考卷會依它用的測驗自動歸在一起。</div></div></div>';
   if(!groups.length) html += '<div class="panel"><p class="note" style="margin:0;">還沒有線上考卷。到班級頁「📝 測驗與作業」›「＋ 公布作業／考卷」，類型選「線上考卷」。</p></div>';
   groups.forEach(function(g){
     var lk = (S.plat.lessonMap || {})[g.pid], wl = Object.keys(g.wrong).map(function(t){ return { t: t, n: g.wrong[t] }; }).sort(function(a, b){ return b.n - a.n; }).slice(0, 5);
@@ -7306,6 +7340,7 @@ async function renderGrades(){
   html += '<p class="note">平均含還沒批改完的自動分數；批改公布後才是正式成績。</p>';
   shell(html); setCrumb([]);
   document.getElementById("main").onclick = function(e){
+    if(e.target.id === "gr-all"){ e.preventDefault(); S.recScope = null; render(); return; }
     var b = e.target.closest("[data-gsel]"); if(!b) return; var p = b.dataset.gsel.split("|");
     S.grades = null; S.sel = { s: p[0], t: p[1], c: p[2] }; S.lesson = null; S.hw = null; S.ctab = "tests"; render();
   };
