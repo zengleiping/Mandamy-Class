@@ -1442,6 +1442,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     border:1.5px dashed var(--seal); border-radius:10px; cursor:pointer;
   }
   .slide-add-row:hover{ background:var(--seal-soft); }
+  #btn-hwk-import{ display:none; margin:0 0 8px; flex:none; } body.classcopy.kind-slides:not(.solo) #btn-hwk-import{ display:flex; } .layout.sidebar-narrow #btn-hwk-import{ display:none !important; }
   .text-size-row{ display:flex; gap:6px; align-items:stretch; }
   .text-bold-btn{
     width:34px; flex:none; font-size:17px; font-weight:900; font-family:MM Latin,Iansui,serif; cursor:pointer;
@@ -1663,7 +1664,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   body.embed.kind-slides .question-item-btn[data-slide-row] .drag-handle-icon, body.embed.kind-slides .question-item-btn[data-slide-row] .q-item-title{ display:none !important; }
   body.embed.kind-slides .question-item-btn[data-slide-row] .q-index-badge{ flex:none; }
   body.embed.kind-slides .question-item-btn[data-slide-row] .q-thumb{ min-height:40px; } body.embed.kind-slides .question-item-btn[data-slide-row] .sb-more{ position:absolute; right:4px; bottom:4px; width:28px; height:24px; background:rgba(255,255,255,.95); box-shadow:0 1px 4px rgba(0,0,0,.2); } body.embed.kind-slides .question-item-btn[data-slide-row] .q-hid{ left:28px; top:6px; } body.embed.kind-slides .section-head .sb-add, body.embed.kind-slides .section-head .sb-more{ width:24px; height:26px; } body.embed.kind-slides .sec-n{ display:none; }
-  body.teach-mode .sidebar-inner > :not(.section-list){ display:none !important; }
+  body.teach-mode .sidebar-inner > :not(.section-list):not(#btn-hwk-import){ display:none !important; }
   /* 隱藏的投影片／題目／大題：老師端變淡、標「已隱藏」；學生端整個不顯示 */
   .section-block.is-hidden-sec .section-head-title-text, .question-item-btn.is-hidden-q > .q-item-left{ opacity:.5; }
   .question-item-btn.is-hidden-q .q-thumb{ filter:grayscale(1); }
@@ -2379,6 +2380,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
             </div>
           </div>
         </div>
+        <button type="button" class="slide-add-row" id="btn-hwk-import" title="選一次批改好的作業，放進這份簡報">📝 匯入批改作業</button>
         <input type="file" id="import-slides-top-file" accept=".pptx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" style="display:none;">
         <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" style="display:none;">
 
@@ -12621,8 +12623,12 @@ window.mmTA = (function(){
   }
 
   // 平台嵌入、老師在上課：回報目前在第幾頁／第幾題，平台用來記下這個班教到哪裡（下次上課、課堂記錄自動填）
-  var lastPosSig = "";
+  var lastPosSig = "", lastPosQ = "";
+  function inClassFrame(){ return !!window.__classCopy && window.parent !== window && !window.__worker; }
+  document.addEventListener("click", function(e){ if(e.target.closest && e.target.closest("#btn-hwk-import") && !isStudent && inClassFrame()) askHwkImport(); });
+  function askHwkImport(){ try{ window.parent.postMessage({ mm: "hwkImport", qid: lastPosQ }, "*"); }catch(e){} }
   function tellParentPos(sec, q, idx, total){
+    lastPosQ = (q && q.id) || "";
     if(isStudent || window.parent === window || window.__attempt || window.__grade || window.__solo || window.__worker || !window.__embedKind) return;
     var proj = getActiveProject(), sig = (q && q.id) + "|" + idx + "|" + total; if(sig === lastPosSig) return; lastPosSig = sig;
     try{ window.parent.postMessage({ mm: "slidePos", kind: window.__embedKind, idx: idx + 1, total: total, qid: q.id, qTitle: q.title || "", secTitle: sec.title || "", projTitle: proj ? proj.title || "" : "" }, "*"); }catch(e){}
@@ -15018,7 +15024,7 @@ window.mmTA = (function(){
       rbGroup("insert", "圖案", [shapeBox]);
       rbGroup("insert", "影片和聲音", [mediaBtn, ytBtn, rbBtn("🗂", "檢查全部媒體", function(){ if(window.__openMediaManager) window.__openMediaManager(); }, "列出這份簡報所有影片／音樂，上課前一次檢查、預覽")]);
       // ---- 投影片 ----
-      rbGroup("slide", "頁面", [rbBtn("➕", "新增一頁", function(){ if(secId()) addBlankSlideToSection(secId()); }, "在這份簡報最後新增一張空白投影片"), rbBtn("📚", "生詞簡報", function(){ openVocabTemplateDialog(); }, "選一課，一次產生整課的生詞投影片（含 Gemini 畫圖指令）"), rbBtn("🗂", "整理全部頁面", function(){ openSlideSorter(); }, "大縮圖一次看全部：拖曳重排、分章節、複製、刪除")]);
+      rbGroup("slide", "頁面", [rbBtn("➕", "新增一頁", function(){ if(secId()) addBlankSlideToSection(secId()); }, "在這份簡報最後新增一張空白投影片"), rbBtn("📚", "生詞簡報", function(){ openVocabTemplateDialog(); }, "選一課，一次產生整課的生詞投影片（含 Gemini 畫圖指令）"), rbBtn("🗂", "整理全部頁面", function(){ openSlideSorter(); }, "大縮圖一次看全部：拖曳重排、分章節、複製、刪除")].concat(!isStudent && inClassFrame() ? [rbBtn("📝", "匯入批改作業", askHwkImport, "選一次批改好的作業，放進這份簡報")] : []));
       rbGroup("slide", "外觀", [itemNode("canvassize"), rbBtn("🎛", "頁尾和頁碼", function(){ openMasterDialog(); }, "整份簡報共用的背景、標誌、頁尾、頁碼（母片）")]);
       var tr = Array.prototype.slice.call(tbq.all(".trans-opt")).filter(function(b){ return b.dataset && b.dataset.trans; }); var trBox = document.createElement("div"); trBox.className = "rb-trans"; tr.forEach(function(b){ trBox.appendChild(b); });
       rbGroup("slide", "換頁效果（整份簡報）", [trBox]);
