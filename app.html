@@ -213,11 +213,13 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .act-go{ display:flex; flex-direction:column; gap:3px; width:100%; height:100%; text-align:left; border:1.5px solid var(--line); background:var(--surface); border-radius:14px; padding:16px 18px 18px; gap:6px; font:inherit; cursor:pointer; color:var(--ink); }
   .act-go:hover{ border-color:var(--seal); background:#FBE3D6; }
   .act-e{ font-size:28px; line-height:1.1; } .act-go b{ font-size:17.5px; }
-  .act-fav{ position:absolute; top:10px; right:10px; border:1.5px solid var(--line); background:var(--surface); border-radius:99px; padding:2px 10px; font-size:12.5px; font-weight:700; cursor:pointer; color:var(--ink-soft); } .act-fav:hover{ border-color:var(--seal); color:var(--seal); } .act-fav.on{ color:var(--seal); border-color:var(--seal); background:var(--seal-soft); }
-  .act-go b{ padding-right:84px; }
-  .act-et{ font-size:.78em; color:var(--ink-soft); font-weight:700; }
+  .act-grid{ grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); align-items:start; }
+  .act-go{ flex-direction:row; align-items:center; gap:12px; padding:14px 16px; } .act-tx{ display:flex; flex-direction:column; gap:3px; min-width:0; } .act-go b{ padding-right:30px; }
+  .act-grp{ border:1.5px solid var(--line); background:var(--surface); border-radius:14px; padding:14px 12px 10px; display:flex; flex-direction:column; gap:6px; } .act-gt{ font-size:17.5px; padding:0 4px; } .act-grp > .note{ padding:0 4px; }
+  .act-row{ position:relative; } .act-play{ display:flex; flex-direction:column; gap:1px; width:100%; text-align:left; border:1.5px solid var(--line); background:var(--surface-2); border-radius:10px; padding:8px 40px 8px 12px; font:inherit; color:var(--ink); cursor:pointer; } .act-play:hover{ border-color:var(--seal); background:#FBE3D6; } .act-play b{ font-size:16px; }
+  .act-star{ position:absolute; top:4px; right:4px; width:36px; height:36px; border:0; background:none; font-size:20px; line-height:1; cursor:pointer; color:var(--ink-soft); border-radius:8px; } .act-star.on{ color:var(--seal); } .act-star:hover{ color:var(--seal); }
+  .act-rec{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:14px 0 2px; } .act-fold{ margin-top:18px; } .act-fold > summary{ cursor:pointer; font-weight:700; font-size:16px; color:var(--ink-soft); margin-bottom:10px; }
   .act-img{ width:56px; height:56px; object-fit:contain; margin-bottom:4px; }
-  .act-en{ font-size:.92em; opacity:.85; }
   .act-ctx{ display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap; } .act-ctx label{ margin:0; font-weight:700; font-size:15px; } .act-ctx select{ padding:6px 10px; border-radius:8px; border:1.5px solid var(--line); background:var(--surface-2); max-width:100%; }
   .cl-school{ margin-top:10px; } .cl-sh{ display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap; }
   .rte{ border:1.5px solid var(--line); border-radius:10px; background:var(--surface); overflow:hidden; margin-top:4px; }
@@ -781,7 +783,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1138";
+var MM_BUILD = "20261222-1141";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -7703,24 +7705,24 @@ async function deleteUnit(key){
 }
 // ---------- 🎲 課堂活動：全部活動集中一頁（常用、最近用過），選課次／班級就開始 ----------
 var ACTS = [
-  { id: "match", e: "", img: "icons/act-match.png", t: "配對 Match", d: "詞語和拼音／翻譯配對，比速度或限時；可以全班即時比賽、分組、出作業連結", et: "Match", en: "Match words with pinyin, meanings or pictures", need: "lesson", game: true },
-  { id: "blast", e: "", img: "icons/act-blast.png", t: "Blast", d: "答案從畫面掉下來，點對的那個；四種主題，可以全班即時比賽", et: "Blast", en: "Tap the right answer as it falls", need: "lesson", game: true },
-  { id: "whack", e: "🔨", t: "打貓咪 Whack-a-Cat", d: "地洞冒出舉著答案牌的像素貓（也可以選地鼠），打對的那隻；自己玩、作業連結，或全班即時分組競賽", et: "Whack-a-Cat", en: "Whack the cat holding the right answer", need: "lesson", game: true },
-  { id: "cards", e: "🃏", t: "翻卡選題 Card Pick", d: "蓋著的卡（數字、水果或動物），輪到的學生用自己的裝置選一張，翻開是生詞，答對幫小組得分；只有即時多人", et: "Card Pick", en: "Pick a hidden card, reveal a word, answer to score for your team", need: "lesson", game: true },
-  { id: "find", e: "🔍", t: "找東西 Find It", d: "櫃子裡藏了一樣東西，操控的人看不到，只能照同學說的上面、下面、左邊、右邊、前面、後面走；全班合作或分組比步數、比時間；只有即時多人", et: "Find It", en: "Guide the searcher with direction words to find the hidden object", need: "lesson", game: true },
-  { id: "quiz", e: "🎯", t: "快問快答 Quiz", d: "像 Kahoot：一題一題出，四選一，越快分數越高；全班同一秒進到同一題，可以分組、出作業連結", et: "Quiz", en: "Answer fast to score more, one question at a time", need: "lesson", game: true },
-  { id: "listenorder", e: "👂", t: "聽音排序 Listen & Order", d: "聽一串詞語，拖成聽到的順序；每輪多一個詞，越來越難；被淘汰還能旁觀練習、復活", et: "Listen & Order", en: "Listen, then drag the words into the order you heard", need: "lesson", game: true },
+  { id: "match", e: "", img: "icons/act-match.png", t: "配對 Match", d: "詞語配拼音、翻譯或圖片，比速度", et: "Match", en: "Match words with pinyin, meanings or pictures", need: "lesson", game: true },
+  { id: "blast", e: "", img: "icons/act-blast.png", t: "Blast 掉落", d: "答案從畫面掉下來，點對的那個", et: "Blast", en: "Tap the right answer as it falls", need: "lesson", game: true },
+  { id: "whack", e: "🔨", t: "打貓咪", d: "打舉著正確答案的貓或地鼠", et: "Whack-a-Cat", en: "Whack the cat holding the right answer", need: "lesson", game: true },
+  { id: "cards", e: "🃏", t: "翻卡選題", d: "學生輪流選一張蓋著的卡，翻開生詞答題，幫小組得分", et: "Card Pick", en: "Pick a hidden card, reveal a word, answer to score for your team", need: "lesson", game: true },
+  { id: "find", e: "🔍", t: "找東西", d: "操控的人看不到東西在哪，照同學說的上下左右前後去找", et: "Find It", en: "Guide the searcher with direction words to find the hidden object", need: "lesson", game: true },
+  { id: "quiz", e: "🎯", t: "快問快答 Quiz", d: "一題一題四選一，越快分數越高", et: "Quiz", en: "Answer fast to score more, one question at a time", need: "lesson", game: true },
+  { id: "listenorder", e: "👂", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，越來越長", et: "Listen & Order", en: "Listen, then drag the words into the order you heard", need: "lesson", game: true },
   { id: "flashcard", e: "", t: "字卡練習", d: "生詞字卡，翻面看注音和意思", et: "Flashcards", en: "Flip a card to see zhuyin and meaning", need: "lesson" },
-  { id: "flip", e: "", img: "icons/act-flip.png", t: "翻卡遊戲", d: "翻牌配對，記憶生詞", et: "Memory Game", en: "Flip two cards and find a pair", need: "lesson" },
-  { id: "bingo", e: "", img: "icons/act-bingo.png", t: "賓果卡", d: "產生賓果卡、老師念詞", et: "Bingo Cards", en: "Print bingo cards; the teacher calls words", need: "lesson" },
-  { id: "pbingo", e: "", img: "icons/act-bingo.png", t: "線上賓果（全班一起）", d: "學生用自己的裝置連進來一起玩", et: "Online Bingo", en: "Play bingo together on your own devices", need: "class" },
-  { id: "qa", e: "", t: "回答問題", d: "用生詞的延伸問題練口說", et: "Q&A", en: "Answer questions using the new words", need: "lesson" },
-  { id: "kinship", e: "", t: "語法遊戲", d: "句型練習遊戲", et: "Grammar Game", en: "Practice sentence patterns", need: "lesson" },
-  { id: "order", e: "", t: "點餐練習", d: "情境對話：點餐", et: "Ordering Food", en: "Role-play ordering breakfast", need: "lesson" },
-  { id: "dtq", e: "", t: "年月日問答", d: "日期、星期的問答練習", et: "Dates & Days", en: "Ask and answer about dates and days", need: "lesson" },
-  { id: "wheel", e: "", t: "點名輪盤", d: "用班級名單隨機抽人", et: "Name Wheel", en: "Spin to pick a student", need: "classOnly" },
-  { id: "petgame", e: "", t: "寵物遊戲", d: "學生用點數養寵物、答生詞題餵牠；在這裡開啟、調整點數與商店價格（預設不開放）", et: "Pet Game", en: "Students earn points and raise a pet", need: "classOnly", pet: "pets" },
-  { id: "petpark", e: "", t: "班級寵物園", d: "投影用：全班寵物在草地上走動，還能設全班共同目標", et: "Pet Park", en: "All class pets together, with a class goal", need: "classOnly", pet: "petpark" },
+  { id: "flip", e: "", img: "icons/act-flip.png", t: "翻牌記憶", d: "牌蓋著，翻兩張找出一對", et: "Memory Game", en: "Flip two cards and find a pair", need: "lesson" },
+  { id: "bingo", e: "", img: "icons/act-bingo.png", t: "賓果卡", d: "產生賓果卡，老師念詞", et: "Bingo Cards", en: "Print bingo cards; the teacher calls words", need: "lesson" },
+  { id: "pbingo", e: "", img: "icons/act-bingo.png", t: "線上賓果", d: "學生用自己的裝置連進來，全班一起玩", et: "Online Bingo", en: "Play bingo together on your own devices", need: "class" },
+  { id: "qa", e: "", t: "回答問題", d: "抽一個生詞，看問題用中文回答", et: "Q&A", en: "Answer questions using the new words", need: "lesson" },
+  { id: "kinship", e: "", t: "親屬稱謂", d: "例如「誰是媽媽的丈夫？」", et: "Grammar Game", en: "Practice sentence patterns", need: "lesson" },
+  { id: "order", e: "", t: "點餐", d: "看菜單、抽預算，練習點早餐", et: "Ordering Food", en: "Role-play ordering breakfast", need: "lesson" },
+  { id: "dtq", e: "", t: "年月日和時間", d: "例如「後天是幾月幾日？」", et: "Dates & Days", en: "Ask and answer about dates and days", need: "lesson" },
+  { id: "wheel", e: "", t: "點名輪盤", d: "隨機抽學生，跟上面的「籤筒」一樣用途", et: "Name Wheel", en: "Spin to pick a student", need: "classOnly" },
+  { id: "petgame", e: "", t: "寵物遊戲", d: "學生答題賺點數養寵物；在這裡開啟和設定", et: "Pet Game", en: "Students earn points and raise a pet", need: "classOnly", pet: "pets" },
+  { id: "petpark", e: "", t: "班級寵物園", d: "投影全班的寵物和共同目標", et: "Pet Park", en: "All class pets together, with a class goal", need: "classOnly", pet: "petpark" },
   { id: "capsule", e: "", t: "時空膠囊", d: "學生寫給未來的自己", et: "Time Capsule", en: "Write a letter to your future self", need: "classOnly" }
 ];
 function actById(id){ return ACTS.filter(function(a){ return a.id === id; })[0]; }
@@ -7728,15 +7730,35 @@ function actFavs(){ var f = (S.plat.meta || {}).actFav; return Array.isArray(f) 
 function actRecent(){ try{ var v = JSON.parse(localStorage.getItem("mm_act_recent_" + S.teacher.id) || "[]"); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
 function actNoteRecent(id){ try{ var r = actRecent().filter(function(x){ return x !== id; }); r.unshift(id); localStorage.setItem("mm_act_recent_" + S.teacher.id, JSON.stringify(r.slice(0, 6))); }catch(e){} }
 function actCardHtml(a, attr){
-  var fav = actFavs().indexOf(a.id) >= 0;
-  return '<div class="act-card"><button class="act-go' + (a.img ? ' has-img' : '') + '" ' + attr + '="' + a.id + '">' + (a.img ? '<img class="act-img" src="' + a.img + '" alt="">' : '') + '<b>' + esc(a.t) + (a.et && a.et !== a.t && a.t.indexOf(a.et) < 0 ? ' <span class="act-et">' + esc(a.et) + '</span>' : '') + '</b><span class="note">' + esc(a.d) + '</span>' + (a.en ? '<span class="note act-en">' + esc(a.en) + '</span>' : '') + '</button><button class="act-fav' + (fav ? ' on' : '') + '" data-actfav="' + a.id + '" title="' + (fav ? '取消常用' : '設為常用：釘在最上面') + '">' + (fav ? '常用 ✓' : '設為常用') + '</button></div>';
+  return '<div class="act-card"><button class="act-go' + (a.img ? ' has-img' : '') + '" ' + attr + '="' + a.id + '">' + (a.img ? '<img class="act-img" src="' + a.img + '" alt="">' : '') + '<span class="act-tx"><b>' + esc(a.t) + '</b><span class="note">' + esc(a.d) + '</span></span></button>' + actStarHtml(a) + '</div>';
 }
+// 同類的活動放在同一張卡：直接按要玩的那個。常用、最近用過仍然是個別活動（id 不變，舊的常用設定都還在）
+var ACT_GROUPS = [
+  { h: "🏁 比賽和遊戲" },
+  { t: "選出正確答案", d: "同樣是看題目選答案，三種玩法；可以全班即時比賽、分組、出作業連結", ids: ["quiz", "blast", "whack"] },
+  { t: "配對", d: "把詞語和拼音、意思或圖片配成一對", ids: ["match", "flip"] },
+  { t: "賓果", d: "用這一課的生詞玩賓果", ids: ["pbingo", "bingo"] },
+  { t: "分組合作", d: "要開即時多人，學生用自己的裝置一起玩", ids: ["cards", "find"] },
+  { h: "🗣 聽說練習" },
+  { ids: ["flashcard"] }, { ids: ["listenorder"] }, { ids: ["qa"] },
+  { t: "主題對話", d: "固定主題的口說題目，跟課次的生詞無關", ids: ["kinship", "dtq", "order"] },
+  { h: "少用的活動", fold: true },
+  { t: "寵物", d: "用點數鼓勵學生，預設不開放", ids: ["petgame", "petpark"] }, { ids: ["wheel"] }, { ids: ["capsule"] }
+];
+function actStarHtml(a){ var on = actFavs().indexOf(a.id) >= 0; return '<button class="act-star' + (on ? ' on' : '') + '" data-actfav="' + a.id + '" title="' + (on ? '取消常用' : '設為常用') + '" aria-label="' + (on ? '取消常用：' : '設為常用：') + esc(a.t) + '">' + (on ? '★' : '☆') + '</button>'; }
+function actRowHtml(a, attr){ return '<div class="act-row"><button class="act-play" ' + attr + '="' + a.id + '"><b>' + esc(a.t) + '</b><span class="note">' + esc(a.d) + '</span></button>' + actStarHtml(a) + '</div>'; }
 function actGridHtml(attr, filter){
-  var list = ACTS.filter(filter || function(){ return true; }), favs = actFavs().map(actById).filter(Boolean).filter(function(a){ return list.indexOf(a) >= 0; }), rec = actRecent().map(actById).filter(Boolean).filter(function(a){ return list.indexOf(a) >= 0 && favs.indexOf(a) < 0; }).slice(0, 4);
-  return (favs.length ? '<h3 class="act-h">常用</h3><div class="act-grid">' + favs.map(function(a){ return actCardHtml(a, attr); }).join("") + '</div>' : '') +
-    (rec.length ? '<h3 class="act-h">最近用過</h3><div class="act-grid">' + rec.map(function(a){ return actCardHtml(a, attr); }).join("") + '</div>' : '') +
-    '<h3 class="act-h">全部活動</h3><div class="act-grid">' + list.map(function(a){ return actCardHtml(a, attr); }).join("") + '</div>' +
-    '<p class="note" style="margin-top:12px;">按「設為常用」把常用的活動釘在最上面。簡報裡另外有計時器、白板等工具。</p>';
+  var ok = filter || function(){ return true; }, pick = function(ids){ return ids.map(actById).filter(Boolean).filter(ok); };
+  var favs = pick(actFavs()), rec = pick(actRecent()).filter(function(a){ return favs.indexOf(a) < 0; }).slice(0, 5), out = "", open = false, fold = false;
+  if(favs.length) out += '<h3 class="act-h">★ 常用</h3><div class="act-grid">' + favs.map(function(a){ return actCardHtml(a, attr); }).join("") + '</div>';
+  if(rec.length) out += '<div class="act-rec"><b>最近用過</b>' + rec.map(function(a){ return '<button class="btn sm" ' + attr + '="' + a.id + '">' + esc(a.t) + '</button>'; }).join("") + '</div>';
+  ACT_GROUPS.forEach(function(g){
+    if(g.h){ if(open) out += '</div>'; if(g.fold){ out += '<details class="act-fold"><summary>' + esc(g.h) + '</summary>'; fold = true; } else out += '<h3 class="act-h">' + esc(g.h) + '</h3>'; out += '<div class="act-grid">'; open = true; return; }
+    var as = pick(g.ids); if(!as.length) return;
+    if(as.length === 1){ out += actCardHtml(as[0], attr); return; }
+    out += '<div class="act-card act-grp"><b class="act-gt">' + esc(g.t) + '</b><span class="note">' + esc(g.d) + '</span>' + as.map(function(a){ return actRowHtml(a, attr); }).join("") + '</div>';
+  });
+  return out + '</div>' + (fold ? '</details>' : '') + '<p class="note" style="margin-top:12px;">按 ☆ 可以把常用的活動放到最上面。計時器、分組、記分板在「工具箱」。</p>';
 }
 async function actToggleFav(id){
   var f = actFavs().slice(), i = f.indexOf(id); if(i >= 0) f.splice(i, 1); else f.push(id);
@@ -7768,7 +7790,7 @@ function renderActHub(){
   var lsHtml = '<span class="act-ls">' + esc(ls.map(function(k){ return lessonTitle(k).replace(/^.*?(第 \d+ 課)/, "$1"); }).join("、") || "（還沒選）") + '<span class="note">　共 ' + actVocabCount(ls) + ' 個生詞</span></span><button class="btn sm" id="act-les">選課次（可多選）</button>';
   var html = '<div class="head-row"><div style="flex:1;"><h2>課堂活動</h2><div class="note">先選班級和課次，再點活動就開始。上課中也可以按課次頁右上的「⚡ 活動選單」叫出這個選單。</div></div></div>' +
     '<div class="panel act-ctx"><label>班級</label><select id="act-cls">' + copts + '</select><label>課次（用哪幾課的生詞）</label>' + lsHtml + '' +
-    (cls ? '<span class="note">選了班級：活動會在這個班的課次頁開啟，「開始上課」時學生會跟著看到。</span>' : '<span class="note">沒選班級也可以直接玩（投影給學生看）；線上賓果、點名輪盤、時空膠囊需要選班級。</span>') + '</div>' +
+    (cls ? '<span class="note">選了班級：活動會在這個班的課次頁開啟，「開始上課」時學生會跟著看到。</span>' : '<span class="note">沒選班級也可以直接玩（投影給學生看）；線上賓果、寵物、點名輪盤、時空膠囊需要選班級。</span>') + '</div>' +
     actGridHtml("data-actrun");
   shell(html); setCrumb([]);
   var main = document.getElementById("main");
@@ -7872,6 +7894,7 @@ function openActMenu(){
 }
 function lessonActGo(id){
   actNoteRecent(id);
+  var pa = actById(id); if(pa && pa.pet){ if(!window.CT){ toast("工具箱還沒載入完成，請稍後再試"); return; } window.CT.showDock(true); window.CT.open(pa.pet); return; }
   if(id === "wheel"){ S.hw = { view: "wheel" }; render(); return; }
   if(id === "pbingo"){ S.tab = "bingo"; S.sub = null; } else { S.tab = "activities"; S.sub = id; }
   renderLesson(getCls(S.sel)); pushLive();
