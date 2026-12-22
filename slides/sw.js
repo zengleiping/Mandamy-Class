@@ -107,7 +107,7 @@ function staleWhileRevalidate(request){
       var network = fetch(request).then(function(res){
         if(res && (res.ok || res.type === "opaque")) cache.put(request, res.clone());
         return res;
-      }).catch(function(){ return hit; });
+      }).catch(function(){ return hit || Response.error(); });
       return hit || network;
     });
   });
