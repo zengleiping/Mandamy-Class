@@ -275,6 +275,17 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   #vocabView .card .speak-btn{ position:absolute; right:14px; top:14px; width:32px; height:32px; margin:0; }
   #vocabView .card .vedit-btn{ right:14px; top:52px; width:32px; height:32px; }
   #vocabView .card .sentence-block{ margin-top:auto; }
+  /* 畫記工具：按鈕樣子和圖示都跟簡報工具列一樣 */
+  .inkbar{ right:16px; align-items:center; justify-content:center; font-size:14px; }
+  .inkbar.open{ right:auto; left:50%; transform:translateX(-50%); gap:5px; flex-wrap:wrap; background:var(--surface,#fff); border:1.5px solid var(--border,#d8cfc2); border-radius:16px; padding:6px 10px; box-shadow:0 6px 20px rgba(0,0,0,.18); width:max-content; max-width:calc(100vw - 16px); box-sizing:border-box; }
+  .inkbar .ib{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:50px; height:48px; padding:3px 6px; font:700 12px/1.2 inherit; font-family:inherit; color:var(--ink,#2B2320); background:var(--surface,#fff); border:1.5px solid var(--border,#d8cfc2); border-radius:10px; cursor:pointer; white-space:nowrap; }
+  .inkbar .ib img{ width:19px; height:19px; object-fit:contain; } .inkbar .ib i{ font-style:normal; font-size:16.5px; line-height:19px; }
+  .inkbar .ib.on{ border-color:#E8825A; background:#FBE8DE; color:#C4602A; }
+  .inkbar:not(.open) .ib{ flex-direction:row; gap:6px; height:40px; padding:0 14px; border-radius:99px; font-size:14px; box-shadow:0 4px 14px rgba(0,0,0,.16); }
+  .inkbar .sep{ width:1.5px; height:32px; background:var(--border,#e3d9cc); margin:0 3px; }
+  .inkbar .cols{ display:flex; gap:7px; align-items:center; } .inkbar .col{ width:26px; height:26px; padding:0; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1px #ccc; cursor:pointer; } .inkbar .col.on{ box-shadow:0 0 0 2.5px #2B2320; }
+  .inkbar .who{ display:flex; flex-direction:column; gap:2px; font-size:12px; font-weight:700; color:var(--ink-soft,#574C44); } .inkbar .who select{ font:700 13px inherit; font-family:inherit; padding:3px 4px; border:1.5px solid var(--border,#d8cfc2); border-radius:8px; background:var(--surface,#fff); color:var(--ink,#2B2320); }
+  @media(max-width:700px){ .inkbar .sep{ display:none; } .inkbar.open{ gap:4px; padding:5px 6px; } .inkbar .ib{ min-width:44px; padding:3px 4px; } }
   .focus-card{ position:relative; } .focus-card .vedit-btn{ right:18px; top:18px; opacity:1; }
   .card-top{display:flex; align-items:center; gap:12px;}
   .emoji{font-size:34px; line-height:1;}
@@ -1358,7 +1369,6 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
     <button data-read="none">不標</button>
   </div>
   <label class="tb-sel" id="trBox">翻譯 <select id="trSel"><option value="both">英文＋泰文</option><option value="en">英文</option><option value="th">泰文</option><option value="none">不顯示</option></select></label>
-  <select id="suppFilter" title="補充生詞：老師上課時補充給程度較好學生的詞，不會出現在課堂活動和遊戲"><option value="all">課本＋補充生詞</option><option value="main">只看課本生詞</option><option value="only">只看補充生詞</option></select>
   <span class="text-zoom" id="vgZoom" title="卡片大小（生詞、語法各自記在這台電腦）"><button type="button" data-vz="-">A－</button><span class="tz-v" data-vz="0" title="按一下回到 100%">100%</span><button type="button" data-vz="+">A＋</button><button type="button" class="tz-reset" data-vz="0" title="回到原本大小">↺ 100%</button></span>
   <div class="search"><input id="searchBox" placeholder="搜尋"></div>
 </div>
@@ -2638,7 +2648,7 @@ const PRACTICE_HINT_TH = 'ลองอ่านออกเสียงตาม
 const LESSON_COLORS = {1:'var(--lesson1)',2:'var(--lesson2)',3:'var(--lesson3)',4:'var(--lesson4)',5:'var(--lesson5)'};
 function lessonColor(n){ return LESSON_COLORS[((n-1)%5)+1] || '#999'; }
 
-let state = { tab:'vocab', lesson:'all', card:'full', read:'zypy', tr:'both', query:'', supp:'all' };
+let state = { tab:'vocab', lesson:'all', card:'full', read:'zypy', tr:'both', query:'' };
 // 卡片怎麼顯示（完整／只看生詞、讀音、翻譯）：三件事分開選，記在這台裝置
 try{ const cv = JSON.parse(localStorage.getItem('mm_card_view') || '{}') || {};
   if(['full','word'].includes(cv.card)) state.card = cv.card; if(['zypy','zy','py','none'].includes(cv.read)) state.read = cv.read; if(['both','en','th','none'].includes(cv.tr)) state.tr = cv.tr; }catch(e){}
@@ -2654,7 +2664,6 @@ function cardViewBar(){
   $('cardToggle').style.display = $('readToggle').style.display = vocab ? '' : 'none';
   $('trBox').style.display = vocab && state.card === 'word' ? 'none' : '';
   const inLesson = v => state.lesson === 'all' ? (!state.lessonSet || state.lessonSet.has(Number(v['課別']))) : String(v['課別']) === String(state.lesson);
-  $('suppFilter').style.display = vocab && (state.supp !== 'all' || VOCAB.some(v => isSupp(v) && inLesson(v))) ? '' : 'none';   // 這一課沒有補充生詞就不用出現
 }
 
 let hanziMode = 'vocab'; // 'vocab' | 'writing'
@@ -3232,7 +3241,7 @@ function matchesQuery(item, q){
 }
 
 function getVocabFilteredList(){
-  return VOCAB.filter(v => ((state.lesson==='all' && (!state.lessonSet || state.lessonSet.has(Number(v['課別'])))) || (state.lesson!=='all' && String(v['課別'])===String(state.lesson))) && matchesQuery(v, state.query) && (state.supp==='all' || (state.supp==='only' ? isSupp(v) : !isSupp(v))));
+  return VOCAB.filter(v => ((state.lesson==='all' && (!state.lessonSet || state.lessonSet.has(Number(v['課別'])))) || (state.lesson!=='all' && String(v['課別'])===String(state.lesson))) && matchesQuery(v, state.query));
 }
 function getGrammarFilteredList(){
   return GRAMMAR.filter(g => ((state.lesson==='all' && (!state.lessonSet || state.lessonSet.has(Number(g['課別'])))) || (state.lesson!=='all' && String(g['課別'])===String(state.lesson))) && matchesQuery(g, state.query));
@@ -3367,14 +3376,14 @@ window.addEventListener('message', e=>{
   const IS_T = VPIC_TEACHER || (!!QS.get('embed') && QS.get('role') !== 'student' && window.parent !== window && QS.get('activity') === 'flashcard' && !QS.get('lock'));
   const IS_S = !!QS.get('embed') && QS.get('role') === 'student' && window.parent !== window && !QS.get('activity');
   if(!IS_T && !IS_S) return;
-  const LS = 'mm_ink_v2', SH = 'mm_ink_share', COLORS = ['#E63946','#1E66D0','#2D7A36','#222222','rgba(255,214,0,0.45)'];
+  const LS = 'mm_ink_v2', SH = 'mm_ink_share', COLORS = ['#E63946','#1E66D0','#2D7A36','#222222'], HL = ['rgba(255,214,0,0.45)','rgba(255,120,170,0.4)','rgba(90,205,110,0.4)'];
   let store = {}; try{ store = JSON.parse(localStorage.getItem(LS) || '{}') || {}; }catch(e){}
   const scope = (QS.get('book') || '') + '|' + (QS.get('lesson') || '') + '|' + (QS.get('lessons') || '');
   let sharing = true; try{ sharing = localStorage.getItem(SH) !== '0'; }catch(e){}
-  let open = false, tool = null, color = COLORS[0], hidden = false, host, cv, layer, bar, view = null, hist = [], cur = null, sharedItems = null;
+  let open = false, tool = null, color = COLORS[0], hlColor = HL[0], hidden = false, host, cv, layer, bar, view = null, hist = [], cur = null, sharedItems = null;
   const VIEWS = ['vocabView','grammarView','textView','flashcardView'];
   function items(){ if(IS_S) return sharedItems || {}; return (store[scope] = store[scope] || {}); }
-  function visibleView(){ for(const id of VIEWS){ const el = document.getElementById(id); if(el && el.style.display !== 'none' && el.offsetHeight > 20) return el; } return null; }
+  function visibleView(){ const fc = document.querySelector('#focusView .focus-card[data-ink]'); if(fc && fc.offsetHeight > 20) return fc; for(const id of VIEWS){ const el = document.getElementById(id); if(el && el.style.display !== 'none' && el.offsetHeight > 20) return el; } return null; }
   function save(){
     try{ const it = store[scope]; if(it) Object.keys(it).forEach(k => { if(!it[k].s.length && !it[k].t.length) delete it[k]; }); localStorage.setItem(LS, JSON.stringify(store)); }catch(e){}
     share();
@@ -3384,7 +3393,7 @@ window.addEventListener('message', e=>{
     if(!IS_T) return; clearTimeout(shT);
     shT = setTimeout(()=>{ try{
       let out = null;
-      if(sharing){ out = {}; const it = store[scope] || {}; Object.keys(it).forEach(k => { if(it[k].s.length || it[k].t.length) out[sk(k)] = it[k]; }); }
+      if(sharing && !hidden){ out = {}; const it = store[scope] || {}; Object.keys(it).forEach(k => { if(it[k].s.length || it[k].t.length) out[sk(k)] = it[k]; }); }
       window.parent.postMessage({ mm: 'inkShare', scope, on: sharing, items: out }, '*');
     }catch(e){} }, now ? 0 : 700);
   }
@@ -3400,45 +3409,67 @@ window.addEventListener('message', e=>{
     host.appendChild(cv); host.appendChild(layer); main.appendChild(host);
     if(!IS_T) return;
     bar = document.createElement('div');
-    bar.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999;display:none;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;background:#fff;border:1.5px solid #d8cfc2;border-radius:999px;padding:6px 12px;box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:14px;max-width:96vw;';
+    bar.style.cssText = 'position:fixed;bottom:14px;z-index:9999;display:none;';
+    bar.className = 'inkbar';
     document.body.appendChild(bar);
     bar.addEventListener('click', e=>{
       const b = e.target.closest('[data-i]'); if(!b) return; const a = b.dataset.i;
-      if(a === 'open'){ open = true; hidden = false; tool = 'pen'; }
+      if(a === 'open'){ open = true; tool = 'pen'; show(); }
       else if(a === 'close'){ open = false; tool = null; }
-      else if(a === 'pen' || a === 'text'){ tool = tool === a ? null : a; hidden = false; }
-      else if(a === 'col'){ color = b.dataset.c; if(!tool) tool = 'pen'; }
+      else if(a === 'pen' || a === 'hl' || a === 'text' || a === 'erase'){ tool = tool === a ? null : a; show(); }
+      else if(a === 'col'){ if(tool === 'hl') hlColor = b.dataset.c; else { color = b.dataset.c; if(tool !== 'text') tool = 'pen'; } show(); }
       else if(a === 'undo'){ undo(); }
       else if(a === 'clear'){ clearView(); }
-      else if(a === 'hide'){ hidden = !hidden; if(hidden) tool = null; }
-      else if(a === 'share'){ sharing = !sharing; try{ localStorage.setItem(SH, sharing ? '1' : '0'); }catch(er){} share(true); }
+      else return;
       drawAll(); drawBar();
     });
+    // 畫記給誰看：三選一（學生也看得到／只有我看得到／先藏起來），學生只有在上課中才會同步
+    bar.addEventListener('change', e=>{
+      if(e.target.dataset.i !== 'who') return; const v = e.target.value; hidden = v === 'hide'; if(hidden) tool = null;
+      else if(!QS.get('lib')){ sharing = v === 'all'; try{ localStorage.setItem(SH, sharing ? '1' : '0'); }catch(er){} }
+      share(true); drawAll(); drawBar();
+    });
+    document.addEventListener('keydown', e=>{ if(open && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){ e.preventDefault(); undo(); drawAll(); } });
     cv.addEventListener('pointerdown', onDown);
     layer.addEventListener('click', onTextClick);
   }
+  function show(){ if(hidden){ hidden = false; share(true); } }
+  // 圖示跟簡報區同一套（slides/icons/tool-*.png 就是簡報工具列的圖）
+  function ib(a, icon, label, title, on){ return `<button type="button" data-i="${a}" class="ib${on ? ' on' : ''}" title="${title}">${/png$/.test(icon) ? `<img src="slides/icons/${icon}" alt="">` : `<i>${icon}</i>`}<span>${label}</span></button>`; }
   function drawBar(){
     if(!bar) return;
     // 平常只在右下角留一顆「畫記」，不擋卡片；按了才展開整條工具
-    bar.style.left = open ? '50%' : 'auto'; bar.style.right = open ? 'auto' : '16px'; bar.style.transform = open ? 'translateX(-50%)' : 'none'; bar.style.padding = open ? '6px 12px' : '0'; bar.style.border = open ? '1.5px solid #d8cfc2' : '0';
-    if(!open) bar.innerHTML = `<button data-i="open" class="ib" title="在卡片或課文上畫記、寫字">🖊 畫記</button>`;
-    else bar.innerHTML = `<button data-i="pen" class="ib${tool==='pen'?' on':''}" title="畫筆：直接在生詞或課文上畫記">🖊 畫筆</button><button data-i="text" class="ib${tool==='text'?' on':''}" title="打字：點一下要標音的位置，直接輸入拼音／注音／備註">🔤 打字</button>` +
-      COLORS.map(c=>`<button data-i="col" data-c="${c}" title="顏色" style="width:22px;height:22px;border-radius:50%;border:2px solid ${c===color?'#222':'#fff'};box-shadow:0 0 0 1px #ccc;background:${c};padding:0;cursor:pointer;"></button>`).join('') +
-      `<button data-i="undo" class="ib" title="復原上一筆">↶</button><button data-i="clear" class="ib" title="清掉這一頁的畫記">🗑</button><button data-i="hide" class="ib${hidden?' on':''}" title="暫時隱藏畫記">${hidden?'👁 顯示':'👁 隱藏'}</button>` + (QS.get('lib') ? '' : `<button data-i="share" class="ib${sharing?' on':''}" title="上課中，學生的畫面會同步看到你的畫記">${sharing?'👥 學生看得到':'👥 學生看不到'}</button>`) + `<button data-i="close" class="ib" title="收起工具（畫記會留著）">✕ 收起</button>`;
-    bar.querySelectorAll('.ib').forEach(b=>{ b.style.cssText = 'font:inherit;font-weight:700;padding:4px 10px;border-radius:999px;border:1.5px solid ' + (b.classList.contains('on') ? '#E8825A' : '#d8cfc2') + ';background:' + (b.classList.contains('on') ? '#FFF1E8' : '#fff') + ';cursor:pointer;'; });
-    cv.style.pointerEvents = tool === 'pen' ? 'auto' : 'none'; cv.style.cursor = tool === 'pen' ? 'crosshair' : '';
+    bar.classList.toggle('open', open);
+    if(!open) bar.innerHTML = ib('open', 'tool-pen.png', '畫記', '在卡片或課文上畫記、寫字');
+    else {
+      const cs = tool === 'hl' ? HL : COLORS, cc = tool === 'hl' ? hlColor : color, lib = QS.get('lib');
+      bar.innerHTML = ib('pen', 'tool-pen.png', '筆', '筆：直接在生詞或課文上寫、畫', tool === 'pen') + ib('hl', '🖍️', '螢光筆', '螢光筆：半透明粗筆', tool === 'hl') + ib('text', 'tool-text.png', '文字', '文字：點一下要標音的位置，直接輸入拼音、注音或備註', tool === 'text') + ib('erase', 'tool-eraser.png', '橡皮擦', '橡皮擦：點到或拖過的筆跡和文字會被擦掉', tool === 'erase') +
+        '<b class="sep"></b><div class="cols">' + cs.map(c=>`<button type="button" data-i="col" data-c="${c}" title="顏色" class="col${c === cc ? ' on' : ''}" style="background:${tool === 'hl' ? c.replace(/[\d.]+\)$/, '.85)') : c};"></button>`).join('') + '</div><b class="sep"></b>' +
+        ib('undo', 'tool-undo.png', '復原', '復原上一步（Ctrl／⌘＋Z）') + ib('clear', '🗑️', '清除', '清除這一頁的畫記（可以按「復原」）') +
+        `<b class="sep"></b><label class="who">畫記給誰看<select data-i="who">` + (lib ? '<option value="me">顯示</option>' : '<option value="all">學生也看得到</option><option value="me">只有我看得到</option>') + '<option value="hide">先藏起來</option></select></label>' + ib('close', '✕', '收起', '收起工具（畫記會留著）');
+      bar.querySelector('select').value = hidden ? 'hide' : sharing && !lib ? 'all' : 'me';
+    }
+    const h = open ? bar.offsetHeight + 18 : 0; document.body.style.paddingBottom = h ? h + 'px' : '';
+    if(window.inkBarH !== h){ window.inkBarH = h; try{ fitFocusCard(); place(); }catch(e){} }
+    const drawing = tool === 'pen' || tool === 'hl' || tool === 'erase';
+    cv.style.pointerEvents = drawing ? 'auto' : 'none'; cv.style.cursor = tool === 'erase' ? 'cell' : drawing ? 'crosshair' : '';
     layer.style.pointerEvents = tool === 'text' ? 'auto' : 'none'; layer.style.cursor = tool === 'text' ? 'text' : '';
   }
+  function place(){ if(!view || !host) return; const m = host.parentNode.getBoundingClientRect(), r = view.getBoundingClientRect(); host.style.left = (r.left - m.left) + 'px'; host.style.top = (r.top - m.top) + 'px'; host.style.width = r.width + 'px'; host.style.height = r.height + 'px'; }
+  function inFocus(){ return !!(view && !view.id); }
+  function viewId(){ return view && view.id ? view.id : 'vocabView'; }
+  // 筆跡粗細和文字大小跟著畫面縮放；放大單一卡片時也跟著變大
+  function k(z){ return inFocus() ? Math.max(.7, Math.min(2, z.w / 520)) : Math.min(z.w, 900) / 900; }
   function size(){ return { w: Math.max(1, host.offsetWidth), h: Math.max(1, host.offsetHeight) }; }
   // 錨點的位置（相對圖層左上角）
-  function boxOf(id, map, hr){ const el = id.startsWith('view:') ? document.getElementById(id.slice(5)) : map[id]; if(!el) return null; const r = el.getBoundingClientRect(); return { l: r.left - hr.left, t: r.top - hr.top, w: Math.max(1, r.width), h: Math.max(1, r.height) }; }
+  function boxOf(id, map, hr){ const el = id.startsWith('view:') ? document.getElementById(id.slice(5)) : map[id]; if(!el) return null; const r = el.getBoundingClientRect(); if(!r.width || !r.height) return null; return { l: r.left - hr.left, t: r.top - hr.top, w: Math.max(1, r.width), h: Math.max(1, r.height) }; }
   function drawAll(){
     if(!host) return; const z = size(), dpr = window.devicePixelRatio || 1;
     if(cv.width !== Math.round(z.w * dpr) || cv.height !== Math.round(z.h * dpr)){ cv.width = Math.round(z.w * dpr); cv.height = Math.round(z.h * dpr); }
     const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, z.w, z.h);
     layer.querySelectorAll('.ink-note').forEach(n => n.remove());
     if(hidden) return;
-    const it = items(), map = anchors(), hr = host.getBoundingClientRect(), fs = Math.max(14, Math.min(26, z.w * 0.02));
+    const it = items(), map = anchors(), hr = host.getBoundingClientRect(), fs = inFocus() ? 26 * k(z) : Math.max(14, Math.min(26, z.w * 0.02));
     Object.keys(it).forEach(id => {
       const bx = boxOf(id, map, hr); if(!bx) return; const d = it[id];
       (d.s || []).forEach(st => stroke(ctx, st, bx, z));
@@ -3449,26 +3480,31 @@ window.addEventListener('message', e=>{
   }
   function stroke(ctx, st, bx, z){
     const pts = st.p.split(' ').map(x=>{ const a = x.split(','); return [bx.l + Number(a[0])*bx.w, bx.t + Number(a[1])*bx.h]; }).filter(a=>!isNaN(a[0]) && !isNaN(a[1])); if(!pts.length) return;
-    ctx.strokeStyle = st.c; ctx.lineWidth = st.w * Math.min(z.w, 900) / 900; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    ctx.strokeStyle = st.c; ctx.lineWidth = st.w * k(z); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
     if(pts.length === 1) ctx.lineTo(pts[0][0] + 0.1, pts[0][1]); else pts.slice(1).forEach(a => ctx.lineTo(a[0], a[1])); ctx.stroke();
   }
   // 這一點落在哪個內容框（生詞卡／課文的一句…）；都不在就記在整個頁面上
   function anchorAt(x, y){
+    if(inFocus()) return view;
     const els = document.elementsFromPoint(x, y);
     for(const el of els){ if(host.contains(el) || (bar && bar.contains(el))) continue; const a = el.closest && el.closest('[data-ink]'); if(a) return a; }
     return null;
   }
   function onDown(e){
-    if(tool !== 'pen') return; e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(er){}
-    const isHl = color.startsWith('rgba'); cur = { c: color, w: isHl ? 16 : 3.5, pts: [[e.clientX, e.clientY]] };
+    if(tool !== 'pen' && tool !== 'hl' && tool !== 'erase') return; e.preventDefault();
+    // 畫筆開著也能按卡片上的發音、編輯按鈕
+    const btn = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('button')).find(x => x && !bar.contains(x)); if(btn){ btn.click(); return; }
+    try{ cv.setPointerCapture(e.pointerId); }catch(er){}
+    if(tool === 'erase'){ eraseDrag(e); return; }
+    const isHl = tool === 'hl'; cur = { c: isHl ? hlColor : color, w: isHl ? 16 : 3.5, pts: [[e.clientX, e.clientY]] };
     const mv = ev => { cur.pts.push([ev.clientX, ev.clientY]); const hr = host.getBoundingClientRect(); drawAll(); stroke(cv.getContext('2d'), { c: cur.c, w: cur.w, p: cur.pts.map(p=>((p[0]-hr.left)/hr.width)+','+((p[1]-hr.top)/hr.height)).join(' ') }, { l: 0, t: 0, w: hr.width, h: hr.height }, size()); };
     const up = ()=>{ cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up);
       if(cur && cur.pts.length){
         const first = cur.pts[0], a = anchorAt(first[0], first[1]);
-        let id, r; if(a){ id = a.dataset.ink; r = a.getBoundingClientRect(); } else { id = 'view:' + (view ? view.id : 'vocabView'); const v = document.getElementById(id.slice(5)); r = v.getBoundingClientRect(); }
+        let id, r; if(a){ id = a.dataset.ink; r = a.getBoundingClientRect(); } else { id = 'view:' + viewId(); const v = document.getElementById(id.slice(5)); r = v.getBoundingClientRect(); }
         const rw = Math.max(1, r.width), rh = Math.max(1, r.height);
         const st = { c: cur.c, w: cur.w, at: Date.now(), p: cur.pts.map(p=>(Math.round((p[0]-r.left)/rw*10000)/10000)+','+(Math.round((p[1]-r.top)/rh*10000)/10000)).join(' ') };
-        const d = items()[id] = items()[id] || { s: [], t: [] }; d.s.push(st); hist.push({ id, st }); save();
+        const d = items()[id] = items()[id] || { s: [], t: [] }; d.s.push(st); hist.push([{ id, st }]); save();
       } cur = null; drawAll(); };
     cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   }
@@ -3477,7 +3513,7 @@ window.addEventListener('message', e=>{
     if(layer.querySelector('input')) return;
     let id, d, old = null, x, y, r;
     if(note){ id = note.dataset.a; d = items()[id]; old = d.t.find(t => t.id === note.dataset.id); }
-    else { const a = anchorAt(e.clientX, e.clientY); if(a){ id = a.dataset.ink; r = a.getBoundingClientRect(); } else { id = 'view:' + (view ? view.id : 'vocabView'); r = document.getElementById(id.slice(5)).getBoundingClientRect(); } x = (e.clientX - r.left) / Math.max(1, r.width); y = (e.clientY - r.top) / Math.max(1, r.height); d = items()[id] = items()[id] || { s: [], t: [] }; }
+    else { const a = anchorAt(e.clientX, e.clientY); if(a){ id = a.dataset.ink; r = a.getBoundingClientRect(); } else { id = 'view:' + viewId(); r = document.getElementById(id.slice(5)).getBoundingClientRect(); } x = (e.clientX - r.left) / Math.max(1, r.width); y = (e.clientY - r.top) / Math.max(1, r.height); d = items()[id] = items()[id] || { s: [], t: [] }; }
     const hr = host.getBoundingClientRect(), map = anchors(), bx = boxOf(id, map, hr); if(!bx) return;
     const px = bx.l + (old ? old.x : x) * bx.w, py = bx.t + (old ? old.y : y) * bx.h;
     const inp = document.createElement('input'); inp.type = 'text'; inp.value = old ? old.v : ''; inp.placeholder = '輸入標音…';
@@ -3486,41 +3522,56 @@ window.addEventListener('message', e=>{
     let done = false;
     const fin = ()=>{ if(done) return; done = true; const v = inp.value.trim(); inp.remove();
       if(old){ if(v) old.v = v; else d.t.splice(d.t.indexOf(old), 1); }
-      else if(v){ const t = { id: 'n' + Date.now().toString(36), x: Math.round(x*10000)/10000, y: Math.round(y*10000)/10000, c: color, v, at: Date.now() }; d.t.push(t); hist.push({ id, t }); }
+      else if(v){ const t = { id: 'n' + Date.now().toString(36), x: Math.round(x*10000)/10000, y: Math.round(y*10000)/10000, c: color, v, at: Date.now() }; d.t.push(t); hist.push([{ id, t }]); }
       save(); drawAll(); };
-    inp.addEventListener('keydown', ev => { if(ev.key === 'Enter'){ ev.preventDefault(); fin(); } else if(ev.key === 'Escape'){ done = true; inp.remove(); } });
+    inp.addEventListener('keydown', ev => { ev.stopPropagation(); if(ev.key === 'Enter'){ ev.preventDefault(); fin(); } else if(ev.key === 'Escape'){ done = true; inp.remove(); } });
     inp.addEventListener('blur', fin);
   }
+  // 現在畫面上看得到的畫記（復原、清除都只動看得到的，不會動到別的卡片或課文）
+  function visIds(){ const it = items(), map = anchors(); return Object.keys(it).filter(id => id.startsWith('view:') ? id === 'view:' + (view && view.id) : map[id]); }
+  function eraseDrag(e0){
+    const ops = [];
+    const hit = (x, y)=>{ const it = items(), map = anchors(), hr = host.getBoundingClientRect(), z = size(), px = x - hr.left, py = y - hr.top; let ch = false;
+      visIds().forEach(id => { const bx = boxOf(id, map, hr); if(!bx) return;
+        it[id].s.slice().forEach(st => { const lim = 9 + st.w * k(z) / 2, ps = st.p.split(' ').map(q => { const a = q.split(','); return [bx.l + a[0]*bx.w, bx.t + a[1]*bx.h]; });
+          const near = ps.some((a, i) => { const b = ps[i + 1] || a, dx = b[0]-a[0], dy = b[1]-a[1], L = dx*dx + dy*dy, t = L ? Math.max(0, Math.min(1, ((px-a[0])*dx + (py-a[1])*dy) / L)) : 0; return Math.hypot(px - a[0] - t*dx, py - a[1] - t*dy) < lim; });
+          if(near){ it[id].s.splice(it[id].s.indexOf(st), 1); ops.push({ id, st, del: true }); ch = true; } }); });
+      layer.querySelectorAll('.ink-note').forEach(n => { const r = n.getBoundingClientRect(); if(x < r.left - 4 || x > r.right + 4 || y < r.top - 4 || y > r.bottom + 4) return; const d = it[n.dataset.a], t = d && d.t.find(q => q.id === n.dataset.id); if(t){ d.t.splice(d.t.indexOf(t), 1); ops.push({ id: n.dataset.a, t, del: true }); ch = true; } });
+      if(ch) drawAll(); };
+    const mv = ev => hit(ev.clientX, ev.clientY), up = ()=>{ cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerup', up); cv.removeEventListener('pointercancel', up); if(ops.length){ hist.push(ops); save(); } };
+    cv.addEventListener('pointermove', mv); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); hit(e0.clientX, e0.clientY);
+  }
   function undo(){
-    const it = items(); let h = hist.pop();
-    if(!h){ // 重新整理後沒有操作紀錄：找這頁最新的一筆
-      let best = null; const map = anchors();
-      Object.keys(it).forEach(id => { if(!id.startsWith('view:') && !map[id]) return; (it[id].s || []).forEach(st => { if(!best || (st.at || 0) > best.at) best = { id, st, at: st.at || 0 }; }); (it[id].t || []).forEach(t => { if(!best || (t.at || 0) > best.at) best = { id, t, at: t.at || 0 }; }); });
-      h = best;
+    const it = items(), map = anchors(), seen = id => id.startsWith('view:') ? id === 'view:' + (view && view.id) : !!map[id];
+    let n = hist.length - 1; while(n >= 0 && !hist[n].some(o => seen(o.id))) n--;
+    let ops = n >= 0 ? hist.splice(n, 1)[0] : null;
+    if(!ops){ // 重新整理後沒有操作紀錄：找這頁最新的一筆
+      let best = null;
+      visIds().forEach(id => { (it[id].s || []).forEach(st => { if(!best || (st.at || 0) > best.at) best = { id, st, at: st.at || 0 }; }); (it[id].t || []).forEach(t => { if(!best || (t.at || 0) > best.at) best = { id, t, at: t.at || 0 }; }); });
+      if(!best) return; ops = [best];
     }
-    if(!h || !it[h.id]) return;
-    if(h.st){ const i = it[h.id].s.indexOf(h.st); if(i >= 0) it[h.id].s.splice(i, 1); } else if(h.t){ const i = it[h.id].t.indexOf(h.t); if(i >= 0) it[h.id].t.splice(i, 1); }
+    ops.forEach(o => { const d = it[o.id] = it[o.id] || { s: [], t: [] }, a = o.st ? d.s : d.t, x = o.st || o.t; if(o.del) a.push(x); else { const i = a.indexOf(x); if(i >= 0) a.splice(i, 1); } });
     save();
   }
   function clearView(){
-    const it = items(), map = anchors(), ids = Object.keys(it).filter(id => id.startsWith('view:') || map[id]);
-    if(!ids.some(id => it[id].s.length || it[id].t.length)){ return; }
-    if(!confirm('清掉這一頁的所有畫記和標音？')) return;
-    ids.forEach(id => { it[id].s = []; it[id].t = []; }); hist = []; save();
+    const it = items(), ops = [];
+    visIds().forEach(id => { it[id].s.forEach(st => ops.push({ id, st, del: true })); it[id].t.forEach(t => ops.push({ id, t, del: true })); it[id].s = []; it[id].t = []; });
+    if(ops.length){ hist.push(ops); save(); }
   }
   function sync(){
     const el = visibleView();
-    if(!el){ if(bar) bar.style.display = 'none'; if(host) host.style.display = 'none'; return; }
-    build(); if(bar) bar.style.display = 'flex'; host.style.display = '';
-    host.style.left = el.offsetLeft + 'px'; host.style.top = el.offsetTop + 'px'; host.style.width = el.offsetWidth + 'px'; host.style.height = el.offsetHeight + 'px';
-    if(el !== view){ view = el; drawBar(); }
+    if(!el){ view = null; if(bar) bar.style.display = 'none'; if(window.inkBarH){ window.inkBarH = 0; document.body.style.paddingBottom = ''; } if(host) host.style.display = 'none'; return; }
+    build(); const back = bar && bar.style.display === 'none'; if(bar) bar.style.display = 'flex'; host.style.display = '';
+    if(el !== view || back){ view = el; drawBar(); }
+    place();
     if(!cur && !(layer && layer.querySelector('input'))) drawAll();
   }
   if(IS_S){
     window.addEventListener('message', e=>{ const d = e.data; if(!d || d.mm !== 'inkShared') return; sharedItems = (d.items && (!d.scope || d.scope === scope)) ? d.items : null; try{ sync(); }catch(er){} });
     setTimeout(()=>{ try{ window.parent.postMessage({ mm: 'inkReady' }, '*'); }catch(e){} }, 900);
   } else { setTimeout(()=>share(true), 2500); }
-  setInterval(()=>{ try{ sync(); }catch(e){} }, 600);
+  window.inkSync = ()=>{ try{ sync(); }catch(e){} };
+  setInterval(window.inkSync, 600);
 })();
 function vPicTools(v){ return ''; }   // 換圖片改在「✏️ 編輯卡片」的大畫面裡做（也可以滑鼠停在卡片上按 Ctrl／⌘＋V）
 function vPicSet(word, lesson, url){
@@ -3891,6 +3942,7 @@ function focusNext(){
   renderFocus();
 }
 
+function escAttrInk(t){ return String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
 function renderFocus(){
   const wrap = document.getElementById('focusView');
   const list = currentFocusList();
@@ -3908,8 +3960,9 @@ function renderFocus(){
   if(focusIndex >= list.length) focusIndex = 0;
   const item = list[focusIndex];
   let innerHtml;
-  if(focusType === 'vocab') innerHtml = `<div class="focus-card">${vocabCardInnerHtml(item)}</div>`;
-  else if(focusType === 'grammar') innerHtml = `<div class="focus-card">${grammarCardInnerHtml(item)}</div>`;
+  const ik = 'f' + (state.card === 'word' ? 'w' : 'c') + ':' + item['課別'] + ':';   // 放大的卡片排版跟小卡片不同，畫記分開記
+  if(focusType === 'vocab') innerHtml = `<div class="focus-card" data-ink="${escAttrInk(ik + item['生詞'])}">${vocabCardInnerHtml(item)}</div>`;
+  else if(focusType === 'grammar') innerHtml = `<div class="focus-card" data-ink="${escAttrInk('fg:' + item['課別'] + ':' + item['語法點'])}">${grammarCardInnerHtml(item)}</div>`;
   else innerHtml = `<div class="focus-card wide">${writingDetailHtml(item)}</div>`;
 
   wrap.innerHTML = `
@@ -3926,6 +3979,7 @@ function renderFocus(){
   document.getElementById('focusMenuBtn').addEventListener('click', exitFocus);
   if(focusType === 'writing') setupWritingDetail(item);
   fitFocusCard();
+  if(window.inkSync) window.inkSync();
 }
 // 放大單一生詞／語法卡：依畫面大小整張等比例放大（旁邊空間很大時字不要那麼小），最多放大到 2.4 倍，並保留下方「上一個／下一個」的位置
 function fitFocusCard(){
@@ -3937,7 +3991,7 @@ function fitFocusCard(){
   if(!r.width || !r.height) return;
   const availW = wrap.clientWidth * 0.94;
   const top = Math.max(0, r.top + (window.scrollY || 0) - (window.scrollY || 0));
-  const availH = window.innerHeight - top - (nav ? nav.offsetHeight + 40 : 80);
+  const availH = window.innerHeight - top - (nav ? nav.offsetHeight + 40 : 80) - (window.inkBarH || 0);   // 畫記工具打開時留位置，不要蓋住上一個／下一個
   const fit = Math.max(1, Math.min(2.4, availW / r.width, availH / r.height));
   const uz = (focusType === 'vocab' || focusType === 'grammar') ? vgZoomGet(focusType) : 1;   // 老師自己調的 A－／A＋ 再乘上去
   const sc = Math.max(0.6, Math.min(4, fit * uz));
@@ -5326,7 +5380,6 @@ document.getElementById('activitiesPickerView').addEventListener('click', e=>{
 document.getElementById('lessonFilter').addEventListener('change', e=>{
   state.lesson = e.target.value; render();
 });
-document.getElementById('suppFilter').addEventListener('change', e=>{ state.supp = e.target.value; render(); });
 document.getElementById('searchBox').addEventListener('input', e=>{
   state.query = e.target.value; render();
 });
