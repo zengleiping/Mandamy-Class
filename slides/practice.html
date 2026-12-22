@@ -4094,36 +4094,7 @@ window.mmTA = (function(){
         }
         page.texts = page.texts.filter(function(t, ix){ return !drop[ix]; });
       })();
-      // 自動整理版面：平台會在中文字上面加拼音、旁邊加注音，每行比原稿高、也比原稿寬；原稿裡本來分開的文字（中文＋英文翻譯、上下兩段）
-      // 照原位置放就會疊在一起。這裡先估每個文字框「加上注音後」佔的高度，原本不重疊的就往下排開，排不下就整體縮小一點字。
-      (function(){
-        var cvH = 640 * pres.cy / pres.cx, T = page.texts, cjk = /[㐀-鿿]/;
-        if(T.length < 2) return;
-        function est(t, scale){
-          var fs = t.fontSize * scale, has = cjk.test(t.text), wpx = (t.w || Math.min(92, 100)) / 100 * 640, n = 0;
-          String(t.text).split("\n").forEach(function(ln){ var cur = 0; n++; Array.from(ln).forEach(function(ch){ var a = cjk.test(ch) ? fs * (has ? 1.5 : 1) : fs * 0.55; if(cur + a > wpx){ n++; cur = 0; } cur += a; }); });
-          return n * fs * (has ? Math.max(1.9, (t.lh || 1.2) * 1.5) : Math.max(1.3, t.lh || 1.2)) / (cvH / 100);
-        }
-        function orig(t){ return { l: t.x - t._ow / 2, r: t.x + t._ow / 2, t: t.y - t._oh / 2, b: t.y + t._oh / 2 }; }
-        for(var round = 0, scale = 1; round < 5; round++, scale *= 0.9){
-          var idx = T.map(function(_, i){ return i; }).sort(function(a, b){ return T[a].y - T[b].y; }), placed = [], maxB = 0;
-          var ys = T.map(function(t){ return t.y; }), hs = T.map(function(t){ return est(t, scale); });
-          idx.forEach(function(i){
-            var t = T[i], w = (t.w || 92), l = t.x - w / 2, r = t.x + w / 2, top = ys[i] - hs[i] / 2;
-            placed.forEach(function(j){
-              var u = T[j], uw = (u.w || 92), ul = u.x - uw / 2, ur = u.x + uw / 2;
-              if(r <= ul + 2 || l >= ur - 2) return;                                   // 左右沒有重疊
-              var a = orig(t), b = orig(u), ov = Math.min(a.b, b.b) - Math.max(a.t, b.t), ow = Math.min(a.r, b.r) - Math.max(a.l, b.l) > 0 && ov > 0.3 * Math.min(a.b - a.t, b.b - b.t);   // 原稿的框只有輕輕碰到邊不算重疊
-              if(ow) return;                                                           // 原稿本來就疊在一起（例如蓋在圖上的標題）：不動
-              var bottom = ys[j] + hs[j] / 2 + 0.8;
-              if(top < bottom){ ys[i] += bottom - top; top = ys[i] - hs[i] / 2; }
-            });
-            placed.push(i); maxB = Math.max(maxB, ys[i] + hs[i] / 2);
-          });
-          if(maxB <= 98 || round === 4){ T.forEach(function(t, i){ t.y = Math.round(ys[i] * 100) / 100; if(scale < 1) t.fontSize = Math.max(8, Math.round(t.fontSize * scale * 10) / 10); }); break; }
-        }
-        T.forEach(function(t){ delete t._ow; delete t._oh; });
-      })();
+      page.texts.forEach(function(t){ delete t._ow; delete t._oh; });   // 位置與字級照原稿，不自動挪動、不縮字
       if(s.failed && s.fallbackText){ page.texts.push({ text: s.fallbackText, x: 50, y: 50, fontSize: 14, color: "#1C1C1C", bold: false, align: "left", list: "none" }); }
       for(var k = 0; k < s.images.length; k++){
         var im = s.images[k], sc = await loadScaledImage(zip, im.path, 1000, im.crop, imgCache);
