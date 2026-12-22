@@ -25,6 +25,7 @@
      pinch-to-zoom（見 renderDrawBoard 裡的 activeTouchPointers／isPinching）處理，不會被系統
      整頁縮放搶走手勢、跟畫記/平移互相打架，畫布本身也已經用 touch-action:none 各自擋掉。 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light only">
 <title>曼米中文 Mandamy</title>
 <!-- 2026-10-01 離線教課：函式庫改成自己託管在 vendor/（不再依賴 CDN），並註冊 Service Worker（sw.js）
      把頁面與函式庫存進瀏覽器——第一次有網路時打開過，之後沒網路也能開。manifest 讓 iPad 可以「加入主畫面」
@@ -97,7 +98,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     --bamboo:#4C8577;
     --bamboo-soft:#E3F0EC;
     --shadow: 0 10px 30px -10px rgba(28,33,30,0.06), 0 1px 3px rgba(28,33,30,0.02);
-    color-scheme: light dark;
+    color-scheme: only light;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}

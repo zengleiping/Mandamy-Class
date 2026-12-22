@@ -4,6 +4,17 @@
 set -e
 cd "$(dirname "$0")/.."
 V=$(TZ=Asia/Taipei date +%Y%m%d-%H%M)
+# 版本號只能變大：分頁是比大小決定要不要提示更新，比上一版小的話老師永遠看不到更新提示
+V=$(python3 - "$V" <<'PY'
+import datetime,json,sys
+new=sys.argv[1]
+try: old=json.load(open("version.json",encoding="utf-8"))["v"]
+except Exception: old=""
+if old and new<=old:
+    new=(datetime.datetime.strptime(old,"%Y%m%d-%H%M")+datetime.timedelta(minutes=1)).strftime("%Y%m%d-%H%M")
+print(new)
+PY
+)
 NOTE="${1:-平台已更新}"
 sed -i "s/^var MM_BUILD = \"[0-9-]*\";/var MM_BUILD = \"$V\";/" app.html
 python3 - "$V" "$NOTE" <<'PY'

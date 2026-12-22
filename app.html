@@ -5,6 +5,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
 <title>曼米中文平台</title>
 <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -478,7 +479,12 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
 </style>
 </head>
 <body>
-<div id="root"></div>
+<div id="root"><div id="boot-wait" style="padding:30vh 24px 0;text-align:center;font-size:18px;color:#574C44;">載入中…</div></div>
+<script>
+/* 一直沒載入成功（網路斷掉、瀏覽器太舊）時，給一個看得懂的說明，不要留一片空白。這段要用最舊的寫法 */
+setTimeout(function(){ var w = document.getElementById("boot-wait"); if(!w) return;
+  w.innerHTML = '畫面還沒有載入成功。<br><br><button onclick="location.reload()" style="font-size:18px;padding:12px 26px;border:0;border-radius:12px;background:#E8825A;color:#fff;">重新整理</button><br><br><span style="font-size:15.5px;">還是不行的話，請用 Safari 或 Chrome 打開這個連結，或更新手機系統。</span>'; }, 15000);
+</script>
 <dialog id="unitdlg"><form method="dialog"><h3 id="unit-t">複習單元</h3><label style="display:block;font-size:14px;font-weight:700;color:var(--ink-soft);margin:4px 0 5px;">名稱</label><input type="text" id="unit-name" autocomplete="off" placeholder="例如：第一到六課複習"><label style="display:block;font-size:14px;font-weight:700;color:var(--ink-soft);margin:12px 0 5px;">包含哪幾課（教材與活動會合併這幾課的生詞）</label><div id="unit-lessons" style="display:flex;flex-wrap:wrap;gap:8px;"></div><div class="row"><button type="button" class="btn" id="unit-no">取消</button><button type="submit" class="btn primary">儲存</button></div></form></dialog>
 <dialog id="sch" style="width:min(460px,94vw);"><form method="dialog"><h3 id="sch-t"></h3><label>學校／班級</label><select id="sch-c"></select><label>行事曆上顯示的字（不填就顯示學校名稱）</label><input type="text" id="sch-title" placeholder="例如：五結國中、開會、備課"><label>日期</label><div style="display:flex;gap:10px;align-items:center;"><input type="date" id="sch-d" style="flex:1;min-width:0;"><span id="sch-d2w" style="display:none;flex:1;min-width:0;align-items:center;gap:8px;">到 <input type="date" id="sch-d2" style="flex:1;min-width:0;"></span></div><div id="sch-d2n" class="note" style="display:none;margin-top:4px;">跨好幾天的行程填「到」哪一天；只有一天就不用填。跨天的行程可以不填時間，就是整天。</div><div style="display:flex;gap:10px;"><div style="flex:1;"><label>開始</label><input type="time" id="sch-s"></div><div style="flex:1;"><label>結束</label><input type="time" id="sch-e"></div></div><label>節數（不填就依時間自動推算，一節約 50 分鐘）</label><input type="number" id="sch-p" min="0" max="12" step="1" placeholder="例如 2"><div id="sch-lw"><label>要上哪一課（可不選）</label><select id="sch-l"></select></div><label>備註（例如第二節改線上）</label><input type="text" id="sch-n"><label>超連結（可不填，例如線上教室或文件網址）</label><input type="text" id="sch-url" placeholder="https://..."><label>顏色</label><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;"><label style="display:flex;align-items:center;gap:6px;margin:0;">底色 <input type="color" id="sch-bg" value="#2E75B6" style="width:44px;height:30px;padding:0;"></label><label style="display:flex;align-items:center;gap:6px;margin:0;">文字 <input type="color" id="sch-fg" value="#ffffff" style="width:44px;height:30px;padding:0;"></label><label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:400;"><input type="checkbox" id="sch-auto" checked> 用預設顏色</label></div><div style="margin-top:8px;font-size:13.5px;color:var(--ink-soft);">點色塊直接選底色：</div><div id="sch-swb" class="sw-row"></div><div style="margin-top:6px;font-size:13.5px;color:var(--ink-soft);">文字顏色：</div><div id="sch-swf" class="sw-row"></div><div id="sch-sug" style="margin-top:8px;"></div><div id="sch-prev" style="margin-top:8px;"></div><div id="sch-rep" style="margin-top:12px;font-size:14.5px;"><label style="display:flex;align-items:center;gap:6px;font-weight:600;margin:0;flex-wrap:wrap;"><input type="checkbox" id="sch-r"> <span id="sch-rt">每週同一時間重複，共</span> <input type="number" id="sch-w" value="8" min="2" max="40" style="width:64px;"> 週</label></div><div id="sch-serw" style="margin-top:8px;font-size:14.5px;display:none;"><label style="display:flex;align-items:center;gap:6px;font-weight:600;margin:0;"><input type="checkbox" id="sch-ser"> 同系列「之後」的課也套用這次修改（班級、文字、顏色、連結、時間）</label></div><div class="row"><button type="button" class="btn" id="sch-no">取消</button><button type="submit" class="btn primary">儲存</button></div></form></dialog>
 <dialog id="remind" style="width:min(420px,92vw);"><form method="dialog"><h3>📝 該填課堂記錄表了</h3><p id="remind-t" style="margin:6px 0 4px;font-weight:700;"></p><p class="note">趁記憶還新鮮，趕快記下今天的上課內容和學生表現吧。</p><div class="row" style="flex-wrap:wrap;"><button type="button" class="btn" id="remind-skip">今天不用提醒</button><button type="button" class="btn" id="remind-later">10 分鐘後再提醒</button><button type="button" class="btn primary" id="remind-go">填寫課堂記錄</button></div></form></dialog>
@@ -830,7 +836,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1234";
+var MM_BUILD = "20261222-1501";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -4556,7 +4562,8 @@ function recRoute(raw, students){
   var t = String(raw || ""), keys = [];
   students.forEach(function(s, i){ recNameKeys(s.name).forEach(function(k){ keys.push({ k: k, i: i }); }); });
   keys.sort(function(a, b){ return b.k.length - a.k.length; });
-  t = t.replace(/^(嗯|呃|欸|那個|我覺得)+/, "").replace(REC_MARK, "，$1").replace(/(?<!(?:其|吉|然後|但是|可是|不過|而且|所以|還有|另外|接著|最後|，))(他|她)(?!們)/g, "，$1").replace(/(全班|大家|兩人|兩個人|他們|她們|其他同學|別的同學|下次|下週|下禮拜)/g, "，$1").replace(/(?<=[\u4e00-\u9fff]{2})(?<!(?:的|跟|和|、))(聲調|發音|口說|口語|閱讀|寫字|寫作|筆順|態度)/g, "，$1");
+  // 不能用 (?<=…)、(?<!…)：iOS 16.4 以前的 Safari 看不懂，整個平台會打不開（空白畫面）
+  t = t.replace(/^(嗯|呃|欸|那個|我覺得)+/, "").replace(REC_MARK, "，$1").replace(/(他|她)(?!們)/g, function(m, a, i, all){ return /(?:其|吉|然後|但是|可是|不過|而且|所以|還有|另外|接著|最後|，)$/.test(all.slice(0, i)) ? m : "，" + m; }).replace(/(全班|大家|兩人|兩個人|他們|她們|其他同學|別的同學|下次|下週|下禮拜)/g, "，$1").replace(/(聲調|發音|口說|口語|閱讀|寫字|寫作|筆順|態度)/g, function(m, a, i, all){ var pre = all.slice(0, i); return /[\u4e00-\u9fff]{2}$/.test(pre) && !/[的跟和、]$/.test(pre) ? "，" + m : m; });
   var marks = []; keys.forEach(function(o){ var at = t.indexOf(o.k); while(at >= 0){ if(!marks.some(function(m){ return at >= m.at && at < m.at + m.len; })) marks.push({ at: at, len: o.k.length }); at = t.indexOf(o.k, at + o.k.length); } });
   marks.sort(function(a, b){ return b.at - a.at; }).forEach(function(m){ t = t.slice(0, m.at) + "，" + t.slice(m.at); });
   var clauses = t.split(/[，,。！!？?；;\n\s]+/).filter(function(c){ return c && c.trim(); });
