@@ -17010,6 +17010,34 @@ window.mmTA = (function(){
 
         textLayer.appendChild(div);
       });
+      // 自動檢查：有文字超出頁面（左右或上下被切掉）就先自動縮小，縮到剛好放得下為止（只在老師端做，存進這一頁，學生看到的也是縮好的）
+      if(!isStudent && !window.__mmFitting){
+        window.__mmFitting = true;
+        try{
+          var cr0 = cWrap.getBoundingClientRect(), shrunk = {}, tolX = cr0.width * 0.01, tolY = cr0.height * 0.01;
+          if(cr0.width > 50 && cr0.height > 50){
+            for(var rnd = 0; rnd < 14; rnd++){
+              var over = [];
+              textLayer.querySelectorAll(".movable-text").forEach(function(d){
+                if(d.classList.contains("editing") || d.classList.contains("step-hidden")) return;
+                var r = d.getBoundingClientRect(); if(!r.width) return;
+                if(r.left < cr0.left - tolX || r.right > cr0.right + tolX || r.top < cr0.top - tolY || r.bottom > cr0.bottom + tolY) over.push(d.dataset.textId);
+              });
+              if(!over.length) break;
+              over.forEach(function(id){
+                var tt = texts.find(function(x){ return x.id === id; }); if(!tt) return;
+                var f = Math.max(8, Math.round((tt.fontSize || 36) * 0.92 * 10) / 10); if(f >= (tt.fontSize || 36)) return;
+                var k = f / (tt.fontSize || 36); tt.fontSize = f; shrunk[id] = 1;
+                if(Array.isArray(tt.spans)) tt.spans.forEach(function(sp){ if(sp && sp.fs) sp.fs = Math.max(6, Math.round(sp.fs * k * 10) / 10); });
+              });
+              renderTexts();   // 重畫後再量一次（__mmFitting 擋住，不會無限遞迴）
+            }
+            var nShr = Object.keys(shrunk).length;
+            if(nShr){ writeProgress(q.id, { texts: texts }); try{ toast("已自動縮小 " + nShr + " 個超出頁面的文字"); }catch(eT){} }
+          }
+        }catch(eFit){ console.warn("autoFit", eFit); }
+        window.__mmFitting = false;
+      }
       renderImages();
       renderShapes();
       renderTables();
