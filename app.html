@@ -196,6 +196,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .hc-sc{ font-size:13px; color:var(--ink-soft); margin-bottom:-7px; } .hc-nm{ font-size:20px; line-height:1.3; font-family:MM Latin,Iansui,serif; }
   .hc-nx{ align-self:flex-start; font-size:14.5px; padding:3px 11px; border-radius:99px; background:var(--bamboo-soft); color:#2F6356; font-variant-numeric:tabular-nums; } .hc-nx.now{ background:var(--seal); color:#fff; } .hc-nx.none{ background:none; padding:3px 0; color:var(--ink-soft); font-size:13.5px; }
   .hc-pg{ display:flex; flex-direction:column; gap:1px; border-top:1px solid var(--line); padding-top:7px; margin-top:auto; font-size:14.5px; line-height:1.45; } .hc-pg small{ font-size:12px; color:var(--ink-soft); } .hc-ls{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .hc-p{ font-size:13px; color:var(--ink-soft); }
+  .td-h{ display:flex; align-items:center; gap:8px; margin-bottom:4px; } .td-h h3{ margin:0; flex:1; } .td-b{ display:flex; gap:2px; } .td-n{ margin-left:6px; color:var(--seal); font-weight:800; } .td-min{ padding-top:8px; padding-bottom:8px; } .td-min .td-h{ margin:0; } .td-min #htodo, .td-off{ display:none; }
   #htodo .slot{ flex-wrap:nowrap; } #htodo .slot-main{ min-width:0; } #htodo .slot-act{ width:auto; flex:none; }
   .home-2{ display:grid; grid-template-columns:3fr 2fr; gap:0 16px; align-items:start; } .home-2.one{ grid-template-columns:1fr; } .home-2 > .panel{ min-width:0; } @media(max-width:1000px){ .home-2{ grid-template-columns:1fr; } }
   .hc:hover{ border-color:var(--seal); background:#FBE3D6; }
@@ -801,7 +802,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1155";
+var MM_BUILD = "20261222-1156";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -6968,13 +6969,15 @@ function renderStudentRoom(){
   shell('<iframe class="frame" id="fr" src="' + esc("slides/practice.html?v=" + MM_V + "&embed=1&room=" + encodeURIComponent(S.roomJoin) + "&role=student&name=" + encodeURIComponent(st.name)) + '" allow="microphone; camera; autoplay; clipboard-write" style="width:100%;height:calc(100vh - 56px);border:0;"></iframe>', { flush: true });
   setCrumb([st.school, st.term, st.cls.name, "房間 " + S.roomJoin]);
 }
+var TODO_VIEW = null;   // 待辦："" 展開、"min" 縮成一行、"off" 關掉（記在這台裝置）
+function todoView(){ if(TODO_VIEW == null){ try{ TODO_VIEW = localStorage.getItem("mm_todo_view") || ""; }catch(e){ TODO_VIEW = ""; } } return TODO_VIEW; }
 function renderPlatformHome(){
   S.focus = false;
   // 順序：今天要上的課 → 待辦 → 班級 → 整個月；排課的按鈕都在月課表上面
-  var tp = todayPanelHtml();
-  var html = '<div class="head-row"><div style="flex:1;"><h2>歡迎，' + esc(S.teacher.name) + '</h2></div></div>' + backupBannerHtml() + onboardHtml() + '<div class="home-2' + (tp ? '' : ' one') + '">' + tp + '<div class="panel"><h3>待辦</h3><div id="htodo"></div></div></div>' + makeupPanelHtml() + homeClassesHtml() + '<div class="panel"><h3>月課表</h3>' + calendarHtml() + '</div>';
+  var tp = todayPanelHtml(), tv = todoView();
+  var html = '<div class="head-row"><div style="flex:1;"><h2>歡迎，' + esc(S.teacher.name) + '</h2></div>' + (tv === "off" ? '<button class="btn sm" data-tdv="" title="把待辦叫回來">待辦<span class="td-n"></span></button>' : '') + '</div>' + backupBannerHtml() + onboardHtml() + '<div class="home-2' + (tp && !tv ? '' : ' one') + '">' + tp + '<div class="panel td-box' + (tv ? ' td-' + tv : '') + '"><div class="td-h"><h3>待辦<span class="td-n"></span></h3><span class="td-b">' + (tv === "min" ? '<button class="btn sm ghost" data-tdv="">展開 ▾</button>' : '<button class="btn sm ghost" data-tdv="min" title="縮成一行，今天的課變寬">縮小 ▴</button>') + '<button class="btn sm ghost" data-tdv="off" title="先不看；右上角的「待辦」可以叫回來" aria-label="關掉待辦">✕</button></span></div><div id="htodo"></div></div></div>' + makeupPanelHtml() + homeClassesHtml() + '<div class="panel"><h3>月課表</h3>' + calendarHtml() + '</div>';
   shell(html); setCrumb([]); bindListPage(); autoBackupArm(); bindHomeTodo(); fillHomeTodo();
-  document.getElementById("main").addEventListener("click", function(e){ var b = e.target.closest("[data-ob]"); if(b) onboardAct(b.dataset.ob); });
+  document.getElementById("main").addEventListener("click", function(e){ var b = e.target.closest("[data-ob]"); if(b) onboardAct(b.dataset.ob); b = e.target.closest("[data-tdv]"); if(b){ try{ localStorage.setItem("mm_todo_view", b.dataset.tdv); }catch(er){} TODO_VIEW = b.dataset.tdv; render(); } });
 }
 async function buildBackup(full){
   var codes = {};
@@ -7061,6 +7064,7 @@ function renderClassList(){
   var sch = schoolsOf(), ys = sortedBy(sch, true), today = ymd(new Date());
   var html = '<div class="head-row"><div style="flex:1;"><h2>🏫 班級</h2><div class="note">全部班級都在這裡，點卡片進入班級。一對一家教直接按「快速新增」就好，不用先建年度和學校。</div></div><div class="owner-only"><button class="btn sm primary" id="qnew">＋ 快速新增班級／學生</button> <button class="btn sm" data-a="add-s">＋ 新增年度</button></div></div>';
   if(!ys.length) html += '<div class="panel"><p class="note" style="margin:0;">還沒有班級。按右上角「＋ 快速新增班級／學生」開始。</p></div>';
+  var cyr = currentYears(); ys = ys.filter(function(y){ return cyr[y]; }).concat(ys.filter(function(y){ return !cyr[y]; }));   // 現在的年度排最前面、直接展開
   ys.forEach(function(y, yi){
     var terms = sch[y].terms || {}, tids = sortedBy(terms, false), n = 0; tids.forEach(function(t){ n += Object.keys(terms[t].classes || {}).length; });
     var body = tids.map(function(t){
@@ -7070,7 +7074,7 @@ function renderClassList(){
     }).join("");
     var head = '<b style="font-size:18px;">' + esc(sch[y].name) + '</b>　<span class="note">' + tids.length + ' 間學校・' + n + ' 班</span>';
     var tools = '<span class="owner-only" style="margin-left:auto;display:inline-flex;gap:6px;"><button class="btn sm ghost" data-a="add-t" data-s="' + y + '">＋ 學校</button><button class="btn sm ghost" data-a="go" data-s="' + y + '">年度設定</button></span>';
-    html += yi === 0 ? '<div class="panel"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' + head + tools + '</div>' + (body || '<p class="note">這個年度還沒有學校。</p>') + '</div>'
+    html += cyr[y] ? '<div class="panel"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' + head + tools + '</div>' + (body || '<p class="note">這個年度還沒有學校。</p>') + '</div>'
       : '<details class="panel"><summary style="cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' + head + tools + '</summary><div style="margin-top:8px;">' + (body || '<p class="note">這個年度還沒有學校。</p>') + '</div></details>';
   });
   shell(html); setCrumb([]); bindListPage();
@@ -7242,9 +7246,17 @@ async function onboardAct(a){
   if(a === "link"){ var c0 = allClassesList()[0]; if(!c0){ toast("請先建立班級"); return; } S.sel = c0.sel; S.ctab = "progress"; render(); return; }
 }
 // ---------- 首頁：待辦＋我的班級（一鍵進班級，不用再點年度、學校）----------
+// 「現在的年度」：最近兩週或之後有排課的年度；都沒排課就用最新、裡面有班級的年度（先建好的空年度、測試教室不算）
+function currentYears(){
+  var sch = schoolsOf(), ys = sortedBy(sch, true), from = ymd(new Date(Date.now() - 14 * 86400000)), m = schedMap(), cur = {};
+  var has = function(y){ var ts = sch[y].terms || {}; return Object.keys(ts).some(function(t){ return !ts[t].test && Object.keys(ts[t].classes || {}).length; }); };
+  Object.keys(m).forEach(function(k){ var x = m[k]; if(x && x.s && x.c && x.date >= from && sch[x.s] && has(x.s) && !(((sch[x.s].terms || {})[x.t] || {}).test)) cur[x.s] = 1; });
+  if(!Object.keys(cur).length){ var y0 = ys.filter(has)[0] || ys[0]; if(y0) cur[y0] = 1; }
+  return cur;
+}
 function allClassesList(){
-  var out = [], sch = schoolsOf();
-  sortedBy(sch, true).forEach(function(y, yi){ var terms = sch[y].terms || {}; sortedBy(terms, false).forEach(function(t){ var cl = terms[t].classes || {}; sortedBy(cl, false).forEach(function(c){ out.push({ sel: { s: y, t: t, c: c }, year: sch[y].name, school: terms[t].name, cls: cl[c], latest: yi === 0 }); }); }); });
+  var out = [], sch = schoolsOf(), cy = currentYears();
+  sortedBy(sch, true).forEach(function(y, yi){ var terms = sch[y].terms || {}; sortedBy(terms, false).forEach(function(t){ var cl = terms[t].classes || {}; sortedBy(cl, false).forEach(function(c){ out.push({ sel: { s: y, t: t, c: c }, year: sch[y].name, school: terms[t].name, cls: cl[c], latest: !!cy[y], test: !!terms[t].test }); }); }); });
   return out;
 }
 // 班級卡（首頁、班級頁共用）：班名最大，下次上課時間一格，上次教到哪裡一格；左邊的顏色跟月課表一樣
@@ -7258,7 +7270,7 @@ function classCardHtml(x, withSchool){
     '<span class="hc-pg"><small>從這裡繼續</small>' + (lt ? '<span class="hc-ls" title="' + esc(full) + '">' + (mt ? '<b>' + esc(mt[1]) + '</b> ' + esc(mt[2]) : esc(lt)) + '</span>' + (pg ? '<span class="hc-p">' + esc(pg) + '</span>' : '') : '<span class="hc-p">還沒有進度</span>') + '</span></button>';
 }
 function homeClassesHtml(){
-  var list = allClassesList(), today = ymd(new Date());
+  var list = allClassesList().filter(function(x){ return !x.test; }), today = ymd(new Date());
   if(!list.length) return '';
   var cur = list.filter(function(x){ return x.latest; }), old = list.filter(function(x){ return !x.latest; });
   var key = function(x){ var y = classSlots(x.sel).filter(function(z){ return z.date >= today; }).map(function(z){ return z.date + (z.start || ""); }).sort()[0]; return y || "9"; };
@@ -7289,6 +7301,7 @@ async function fillHomeTodo(){
   box.innerHTML = renderTodo(items, false);
 }
 function renderTodo(items, loading){
+  document.querySelectorAll(".td-n").forEach(function(n){ n.textContent = items.length ? " " + items.length : ""; });
   items.sort(function(a, b){ return a.order - b.order; });
   var recs = items.filter(function(x){ return x.order === 1; });
   if(recs.length > 4){ var extra = recs.slice(4); items = items.filter(function(x){ return extra.indexOf(x) < 0; }); items.splice(items.indexOf(recs[3]) + 1, 0, { order: 1, html: '<span class="note">還有 ' + extra.length + ' 堂課沒填記錄</span>', btn: '<button class="btn sm primary" data-todo="recs">⚡ 快速補填</button>' }); }
