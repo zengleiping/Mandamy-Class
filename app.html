@@ -339,8 +339,8 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .bg-pick.on{ border-color:var(--bamboo); }
   .bg-en{ display:block; font-size:.6em; font-weight:600; color:var(--ink-soft); margin-top:2px; }
   .bg-opts{ display:flex; flex-wrap:wrap; gap:10px; }
-  .bg-opt{ flex:1 1 260px; display:flex; flex-direction:column; gap:4px; padding:10px 12px; border:1.5px solid var(--line); border-radius:12px; cursor:pointer; background:var(--surface); }
-  .bg-opt input{ margin-right:6px; }
+  .bg-opt{ flex:1 1 260px; display:grid; grid-template-columns:auto 1fr; align-content:start; align-items:center; gap:2px 8px; padding:10px 12px; border:1.5px solid var(--line); border-radius:12px; cursor:pointer; background:var(--surface); }
+  .bg-opt input{ margin:0; width:18px; height:18px; accent-color:var(--seal); } .bg-opt .note{ grid-column:2; } .bg-opt:has(input:checked){ border-color:var(--seal); background:#FFF6F0; } @media (max-width:700px){ .bg-go{ justify-content:flex-end; } .subbar{ flex-wrap:nowrap; padding:6px 8px; } .subbar .tab{ flex:none; } .subbar .note{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } } .bg-go{ position:sticky; bottom:0; z-index:5; display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:10px 14px; background:var(--surface); border:1.5px solid var(--line); border-radius:14px 14px 0 0; box-shadow:0 -6px 18px rgba(43,35,32,.07); }
   .bg-chk{ display:flex; align-items:center; gap:6px; margin:4px 0; }
   .bg-lessons{ max-height:200px; overflow:auto; border:1px solid var(--line); border-radius:10px; padding:6px 10px; background:var(--surface); }
   .bg-pick{ border:2px solid var(--line); background:var(--surface); border-radius:99px; padding:5px 14px; cursor:pointer; font:inherit; }
@@ -807,7 +807,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1202";
+var MM_BUILD = "20261222-1204";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -2263,7 +2263,7 @@ function shell(inner, opts){
   document.body.classList.toggle("ta", isTA());
   root.innerHTML = '<div class="shell' + (S.focus ? ' focus' : '') + '"><div class="top">' +
     '<a href="#" class="brand" id="brandhome" title="回到首頁" style="text-decoration:none;color:inherit;cursor:pointer;"><img src="icons/logo.svg" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:6px;">曼米中文' + (isT ? '' : '<small>學生</small>') + '</a><div class="crumb" id="crumb"></div><div class="grow"></div>' +
-    (isT ? '<nav class="mainnav">' + [["navhome", "🏠", "首頁", topArea() === "home"], ["navcls", "🏫", "班級", topArea() === "cls"], ["libbtn", "📚", "教材", topArea() === "lib", "owner-only"], ["actbtn", "🎲", "課堂活動", topArea() === "act"], ["recbtn", "📊", "記錄與成績", topArea() === "rec"], ["tbclbtn", "🔎", "等級檢核", false], ["synbtn", "📖", "近義詞", false]].map(function(n){ return n[0] === "libbtn" ? libMenuHtml(n[3]) : n[0] === "recbtn" ? recMenuHtml(n[3]) : n[0] === "actbtn" ? actMenuHtml(n[3]) : '<button class="mn' + (n[3] ? ' on' : '') + (n[4] ? ' ' + n[4] : '') + '" id="' + n[0] + '">' + n[2] + '</button>'; }).join("") + '</nav>' +
+    (isT ? '<nav class="mainnav">' + [["navhome", "🏠", "首頁", topArea() === "home"], ["navcls", "🏫", "班級", topArea() === "cls"], ["libbtn", "📚", "教材", topArea() === "lib", "owner-only"], ["actbtn", "🎲", "課堂活動", topArea() === "act"], ["recbtn", "📊", "記錄與成績", topArea() === "rec"], ["prepbtn", "🔎", "備課工具", false]].map(function(n){ return n[0] === "libbtn" ? libMenuHtml(n[3]) : n[0] === "recbtn" ? recMenuHtml(n[3]) : n[0] === "actbtn" ? actMenuHtml(n[3]) : n[0] === "prepbtn" ? mnuHtml("備課工具 ▾", "等級檢核、近義詞", [['id="tbclbtn"', "等級檢核", "貼上文章或生詞，看每個詞是哪一級"], ['id="synbtn"', "近義詞", "查意思相近的詞和用法差別"]]).replace('class="mnu-dots"', 'id="prepbtn" class="mn"') : '<button class="mn' + (n[3] ? ' on' : '') + (n[4] ? ' ' + n[4] : '') + '" id="' + n[0] + '">' + n[2] + '</button>'; }).join("") + '</nav>' +
          '<button class="btn sm" id="newtab" title="開新分頁：用同一個畫面再開一個分頁，可以一邊上課一邊查別班教材、或對照生詞與投影片">⧉</button><button class="btn sm" id="bell" title="新的繳交">🔔</button><span class="umenu"><button class="btn sm ughost" id="ubtn" title="' + esc(S.teacher.name) + '"><img src="icons/teacher.png" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:middle;"><span class="mn-t"> ' + esc(S.teacher.name) + ' ▾</span></button><div class="udrop" id="udrop">' + (window.top === window ? '<button id="labbtn">🧪 測試教室</button>' : '') + '<button id="helpbtn">❓ 新手說明</button><button class="owner-only" id="setbtn">⚙️ 設定</button><button id="logout">登出</button></div></span>'
          : '<span class="crumb">👤 ' + esc(S.student ? S.student.name : "") + '</span><button class="btn sm" id="leave">離開</button>') +
     '</div><div class="body">' + '<main class="main' + (opts.flush ? ' flush' : '') + '" id="main">' + inner + '</main></div></div>';
@@ -2331,7 +2331,7 @@ function setCrumb(parts){
     if(sc) items.push({ t: sc.name, go: "school" });
     if(cl) items.push({ t: cl.name, go: "class" });
     if(cl && S.hw) items.push({ t: S.hw.view === "wheel" ? "點名輪盤" : S.hw.view === "summary" ? "學期總表" : S.hw.view === "capsule" ? "時空膠囊" : S.hw.view === "leave" ? "請假申請" : "聯絡簿" });
-    if(S.lesson) items.push({ t: lessonTitle(S.lesson) });
+    if(S.lesson && !S.hw) items.push({ t: lessonTitle(S.lesson) });
   }
   var last = items.length - 1;
   c.innerHTML = items.map(function(it, i){ return (it.go && i < last) ? '<a href="#" class="cr" data-go="' + it.go + '">' + esc(it.t) + '</a>' : '<span>' + esc(it.t) + '</span>'; }).join('<span style="margin:0 6px;opacity:.5;">›</span>');
@@ -5607,22 +5607,22 @@ async function hwSummary(cls, items, roster){
 async function renderWheel(cls){
   S.focus = false;
   var roster = await hwLoadRoster();
-  var html = '<div class="head-row"><div style="flex:1;"><h2>點名輪盤</h2><div class="note">' + esc(cls.name) + (roster.length ? '　共 ' + roster.length + ' 位' : '') + '</div></div><div><button class="btn sm ghost" data-h="back">回班級頁</button></div></div>';
-  if(!roster.length){ html += '<div class="panel"><p class="note">還沒有班級名單。到「聯絡簿」下方貼上學生名單（一行一位），輪盤就能用了。</p><button class="btn" data-h="goroster">到聯絡簿貼名單</button></div>'; shell(html); setCrumb([]); document.getElementById("main").onclick = function(e){ var b = e.target.closest("[data-h]"); if(!b) return; S.hw = { view: b.dataset.h === "back" ? null : "list" }; if(!S.hw.view) S.hw = null; render(); }; return; }
+  var html = '<div class="head-row"><div style="flex:1;"><h2>點名輪盤</h2><div class="note">' + esc(cls.name) + (roster.length ? '　共 ' + roster.length + ' 位' : '') + '</div></div><div><button class="btn sm ghost" data-h="back">‹ 返回</button></div></div>';
+  if(!roster.length){ html += '<div class="panel"><p class="note">還沒有班級名單。到班級的「學生」分頁加入名單，輪盤就能用了。</p><button class="btn" data-h="goroster">到「學生」分頁</button></div>'; shell(html); setCrumb([]); document.getElementById("main").onclick = function(e){ var b = e.target.closest("[data-h]"); if(!b) return; S.hw = null; if(b.dataset.h !== "back"){ S.lesson = null; S.ctab = "students"; } render(); }; return; }
   html += '<div class="panel" style="text-align:center;"><canvas id="wheel" width="420" height="420" style="max-width:100%;"></canvas><div id="wres" style="font-size:28px;font-weight:700;margin:10px 0;min-height:40px;"></div><div class="tools" style="justify-content:center;"><button class="btn primary" data-h="spin">轉！</button><label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="wnorep" checked> 抽過的不再抽</label><button class="btn sm" data-h="reset">重新開始</button></div><div class="note" id="wleft"></div></div>';
   shell(html); setCrumb([]);
   var cv = document.getElementById("wheel"), ctx = cv.getContext("2d"), pool = roster.slice(), ang = 0, spinning = false;
   var cols = ["#E8896A", "#F2B25E", "#7DB69A", "#6FA8C9", "#B79AD1", "#E3A0B5"];
   function draw(){
     if(!document.getElementById("wheel")) return;
-    var n = pool.length, R = 200, c = 210; ctx.clearRect(0, 0, 420, 420);
+    var n = pool.length, R = 182, c = 210; ctx.clearRect(0, 0, 420, 420);
     if(!n){ ctx.fillStyle = "#999"; ctx.font = "20px MM Latin,Iansui,serif"; ctx.textAlign = "center"; ctx.fillText("都抽完了", 210, 215); return; }
     for(var i = 0; i < n; i++){
       var a0 = ang + i * 2 * Math.PI / n, a1 = a0 + 2 * Math.PI / n;
       ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, R, a0, a1); ctx.closePath(); ctx.fillStyle = cols[i % cols.length]; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
       ctx.save(); ctx.translate(c, c); ctx.rotate((a0 + a1) / 2); ctx.fillStyle = "#222"; ctx.font = (n > 18 ? 13 : 18) + "px MM Latin,Iansui,serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(pool[i], R - 14, 0); ctx.restore();
     }
-    ctx.beginPath(); ctx.moveTo(c + R + 4, c); ctx.lineTo(c + R + 28, c - 12); ctx.lineTo(c + R + 28, c + 12); ctx.closePath(); ctx.fillStyle = "#B23B32"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(c + R + 4, c); ctx.lineTo(c + R + 27, c - 14); ctx.lineTo(c + R + 27, c + 14); ctx.closePath(); ctx.fillStyle = "#B23B32"; ctx.fill();
     var wl = document.getElementById("wleft"); if(wl) wl.textContent = "還剩 " + n + " 位";
   }
   draw();
@@ -7906,6 +7906,8 @@ var ACTS = [
   { id: "petpark", e: "", t: "班級寵物園", d: "投影全班的寵物和共同目標", et: "Pet Park", en: "All class pets together, with a class goal", need: "classOnly", pet: "petpark" },
   { id: "capsule", e: "", t: "時空膠囊", d: "學生寫給未來的自己", et: "Time Capsule", en: "Write a letter to your future self", need: "classOnly" }
 ];
+var ACT_FIXED = { kinship: 1, dtq: 1, order: 1 };   // 題目固定，跟課次的生詞無關
+window.mmActRoster = async function(){ return S.teacher && S.sel && S.sel.c ? await hwLoadRoster() : []; };   // 活動頁的計分板、轉盤用班級名單
 function actById(id){ return ACTS.filter(function(a){ return a.id === id; })[0]; }
 function actFavs(){ var f = (S.plat.meta || {}).actFav; return Array.isArray(f) ? f : []; }
 function actRecent(){ try{ var v = JSON.parse(localStorage.getItem("mm_act_recent_" + S.teacher.id) || "[]"); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
@@ -9160,7 +9162,7 @@ function renderLessonCommon(no, open, teacher, liveStudent){
     else if(actOk && actById(subId).game){
       if(teacher){
         S.gameCtx = { game: subId, sel: S.sel, ls: subLs || [String(no)] };
-        sub = '<div class="subbar"><button class="tab" data-actback="1" style="padding:5px 14px;font-size:15px;">‹ 其他活動</button><span class="note">生詞遊戲（配對／Blast／快問快答／聽音排序）　｜　出題範圍在下面設定，可以選好幾課</span></div>';
+        sub = '<div class="subbar"><button class="tab" data-actback="1" style="padding:5px 14px;font-size:15px;">‹ 其他活動</button><span class="note">' + esc(actById(subId).t) + '</span></div>';
         frame = gameFrameHtml(subId);
       } else {
         frame = (S.live && S.live.game) ? lessonHtmlFrame("games/index.html?v=" + MM_V + "&embed=1&code=" + encodeURIComponent(S.live.game) + "&auto=1&name=" + encodeURIComponent(S.student ? S.student.name : "")) : '<div class="empty"><h3 style="margin-bottom:8px;">' + esc(actById(subId).t) + '</h3><p class="note">老師正在設定遊戲，開好房間後這裡會自動加入，請稍候…</p></div>';
@@ -9168,7 +9170,7 @@ function renderLessonCommon(no, open, teacher, liveStudent){
     }
     else {
       var curLs = subLs || [String(no)];
-      if(teacher) sub = '<div class="subbar"><button class="tab" data-actback="1" style="padding:5px 14px;font-size:15px;">‹ 其他活動</button><span class="note">' + esc((actById(subId) || {}).e + " " + (actById(subId) || {}).t) + '　｜　' + esc(curLs.map(function(k){ return lessonTitle(k).replace(/^.*?(第 \d+ 課)/, "$1"); }).join("、")) + '（' + actVocabCount(curLs) + ' 個生詞）</span><button class="tab" data-actmore="1" style="padding:5px 14px;font-size:15px;margin-left:auto;">加入其他課的生詞</button></div>';
+      if(teacher) sub = '<div class="subbar"><button class="tab" data-actback="1" style="padding:5px 14px;font-size:15px;">‹ 其他活動</button><span class="note"><b style="color:var(--ink);">' + esc((actById(subId) || {}).t) + '</b>' + (ACT_FIXED[subId] ? '</span></div>' : '　' + esc(curLs.map(function(k){ return lessonTitle(k).replace(/^.*?(第 \d+ 課)/, "$1"); }).join("、")) + '（' + actVocabCount(curLs) + ' 個生詞）</span><button class="tab" data-actmore="1" style="padding:5px 14px;font-size:15px;margin-left:auto;">換課次</button></div>');
       frame = lp2 ? lessonHtmlFrame("index.html?v=" + MM_V + "&embed=1&" + lp2 + "&tab=activities" + (actOk ? "&activity=" + encodeURIComponent(subId) : "") + role) : '<div class="empty"><p class="note">這本教材還沒有生詞庫，所以活動暫時沒有可用的生詞。</p></div>';
     }
   } else {
@@ -10083,7 +10085,7 @@ function bingoAnnounceCheck(d){
 
 // ----- 輪盤 -----
 function bgWheelRender(keys, ang, d){
-  var cv = document.getElementById("bg-wheel"); if(!cv) return; var ctx = cv.getContext("2d"), n = keys.length, R = 200, c = 210;
+  var cv = document.getElementById("bg-wheel"); if(!cv) return; var ctx = cv.getContext("2d"), n = keys.length, R = 182, c = 210;
   ctx.clearRect(0, 0, 420, 420);
   if(!n){ ctx.fillStyle = "#999"; ctx.font = "20px MM Latin,Iansui,serif"; ctx.textAlign = "center"; ctx.fillText("順序都抽完了", 210, 215); return; }
   for(var i = 0; i < n; i++){
@@ -10091,7 +10093,7 @@ function bgWheelRender(keys, ang, d){
     ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, R, a0, a1); ctx.closePath(); ctx.fillStyle = bColor(d, keys[i]); ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
     ctx.save(); ctx.translate(c, c); ctx.rotate((a0 + a1) / 2); ctx.fillStyle = "#fff"; ctx.font = "bold " + (n > 14 ? 13 : 18) + "px MM Latin,Iansui,serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(bName(d, keys[i]), R - 14, 0); ctx.restore();
   }
-  ctx.beginPath(); ctx.moveTo(c + R + 4, c); ctx.lineTo(c + R + 28, c - 12); ctx.lineTo(c + R + 28, c + 12); ctx.closePath(); ctx.fillStyle = "#B23B32"; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(c + R + 4, c); ctx.lineTo(c + R + 27, c - 14); ctx.lineTo(c + R + 27, c + 14); ctx.closePath(); ctx.fillStyle = "#B23B32"; ctx.fill();
 }
 function bgPoolLeft(d){ var ord = bA(d.order); return Object.keys(d.members || {}).filter(function(k){ return ord.indexOf(k) === -1; }); }
 function bingoWheelCheck(d){
@@ -10219,7 +10221,7 @@ function bingoDrawSetup(d){
     '<div id="bg-src-fill" class="bg-src" style="display:' + (f.source === "fill" ? '' : 'none') + ';"><p class="note">開始後會先抽順序，再讓同學輪流填寫格子。</p></div>' +
     '<div id="bg-prev"></div></div>' +
     '<div class="panel"><h3>參加的同學</h3><div id="bg-members"></div></div>' +
-    '<div class="tools"><button class="btn primary" data-b="start">開始 ▶</button></div><div id="bg-err" class="note" style="color:#B23B32;margin-top:8px;"></div></div>';
+    '<div class="bg-go"><button class="btn primary" data-b="start">開始 ▶</button><div id="bg-err" class="note" style="color:#B23B32;"></div></div></div>';
   var $ = function(s){ return root.querySelector(s); };
   root.querySelectorAll('[name="bg-mode"]').forEach(function(r){ r.onchange = function(){ f.mode = r.value; bgDrawPreview(); }; });
   root.querySelectorAll('[name="bg-len"]').forEach(function(r){ r.onchange = function(){ f.len = Number(r.value); }; });

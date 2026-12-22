@@ -114,7 +114,7 @@ button{ cursor:pointer; }
 .gm-miss span i{ font-style:normal; font-family:MM Latin,Iansui,serif; font-size:14.5px; color:var(--ink-soft); margin-left:6px; }
 
 /* ---------- 配對 Match ---------- */
-.mt-board{ flex:1; display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:16px; align-content:center; max-width:980px; width:100%; margin:0 auto; }
+.mt-board{ flex:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; padding:16px; align-content:center; max-width:980px; width:100%; margin:0 auto; }
 .mt-col{ display:flex; flex-direction:column; gap:10px; }
 .mt-card{ position:relative; height:68px; border-radius:16px; border:2px solid var(--line); background:var(--surface); display:flex; align-items:center; justify-content:center; padding:0 12px; box-shadow:0 3px 0 rgba(43,35,32,.08); transition:transform .12s, background .15s, border-color .15s; touch-action:manipulation; overflow:hidden; }
 .mt-card:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(43,35,32,.08); }
@@ -488,3 +488,19 @@ h2 .en, h3 .en{ display:block; margin:2px 0 0; font-size:.6em; }
 .fd-fbox{position:relative}.fd-fbox h2{margin:4px 0;font-size:30px;color:#c2410c}.fd-fnum{font-size:24px;font-weight:800;margin-bottom:6px}
 .fd-res{display:flex;flex-direction:column;gap:2px;align-items:center;margin:6px 0}.fd-res.two{flex-direction:row;justify-content:center;gap:30px;align-items:flex-start}.fd-res.two>div{display:flex;flex-direction:column;gap:2px;align-items:flex-start}.fd-res .r1{font-weight:800;color:#c2410c}
 .fd-next{margin-top:8px}
+
+/* 設定頁：一排換遊戲、可收合的區塊、固定在下面的開始列 */
+.mg-setup{ padding-bottom:0; }
+.mg-pick{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+.mg-pk{ display:inline-flex; align-items:center; gap:6px; border:1.5px solid var(--line); background:var(--surface); border-radius:12px; padding:6px 12px; font-weight:700; font-size:15px; color:var(--ink-soft); white-space:nowrap; }
+.mg-pk img{ width:22px; height:22px; object-fit:contain; } .mg-pk.on{ border-color:var(--seal); background:var(--seal-soft); color:var(--seal); }
+.mg-fold > summary{ list-style:none; cursor:pointer; display:flex; align-items:center; gap:12px; } .mg-fold > summary::-webkit-details-marker{ display:none; }
+.mg-fold > summary h3{ margin:0; flex:none; } .mg-fold > summary h3::before{ content:"▸"; color:var(--ink-soft); font-size:14px; } .mg-fold[open] > summary h3::before{ content:"▾"; } .mg-fold[open] > summary{ margin-bottom:12px; }
+.mg-sumtx{ flex:1; min-width:0; font-size:15px; color:var(--ink-soft); } .mg-sumtx b{ color:var(--bamboo); } .mg-chg{ flex:none; border:1.5px solid var(--line); border-radius:9px; padding:5px 10px; font-weight:700; font-size:14px; background:var(--surface); } .mg-fold[open] .mg-chg{ display:none; }
+.mg-lang{ margin-top:14px; padding-top:14px; border-top:1.5px solid var(--line); }
+.mg-start{ position:sticky; bottom:0; z-index:6; display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:12px 16px 14px; margin:0 -16px; background:var(--surface); border-top:1.5px solid var(--line); box-shadow:0 -6px 18px rgba(43,35,32,.07); border-radius:16px 16px 0 0; } .mg-start .grow{ flex:1; }
+@media (max-width:640px){ .mg-pick{ flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; } .mg-pk{ flex:none; } .mg-start{ gap:6px; padding:8px 10px 26px; } .mg-start .mg-btn.big{ font-size:15.5px; padding:10px 12px; border-radius:12px; } .mg-start .grow{ display:none; } .mg-fold > summary{ flex-wrap:wrap; gap:6px 10px; } .mg-sumtx{ flex:1 1 60%; } }
+/* 快問快答：大螢幕（投影）時題目和答案放大，用滿畫面 */
+@media (min-width:900px) and (min-height:560px){ .qz-stage{ max-width:1240px; gap:18px; padding:20px; } .qz-q{ flex:1 1 auto; max-height:46vh; } .qz-opt{ min-height:max(92px,17vh); padding:14px 22px; } .qz-opt b{ width:46px; height:46px; font-size:23px; } .qz-prompt .pic.emo{ font-size:130px; } .qz-prompt img.pic{ max-height:28vh; } .qz-opt .pic.emo{ font-size:72px; } .qz-opt img.pic{ height:13vh; } }
+/* 手機：四個答案要一次看得完 */
+@media (max-width:560px){ .qz-stage{ gap:8px; padding:8px 10px; } .qz-q{ min-height:0; padding:8px 12px 10px; } .qz-opts{ gap:8px; } .qz-opt{ min-height:54px; padding:7px 12px; border-radius:14px; } .qz-opt b{ width:32px; height:32px; font-size:17px; } .qz-opt .pic.emo{ font-size:34px; } .qz-opt img.pic{ height:44px; } .gm-hud{ gap:2px 6px; padding:5px 8px; } .gm-hud .mg-btn{ padding:4px 7px; font-size:13.5px; } }

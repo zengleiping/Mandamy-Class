@@ -84,11 +84,11 @@
         }
         built.push({ it: it, word: x, w: bw * sc, h: bh * sc });
       });
-      var totalW = built.reduce(function(a, b2){ return a + b2.w; }, 0), gap = Math.max(4, (W - totalW) / (lanes + 1)), cursor = gap;
+      var totalW = built.reduce(function(a, b2){ return a + b2.w; }, 0), gap = Math.max(4, (W - totalW) / (lanes + 1)), cursor = gap, two = lanes > 2 && totalW + (lanes + 1) * 4 > W, rowH = Math.max.apply(null, built.map(function(b2){ return b2.h; })), cols2 = Math.ceil(lanes / 2);
       built.forEach(function(bi, k){
-        var lx = totalW + (lanes + 1) * gap > W ? (W - bi.w) * (lanes === 1 ? 0.5 : k / (lanes - 1)) : cursor; cursor += bi.w + gap;
-        lx = MG.clamp(lx + (rnd() - 0.5) * Math.min(gap, 40), 2, Math.max(2, W - bi.w - 2));
-        var delay = typeMode ? 0 : rnd() * 0.9 + (k % 2) * 0.35, y0 = T.dir > 0 ? -bi.h - delay * v : H + delay * v;
+        var lx = two ? (Math.floor(k / 2) + 0.5) * W / cols2 - bi.w / 2 : totalW + (lanes + 1) * gap > W ? (W - bi.w) * (lanes === 1 ? 0.5 : k / (lanes - 1)) : cursor; cursor += bi.w + gap;
+        lx = MG.clamp(lx + (rnd() - 0.5) * (two ? Math.max(0, Math.min(40, W / cols2 - bi.w - 6)) : Math.min(gap, 40)), 2, Math.max(2, W - bi.w - 2));
+        var delay = typeMode ? 0 : two ? (k % 2) * rowH * 1.12 / v : rnd() * 0.9 + (k % 2) * 0.35, y0 = T.dir > 0 ? -bi.h - delay * v : H + delay * v;
         var obj = { el: bi.it, w: bi.word, ok: bi.word.w === w.w, x: lx, y0: y0, v: v, t0: now(), dead: false };
         bi.it.addEventListener("pointerdown", function(e){ e.preventDefault(); tap(obj); });
         items.push(obj); place(obj, y0);
