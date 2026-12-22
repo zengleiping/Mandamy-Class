@@ -181,6 +181,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .mnu-pop{ position:fixed; z-index:70; min-width:210px; max-width:300px; padding:6px; background:var(--surface); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 24px rgba(0,0,0,.16); }
   .mnu-pop button{ display:block; width:100%; text-align:left; border:0; background:none; padding:9px 12px; border-radius:8px; font:inherit; font-size:15px; font-weight:700; color:var(--ink); cursor:pointer; } .mnu-pop button:hover{ background:var(--surface-2); } .mnu-pop button.del{ color:#B23B32; } .mnu-pop button small{ display:block; font-size:13px; font-weight:400; color:var(--ink-soft); margin-top:1px; }
   .rm-pop{ width:290px; max-height:calc(100vh - 90px); overflow:auto; } .rm-pop .rm-i, .rm-pop .rm-h{ display:flex; align-items:center; gap:8px; } .rm-n{ margin-left:auto; font-weight:400; font-size:14px; color:var(--ink-soft); } .rm-h::before{ content:"▸"; color:var(--ink-soft); } .rm-y.open .rm-h::before{ content:"▾"; } .rm-s{ display:none; margin:0 0 4px 14px; border-left:2px solid var(--line); padding-left:4px; } .rm-y.open .rm-s{ display:block; } .mnu-pop .rm-c{ padding:7px 12px 7px 28px; font-weight:400; } .mnu-pop .rm-c.on{ font-weight:700; } .mnu-pop .rm-i.on{ background:var(--seal-soft,#FBE3D8); color:var(--seal); }
+  .am-pop{ width:330px; max-width:calc(100vw - 16px); } .am-g{ display:grid; grid-template-columns:1fr 1fr; } .rm-y .am-g{ display:none; } .rm-y.open .am-g{ display:grid; } .am-h{ padding:6px 12px 2px; font-size:13.5px; color:var(--ink-soft); } .am-top{ flex-wrap:wrap; } .am-top .rm-n{ color:var(--seal); }
   .mnu-pop hr{ border:0; border-top:1px solid var(--line); margin:5px 4px; }
   .les-head{ display:flex; align-items:center; gap:6px; margin-bottom:12px; } .les-head h2{ font-size:24px; margin:0; } .les-head .les-ren{ border:0; background:none; font-size:15px; padding:6px 8px; border-radius:8px; cursor:pointer; opacity:.65; } .les-head .les-ren:hover{ opacity:1; background:var(--surface-2); }
   .sec-h{ display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; } .sec-h h3{ margin:0; } .sec-h .sp{ flex:1; }
@@ -192,14 +193,16 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   @media (max-width:760px){ .lib-wrap{ flex-direction:column; overflow:auto; } .lib-nav{ width:auto; border-right:none; border-bottom:1px solid var(--line); max-height:none; } .lib-pane{ overflow:visible; flex:none; } }
   @media (max-width:760px){ .lib-one .lib-nav, .lib-one .les-head h2{ display:none; } .lib-one #libsel{ display:block; flex:1 1 100%; font-size:17px; font-weight:700; padding:8px 10px; border-radius:10px; border:1.5px solid var(--line); background:var(--surface); } .lib-one .les-head{ flex-wrap:wrap; } .lib-one .lib-cards{ flex:1; min-height:0; overflow:hidden; padding:10px 0 0; } .lib-cards .les-head{ padding:0 14px; } }
   .hc-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:12px; }
-  .hc{ display:flex; flex-direction:column; gap:8px; text-align:left; border:1.5px solid var(--line); border-left:7px solid var(--cc,var(--seal)); background:var(--surface); border-radius:14px; padding:12px 14px 13px; font:inherit; cursor:pointer; color:var(--ink); min-width:0; }
+  .hc-w{ display:flex; flex-direction:column; border:1.5px solid var(--line); border-left:7px solid var(--cc,var(--seal)); background:var(--surface); border-radius:14px; min-width:0; }
+  .hc{ flex:1; display:flex; flex-direction:column; gap:8px; text-align:left; border:0; background:none; padding:12px 14px 13px; font:inherit; cursor:pointer; color:var(--ink); min-width:0; border-radius:12px; }
+  .hc-lk{ display:flex; flex-wrap:wrap; gap:6px; padding:0 14px 12px; } .hc-lk .btn{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .hc-sc{ font-size:13px; color:var(--ink-soft); margin-bottom:-7px; } .hc-nm{ font-size:20px; line-height:1.3; font-family:MM Latin,Iansui,serif; }
   .hc-nx{ align-self:flex-start; font-size:14.5px; padding:3px 11px; border-radius:99px; background:var(--bamboo-soft); color:#2F6356; font-variant-numeric:tabular-nums; } .hc-nx.now{ background:var(--seal); color:#fff; } .hc-nx.none{ background:none; padding:3px 0; color:var(--ink-soft); font-size:13.5px; }
   .hc-pg{ display:flex; flex-direction:column; gap:1px; border-top:1px solid var(--line); padding-top:7px; margin-top:auto; font-size:14.5px; line-height:1.45; } .hc-pg small{ font-size:12px; color:var(--ink-soft); } .hc-ls{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .hc-p{ font-size:13px; color:var(--ink-soft); }
   .td-h{ display:flex; align-items:center; gap:8px; margin-bottom:4px; } .td-h h3{ margin:0; flex:1; } .td-b{ display:flex; gap:2px; } .td-n{ margin-left:6px; color:var(--seal); font-weight:800; } .td-min{ padding-top:8px; padding-bottom:8px; } .td-min .td-h{ margin:0; } .td-min #htodo, .td-off{ display:none; }
   #htodo .slot{ flex-wrap:nowrap; } #htodo .slot-main{ min-width:0; } #htodo .slot-act{ width:auto; flex:none; }
   .home-2{ display:grid; grid-template-columns:3fr 2fr; gap:0 16px; align-items:start; } .home-2.one{ grid-template-columns:1fr; } .home-2 > .panel{ min-width:0; } @media(max-width:1000px){ .home-2{ grid-template-columns:1fr; } }
-  .hc:hover{ border-color:var(--seal); background:#FBE3D6; }
+  .hc-w:has(.hc:hover){ border-color:var(--seal); background:#FBE3D6; }
   .gbar{ height:5px; background:var(--surface-2); border-radius:3px; margin-top:3px; min-width:60px; } .gbar div{ height:100%; background:var(--bamboo); border-radius:3px; }
   .mic-on{ background:#C0392B !important; color:#fff !important; border-color:#C0392B !important; animation:micpulse 1.2s infinite; }
   @keyframes micpulse{ 50%{ box-shadow:0 0 0 6px rgba(192,57,43,.2); } }
@@ -278,6 +281,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   body.syn-open{ overflow:hidden; }
   .note{ color:var(--ink-soft); font-size:14.5px; line-height:1.7; }
   .join{ display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .yr-l{ display:block; font-weight:700; margin-top:10px; } .yr-l input{ display:block; width:100%; box-sizing:border-box; margin-top:4px; font-weight:400; } .yr-d{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; } .yr-d input{ font:inherit; font-weight:400; font-size:15px; padding:8px 8px; border:1.5px solid var(--line); border-radius:10px; background:var(--surface); min-width:0; }
   dialog{ border:none; border-radius:16px; padding:0; box-shadow:0 20px 40px rgba(0,0,0,.25); width:min(380px,92vw); }
   dialog::backdrop{ background:rgba(20,20,18,.5); }
   dialog form{ padding:20px; }
@@ -803,7 +807,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1159";
+var MM_BUILD = "20261222-1202";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -2259,7 +2263,7 @@ function shell(inner, opts){
   document.body.classList.toggle("ta", isTA());
   root.innerHTML = '<div class="shell' + (S.focus ? ' focus' : '') + '"><div class="top">' +
     '<a href="#" class="brand" id="brandhome" title="回到首頁" style="text-decoration:none;color:inherit;cursor:pointer;"><img src="icons/logo.svg" alt="" style="width:30px;height:30px;vertical-align:middle;margin-right:6px;">曼米中文' + (isT ? '' : '<small>學生</small>') + '</a><div class="crumb" id="crumb"></div><div class="grow"></div>' +
-    (isT ? '<nav class="mainnav">' + [["navhome", "🏠", "首頁", topArea() === "home"], ["navcls", "🏫", "班級", topArea() === "cls"], ["libbtn", "📚", "教材", topArea() === "lib", "owner-only"], ["actbtn", "🎲", "課堂活動", topArea() === "act"], ["recbtn", "📊", "記錄與成績", topArea() === "rec"], ["tbclbtn", "🔎", "等級檢核", false], ["synbtn", "📖", "近義詞", false]].map(function(n){ return n[0] === "libbtn" ? libMenuHtml(n[3]) : n[0] === "recbtn" ? recMenuHtml(n[3]) : '<button class="mn' + (n[3] ? ' on' : '') + (n[4] ? ' ' + n[4] : '') + '" id="' + n[0] + '">' + n[2] + '</button>'; }).join("") + '</nav>' +
+    (isT ? '<nav class="mainnav">' + [["navhome", "🏠", "首頁", topArea() === "home"], ["navcls", "🏫", "班級", topArea() === "cls"], ["libbtn", "📚", "教材", topArea() === "lib", "owner-only"], ["actbtn", "🎲", "課堂活動", topArea() === "act"], ["recbtn", "📊", "記錄與成績", topArea() === "rec"], ["tbclbtn", "🔎", "等級檢核", false], ["synbtn", "📖", "近義詞", false]].map(function(n){ return n[0] === "libbtn" ? libMenuHtml(n[3]) : n[0] === "recbtn" ? recMenuHtml(n[3]) : n[0] === "actbtn" ? actMenuHtml(n[3]) : '<button class="mn' + (n[3] ? ' on' : '') + (n[4] ? ' ' + n[4] : '') + '" id="' + n[0] + '">' + n[2] + '</button>'; }).join("") + '</nav>' +
          '<button class="btn sm" id="newtab" title="開新分頁：用同一個畫面再開一個分頁，可以一邊上課一邊查別班教材、或對照生詞與投影片">⧉</button><button class="btn sm" id="bell" title="新的繳交">🔔</button><span class="umenu"><button class="btn sm ughost" id="ubtn" title="' + esc(S.teacher.name) + '"><img src="icons/teacher.png" alt="" style="width:26px;height:26px;border-radius:50%;vertical-align:middle;"><span class="mn-t"> ' + esc(S.teacher.name) + ' ▾</span></button><div class="udrop" id="udrop">' + (window.top === window ? '<button id="labbtn">🧪 測試教室</button>' : '') + '<button id="helpbtn">❓ 新手說明</button><button class="owner-only" id="setbtn">⚙️ 設定</button><button id="logout">登出</button></div></span>'
          : '<span class="crumb">👤 ' + esc(S.student ? S.student.name : "") + '</span><button class="btn sm" id="leave">離開</button>') +
     '</div><div class="body">' + '<main class="main' + (opts.flush ? ' flush' : '') + '" id="main">' + inner + '</main></div></div>';
@@ -2282,7 +2286,8 @@ function shell(inner, opts){
     }; });
     document.getElementById("navhome").onclick = goTop(function(){});
     document.getElementById("navcls").onclick = goTop(function(){ S.classes = {}; });
-    document.getElementById("actbtn").onclick = goTop(function(){ S.act = {}; });
+    document.querySelectorAll("[data-actfold]").forEach(function(b){ b.onclick = function(e){ e.stopPropagation(); var op = b.parentNode.classList.toggle("open"); b.setAttribute("aria-expanded", op); }; });
+    document.querySelectorAll("[data-actm]").forEach(function(b){ b.onclick = function(){ actMenuGo(b.dataset.actm, goTop); }; });
     document.getElementById("synbtn").onclick = openSynonyms;
     document.getElementById("tbclbtn").onclick = openTbcl;
     var lb = document.getElementById("labbtn"); if(lb) lb.onclick = openLab;
@@ -2346,16 +2351,16 @@ async function platAct(a, s, t, c){
   if(!needOwner()) return;
   var base = "teacherPlatform/" + S.teacher.id + "/schools";
   if(a === "add-s"){
-    var n = await askText("年度名稱（例如 115 學年度上學期，或 115-1）", ""); if(!n) return;
+    var yv = await askYear(null); if(!yv) return; var n = yv.name;
     var id = uid("y_"), terms = {};
     var prev = Object.keys(S.plat.schools).sort(function(x, y){ return (S.plat.schools[y].order || 0) - (S.plat.schools[x].order || 0); })[0];
     if(prev && confirm("要把上一個年度（" + S.plat.schools[prev].name + "）的學校名單一起帶過來嗎？（只帶學校，不帶班級）")){
       Object.keys(S.plat.schools[prev].terms || {}).forEach(function(k){ terms[uid("s_")] = { name: S.plat.schools[prev].terms[k].name, order: S.plat.schools[prev].terms[k].order || 0, classes: {} }; });
     }
-    S.plat.schools[id] = { name: n, order: Date.now(), terms: terms }; await fbSet(base + "/" + id, S.plat.schools[id]);
+    S.plat.schools[id] = { name: n, order: Date.now(), start: yv.start, end: yv.end, terms: terms }; await fbSet(base + "/" + id, S.plat.schools[id]);
     S.sel = { s: id, t: null, c: null }; render(); return;
   }
-  if(a === "ren-s"){ var n2 = await askText("年度名稱", S.plat.schools[s].name); if(!n2) return; S.plat.schools[s].name = n2; await fbUpdate(base + "/" + s, { name: n2 }); render(); return; }
+  if(a === "ren-s"){ var n2 = await askYear(S.plat.schools[s]); if(!n2) return; if(n2 === "del") return platAct("del-s", s); Object.assign(S.plat.schools[s], n2); await fbUpdate(base + "/" + s, n2); render(); return; }
   if(a === "del-s"){
     var codes = []; Object.keys(S.plat.schools[s].terms || {}).forEach(function(tt){ Object.keys(S.plat.schools[s].terms[tt].classes || {}).forEach(function(cc){ codes.push(S.plat.schools[s].terms[tt].classes[cc].code); }); });
     if(!confirm("確定刪除年度「" + S.plat.schools[s].name + "」？底下所有學校、班級和學生連結都會一併刪除（教材與測驗不受影響）。")) return;
@@ -6979,7 +6984,7 @@ function renderPlatformHome(){
   // 順序：今天要上的課 → 待辦 → 班級 → 整個月；排課的按鈕都在月課表上面
   var tp = todayPanelHtml(), tv = todoView();
   var html = '<div class="head-row"><div style="flex:1;"><h2>歡迎，' + esc(S.teacher.name) + '</h2></div>' + (tv === "off" ? '<button class="btn sm" data-tdv="" title="把待辦叫回來">待辦<span class="td-n"></span></button>' : '') + '</div>' + backupBannerHtml() + onboardHtml() + '<div class="home-2' + (tp && !tv ? '' : ' one') + '">' + tp + '<div class="panel td-box' + (tv ? ' td-' + tv : '') + '"><div class="td-h"><h3>待辦<span class="td-n"></span></h3><span class="td-b">' + (tv === "min" ? '<button class="btn sm ghost" data-tdv="">展開 ▾</button>' : '<button class="btn sm ghost" data-tdv="min" title="縮成一行，今天的課變寬">縮小 ▴</button>') + '<button class="btn sm ghost" data-tdv="off" title="先不看；右上角的「待辦」可以叫回來" aria-label="關掉待辦">✕</button></span></div><div id="htodo"></div></div></div>' + makeupPanelHtml() + homeClassesHtml() + '<div class="panel"><h3>月課表</h3>' + calendarHtml() + '</div>';
-  shell(html); setCrumb([]); bindListPage(); autoBackupArm(); bindHomeTodo(); fillHomeTodo();
+  shell(html); setCrumb([]); bindListPage(); autoBackupArm(); var hcn = document.getElementById("hc-new"); if(hcn) hcn.onclick = function(){ S.classes = {}; render(); }; bindHomeTodo(); fillHomeTodo();
   document.getElementById("main").addEventListener("click", function(e){ var b = e.target.closest("[data-ob]"); if(b) onboardAct(b.dataset.ob); b = e.target.closest("[data-tdv]"); if(b){ try{ localStorage.setItem("mm_todo_view", b.dataset.tdv); }catch(er){} TODO_VIEW = b.dataset.tdv; render(); } });
 }
 async function buildBackup(full){
@@ -7045,7 +7050,7 @@ async function restorePlatform(file){
 function renderYearHome(){
   S.focus = false;
   var yr = schoolsOf()[S.sel.s], ids = sortedBy(yr.terms, false);
-  var html = '<div class="head-row"><div style="flex:1;"><h2>' + esc(yr.name) + '</h2></div><div><button class="btn owner-only" data-a="add-t" data-s="' + S.sel.s + '">新增學校</button> <button class="btn sm owner-only" data-a="ren-s" data-s="' + S.sel.s + '">改名</button> <button class="btn sm danger owner-only" data-a="del-s" data-s="' + S.sel.s + '">刪除年度</button></div></div><div class="panel"><h3>學校</h3>';
+  var html = '<div class="head-row"><div style="flex:1;"><h2>' + esc(yr.name) + '</h2>' + (yearRange(yr) ? '<div class="note">' + yearRange(yr) + '</div>' : '') + '</div><div><button class="btn owner-only" data-a="add-t" data-s="' + S.sel.s + '">新增學校</button> <button class="btn sm owner-only" data-a="ren-s" data-s="' + S.sel.s + '">名稱和學期時間</button> <button class="btn sm danger owner-only" data-a="del-s" data-s="' + S.sel.s + '">刪除年度</button></div></div><div class="panel"><h3>學校</h3>';
   html += ids.length ? '<div class="tools">' + ids.map(function(k){ var n = Object.keys(yr.terms[k].classes || {}).length; return '<button class="btn" data-a="go" data-s="' + S.sel.s + '" data-t="' + k + '">' + esc(yr.terms[k].name) + (n ? '　<span class="note">' + n + ' 班</span>' : '') + '</button>'; }).join("") + '</div>' : '<p class="note">這個年度還沒有學校。按右上角「新增學校」。</p>';
   html += '</div>';
   shell(html); setCrumb([]); bindListPage();
@@ -7075,8 +7080,8 @@ function renderClassList(){
       return '<div class="cl-school"><div class="cl-sh"><b>' + esc(terms[t].name) + '</b><span class="note">' + cids.length + ' 班</span><span style="flex:1;"></span><button class="btn sm ghost owner-only" data-a="add-c" data-s="' + y + '" data-t="' + t + '">＋ 班級</button><button class="btn sm ghost owner-only" data-a="go" data-s="' + y + '" data-t="' + t + '">學校設定</button></div><div class="hc-grid">' +
         (cids.length ? cids.map(function(c){ return classCardHtml({ sel: { s: y, t: t, c: c }, cls: cl[c], school: terms[t].name }); }).join("") : '<p class="note" style="margin:0;">這間學校還沒有班級。</p>') + '</div></div>';
     }).join("");
-    var head = '<b style="font-size:18px;">' + esc(sch[y].name) + '</b>　<span class="note">' + tids.length + ' 間學校・' + n + ' 班</span>';
-    var tools = '<span class="owner-only" style="margin-left:auto;display:inline-flex;gap:6px;"><button class="btn sm ghost" data-a="add-t" data-s="' + y + '">＋ 學校</button><button class="btn sm ghost" data-a="go" data-s="' + y + '">年度設定</button></span>';
+    var head = '<b style="font-size:18px;">' + esc(sch[y].name) + '</b>　<span class="note">' + (yearRange(sch[y]) ? yearRange(sch[y]) + '　' : '') + tids.length + ' 間學校・' + n + ' 班</span>' + (cyr[y] ? '' : sch[y].end && sch[y].end < today ? ' <span class="chip">已結束</span>' : sch[y].start && sch[y].start > today ? ' <span class="chip">還沒開始</span>' : '');
+    var tools = '<span class="owner-only" style="margin-left:auto;display:inline-flex;gap:6px;"><button class="btn sm ghost" data-a="add-t" data-s="' + y + '">＋ 學校</button><button class="btn sm ghost" data-a="ren-s" data-s="' + y + '" title="名稱、學期從哪一天到哪一天">年度設定</button></span>';
     html += cyr[y] ? '<div class="panel"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' + head + tools + '</div>' + (body || '<p class="note">這個年度還沒有學校。</p>') + '</div>'
       : '<details class="panel"><summary style="cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' + head + tools + '</summary><div style="margin-top:8px;">' + (body || '<p class="note">這個年度還沒有學校。</p>') + '</div></details>';
   });
@@ -7130,7 +7135,7 @@ function studentLink(code){ return location.origin + location.pathname + "?class
 function rocYearLabel(){ var d = new Date(), y = d.getFullYear() - 1911; if(d.getMonth() < 7) y--; return y + " 學年度"; }
 async function quickNewClass(){
   var name = await askText("班級名稱，或一對一學生的名字（例如 週三晚間班、林愛黛）", ""); if(!name) return;
-  var base = "teacherPlatform/" + S.teacher.id + "/schools", sch = schoolsOf(), ys = sortedBy(sch, true), y = ys[0];
+  var base = "teacherPlatform/" + S.teacher.id + "/schools", sch = schoolsOf(), cyq = currentYears(), y = sortedBy(sch, true).filter(function(k){ return cyq[k]; })[0];
   if(!y){ y = uid("y_"); sch[y] = { name: rocYearLabel(), order: Date.now(), terms: {} }; await fbSet(base + "/" + y, sch[y]); }
   var terms = sch[y].terms = sch[y].terms || {}, tids = sortedBy(terms, false), t;
   var items = tids.map(function(k){ return { v: k, t: terms[k].name }; }).concat([{ v: "__solo", t: "個人學生（家教）" }, { v: "__new", t: "＋ 新的學校…" }]);
@@ -7208,7 +7213,7 @@ function openHelp(){
     var a = b.dataset.h; d.remove();
     if(a === "close") return;
     if(a === "tour"){ goHomeForTour(); return; }
-    if(a === "act"){ var ab = document.getElementById("actbtn"); if(ab) ab.click(); return; }
+    if(a === "act"){ S.act = {}; render(); return; }
     if(a === "lab"){ var lb = document.getElementById("labbtn"); if(lb) lb.click(); return; }
     onboardAct(a);
   };
@@ -7251,11 +7256,41 @@ async function onboardAct(a){
 // ---------- 首頁：待辦＋我的班級（一鍵進班級，不用再點年度、學校）----------
 // 「現在的年度」：最近兩週或之後有排課的年度；都沒排課就用最新、裡面有班級的年度（先建好的空年度、測試教室不算）
 function currentYears(){
-  var sch = schoolsOf(), ys = sortedBy(sch, true), from = ymd(new Date(Date.now() - 14 * 86400000)), m = schedMap(), cur = {};
+  var sch = schoolsOf(), ys = sortedBy(sch, true), today = ymd(new Date()), from = ymd(new Date(Date.now() - 14 * 86400000)), m = schedMap(), cur = {};
+  if(!ys.length) return cur;
+  // 有設定學期時間的：今天落在哪個學期就用哪個
+  var on = ys.filter(function(y){ var r = sch[y]; return (r.start || r.end) && (!r.start || r.start <= today) && (!r.end || today <= r.end); });
+  if(on.length){ on.forEach(function(y){ cur[y] = 1; }); return cur; }
+  var over = ys.filter(function(y){ return sch[y].end && sch[y].end < today; }).sort(function(a, b){ return sch[a].end < sch[b].end ? 1 : -1; });
+  var soon = ys.filter(function(y){ return sch[y].start && sch[y].start > today; }).sort(function(a, b){ return sch[a].start < sch[b].start ? -1 : 1; });
+  var rest = ys.filter(function(y){ return over.indexOf(y) < 0 && soon.indexOf(y) < 0; });
+  if(over.length && soon.length){ cur[soon[0]] = 1; return cur; }   // 這學期過了、下學期還沒開始：先換到下學期
+  // 沒設定時間的：最近兩週或之後有排課的；都沒排課就用過期那個學期的下一個，或最新、裡面有班級的
   var has = function(y){ var ts = sch[y].terms || {}; return Object.keys(ts).some(function(t){ return !ts[t].test && Object.keys(ts[t].classes || {}).length; }); };
-  Object.keys(m).forEach(function(k){ var x = m[k]; if(x && x.s && x.c && x.date >= from && sch[x.s] && has(x.s) && !(((sch[x.s].terms || {})[x.t] || {}).test)) cur[x.s] = 1; });
-  if(!Object.keys(cur).length){ var y0 = ys.filter(has)[0] || ys[0]; if(y0) cur[y0] = 1; }
+  Object.keys(m).forEach(function(k){ var x = m[k]; if(x && x.s && x.c && x.date >= from && rest.indexOf(x.s) >= 0 && has(x.s) && !(((sch[x.s].terms || {})[x.t] || {}).test)) cur[x.s] = 1; });
+  if(Object.keys(cur).length) return cur;
+  var nxt = over.length ? rest.filter(function(y){ return (sch[y].order || 0) > (sch[over[0]].order || 0); }).pop() : null, y0 = nxt || (over.length ? over[0] : rest.filter(has)[0] || soon[0] || rest[0]);
+  if(y0) cur[y0] = 1;
   return cur;
+}
+function yearRange(r){ if(!r || (!r.start && !r.end)) return ""; var f = function(d){ return d ? Number(d.slice(0, 4)) + "/" + md(d) : ""; }; return r.start && r.end ? f(r.start) + "–" + f(r.end) : r.start ? f(r.start) + " 開始" : "到 " + f(r.end); }
+// 年度名稱看得出學期時，先帶一般的學期時間（上學期 8/1–1/31、下學期 2/1–7/31），老師可以改
+function yearGuess(name){
+  var m = /(\d{2,3})\s*(?:學年度?)?\s*[-－]?\s*第?\s*([12一二上下])?/.exec(name || ""); if(!m) return null; var a = Number(m[1]) + 1911; if(m[1].length === 2 && a < 2000) return null;
+  return !m[2] ? { start: a + "-08-01", end: (a + 1) + "-07-31" } : /[1一上]/.test(m[2]) ? { start: a + "-08-01", end: (a + 1) + "-01-31" } : { start: (a + 1) + "-02-01", end: (a + 1) + "-07-31" };
+}
+function askYear(cur){
+  return new Promise(function(res){
+    var d = document.createElement("dialog"), g0 = cur ? { start: cur.start || "", end: cur.end || "" } : { start: "", end: "" }, auto = !g0.start && !g0.end;
+    d.innerHTML = '<form><h3>' + (cur ? '年度設定' : '新增年度') + '</h3><label class="yr-l">名稱<input type="text" id="yr-n" autocomplete="off" placeholder="例如 115學年度 第2學期"></label><div class="yr-d"><label class="yr-l">學期開始<input type="date" id="yr-s"></label><label class="yr-l">學期結束<input type="date" id="yr-e"></label></div><p class="note" id="yr-h" style="margin:8px 0 0;">過了結束日期，首頁和班級頁會自動換到下一個學期；這個學期的班級和記錄都會留著。</p><p class="note" id="yr-x" style="margin:6px 0 0;color:#B23B32;"></p><div class="row">' + (cur ? '<button type="button" class="btn danger" id="yr-del" style="margin-right:auto;">刪除年度</button>' : '') + '<button type="button" class="btn" id="yr-no">取消</button><button type="submit" class="btn primary">確定</button></div></form>';
+    document.body.appendChild(d); var q = function(i){ return d.querySelector("#" + i); }, N = q("yr-n"), A = q("yr-s"), B = q("yr-e"), out = null;
+    N.value = cur ? cur.name || "" : ""; A.value = g0.start; B.value = g0.end;
+    var fill = function(){ if(!auto) return; var g = yearGuess(N.value); A.value = g ? g.start : ""; B.value = g ? g.end : ""; };
+    fill(); N.oninput = fill; A.oninput = B.oninput = function(){ auto = false; q("yr-x").textContent = ""; };
+    q("yr-no").onclick = function(){ d.close(); }; if(q("yr-del")) q("yr-del").onclick = function(){ out = "del"; d.close(); };
+    d.querySelector("form").onsubmit = function(e){ e.preventDefault(); if(!N.value.trim()){ N.focus(); return; } if(A.value && B.value && B.value <= A.value){ q("yr-x").textContent = "結束日期要在開始日期之後。"; return; } out = { name: N.value.trim(), start: A.value || null, end: B.value || null }; d.close(); };
+    d.addEventListener("close", function(){ d.remove(); res(out); }); d.showModal(); N.focus();
+  });
 }
 function allClassesList(){
   var out = [], sch = schoolsOf(), cy = currentYears();
@@ -7268,9 +7303,18 @@ function classCardHtml(x, withSchool){
   var nx = all.filter(function(y){ return y.date > today || (y.date === today && (!y.end || y.end > now)); })[0], ref = nx || all[all.length - 1], col = ref ? slotBg(ref) : schoolColor(x.school);
   var pr = classProgress(x.cls, x.sel), nf = classNextFrom(x.cls, x.sel), L = S.plat.lessons || {}, les = nf && nf.lesson && L[nf.lesson] ? nf.lesson : pr.cur, pg = nf && nf.lesson === les && nf.page ? "第 " + nf.page + " " + nf.unit : "";
   var lt = les ? lessonTitle(les).replace(/^.*?(第 \d+ 課)/, "$1") : "", full = lt; lt = lt.replace(/^(第 (\d+) 課.+?)[\s　]+第 ?\2 ?課.*$/, "$1"); var mt = lt.match(/^(第 \d+ 課)\s*(.*)$/);
-  return '<button class="hc" style="--cc:' + esc(col) + ';" data-a="go" data-s="' + x.sel.s + '" data-t="' + x.sel.t + '" data-c="' + x.sel.c + '">' + (withSchool ? '<span class="hc-sc">' + esc(x.school) + '</span>' : '') + '<b class="hc-nm">' + esc(x.cls.name) + '</b>' +
+  var lk = classLinks(x, nx, all);
+  return '<div class="hc-w" style="--cc:' + esc(col) + ';"><button class="hc" data-a="go" data-s="' + x.sel.s + '" data-t="' + x.sel.t + '" data-c="' + x.sel.c + '">' + (withSchool ? '<span class="hc-sc">' + esc(x.school) + '</span>' : '') + '<b class="hc-nm">' + esc(x.cls.name) + '</b>' +
     '<span class="hc-nx' + (nx ? nx.date === today ? ' now' : '' : ' none') + '">' + (nx ? '<b>' + dayWord(nx.date) + '</b> ' + esc(slotMulti(nx) ? nx.start || "" : slotTimeOn(nx, nx.date)) : '還沒排下一堂課') + '</span>' +
-    '<span class="hc-pg"><small>從這裡繼續</small>' + (lt ? '<span class="hc-ls" title="' + esc(full) + '">' + (mt ? '<b>' + esc(mt[1]) + '</b> ' + esc(mt[2]) : esc(lt)) + '</span>' + (pg ? '<span class="hc-p">' + esc(pg) + '</span>' : '') : '<span class="hc-p">還沒有進度</span>') + '</span></button>';
+    '<span class="hc-pg"><small>從這裡繼續</small>' + (lt ? '<span class="hc-ls" title="' + esc(full) + '">' + (mt ? '<b>' + esc(mt[1]) + '</b> ' + esc(mt[2]) : esc(lt)) + '</span>' + (pg ? '<span class="hc-p">' + esc(pg) + '</span>' : '') : '<span class="hc-p">還沒有進度</span>') + '</span></button>' + (lk.length ? '<div class="hc-lk">' + lk.map(function(l){ return '<a class="btn sm" href="' + esc(l.u) + '" target="_blank" rel="noopener noreferrer" title="' + esc(l.n + "：" + l.u) + '">🔗 ' + esc(l.n) + '</a>'; }).join("") + '</div>' : '') + '</div>';
+}
+// 這個班的連結：下一堂課排的上課連結（沒有就用最近一堂的），再加上「班級工具與設定」裡的常用連結
+function classLinks(x, nx, all){
+  var out = [], seen = {}, add = function(n, u){ u = safeUrl(u); if(!u || seen[u]) return; seen[u] = 1; out.push({ n: n, u: u }); };
+  var s0 = nx && safeUrl(nx.url) ? nx : all.filter(function(y){ return safeUrl(y.url); }).pop(), L = x.cls.links || {}, ks = Object.keys(L);
+  if(s0){ var su = safeUrl(s0.url), same = ks.filter(function(k){ return safeUrl(L[k].url) === su; })[0]; add(same ? L[same].name || "開啟連結" : "開啟連結", su); }
+  ks.forEach(function(k){ add(L[k].name || "連結", L[k].url); });
+  return out;
 }
 function homeClassesHtml(){
   var list = allClassesList().filter(function(x){ return !x.test; }), today = ymd(new Date());
@@ -7279,8 +7323,9 @@ function homeClassesHtml(){
   var key = function(x){ var y = classSlots(x.sel).filter(function(z){ return z.date >= today; }).map(function(z){ return z.date + (z.start || ""); }).sort()[0]; return y || "9"; };
   cur = cur.map(function(x, i){ return { x: x, k: key(x), i: i }; }).sort(function(a, b){ return a.k < b.k ? -1 : a.k > b.k ? 1 : a.i - b.i; }).map(function(o){ return o.x; });   // 快要上課的排前面
   function card(x){ return classCardHtml(x, true); }
-  return '<div class="panel"><h3>我的班級' + (cur.length && cur[0].year ? '　<span class="note">' + esc(cur[0].year) + '</span>' : '') + '</h3><div class="hc-grid">' + cur.map(card).join("") + '</div>' +
-    (old.length ? '<details style="margin-top:10px;"><summary class="note" style="cursor:pointer;">以前的年度（' + old.length + ' 班）</summary><div class="hc-grid" style="margin-top:8px;">' + old.map(card).join("") + '</div></details>' : '') + '</div>';
+  var yn = Object.keys(currentYears()).map(function(y){ return schoolsOf()[y].name; }).join("、");
+  return '<div class="panel"><h3>我的班級' + (cur.length && cur[0].year ? '　<span class="note">' + esc(cur[0].year) + '</span>' : '') + '</h3>' + (cur.length ? '<div class="hc-grid">' + cur.map(card).join("") + '</div>' : '<p class="note" style="margin:0;">' + esc(yn) + ' 還沒有班級。<button class="btn sm" id="hc-new" style="margin-left:8px;">到班級頁新增 ›</button></p>') +
+    (old.length ? '<details style="margin-top:10px;"' + (cur.length ? '' : ' open') + '><summary class="note" style="cursor:pointer;">其他年度（' + old.length + ' 班）</summary><div class="hc-grid" style="margin-top:8px;">' + old.map(card).join("") + '</div></details>' : '') + '</div>';
 }
 async function fillHomeTodo(){
   var box = document.getElementById("htodo"); if(!box) return;
@@ -7907,6 +7952,48 @@ function actClassDefault(){
   if(sl) return sl.s + "|" + sl.t + "|" + sl.c;
   var all = allClassesList().filter(function(x){ return x.latest; }); return all.length === 1 ? all[0].sel.s + "|" + all[0].sel.t + "|" + all[0].sel.c : "";
 }
+// 用這個班、這幾課的生詞開始一個活動（課堂活動頁和上方列的選單共用）
+function actRun(id, sel, ls){
+  var a = actById(id), lsel = ls[0] || "";
+  if((a.need === "class" || a.need === "classOnly") && !sel){ toast("「" + a.t + "」需要先選班級"); var ac = document.getElementById("act-cls"); if(ac) ac.focus(); return false; }
+  actNoteRecent(id);
+  if(a.pet){ if(!window.CT){ toast("工具箱還沒載入完成，請稍後再試"); return; } S.act = null; S.sel = sel; S.lib = null; S.rec = null; S.grades = null; S.day = null; S.settings = false; S.hw = null; S.lesson = null; render(); window.CT.showDock(true); window.CT.open(a.pet); return; }
+  if(a.need === "lesson" && !actVocabCount(ls)){ toast("選的課次還沒有生詞，請按「選課次」多勾幾課"); return; }
+  if(!sel){ S.act = { cls: "", lesson: lsel, ls: ls, run: id }; render(); return; }
+  S.act = null; S.sel = sel; S.lib = null; S.rec = null; S.grades = null; S.day = null; S.settings = false;
+  if(a.need === "classOnly"){ S.lesson = null; S.hw = { view: id }; render(); return; }
+  S.hw = null; S.lesson = lsel || null; if(!S.lesson){ toast("這個班還沒有課次"); render(); return; }
+  if(id === "pbingo"){ S.tab = "bingo"; S.sub = null; } else { S.tab = "activities"; S.sub = id + (ls.length > 1 ? "|" + ls.join(",") : ""); }
+  render(); pushLive();
+}
+// 上方列「課堂活動」下拉選單：常用 → 最近用過 → 其他 → 少用的（收合）
+function actMenuCtx(){
+  if(S.sel && S.sel.c && S.lesson) return { sel: S.sel, ls: [S.lesson], here: true };
+  var cv = S.sel && S.sel.c ? S.sel.s + "|" + S.sel.t + "|" + S.sel.c : S.act && S.act.cls != null ? S.act.cls : actClassDefault(), p = cv.split("|"), sel = cv ? { s: p[0], t: p[1], c: p[2] } : null, cls = sel ? getCls(sel) : null; if(!cls) sel = null;
+  var keys = lessonKeys(cls || null), ls = ((S.act && S.act.ls) || []).filter(function(k){ return keys.indexOf(k) >= 0; }); if(!ls.length){ var lk = S.act && S.act.lesson && keys.indexOf(S.act.lesson) >= 0 ? S.act.lesson : actDefaultLesson(keys, cls ? classProgress(cls, sel).cur : null); if(lk) ls = [lk]; }
+  return { sel: sel, ls: ls, cls: cls };
+}
+function actMenuHtml(on){
+  var pick = function(ids){ return ids.map(actById).filter(Boolean); }, used = {}, rare = [], other = [], fold = false;
+  ACT_GROUPS.forEach(function(g){ if(g.h){ fold = !!g.fold; return; } (fold ? rare : other).push.apply(fold ? rare : other, g.ids); });
+  var fresh = function(as){ return as.filter(function(a){ if(used[a.id]) return false; used[a.id] = 1; return true; }); };
+  var favs = fresh(pick(actFavs())), rec = fresh(pick(actRecent())).slice(0, 4), item = function(a){ return '<button type="button" class="rm-i" data-actm="' + a.id + '" title="' + esc(a.d) + '">' + esc(a.t) + '</button>'; };
+  used = {}; fresh(favs); fresh(rec); var oth = fresh(pick(other)), rr = fresh(pick(rare));
+  var sec = function(t, as){ return as.length ? '<div class="am-h">' + t + '</div><div class="am-g">' + as.map(item).join("") + '</div>' : ''; };
+  var c = actMenuCtx(), cl = c.sel ? getCls(c.sel) : null, ln = c.ls.map(function(k){ return lessonTitle(k).replace(/^.*?(第 \d+ 課).*$/, "$1"); }).join("、");
+  var h = '<button type="button" class="rm-i am-top" data-actm="_hub"><span>' + (cl ? esc(cl.name) : '還沒選班級') + (ln ? '　' + esc(ln) : '') + '</span><span class="rm-n">換班級、課次 ›</span></button><hr>' +
+    sec("★ 常用", favs) + sec("最近用過", rec) + sec(favs.length || rec.length ? "其他" : "遊戲和活動", oth) +
+    (rr.length ? '<div class="rm-y"><button type="button" class="rm-h" data-actfold="1" aria-expanded="false">少用的</button><div class="rm-s am-g">' + rr.map(item).join("") + '</div></div>' : '') + '<hr><button type="button" class="rm-i" data-actm="_hub">全部活動（看說明、設常用）</button>';
+  return '<details class="mnu"><summary id="actbtn" class="mn' + (on ? ' on' : '') + '" title="直接開始遊戲或活動">課堂活動 ▾</summary><div class="mnu-pop rm-pop am-pop">' + h + '</div></details>';
+}
+function actMenuGo(id, goTop){
+  var c = actMenuCtx(), keep = S.act;
+  if(S.rec && S.rec.edit !== undefined && !confirm("不儲存就離開？目前填的內容會留在這台裝置，下次新增時可以救回來。")) return;
+  if(id !== "_hub" && c.here){ if(S.focus) setFocus(false); if(S.hw){ S.hw = null; render(); } lessonActGo(id); return; }   // 正在某一課裡面（含上課中）：直接用這一課，學生會跟著看到
+  var hub = { cls: c.sel ? c.sel.s + "|" + c.sel.t + "|" + c.sel.c : keep && keep.cls === "" ? "" : null, lesson: c.ls[0] || null, ls: c.ls };
+  if(id === "_hub"){ goTop(function(){ S.act = hub; })(); return; }
+  goTop(function(){ S.act = hub; })(); actRun(id, c.sel, c.ls);
+}
 function renderActHub(){
   S.focus = false;
   var A = S.act, cv = A.cls != null ? A.cls : actClassDefault(), sel = cv ? (function(p){ return { s: p[0], t: p[1], c: p[2] }; })(cv.split("|")) : null, cls = sel ? getCls(sel) : null;
@@ -7935,17 +8022,8 @@ function renderActHub(){
   main.onclick = async function(e){
     var f = e.target.closest("[data-actfav]"); if(f){ await actToggleFav(f.dataset.actfav); render(); return; }
     var b = e.target.closest("[data-actrun]"); if(!b) return;
-    var id = b.dataset.actrun, a = actById(id), lsel = ls[0] || "";
-    if((a.need === "class" || a.need === "classOnly") && !sel){ toast("「" + a.t + "」需要先選班級"); document.getElementById("act-cls").focus(); return; }
-    actNoteRecent(id);
-    if(a.pet){ if(!window.CT){ toast("工具箱還沒載入完成，請稍後再試"); return; } S.act = null; S.sel = sel; S.lib = null; S.rec = null; S.grades = null; S.day = null; S.settings = false; S.hw = null; S.lesson = null; render(); window.CT.showDock(true); window.CT.open(a.pet); return; }
-    if(a.need === "lesson" && !actVocabCount(ls)){ toast("選的課次還沒有生詞，請按「選課次」多勾幾課"); return; }
-    if(!sel){ S.act = { cls: "", lesson: lsel, ls: ls, run: id }; render(); return; }
-    S.act = null; S.sel = sel; S.lib = null; S.rec = null; S.grades = null; S.day = null; S.settings = false;
-    if(a.need === "classOnly"){ S.lesson = null; S.hw = { view: id }; render(); return; }
-    S.hw = null; S.lesson = lsel || null; if(!S.lesson){ toast("這個班還沒有課次"); render(); return; }
-    if(id === "pbingo"){ S.tab = "bingo"; S.sub = null; } else { S.tab = "activities"; S.sub = id + (ls.length > 1 ? "|" + ls.join(",") : ""); }
-    render(); pushLive();
+    var id = b.dataset.actrun;
+    actRun(id, sel, ls);
   };
 }
 // 活動可以同時用好幾課的生詞：把課次（含複習單元）展開成同一本教材的課號
