@@ -781,7 +781,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-0534";
+var MM_BUILD = "20261222-0950";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -7567,7 +7567,7 @@ async function fillClassStudents(cls){
 }
 // ----- 班級工具與設定 -----
 function classToolsHtml(cls){
-  var html = '<div class="panel"><h3>班級工具</h3><div class="tools"><button class="btn" id="hwbtn">聯絡簿</button><button class="btn" id="hwkbtn" title="學生作業圖片：用筆和印章批改，一鍵放到簡報最前面">📝 作業批改</button><button class="btn" id="albbtn">📷 班級相簿</button><button class="btn" id="wheelbtn">🎡 點名輪盤</button><button class="btn" id="capbtn">⏳ 時空膠囊</button><button class="btn" id="leavebtn">請假申請</button><button class="btn" id="ctbtn" title="計時器、分組、記分板、白板…30 多種課堂小工具">🧰 課堂工具箱</button></div>' +
+  var html = '<div class="panel"><h3>班級工具</h3><div class="tools"><button class="btn" id="hwbtn">聯絡簿</button><button class="btn" id="hwkbtn" title="學生作業圖片：用筆和印章批改，一鍵放到簡報最前面">📝 作業批改</button><button class="btn" id="albbtn">📷 班級相簿</button><button class="btn" id="wheelbtn">🎡 點名輪盤</button><button class="btn" id="capbtn">⏳ 時空膠囊</button><button class="btn" id="leavebtn">請假申請</button><button class="btn" id="ctbtn" title="計時器、分組、記分板、搶答、白板、實物投影…">🧰 課堂工具箱</button></div>' +
     '<div class="note" style="font-weight:700;margin-bottom:6px;">🔗 這個班的常用連結（Padlet、Google Meet 等）</div><div class="tools" id="linkbox">' +
     (cls.links ? Object.keys(cls.links).map(function(k){ var L = cls.links[k]; return '<span style="display:inline-flex;gap:4px;align-items:center;"><a class="btn" href="' + esc(L.url) + '" target="_blank" rel="noopener">' + esc(L.name) + '</a>' + (S.linkEdit ? '<button class="btn sm" data-ren-link="' + k + '">修改</button><button class="btn sm danger" data-del-link="' + k + '">刪除</button>' : '') + '</span>'; }).join("") : '') +
     (S.linkEdit ? '<button class="btn sm" id="addlink">新增</button>' : '') + '<button class="btn sm ghost" id="editlinks">' + (S.linkEdit ? '完成' : '編輯') + '</button></div></div>';
@@ -8902,7 +8902,7 @@ function renderLessonCommon(no, open, teacher, liveStudent){
   var cur = tabs.filter(function(t){ return t[0] === S.tab; })[0];
   var live = S.live && S.live.on;
   var html = '<div class="tabs">' + (liveStudent ? '' : '<button class="tab" data-back="1">‹ 返回</button>' + tabs.filter(function(t){ return t[0] !== "bingo"; }).map(function(t){ var on = t[0] === S.tab || (t[0] === "activities" && S.tab === "bingo"); var btn = '<button class="tab' + (on ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'; return teacher && (t[0] === "slides" || t[0] === "quiz") ? lessonDeckMenu(no, t[0], btn) : (teacher && t[0] === "material" ? lessonMaterialMenu(no, btn) : btn); }).join("") + (teacher ? '<!--copyto-->' : '') +
-    (teacher ? '<button class="tab focus-btn" data-actmenu="1" style="margin-left:auto;" title="叫出課堂活動選單（常用、最近用過）">⚡ 活動選單</button><button class="tab focus-btn" data-brk="1" style="margin-left:6px;" title="下課休息倒數：時間到會響鈴提醒回來上課（上課中，學生畫面也會一起倒數）">下課鬧鐘</button>' + (live ? '<button class="tab focus-btn" id="endchip" data-endchip="1" style="margin-left:6px;" title="這堂課幾點下課（來自課表；點一下可以調整）。時間到會自動跳出下課提醒">⏰ 下課時間</button>' : '') + '<button class="tab focus-btn" data-draw="1" style="margin-left:6px;" title="籤筒：從班上同學隨機抽一位（不重複，抽完換下一輪；學生的畫面也看得到抽到誰）"><img src="icons/draw-wheel.png" alt="" style="width:1.25em;height:1.25em;vertical-align:-.25em;margin-right:3px;">籤筒</button><button class="tab focus-btn" data-hwk="1" style="margin-left:6px;" title="作業批改：用筆和印章批改作業圖片，一鍵放到簡報最前面">📝 作業</button><button class="tab focus-btn" data-ct="1" style="margin-left:6px;" title="開關畫面底部的課堂工具列：計時器、分組、記分板、白板、便利貼…30 多種小工具，視窗可以自由拖曳，也有一鍵純淨桌面">🧰 工具箱</button>' : '') + (teacher ? ((live ? '<button class="tab focus-btn" data-fs="1" style="margin-left:6px;" title="瀏覽器全螢幕（Esc 退出，不會結束上課）">⛶ 全螢幕</button><button class="tab focus-btn" data-focus="1" style="margin-left:6px;">' + (S.focus ? "顯示欄位" : "隱藏欄位") + '</button><button class="tab focus-btn" data-copylink="1" style="margin-left:6px;" title="複製學生上課連結（臨時要再貼給學生時用）">🔗 複製連結</button><button class="tab focus-btn" data-live="1" style="margin-left:6px;background:var(--seal);color:#fff;">⏹ 結束上課</button>' : '<button class="tab focus-btn" data-copylink="1" style="margin-left:6px;" title="複製學生上課連結（臨時要再貼給學生時用）">🔗 複製連結</button><button class="tab focus-btn" data-live="1" title="開始上課：學生會自動跟著你的畫面，並隱藏上方與左側欄位">🎬 開始上課</button>')) : '')) + '</div>';
+    (teacher ? '<button class="tab focus-btn" data-actmenu="1" style="margin-left:auto;" title="叫出課堂活動選單（常用、最近用過）">⚡ 活動選單</button><button class="tab focus-btn" data-brk="1" style="margin-left:6px;" title="下課休息倒數：時間到會響鈴提醒回來上課（上課中，學生畫面也會一起倒數）">下課鬧鐘</button>' + (live ? '<button class="tab focus-btn" id="endchip" data-endchip="1" style="margin-left:6px;" title="這堂課幾點下課（來自課表；點一下可以調整）。時間到會自動跳出下課提醒">⏰ 下課時間</button>' : '') + '<button class="tab focus-btn" data-draw="1" style="margin-left:6px;" title="籤筒：從班上同學隨機抽一位（不重複，抽完換下一輪；學生的畫面也看得到抽到誰）"><img src="icons/draw-wheel.png" alt="" style="width:1.25em;height:1.25em;vertical-align:-.25em;margin-right:3px;">籤筒</button><button class="tab focus-btn" data-hwk="1" style="margin-left:6px;" title="作業批改：用筆和印章批改作業圖片，一鍵放到簡報最前面">📝 作業</button><button class="tab focus-btn" data-ct="1" style="margin-left:6px;" title="開關畫面底部的課堂工具列：計時器、分組、記分板、搶答、白板、實物投影…，視窗可以自由拖曳">🧰 工具箱</button>' : '') + (teacher ? ((live ? '<button class="tab focus-btn" data-fs="1" style="margin-left:6px;" title="瀏覽器全螢幕（Esc 退出，不會結束上課）">⛶ 全螢幕</button><button class="tab focus-btn" data-focus="1" style="margin-left:6px;">' + (S.focus ? "顯示欄位" : "隱藏欄位") + '</button><button class="tab focus-btn" data-copylink="1" style="margin-left:6px;" title="複製學生上課連結（臨時要再貼給學生時用）">🔗 複製連結</button><button class="tab focus-btn" data-live="1" style="margin-left:6px;background:var(--seal);color:#fff;">⏹ 結束上課</button>' : '<button class="tab focus-btn" data-copylink="1" style="margin-left:6px;" title="複製學生上課連結（臨時要再貼給學生時用）">🔗 複製連結</button><button class="tab focus-btn" data-live="1" title="開始上課：學生會自動跟著你的畫面，並隱藏上方與左側欄位">🎬 開始上課</button>')) : '')) + '</div>';
   var sub = '', frame = '', role = teacher ? '' : '&role=student';
   if(S.tab === "material"){
     var subs = [["vocab","生詞"],["grammar","語法"],["text","課文"]].filter(function(s){ return teacher || open[s[0]]; });
@@ -10389,13 +10389,14 @@ window.__mm = { get S(){ return S; }, render: function(){ return render(); }, ne
 })();
 })();
 </script>
-<script src="classtools/ct-core.js?v=20261053"></script>
-<script src="classtools/ct-time.js?v=20261030"></script>
+<script src="classtools/ct-core.js?v=20261222"></script>
+<script src="classtools/ct-time.js?v=20261222"></script>
 <script src="classtools/ct-order.js?v=20261029"></script>
-<script src="classtools/ct-fun.js?v=20261029"></script>
+<script src="classtools/ct-fun.js?v=20261222"></script>
 <script src="classtools/ct-board.js?v=20261029"></script>
 <script src="classtools/ct-live.js?v=20261029"></script>
 <script src="classtools/ct-media.js?v=20261113"></script>
+<script src="classtools/ct-group.js?v=20261222"></script>
 <script src="classtools/pet-art.js?v=20261052"></script>
 <script src="classtools/pet-soft.js?v=20261052"></script>
 <script src="classtools/pet-pixel.js?v=20261119"></script>

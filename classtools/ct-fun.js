@@ -100,13 +100,13 @@
     var E = ["✌️", "✊", "🖐️"], L = h("div", { class: "ct-c", style: "font-size:5em;flex:1;", text: "❓" }), R = h("div", { class: "ct-c", style: "font-size:5em;flex:1;", text: "❓" }), msg = h("div", { class: "ct-c", style: "font-size:1.6em;font-weight:800;min-height:1.4em;color:#C0623A;" }), busy = false;
     bd.appendChild(h("div", { style: "display:flex;" }, [h("div", { class: "ct-c", style: "flex:1;font-weight:700;", text: "左邊" }), h("div", { class: "ct-c", style: "flex:1;font-weight:700;", text: "右邊" })])); bd.appendChild(h("div", { style: "display:flex;" }, [L, R])); bd.appendChild(msg);
     bd.appendChild(h("div", { class: "ct-row", style: "justify-content:center;" }, [h("button", { class: "ct-btn pri", style: "font-size:1.2em;", text: "✊ 開始！", onclick: go })]));
-    function go(){ if(busy) return; busy = true; msg.textContent = "剪刀…石頭…布！"; var n = 0, iv = setInterval(function(){ L.textContent = E[Math.floor(Math.random() * 3)]; R.textContent = E[Math.floor(Math.random() * 3)]; if(++n > 14){ clearInterval(iv); var a = Math.floor(Math.random() * 3), b = Math.floor(Math.random() * 3); L.textContent = E[a]; R.textContent = E[b]; msg.textContent = a === b ? "平手！再一次" : ((a - b + 3) % 3 === 2 ? "左邊贏！" : "右邊贏！"); busy = false; } }, 90); }
+    function go(){ if(busy) return; busy = true; msg.textContent = "剪刀…石頭…布！"; var n = 0, iv = setInterval(function(){ L.textContent = E[Math.floor(Math.random() * 3)]; R.textContent = E[Math.floor(Math.random() * 3)]; if(++n > 14){ clearInterval(iv); var a = Math.floor(Math.random() * 3), b = Math.floor(Math.random() * 3); L.textContent = E[a]; R.textContent = E[b]; msg.textContent = a === b ? "平手！再一次" : ((a - b + 3) % 3 === 1 ? "左邊贏！" : "右邊贏！"); busy = false; } }, 90); }
   }});
 
   // ---- 拖曳蓋章獎勵貼紙：從視窗把貼紙拖到畫面任何地方；雙擊貼紙移除 ----
   CT.add({ id: "stamp", cat: "fun", icon: "🏅", name: "拖曳蓋章貼紙", w: 420, h: 300, build: function(bd, win){
     var S = ["⭐", "🌟", "👍", "💯", "🎉", "❤️", "🏆", "🥇", "🌈", "🦄", "🐶", "🐱", "🍎", "✅", "🔥", "😀"];
-    var size = CT.load("stamp_size", 56), grid = h("div", { style: "display:grid;grid-template-columns:repeat(8,1fr);gap:4px;" });
+    var size = CT.load("stamp_size", 56), grid = h("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(2.9em,1fr));gap:4px;" });
     S.forEach(function(s){ var b = h("div", { style: "font-size:2em;text-align:center;cursor:grab;user-select:none;touch-action:none;padding:.1em;border-radius:8px;background:#faf5ee;", text: s });
       b.addEventListener("pointerdown", function(e){ e.preventDefault(); drag(e, s); }); grid.appendChild(b); });
     var sz = h("input", { type: "range", min: "30", max: "160", value: String(size), style: "flex:1;" }); sz.oninput = function(){ size = Number(sz.value); CT.save("stamp_size", size); };
