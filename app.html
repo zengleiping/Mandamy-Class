@@ -841,7 +841,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1502";
+var MM_BUILD = "20261222-1503";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -3122,26 +3122,42 @@ function dayWord(d){ var t = ymd(new Date()), w = "日一二三四五六"[new Da
 // ---------- 上課前提醒：預設開始前 30、15、10 分鐘各跳一次，時間可以自己改；可以關掉今天的提醒，隔天自動恢復（記在這台裝置）----------
 var PRE_REM = { def: [30, 15, 10], el: null, id: null };
 function preRemAt(){ var v = (S.plat && S.plat.meta || {}).preRem; if(v == null) return PRE_REM.def; if(v === "none") return []; return String(v).split(",").map(Number).filter(function(n){ return n > 0; }).sort(function(a, b){ return b - a; }); }   // 上課前幾分鐘提醒：老師自己設定，跟著帳號走
+// 剩 2 分鐘時響鈴：用下課鬧鐘選的那個鈴聲。沒設定過就跟著提醒走（有提醒才響）
+var PRE_RING = 2;
+function preRemRing(){ var v = (S.plat && S.plat.meta || {}).preRemRing; return v == null ? preRemAt().length > 0 : !!v; }
+function preRemRingStop(){
+  if(!PRE_REM.ring) return; clearTimeout(PRE_REM.ring); PRE_REM.ring = null; if(BRK.ring || END.ring) return;   // 下課鬧鐘正在響就不要動它
+  brkStopSound(); try{ if(BRK.ctx){ BRK.ctx.close(); BRK.ctx = null; } }catch(e){}   // 已經排進去的音也馬上停
+}
+function preRemRingStart(){
+  preRemRingStop(); var until = Date.now() + 30000, tn = brkToneGet();   // 響 30 秒就停，提醒留著
+  (function loop(){
+    if(!PRE_REM.el || Date.now() > until){ PRE_REM.ring = null; var sb = PRE_REM.el && PRE_REM.el.querySelector("[data-prerem=mute]"); if(sb) sb.remove(); return; }
+    var c = tn.id === "custom" ? null : brkCtx(), gap = c && c.state !== "running" ? 1 : brkPlayTone(tn.id, tn.id === "custom" ? tn.url : null);   // 瀏覽器還不准出聲（剛重新整理、還沒點過畫面）：等一下再試
+    PRE_REM.ring = setTimeout(loop, Math.max(1, gap) * 1000);
+  })();
+}
 function openPreRem(){
   var at = preRemAt().slice(), d = document.createElement("dialog"); d.className = "pr-set"; d.style.cssText = "max-width:460px;width:94vw;box-sizing:border-box;padding:22px 24px;"; document.body.appendChild(d);
   var add = function(n){ n = Math.round(Number(n)); if(!(n >= 1 && n <= 180)){ toast("請填 1 到 180 分鐘"); return; } if(at.indexOf(n) < 0) at.push(n); at.sort(function(a, b){ return b - a; }); draw(); };
   function draw(){
-    d.innerHTML = '<h3 style="margin:0;">上課提醒</h3><div class="note" style="margin-top:4px;">每堂課開始前，這些時間各提醒一次</div><div class="ps-l">' + (at.length ? at.map(function(n){ return '<span class="ps-i">' + n + ' 分鐘前<button type="button" data-p="rm" data-n="' + n + '" aria-label="拿掉 ' + n + ' 分鐘前">✕</button></span>'; }).join("") : '<span class="note">沒有設定時間，每天都不會提醒</span>') + '</div>' +
+    d.innerHTML = '<h3 style="margin:0;">上課提醒</h3><div class="note" style="margin-top:4px;">每堂課開始前，這些時間各提醒一次</div><div class="ps-l">' + (at.length ? at.map(function(n){ return '<span class="ps-i">' + n + ' 分鐘前<button type="button" data-p="rm" data-n="' + n + '" aria-label="拿掉 ' + n + ' 分鐘前">✕</button></span>'; }).join("") : '<span class="note">沒有設定時間</span>') + '</div>' +
       '<div class="tools" style="align-items:center;"><span>再加一次：上課前</span><input type="number" id="ps-n" min="1" max="180" inputmode="numeric" aria-label="上課前幾分鐘"><span>分鐘</span><button type="button" class="btn sm" data-p="add">加入</button></div>' +
       '<div class="tools" style="margin-top:8px;">' + [60, 45, 30, 20, 15, 10, 5].filter(function(n){ return at.indexOf(n) < 0; }).map(function(n){ return '<button type="button" class="btn sm ghost" data-p="q" data-n="' + n + '">＋ ' + n + ' 分</button>'; }).join("") + '</div>' +
-      '<label style="display:flex;gap:10px;align-items:center;margin:16px 0 0;border-top:1px solid var(--line);padding-top:14px;"><input type="checkbox" id="ps-off"' + (off ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--seal);"> 今天先不要提醒（明天自動恢復）</label>' +
+      '<label style="display:flex;gap:10px;align-items:center;margin:16px 0 0;border-top:1px solid var(--line);padding-top:14px;"><input type="checkbox" id="ps-ring"' + (ring ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--seal);"> 剩 ' + PRE_RING + ' 分鐘時響鈴（跟下課鬧鐘同一個鈴聲）</label>' +
+      '<label style="display:flex;gap:10px;align-items:center;margin:12px 0 0;"><input type="checkbox" id="ps-off"' + (off ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--seal);"> 今天先不要提醒（明天自動恢復）</label>' +
       '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;"><button type="button" class="btn sm ghost" data-p="no">取消</button><button type="button" class="btn sm primary" data-p="ok">儲存</button></div>';
-    d.querySelector("#ps-off").onchange = function(){ off = this.checked; }; d.querySelector("#ps-n").onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); add(this.value); d.querySelector("#ps-n").focus(); } };
+    d.querySelector("#ps-off").onchange = function(){ off = this.checked; }; d.querySelector("#ps-ring").onchange = function(){ ring = this.checked; }; d.querySelector("#ps-n").onkeydown = function(e){ if(e.key === "Enter"){ e.preventDefault(); add(this.value); d.querySelector("#ps-n").focus(); } };
   }
-  var off = preRemOff(), end = function(){ try{ d.close(); }catch(e){} d.remove(); }; draw(); d.oncancel = function(e){ e.preventDefault(); end(); };
+  var off = preRemOff(), ring = preRemRing(), end = function(){ try{ d.close(); }catch(e){} d.remove(); }; draw(); d.oncancel = function(e){ e.preventDefault(); end(); };
   d.onclick = async function(e){
     var b = e.target.closest("[data-p]"); if(!b) return; var a = b.dataset.p;
     if(a === "rm"){ at = at.filter(function(n){ return n !== Number(b.dataset.n); }); draw(); } else if(a === "q") add(b.dataset.n); else if(a === "add") add(d.querySelector("#ps-n").value); else if(a === "no") end();
     else if(a === "ok"){
       var t = d.querySelector("#ps-n").value; if(t){ add(t); if(at.indexOf(Math.round(Number(t))) < 0) return; }
       var v = at.length ? at.join(",") : "none"; b.disabled = true;
-      try{ await fbSet("teacherPlatform/" + S.teacher.id + "/meta/preRem", v); }catch(er){ b.disabled = false; toast("沒有存成功，請檢查網路"); return; }
-      S.plat.meta = S.plat.meta || {}; S.plat.meta.preRem = v; end(); if(off !== preRemOff()) preRemSet(off, true); preRemRedraw(); toast(!at.length ? "已關掉上課提醒" : "上課前 " + at.join("、") + " 分鐘會提醒" + (off ? "（今天先不提醒）" : ""));
+      try{ await fbUpdate("teacherPlatform/" + S.teacher.id + "/meta", { preRem: v, preRemRing: ring }); }catch(er){ b.disabled = false; toast("沒有存成功，請檢查網路"); return; }
+      S.plat.meta = S.plat.meta || {}; S.plat.meta.preRem = v; S.plat.meta.preRemRing = ring; end(); if(off !== preRemOff()) preRemSet(off, true); preRemRedraw(); toast((!at.length ? (ring ? "上課前 " + PRE_RING + " 分鐘會響鈴" : "已關掉上課提醒") : "上課前 " + at.join("、") + " 分鐘會提醒" + (ring ? "，剩 " + PRE_RING + " 分鐘會響鈴" : "")) + (off ? "（今天先不提醒）" : ""));
     }
   };
   d.showModal();
@@ -3149,32 +3165,40 @@ function openPreRem(){
 function preRemRedraw(){ document.querySelectorAll("[data-prerem=set].pr-tg").forEach(function(b){ b.outerHTML = preRemBtnHtml(); }); }
 function preRemOff(){ try{ return localStorage.getItem("mm_prerem_off") === ymd(new Date()); }catch(e){ return !!PRE_REM.off && PRE_REM.off === ymd(new Date()); } }
 function preRemSet(off, quiet){ PRE_REM.off = off ? ymd(new Date()) : null; try{ if(off) localStorage.setItem("mm_prerem_off", PRE_REM.off); else localStorage.removeItem("mm_prerem_off"); }catch(e){} if(off) preRemHide(); preRemRedraw(); if(!quiet) toast(off ? "今天不會再提醒上課，明天自動恢復" : "已恢復今天的上課提醒"); }
-function preRemBtnHtml(){ var at = preRemAt(), off = preRemOff(); return '<button type="button" class="btn sm ghost pr-tg" data-prerem="set" title="設定上課前幾分鐘提醒，或今天先關掉">' + (off || !at.length ? '🔕 ' : '🔔 ') + (!at.length ? '上課提醒：關' : off ? '今天不提醒' : '上課前 ' + at.join("、") + ' 分提醒') + '</button>'; }
+function preRemBtnHtml(){ var at = preRemAt(), off = preRemOff(); return '<button type="button" class="btn sm ghost pr-tg" data-prerem="set" title="設定上課前幾分鐘提醒，或今天先關掉">' + (off || !(at.length || preRemRing()) ? '🔕 ' : '🔔 ') + (!at.length && !preRemRing() ? '上課提醒：關' : off ? '今天不提醒' : '上課前 ' + (at.length ? at.join("、") : PRE_RING) + ' 分提醒') + '</button>'; }
 function preRemStart(x){ return x.start ? new Date(x.date + "T" + x.start + ":00").getTime() : NaN; }
 function preRemBtn(sl){ return sl.some(function(x){ return !x.resched && x.date === ymd(new Date()) && preRemStart(x) > Date.now(); }) ? preRemBtnHtml() : ''; }
-function preRemHide(){ if(PRE_REM.el){ PRE_REM.el.remove(); PRE_REM.el = null; PRE_REM.id = null; } }
+function preRemHide(){ preRemRingStop(); if(PRE_REM.el){ PRE_REM.el.remove(); PRE_REM.el = null; PRE_REM.id = null; } }
 function preRemTick(){
   if(!S.teacher || !S.plat) return; var now = Date.now(), day = ymd(new Date()), left = function(x){ return Math.ceil((preRemStart(x) - now) / 60000); };
   if(PRE_REM.id){ var c = schedMap()[PRE_REM.id], n = c && c.date === day && !c.resched ? left(c) : 0; if(!(n > 0)) preRemHide(); else { var t = PRE_REM.el.querySelector(".pr-n"); if(t) t.textContent = n; } }
   if(preRemOff()) return;
   var done = {}; try{ done = JSON.parse(localStorage.getItem("mm_prerem_done") || "{}") || {}; }catch(e){ done = PRE_REM.done || {}; } if(done.day !== day) done = { day: day };
   slotsOn(day).filter(function(x){ return !x.resched && x.date === day && x.start; }).reverse().forEach(function(x){
-    var n = left(x); if(!(n > 0)) return; var hit = preRemAt().filter(function(a){ return n <= a; }).pop(); if(!hit) return;   // 現在落在哪一段（晚一點才打開平台，只跳最近的那一次）
+    var n = left(x); if(!(n > 0)) return;
+    var rk = "ring|" + x.id + "|" + x.start, onAir = S.live && S.live.on;
+    if(n <= PRE_RING && preRemRing() && !done[rk]){
+      done[rk] = 1; done[x.id + "|" + x.start] = PRE_RING; PRE_REM.done = done; try{ localStorage.setItem("mm_prerem_done", JSON.stringify(done)); }catch(e){}
+      if(onAir && S.sel && S.sel.c === x.c) return;   // 這一班已經提早開始上課：不打擾
+      preRemShow(x, n, !onAir); return;   // 上一堂還在上：只跳提醒，不響鈴
+    }
+    var hit = preRemAt().filter(function(a){ return n <= a; }).pop(); if(!hit) return;   // 現在落在哪一段（晚一點才打開平台，只跳最近的那一次）
     var key = x.id + "|" + x.start; if(done[key] && done[key] <= hit) return;
     done[key] = hit; PRE_REM.done = done; try{ localStorage.setItem("mm_prerem_done", JSON.stringify(done)); }catch(e){} preRemShow(x, n);
   });
 }
-function preRemShow(x, n){
+function preRemShow(x, n, ring){
   preRemHide(); var u = safeUrl(x.url), ci = x.c && classInfo(x), nf = ci && ci.obj ? classNextFrom(ci.obj, x) : null, nm = ci && ci.cls ? ci.cls : slotText(x), d = document.createElement("div");
   var perm = "Notification" in window && Notification.permission === "default";
   d.className = "pr-card"; d.setAttribute("role", "alert"); d.setAttribute("popover", "manual");
   d.innerHTML = '<div class="pr-h"><span><b class="pr-n">' + n + '</b> 分鐘後上課</span><button type="button" class="btn sm ghost" data-prerem="close" title="關閉" aria-label="關閉這次提醒">✕</button></div><div class="pr-c">' + esc(nm) + '</div><div class="note">' + esc(x.start + (x.end ? "–" + x.end : "")) + '</div>' + (nf && nf.lesson ? '<div class="nx">' + nextShortHtml(nf) + '</div>' : '') +
-    '<div class="pr-b">' + (ci && ci.obj ? '<button type="button" class="btn sm primary" data-prerem="go">進入上課</button>' : '') + (u ? '<a class="btn sm" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">🔗 ' + esc(linkName(x, u)) + '</a>' : '') + '<button type="button" class="btn sm ghost" data-prerem="off">今天不再提醒</button><button type="button" class="btn sm ghost" data-prerem="set">改提醒時間</button></div>' + (perm ? '<button type="button" class="pr-p" data-prerem="perm">看別的分頁時也要提醒我</button>' : '');
-  document.body.appendChild(d); try{ d.showPopover(); }catch(e){} PRE_REM.el = d; PRE_REM.id = x.id;
+    '<div class="pr-b">' + (ci && ci.obj ? '<button type="button" class="btn sm primary" data-prerem="go">進入上課</button>' : '') + (u ? '<a class="btn sm" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">🔗 ' + esc(linkName(x, u)) + '</a>' : '') + '<button type="button" class="btn sm ghost" data-prerem="off">今天不再提醒</button><button type="button" class="btn sm ghost" data-prerem="set">改提醒時間</button></div>' + (ring ? '<button type="button" class="btn sm" data-prerem="mute" style="margin-top:8px;width:100%;">停止鈴聲</button>' : '') + (perm ? '<button type="button" class="pr-p" data-prerem="perm">看別的分頁時也要提醒我</button>' : '');
+  document.body.appendChild(d); try{ d.showPopover(); }catch(e){} PRE_REM.el = d; PRE_REM.id = x.id; if(ring) preRemRingStart();
   if(document.hidden) try{ if("Notification" in window && Notification.permission === "granted"){ var nt = new Notification(n + " 分鐘後上課", { body: nm + "　" + x.start, tag: "mm-prerem" }); nt.onclick = function(){ window.focus(); nt.close(); }; } }catch(e){}
 }
 document.addEventListener("click", function(e){
   var b = e.target.closest && e.target.closest("[data-prerem]"); if(!b) return; var a = b.dataset.prerem;
+  preRemRingStop(); var mt = PRE_REM.el && PRE_REM.el.querySelector("[data-prerem=mute]"); if(mt) mt.remove();   // 按了提醒上的任何按鈕，鈴聲就停
   if(a === "set") openPreRem(); else if(a === "off") preRemSet(true); else if(a === "close") preRemHide();
   else if(a === "go"){ var id = PRE_REM.id; preRemHide(); schedAct("slot-go", { id: id }); }
   else if(a === "perm"){ try{ Notification.requestPermission().then(function(r){ b.textContent = r === "granted" ? "好，看別的分頁時也會跳" : "瀏覽器沒有允許通知，只會在平台的畫面上跳"; b.disabled = true; }); }catch(er){} }
