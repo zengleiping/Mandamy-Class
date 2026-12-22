@@ -821,6 +821,9 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   /* 共用：右側直式注音標注（課文、生詞卡、字卡、翻卡等皆共用，依所在文字大小以 em 縮放） */
   .zy-char{ display:inline-flex; align-items:center; }
   .py-char{ display:inline-flex; flex-direction:column; align-items:center; vertical-align:bottom; margin:0 .04em; }
+  /* 注音有一到三個符號，高度不同：都留三個符號的高度，同一個詞的字和拼音才會對齊 */
+  .py-char > .zy-char, .py-char > .zy-plain{ display:inline-flex; align-items:center; min-height:var(--zyh,1.95em); }
+  :has(> .py-char .zy-dot-row + .zy-row + .zy-row + .zy-row){ --zyh:2.35em; }   /* 輕聲點＋三個符號（例：姐姐）*/
   .py-top{ font-size:.5em; line-height:1.2; font-weight:700; letter-spacing:0; white-space:nowrap; color:var(--accent,#C4602A); min-height:1.2em; }
   .bare-word .py-top{ font-size:.46em; }
   .dialogue-text .py-top{ font-size:.72em; min-height:1.25em; }
