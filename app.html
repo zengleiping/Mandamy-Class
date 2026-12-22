@@ -146,6 +146,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .ctabs{ display:flex; gap:4px; flex-wrap:wrap; margin:0 0 14px; border-bottom:1px solid var(--line); }
   .ctab{ border:none; background:none; padding:9px 14px; font-size:17px; font-weight:700; color:var(--ink-soft); border-bottom:3px solid transparent; cursor:pointer; }
   .ctab.on{ color:var(--seal); border-bottom-color:var(--seal); }
+  .hi-r{ flex-wrap:wrap; } .hi-r .btn{ white-space:nowrap; } .hi-b, .hi-p{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .hi-b{ max-height:120px; overflow:auto; } .hi-b small{ font-weight:400; } .hi-g{ display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; max-height:46vh; overflow:auto; margin:12px 0; padding:2px; } .hi-c{ display:flex; flex-direction:column; gap:2px; text-align:left; padding:6px; border:2px solid var(--line); border-radius:12px; background:var(--surface); font:inherit; color:var(--ink); cursor:pointer; min-width:0; opacity:.62; } .hi-c.on{ border-color:var(--bamboo); background:var(--bamboo-soft); opacity:1; } .hi-c img{ width:100%; height:96px; object-fit:contain; background:#fff; border-radius:7px; } .hi-c b{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .hi-c small{ font-size:13px; color:var(--ink-soft); }
   .hc-le{ color:var(--ink-soft); font-weight:400; } .lkd{ width:min(620px,94vw); } .lkd-l{ display:flex; flex-direction:column; gap:10px; margin-bottom:10px; } .lkd-r{ display:grid; grid-template-columns:minmax(0,150px) minmax(0,1fr) 40px; gap:4px 8px; align-items:center; } .lkd-r input{ width:100%; box-sizing:border-box; min-width:0; } .lkd-r input[readonly]{ color:var(--ink-soft); } .lkd-s{ grid-column:1 / -1; font-size:13px; }
   @media (max-width:560px){ .lkd-r{ grid-template-columns:minmax(0,1fr) 40px; padding-bottom:10px; border-bottom:1px solid var(--line); } .lkd-n{ grid-column:1; } .lkd-u{ grid-column:1; } .lkd-r .btn{ grid-column:2; grid-row:1; } }
   .ch-top{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; } .ch-top h2{ margin:0 6px 0 0; } .ch-code{ margin-left:auto; display:inline-flex; align-items:center; gap:8px; }
@@ -815,7 +816,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1300";
+var MM_BUILD = "20261222-1211";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -8257,16 +8258,10 @@ async function verSave(cid, pid, label, quiet, auto){
     if(!quiet) toast("已存成版本（" + verFmt(at) + "）"); return String(at);
   }catch(e){ console.error("verSave", e); if(!quiet) alert("存版本失敗，請檢查網路。"); return false; }
 }
-// 離開簡報／結束上課時：內容跟最近一個版本不一樣就問一聲要不要存
-async function verAsk(cid, pid, why){
-  var rid = verRoom(cid, pid); if(!rid || !S.teacher) return;
-  try{
-    var proj = await fbGet("rooms/" + rid + "/project"); if(!proj) return;
-    var all = await fbGet(verBase(cid, pid)) || {}, ks = Object.keys(all).sort(), last = ks.length ? all[ks[ks.length - 1]] : null;
-    if(last && last.sig === verSig(proj)) return;
-    var ps = ((S.plat.lessons || {})[S.lesson] || {}).projects || {}, nm = (ps[pid] && ps[pid].title) || "這份教材";
-    if(confirm(why + "「" + nm + "」跟上次存的版本不一樣。\n\n要存成一個版本嗎？（之後可以從「🕘 版本與還原」挑回來）")) await verSave(cid, pid, "", false);
-  }catch(e){}
+// 離開簡報／結束上課時：不跳視窗問，內容跟最近一個版本不一樣就在背景存一個（一樣就不存）
+async function verLeave(cid, pid, why){
+  if(!verRoom(cid, pid) || !S.teacher) return;
+  await verSave(cid, pid, why, true, true);
 }
 // 每 5 分鐘自動存一次：老師停在某份簡報／練習題上，而且內容（含筆記）跟最近一個版本不一樣才存；自動存的另外留最近 12 個（約 1 小時）
 setInterval(function(){
@@ -8277,7 +8272,7 @@ function verTrack(){
   var key = S.teacher && S.sel && S.sel.c && S.lesson && !S.rec && !S.lib && (S.tab === "slides" || S.tab === "quiz") && S.sub ? { cid: S.sel.c, pid: S.sub } : null;
   var prev = VER.cur; if(prev && key && prev.cid === key.cid && prev.pid === key.pid) return;
   VER.cur = key;
-  if(prev && !(S.live && S.live.on)) setTimeout(function(){ verAsk(prev.cid, prev.pid, "離開前：").catch(function(){}); }, 300);
+  if(prev && !(S.live && S.live.on)) setTimeout(function(){ verLeave(prev.cid, prev.pid, "離開時自動存").catch(function(){}); }, 300);
 }
 function verSummary(proj){
   var secs = (proj && proj.sections) || {}, ks = Object.keys(secs).sort(function(a, b){ return (secs[a].order || 0) - (secs[b].order || 0); });
@@ -8454,11 +8449,12 @@ async function hwkOpen(){
   HWK.cid = cid; var d = hwkDlg("hwkdlg", "min(760px,96vw)"); d.innerHTML = '<div class="rec-form"><p class="note">讀取中…</p></div>'; if(!d.open) d.showModal();
   var all = {}; try{ all = await fbGet(hwkMetaPath(cid)) || {}; }catch(e){}
   var rows = Object.keys(all).sort().reverse().map(function(h){ var m = all[h]; return '<div class="cp-row" style="display:flex;gap:8px;align-items:center;"><span style="flex:1;"><b>' + esc(m.title || "作業") + '</b>　<span class="note">' + esc(m.date || "") + '・' + (m.n || 0) + ' 份・已批改 ' + (m.done || 0) + '</span></span><button type="button" class="btn" data-h="open" data-id="' + esc(h) + '">開啟</button><button type="button" class="btn" data-h="del" data-id="' + esc(h) + '">🗑</button></div>'; });
-  d.innerHTML = '<form method="dialog" class="rec-form"><h3 style="margin-top:0">📝 作業批改 <span class="note">' + esc((getCls(S.sel) || {}).name || "") + '</span></h3><p class="note">把學生的作業圖片放進來，用筆和印章批改，改完一鍵放到簡報最前面讓大家一起看。</p><div class="row" style="margin:6px 0 10px;"><button type="button" class="btn primary" data-h="new">＋ 新增一次作業</button></div>' + (rows.join("") || '<p class="note">還沒有作業。</p>') + '<div class="row" style="margin-top:12px;"><button type="button" class="btn" data-h="close">關閉</button></div></form>';
+  d.innerHTML = '<form method="dialog" class="rec-form"><h3 style="margin-top:0">📝 作業批改 <span class="note">' + esc((getCls(S.sel) || {}).name || "") + '</span></h3><p class="note">把學生的作業圖片放進來，用筆和印章批改，改完一鍵放到簡報最前面讓大家一起看。</p><div class="row" style="margin:6px 0 10px;"><button type="button" class="btn primary" data-h="new">＋ 新增一次作業</button>' + (S.tab === "slides" && S.sub ? ' <button type="button" class="btn" data-h="imp">匯入到現在這份簡報</button>' : '') + '</div>' + (rows.join("") || '<p class="note">還沒有作業。</p>') + '<div class="row" style="margin-top:12px;"><button type="button" class="btn" data-h="close">關閉</button></div></form>';
   d.onclick = async function(ev){
     var b = ev.target.closest && ev.target.closest("[data-h]"); if(!b) return; var a = b.dataset.h, h = b.dataset.id;
     if(a === "close"){ d.close(); return; }
     if(a === "open"){ hwkBatch(h); return; }
+    if(a === "imp"){ hwkImport(""); return; }
     if(a === "new"){ var t = prompt("這次作業的名稱：", "作業 " + todayStr().slice(5)); if(t == null) return; var nh = uid("hw"); try{ await fbSet(hwkMetaPath(cid, nh), { title: t.trim() || "作業", date: todayStr(), at: Date.now(), n: 0, done: 0 }); }catch(e){ alert("建立失敗，請檢查網路。"); return; } hwkBatch(nh); return; }
     if(a === "del"){ if(!confirm("刪掉這次作業（圖片和批改都會刪掉；已放進簡報的頁面不會動）？")) return; try{ await fbSet(hwkMetaPath(cid, h), null); await fbSet(hwkItemPath(cid, h), null); }catch(e){ alert("刪除失敗"); return; } hwkOpen(); return; }
   };
@@ -8513,8 +8509,9 @@ async function hwkCount(){
     await fbUpdate(hwkMetaPath(cid, hid), { n: ks.length, done: ks.filter(function(k){ return its[k].marked; }).length }); }catch(e){}
 }
 // 把作業放到簡報最前面：自己的一個「📝 作業」區段（order 比現有的都小）；已經放過的只更新圖片，不會重複放
-async function hwkPush(onlyIid){
-  var cid = HWK.cid, hid = HWK.hid, m = HWK.meta || {}, pid = m.pid;
+// opt = { pid, ids, place: "first"｜"after"｜"last", qid }：從簡報畫面匯入時指定哪幾張、放在哪裡
+async function hwkPush(onlyIid, opt){
+  opt = opt || {}; var cid = HWK.cid, hid = HWK.hid, m = HWK.meta || {}, pid = opt.pid || m.pid;
   if(!pid){ var sel = document.querySelector('#hwkdlg select[data-h="deck"]'); pid = sel && sel.value; }
   if(!pid){ alert("請先選要放進哪一份簡報。"); return null; }
   if(S.live && S.live.on && !onlyIid){ if(!confirm("正在上課，現在放進簡報，學生畫面會立刻多出這些頁。要放嗎？")) return null; }
@@ -8524,6 +8521,7 @@ async function hwkPush(onlyIid){
     var proj = await fbGet("rooms/" + rid + "/project") || {}, secs = proj.sections || {}, sid = m.sec && secs[m.sec] ? m.sec : null;
     var items = HWK.items, ids = Object.keys(items).sort(function(a, b){ return (items[a].at || 0) - (items[b].at || 0); }), n = 0;
     if(onlyIid) ids = ids.filter(function(k){ return k === onlyIid; });
+    if(opt.ids) return await hwkPlace(rid, pid, secs, ids.filter(function(k){ return opt.ids.indexOf(k) >= 0; }), opt);
     if(!sid){ var mo = 0; Object.keys(secs).forEach(function(k){ mo = Math.min(mo, secs[k].order || 0); }); sid = uid("sec"); await fbSet("rooms/" + rid + "/project/sections/" + sid, { id: sid, title: "📝 " + (m.title || "作業"), desc: "", type: "board", order: mo - 1, collapsed: false, media: [] }); m.sec = sid; await fbSet(hwkMetaPath(cid, hid) + "/sec", sid); }
     var qs = (secs[sid] && secs[sid].questions) || {}, ord = Object.keys(qs).length;
     for(var k = 0; k < ids.length; k++){
@@ -8535,6 +8533,71 @@ async function hwkPush(onlyIid){
     toast("已放進簡報最前面（" + n + " 頁）"); return n;
   }catch(e){ console.error("hwkPush", e); alert("放進簡報失敗，請檢查網路。"); return null; }
 }
+// 把選好的作業放進簡報指定的位置；已經在這份簡報裡的只更新圖片，不會重複
+async function hwkPlace(rid, pid, secs, ids, opt){
+  var cid = HWK.cid, hid = HWK.hid, m = HWK.meta || {}, base = "rooms/" + rid + "/project/sections", up = {}, add = [], upd = 0;
+  var qByOrder = function(sid){ var q = (secs[sid] || {}).questions || {}; return Object.keys(q).sort(function(a, b){ return (q[a].order || 0) - (q[b].order || 0); }); };
+  ids.forEach(function(k){
+    var it = HWK.items[k], url = it.marked || it.img, p = it.pushed; if(!url) return;
+    if(p && p.pid === pid && secs[p.sid] && (secs[p.sid].questions || {})[p.qid]){ up[p.sid + "/questions/" + p.qid + "/bgImage"] = url; upd++; return; }
+    var rw = it.marked && it.mw ? it.mw : it.w, rh = it.marked && it.mh ? it.mh : it.h;
+    add.push({ k: k, q: { id: uid("q"), title: "作業：" + (it.name || "學生 " + (add.length + 1)), desc: "", bgImage: url, gridType: "none", media: [], teacherNote: "", weight: 1, canvasRatio: rw && rh ? Math.round(rw / rh * 10000) / 10000 : 1.3333 } });
+  });
+  var sid = null, at = 0, ord = [];
+  if(add.length){
+    var ks = Object.keys(secs), os = ks.map(function(k){ return secs[k].order || 0; });
+    if(opt.place === "after") sid = ks.filter(function(k){ return ((secs[k] || {}).questions || {})[opt.qid]; })[0] || null;
+    if(sid){ ord = qByOrder(sid); at = ord.indexOf(opt.qid) + 1; }
+    else {
+      var mine = m.sec && secs[m.sec] ? m.sec : null, first = opt.place !== "last", edge = os.length ? (first ? Math.min.apply(null, os) : Math.max.apply(null, os)) : 0;
+      if(mine && (secs[mine].order || 0) === edge){ sid = mine; ord = qByOrder(sid); at = ord.length; }   // 這次作業的區段已經在那個位置，接在後面
+      else { sid = uid("sec"); up[sid] = { id: sid, title: "📝 " + (m.title || "作業"), desc: "", type: "board", order: edge + (first ? -1 : 1), collapsed: false, media: [], questions: {} }; }
+    }
+    add.forEach(function(x, i){ x.q.order = at + i; if(up[sid]) up[sid].questions[x.q.id] = x.q; else up[sid + "/questions/" + x.q.id] = x.q; });
+    ord.slice(at).forEach(function(q, i){ up[sid + "/questions/" + q + "/order"] = at + add.length + i; });
+    if(up[sid]) m.sec = sid;
+  }
+  if(!add.length && !upd){ toast("沒有可以放的作業"); return 0; }
+  await fbUpdate(base, up);
+  var up2 = {}; add.forEach(function(x){ x.p = HWK.items[x.k].pushed = { pid: pid, sid: sid, qid: x.q.id }; up2[x.k + "/pushed"] = x.p; });
+  if(add.length){ await fbUpdate(hwkItemPath(cid, hid), up2); if(up[sid]) await fbSet(hwkMetaPath(cid, hid) + "/sec", sid); }
+  toast((add.length ? "已放進簡報 " + add.length + " 頁" : "") + (add.length && upd ? "，" : "") + (upd ? "更新了 " + upd + " 頁" : "")); return add.length + upd;
+}
+// 在班級的簡報裡按「匯入批改作業」：選哪一次作業 → 勾哪幾張 → 放在哪裡
+async function hwkImport(qid){
+  var cid = S.sel && S.sel.c, pid = S.sub; if(!cid || !pid){ toast("請先打開班級裡的一份簡報"); return; }
+  HWK.cid = cid; var d = hwkDlg("hwkdlg", "min(820px,96vw)"), all = {}, cur = null, pick = {}, place = qid ? (HWK.place || "after") : (HWK.place === "last" ? "last" : "first"), busy = false;
+  d.onchange = null; d.innerHTML = '<div class="rec-form" style="padding:20px;"><p class="note">讀取中…</p></div>'; if(!d.open) d.showModal();
+  try{ all = await fbGet(hwkMetaPath(cid)) || {}; }catch(e){ d.innerHTML = '<div class="rec-form" style="padding:20px;"><p class="note">讀取失敗，請檢查網路。</p><button type="button" class="btn" onclick="this.closest(\'dialog\').close()">關閉</button></div>'; return; }
+  var hs = Object.keys(all).filter(function(h){ return (all[h].n || 0) > 0; }).sort(function(a, b){ return (all[b].at || 0) - (all[a].at || 0); });
+  async function load(h){
+    cur = h; HWK.hid = h; HWK.meta = all[h]; HWK.items = {}; pick = {}; draw(true);
+    var its = {}; try{ its = await fbGet(hwkItemPath(cid, h)) || {}; }catch(e){ toast("讀取失敗，請檢查網路"); } if(cur !== h) return;
+    HWK.items = its; var ks = hwkOrder(), any = ks.some(function(k){ return its[k].marked; });
+    ks.forEach(function(k){ pick[k] = any ? !!its[k].marked : true; }); draw();
+  }
+  function draw(wait){
+    var ks = wait ? [] : hwkOrder(), n = ks.filter(function(k){ return pick[k]; }).length, top = (d.querySelector(".hi-g") || {}).scrollTop || 0;
+    d.innerHTML = '<div class="rec-form" style="padding:20px;"><h3 style="margin-top:0;">匯入批改作業</h3>' + (!hs.length ? '<p class="note">這個班還沒有作業圖片。先到「📝 作業」加入圖片、批改，再回來匯入。</p><div class="row"><button type="button" class="btn" data-i="close">關閉</button><button type="button" class="btn primary" data-i="hwk">到作業批改</button></div></div>' :
+      '<div class="hi-b">' + hs.map(function(h){ var m = all[h]; return '<button type="button" class="tg' + (h === cur ? ' on' : '') + '" data-i="batch" data-id="' + esc(h) + '">' + esc(m.title || "作業") + ' <small>已批改 ' + (m.done || 0) + '／' + (m.n || 0) + '</small></button>'; }).join("") + '</div>' +
+      '<div class="hi-g">' + (wait ? '<p class="note">讀取中…</p>' : ks.map(function(k){ var it = HWK.items[k], inn = it.pushed && it.pushed.pid === pid; return '<button type="button" class="hi-c' + (pick[k] ? ' on' : '') + '" data-i="pick" data-id="' + esc(k) + '" aria-pressed="' + !!pick[k] + '"><img src="' + (it.marked || it.img) + '" alt=""><b>' + esc(it.name || "（沒寫名字）") + '</b><small>' + (it.marked ? '已批改' : '還沒批改') + (inn ? '・已放過，會更新' : '') + '</small></button>'; }).join("")) + '</div>' +
+      (wait ? '' : '<div class="hi-p"><button type="button" class="btn sm ghost" data-i="all">' + (n === ks.length ? '全部不選' : '全選') + '</button><span class="note">放在</span>' + [["first", "最前面"], qid ? ["after", "現在這一頁後面"] : null, ["last", "最後面"]].filter(Boolean).map(function(p){ return '<button type="button" class="tg' + (place === p[0] ? ' on' : '') + '" data-i="place" data-id="' + p[0] + '">' + p[1] + '</button>'; }).join("") + '</div>') +
+      '<div class="row hi-r"><button type="button" class="btn ghost" data-i="hwk" style="margin-right:auto;">去批改作業</button><button type="button" class="btn" data-i="close">取消</button><button type="button" class="btn primary" data-i="ok"' + (n ? '' : ' disabled') + '>放進簡報（' + n + ' 張）</button></div></div>');
+    var g = d.querySelector(".hi-g"); if(g) g.scrollTop = top;
+  }
+  d.onclick = async function(e){
+    var b = e.target.closest && e.target.closest("[data-i]"); if(!b || busy) return; var a = b.dataset.i, id = b.dataset.id;
+    if(a === "close") d.close(); else if(a === "hwk") hwkOpen(); else if(a === "batch") load(id);
+    else if(a === "pick"){ pick[id] = !pick[id]; draw(); } else if(a === "place"){ place = HWK.place = id; draw(); }
+    else if(a === "all"){ var ks = hwkOrder(), on = !ks.every(function(k){ return pick[k]; }); ks.forEach(function(k){ pick[k] = on; }); draw(); }
+    else if(a === "ok"){ busy = true; b.disabled = true; b.textContent = "放入中…"; var r = await hwkPush(null, { pid: pid, ids: Object.keys(pick).filter(function(k){ return pick[k]; }), place: place, qid: qid }); busy = false; if(r != null) d.close(); else draw(); }
+  };
+  if(hs.length) load(hs[0]); else draw();
+}
+window.addEventListener("message", function(e){
+  if(!e.data || e.data.mm !== "hwkImport" || !S.teacher) return;
+  var fr = document.getElementById("fr"); if(!fr || fr.contentWindow !== e.source) return; hwkImport(e.data.qid || "");
+});
 // ---- 批改畫面：筆＋印章 ----
 var HWK_BOX = { w: 0, h: 0 };
 function hwkDrawStamp(x, st, cx, cy, sc, W){
@@ -9618,7 +9681,7 @@ async function toggleLive(auto){
     if(auto !== true && !confirm("結束上課？學生會回到自己的班級頁。")) return;
     try{ if(S.live.brk){ fbUpdate(liveRef(), { brk: null }).catch(function(){}); } brkClose(false); localStorage.removeItem("mm_brk"); }catch(e){}
     var endRooms = Object.keys(TR_PUB.rooms || {}); if(S.live.room && endRooms.indexOf(S.live.room) < 0) endRooms.push(S.live.room); S.live = null; cls.live = null; try{ endRooms.forEach(function(rid){ fbSet("rooms/" + rid + "/trans", null).catch(function(){}); }); TR_PUB.rooms = {}; await fbSet(liveRef(), null); await fbSet(clsPath(S.sel) + "/liveTrans", null); TR_PUB.last = ""; TR_PUB.roomLast = {}; }catch(e){}
-    setFocus(false); try{ if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); }catch(e){} renderLesson(cls); if(auto !== true && VER.cur){ var vc = VER.cur; setTimeout(function(){ verAsk(vc.cid, vc.pid, "下課了：").catch(function(){}); }, 600); } var selEnd = { s: S.sel.s, t: S.sel.t, c: S.sel.c }; setTimeout(function(){ recAfterClass(selEnd); }, 400); captureClassDay(selEnd, todayStr(), true).catch(function(er){ console.warn("capture", er); }); return;
+    setFocus(false); try{ if(document.fullscreenElement) document.exitFullscreen().catch(function(){}); }catch(e){} renderLesson(cls); if(auto !== true && VER.cur){ var vc = VER.cur; setTimeout(function(){ verLeave(vc.cid, vc.pid, "下課時自動存").catch(function(){}); }, 600); } var selEnd = { s: S.sel.s, t: S.sel.t, c: S.sel.c }; setTimeout(function(){ recAfterClass(selEnd); }, 400); captureClassDay(selEnd, todayStr(), true).catch(function(er){ console.warn("capture", er); }); return;
   }
   // 按「開始上課」：順便把這個班的學生連結複製起來（要在點擊當下、await 之前複製，瀏覽器才允許），老師直接貼給學生
   var stuLk = cls.code ? studentLink(cls.code) : "", copied = false;
