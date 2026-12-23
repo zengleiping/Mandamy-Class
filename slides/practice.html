@@ -5509,6 +5509,7 @@ window.mmTA = (function(){
           prog.mediaData[mid] = ref1; stats.audios++;
         }
         if(!prog.medias.length){ delete prog.medias; delete prog.mediaData; }
+        if(prog.texts.length) prog.fitNew = 1;   // 第一次打開這一頁時整理一次超出／疊住的文字
         if(!prog.texts.length) delete prog.texts; if(!prog.images.length) delete prog.images; if(!prog.shapes.length) delete prog.shapes;
         progressMap[qId] = prog;
         stats.slides++; stats.texts += pg.texts.length; stats.images += pg.images.length; stats.shapes += pg.shapes.length;
@@ -5803,7 +5804,7 @@ window.mmTA = (function(){
   function writeProgress(qId, patch){
     var autoW = !!(patch && typeof patch === "object" && patch.__auto);   // 系統自動整理（縮字／排開）寫的：不算老師自己編輯，不要蓋「編輯過」的記號
     if(autoW){ patch = Object.assign({}, patch); delete patch.__auto; }
-    if(!autoW && !isStudent && patch && typeof patch === "object" && Object.keys(patch).some(function(k){ return !PROG_RUNTIME[k]; })) patch = Object.assign({}, patch, { editedAt: Date.now() });
+    if(!autoW && !isStudent && patch && typeof patch === "object" && Object.keys(patch).some(function(k){ return !PROG_RUNTIME[k]; })) patch = Object.assign({}, patch, { editedAt: Date.now() }, (patch.fitNew === undefined && (getProgress(qId) || {}).fitNew) ? { fitNew: null } : null);   // fitNew＝匯入後待整理：老師動手改了就不再自動整理
     var pk = inRoom() ? examPrivateFor(qId) : null;
     if(pk && pk !== "__none__"){ update(ref(db, "rooms/" + activeRoomId + "/examProg/" + pk + "/" + qId), isWhiteboardQ(qId) ? wbPrivatePatch(qId, patch) : patch); return; }
     if(isStudent && choiceVoteOn() && patch.multiPicks && isChoiceQ(qId)){ set(ref(db, "rooms/" + activeRoomId + "/votes/" + qId + "/" + myId), { name: myName || "學生", picks: patch.multiPicks, at: Date.now() });
@@ -7713,7 +7714,7 @@ window.mmTA = (function(){
     var srcProg = currentProj.progress || {};
     Object.keys(srcProg).forEach(function(qid){
       var pp = srcProg[qid] || {}, one = {};
-      ["texts", "images", "shapes", "tables", "groups", "medias", "mediaData", "gridType", "canvasRatio", "bgColor", "bgOp"].forEach(function(k){ if(pp[k] !== undefined && pp[k] !== null && !(Array.isArray(pp[k]) && !pp[k].length)) one[k] = pp[k]; });
+      ["texts", "images", "shapes", "tables", "groups", "medias", "mediaData", "gridType", "canvasRatio", "bgColor", "bgOp", "fitNew"].forEach(function(k){ if(pp[k] !== undefined && pp[k] !== null && !(Array.isArray(pp[k]) && !pp[k].length)) one[k] = pp[k]; });
       if(pp.bgImage) one.bgImage = pp.bgImage;
       if(Object.keys(one).length) seededProgress[qid] = JSON.parse(JSON.stringify(one));
     });
@@ -10572,7 +10573,7 @@ window.mmTA = (function(){
   // 「⋯」選單：動作＝那一列原本的按鈕（所以各種模式的權限、確認視窗都跟原本一樣）
   function sbSecMenu(sec){
     var bd = sec.type === "board";
-    if(document.body.classList.contains("teach-mode")) return (bd ? [[".btn-sorter", "🗂 整理檢視"]] : []).concat([[".btn-hide-sec", sec.hidden ? "👁 顯示這一節" : "🙈 隱藏這一節"]]);
+    if(document.body.classList.contains("teach-mode")) return (bd ? [[".btn-sorter", "🗂 整理檢視"]] : []).concat([[".btn-hide-sec", sec.hidden ? "👁 顯示這一節" : "🙈 隱藏這一節"]], bd ? [[exportDeckPptx, "📤 匯出 PowerPoint"], [exportDeckPdf, "📤 匯出 PDF 講義"]] : []);   // 班級畫面收起了側欄上方那列，匯出放這裡才找得到
     return [[".btn-edit-sec", "✏️ 改名稱、說明、附件"], [".btn-add-subq", bd ? "＋ 加一頁空白投影片" : "＋ 加一題"]].concat(bd ? [[".btn-sorter", "🗂 整理檢視"], [".btn-findrep", "🔎 尋找與取代"]] : [], [[".btn-move-sec", "↕️ 移動順序"], [".btn-hide-sec", sec.hidden ? "👁 顯示這一節" : "🙈 隱藏這一節"], [".btn-del-sec", "🗑 刪除這一節", 1]]);
   }
   function sbRowMenu(sec){
@@ -10584,10 +10585,10 @@ window.mmTA = (function(){
     var m = document.createElement("div"); m.className = "slide-ctx"; m.__a = anchor;
     var h = document.createElement("div"); h.className = "slide-ctx-h"; h.textContent = String(title || "").slice(0, 26); m.appendChild(h);
     items.forEach(function(it){
-      var src = row.querySelector(it[0]); if(!src) return;
+      var fn = typeof it[0] === "function" ? it[0] : null, src = fn ? null : row.querySelector(it[0]); if(!fn && !src) return;
       if(it[2]) m.appendChild(document.createElement("hr"));
       var b = document.createElement("button"); b.type = "button"; b.textContent = it[1]; if(it[2]) b.className = "danger";
-      b.onclick = function(ev){ ev.stopPropagation(); closeSlideCtx(); src.click(); }; m.appendChild(b);
+      b.onclick = function(ev){ ev.stopPropagation(); closeSlideCtx(); if(fn) fn(); else src.click(); }; m.appendChild(b);
     });
     document.body.appendChild(m); slideCtxEl = m; slideCtxOpenedAt = Date.now(); sbPlace(m, anchor);
   }
@@ -16976,6 +16977,84 @@ window.mmTA = (function(){
       var st = o.step || 0; if(!(st > revealAnim.from && st <= revealAnim.to)) return;
       el.classList.add("anim-" + o.anim); el.style.setProperty("--adl", (o.animDelay || 0) + "s");
     }
+    // 匯入後的整理：文字超出頁面就縮小、疊在一起就排開。只有匯入時標了 fitNew（待整理）的頁，在第一次打開時做一次；
+    // 整理完、或老師先動手改了（writeProgress）就清掉 fitNew，之後打字、拖曳、改大小一律照老師的，不會再自動縮放。
+    var fitPending = !isStudent && texts.length > 0 && !!progress.fitNew, fitTimer = false;
+    function scheduleFitOnce(){
+      if(fitTimer) return; fitTimer = true;
+      Promise.race([document.fonts && document.fonts.ready, new Promise(function(r){ setTimeout(r, 2500); })]).catch(function(){}).then(function(){ setTimeout(function(){ fitTimer = false; fitOnce(); }, 60); });   // 等字型和版面好了再量，只有一次機會
+    }
+    function fitOnce(){
+      if(!fitPending || !document.body.contains(cWrap)) return;
+      if(!(getProgress(q.id) || {}).fitNew || inPlaceEdit || isDrawing || objDragActive()){ fitPending = false; return; }
+      if(cWrap.getBoundingClientRect().width <= 50) return;   // 版面還沒好：下次重畫再試
+      fitPending = false;
+      try{
+      var cr0 = cWrap.getBoundingClientRect(), shrunk = {}, tolX = cr0.width * 0.01, tolY = cr0.height * 0.01;
+      if(cr0.width > 50 && cr0.height > 50){
+        var spare = {};   // 整個放在頁面外的是備用文字，不動
+        for(var rnd = 0; rnd < 14; rnd++){
+          var over = [];
+          textLayer.querySelectorAll(".movable-text").forEach(function(d){
+            if(d.classList.contains("editing")) return;
+            var r = d.getBoundingClientRect(); if(!r.width) return;
+            var id0 = d.dataset.textId;
+            if(rnd === 0 && (r.right <= cr0.left || r.left >= cr0.right || r.bottom <= cr0.top || r.top >= cr0.bottom)) spare[id0] = 1;
+            if(spare[id0]) return;
+            if(r.left < cr0.left - tolX || r.right > cr0.right + tolX || r.top < cr0.top - tolY || r.bottom > cr0.bottom + tolY) over.push({ id: id0, w: r.width / cr0.width * 50, h: r.height / cr0.height * 50 });
+          });
+          if(!over.length) break;
+          over.forEach(function(ov){
+            var id = ov.id, tt = texts.find(function(x){ return x.id === id; }); if(!tt) return;
+            // 中心點已經在頁面外：光縮小永遠縮不進來，先搬回頁內（比頁面還大就放正中間）再看要不要縮
+            var ox0 = tt.x, oy0 = tt.y;
+            if(tt.x < 0 || tt.x > 100) tt.x = ov.w >= 50 ? 50 : Math.max(ov.w, Math.min(100 - ov.w, tt.x));
+            if(tt.y < 0 || tt.y > 100) tt.y = ov.h >= 50 ? 50 : Math.max(ov.h, Math.min(100 - ov.h, tt.y));
+            if(tt.x !== ox0 || tt.y !== oy0){ shrunk[id] = 1; return; }
+            var f = Math.max(8, Math.round((tt.fontSize || 36) * 0.92 * 10) / 10); if(f >= (tt.fontSize || 36)) return;
+            var k = f / (tt.fontSize || 36); tt.fontSize = f; shrunk[id] = 1;
+            if(Array.isArray(tt.spans)) tt.spans.forEach(function(sp){ if(sp && sp.fs) sp.fs = Math.max(6, Math.round(sp.fs * k * 10) / 10); });
+          });
+          renderTexts();   // 重畫後再量一次
+        }
+        var nShr = Object.keys(shrunk).length, nMov = 0;
+        // 文字疊在一起：先把下面那個往下排開，排不下就把這幾個一起縮小
+        var moved = {};
+        for(var rnd2 = 0; rnd2 < 12; rnd2++){
+          var items = [];
+          textLayer.querySelectorAll(".movable-text").forEach(function(d){
+            if(d.classList.contains("editing")) return;
+            var r = d.getBoundingClientRect(); if(!r.width || !r.height) return;
+            items.push({ id: d.dataset.textId, l: (r.left - cr0.left) / cr0.width * 100, r: (r.right - cr0.left) / cr0.width * 100, t: (r.top - cr0.top) / cr0.height * 100, b: (r.bottom - cr0.top) / cr0.height * 100 });
+          });
+          items.sort(function(a, b){ return a.t - b.t; });
+          var changed = false, squeeze = {};
+          for(var ia = 0; ia < items.length; ia++) for(var ib = ia + 1; ib < items.length; ib++){
+            var A = items[ia], B = items[ib], ox = Math.min(A.r, B.r) - Math.max(A.l, B.l), oy = Math.min(A.b, B.b) - Math.max(A.t, B.t);
+            if(ox <= 1 || oy <= 0.8) continue;
+            var small = Math.min((A.r - A.l) * (A.b - A.t), (B.r - B.l) * (B.b - B.t));
+            if(ox * oy < small * 0.08) continue;                      // 只是邊邊碰到一點，不算
+            var dy = A.b + 0.6 - B.t;
+            if(B.b + dy <= 99){
+              var tb = texts.find(function(x){ return x.id === B.id; }); if(!tb) continue;
+              tb.y = Math.round((tb.y + dy) * 100) / 100; B.t += dy; B.b += dy; moved[B.id] = 1; changed = true;
+            } else { squeeze[A.id] = 1; squeeze[B.id] = 1; }
+          }
+          Object.keys(squeeze).forEach(function(id){
+            var tt = texts.find(function(x){ return x.id === id; }); if(!tt) return;
+            var f2 = Math.max(8, Math.round((tt.fontSize || 36) * 0.92 * 10) / 10); if(f2 >= (tt.fontSize || 36)) return;
+            var k2 = f2 / (tt.fontSize || 36); tt.fontSize = f2; moved[id] = 1; changed = true;
+            if(Array.isArray(tt.spans)) tt.spans.forEach(function(sp){ if(sp && sp.fs) sp.fs = Math.max(6, Math.round(sp.fs * k2 * 10) / 10); });
+          });
+          if(!changed) break;
+          renderTexts();
+        }
+        nMov = Object.keys(moved).length;
+        writeProgress(q.id, { fitNew: null, texts: texts, __auto: 1 });
+        if(nShr || nMov){ try{ toast("已自動整理這一頁的文字" + (nShr ? "（調整 " + nShr + " 個超出頁面的" : "（") + (nMov ? (nShr ? "、" : "") + "排開 " + nMov + " 個疊在一起的" : "") + "）"); }catch(eT){} }
+      }
+      }catch(eFit){ console.warn("autoFit", eFit); }
+    }
     function renderTexts(){
       if(inPlaceEdit){ inPlaceEdit.refreshStyle(); return; } // 正在就地編輯：不要重建文字層（會把正在打字的框搞掉）
       textLayer.innerHTML = "";
@@ -17151,69 +17230,7 @@ window.mmTA = (function(){
 
         textLayer.appendChild(div);
       });
-      // 自動檢查：有文字超出頁面（左右或上下被切掉）就先自動縮小，縮到剛好放得下為止（只在老師端做，存進這一頁，學生看到的也是縮好的）
-      if(!isStudent && !window.__mmFitting){
-        window.__mmFitting = true;
-        try{
-          var cr0 = cWrap.getBoundingClientRect(), shrunk = {}, tolX = cr0.width * 0.01, tolY = cr0.height * 0.01;
-          if(cr0.width > 50 && cr0.height > 50){
-            for(var rnd = 0; rnd < 14; rnd++){
-              var over = [];
-              textLayer.querySelectorAll(".movable-text").forEach(function(d){
-                if(d.classList.contains("editing") || d.classList.contains("step-hidden")) return;
-                var r = d.getBoundingClientRect(); if(!r.width) return;
-                if(r.left < cr0.left - tolX || r.right > cr0.right + tolX || r.top < cr0.top - tolY || r.bottom > cr0.bottom + tolY) over.push(d.dataset.textId);
-              });
-              if(!over.length) break;
-              over.forEach(function(id){
-                var tt = texts.find(function(x){ return x.id === id; }); if(!tt) return;
-                var f = Math.max(8, Math.round((tt.fontSize || 36) * 0.92 * 10) / 10); if(f >= (tt.fontSize || 36)) return;
-                var k = f / (tt.fontSize || 36); tt.fontSize = f; shrunk[id] = 1;
-                if(Array.isArray(tt.spans)) tt.spans.forEach(function(sp){ if(sp && sp.fs) sp.fs = Math.max(6, Math.round(sp.fs * k * 10) / 10); });
-              });
-              renderTexts();   // 重畫後再量一次（__mmFitting 擋住，不會無限遞迴）
-            }
-            var nShr = Object.keys(shrunk).length, nMov = 0, pg0 = getProgress(q.id) || {};
-            // 文字疊在一起：只處理「老師還沒自己編輯過、也還沒整理過」的頁；先把下面那個往下排開，排不下就把這幾個一起縮小
-            if(!pg0.editedAt && !pg0.fitv){
-              var moved = {};
-              for(var rnd2 = 0; rnd2 < 12; rnd2++){
-                var items = [];
-                textLayer.querySelectorAll(".movable-text").forEach(function(d){
-                  if(d.classList.contains("editing")) return;
-                  var r = d.getBoundingClientRect(); if(!r.width || !r.height) return;
-                  items.push({ id: d.dataset.textId, l: (r.left - cr0.left) / cr0.width * 100, r: (r.right - cr0.left) / cr0.width * 100, t: (r.top - cr0.top) / cr0.height * 100, b: (r.bottom - cr0.top) / cr0.height * 100 });
-                });
-                items.sort(function(a, b){ return a.t - b.t; });
-                var changed = false, squeeze = {};
-                for(var ia = 0; ia < items.length; ia++) for(var ib = ia + 1; ib < items.length; ib++){
-                  var A = items[ia], B = items[ib], ox = Math.min(A.r, B.r) - Math.max(A.l, B.l), oy = Math.min(A.b, B.b) - Math.max(A.t, B.t);
-                  if(ox <= 1 || oy <= 0.8) continue;
-                  var small = Math.min((A.r - A.l) * (A.b - A.t), (B.r - B.l) * (B.b - B.t));
-                  if(ox * oy < small * 0.08) continue;                      // 只是邊邊碰到一點，不算
-                  var dy = A.b + 0.6 - B.t;
-                  if(B.b + dy <= 99){
-                    var tb = texts.find(function(x){ return x.id === B.id; }); if(!tb) continue;
-                    tb.y = Math.round((tb.y + dy) * 100) / 100; B.t += dy; B.b += dy; moved[B.id] = 1; changed = true;
-                  } else { squeeze[A.id] = 1; squeeze[B.id] = 1; }
-                }
-                Object.keys(squeeze).forEach(function(id){
-                  var tt = texts.find(function(x){ return x.id === id; }); if(!tt) return;
-                  var f2 = Math.max(8, Math.round((tt.fontSize || 36) * 0.92 * 10) / 10); if(f2 >= (tt.fontSize || 36)) return;
-                  var k2 = f2 / (tt.fontSize || 36); tt.fontSize = f2; moved[id] = 1; changed = true;
-                  if(Array.isArray(tt.spans)) tt.spans.forEach(function(sp){ if(sp && sp.fs) sp.fs = Math.max(6, Math.round(sp.fs * k2 * 10) / 10); });
-                });
-                if(!changed) break;
-                renderTexts();
-              }
-              nMov = Object.keys(moved).length;
-              writeProgress(q.id, { fitv: 1, texts: texts, __auto: 1 });
-            } else if(nShr){ writeProgress(q.id, { texts: texts, __auto: 1 }); }
-            if(nShr || nMov){ try{ toast("已自動整理這一頁的文字" + (nShr ? "（縮小 " + nShr + " 個超出頁面的" : "（") + (nMov ? (nShr ? "、" : "") + "排開 " + nMov + " 個疊在一起的" : "") + "）"); }catch(eT){} }
-          }
-        }catch(eFit){ console.warn("autoFit", eFit); }
-        window.__mmFitting = false;
-      }
+      if(fitPending) scheduleFitOnce();
       renderImages();
       renderShapes();
       renderTables();

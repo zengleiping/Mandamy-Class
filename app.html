@@ -831,7 +831,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261223-1656";
+var MM_BUILD = "20261223-1732";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -2075,6 +2075,7 @@ async function autoAddContentPacks(t, bank){
     if(pk.type === "project"){   // 整理好的測驗／練習題：放進老師的測驗庫，並歸到對應課次
       try{
         var rp = await fetch(pk.file + "?v=" + MM_V, { cache: "no-store" }); if(!rp.ok) continue; var proj = await rp.json();
+        Object.keys(proj.progress || {}).forEach(function(k){ var pg = proj.progress[k]; if(pg && pg.texts && pg.texts.length) pg.fitNew = 1; });   // 剛加入的教材：每頁第一次打開時整理一次文字，之後不再動
         var have = await fbGet("teacherLibraries/" + t + "/projects/" + proj.id);
         if(!have){
           var folders = (await fbGet("teacherLibraries/" + t + "/folders")) || {}, fk = Object.keys(folders);
@@ -9349,7 +9350,7 @@ async function classPartialUpdate(pid, opts){
       var noteN = sel.filter(function(r){ return r.notes; }).length;
       if(!confirm("更新 " + sel.length + " 頁" + (rm ? "，並刪除 " + gone.length + " 頁" : "") + "？" + (noteN ? "\n其中 " + noteN + " 頁有班級筆記，會被通用教材的內容蓋掉（可以用「復原上次部分更新」還原一次）。" : ""))) return;
       var up = {}, bk = { at: Date.now(), items: {}, newIds: [], newSec: {} }, touched = {};
-      var seedKeys = ["texts", "images", "shapes", "tables", "groups", "medias", "mediaData", "gridType", "canvasRatio", "bgColor", "bgOp", "bgImage"];
+      var seedKeys = ["texts", "images", "shapes", "tables", "groups", "medias", "mediaData", "gridType", "canvasRatio", "bgColor", "bgOp", "bgImage", "fitNew"];
       function seedOf(pr){ var o = {}; seedKeys.forEach(function(k){ if(pr && pr[k] !== undefined && pr[k] !== null && !(Array.isArray(pr[k]) && !pr[k].length)) o[k] = pr[k]; }); return Object.keys(o).length ? JSON.parse(JSON.stringify(o)) : null; }   // 和開存檔時帶進來的內容一樣：不含老師上課的筆跡
       sel.forEach(function(r){
         var T = r.tgt ? r.tgt.qid : r.x.qid, sid = r.tgt ? r.tgt.sid : r.x.sid;
