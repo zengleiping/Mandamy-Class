@@ -831,7 +831,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261222-1709";
+var MM_BUILD = "20261223-1212";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -2009,6 +2009,31 @@ async function applyContentFixes(){
     if(nWords || nRec) setTimeout(function(){ toast("已修正翻譯：" + (fx.note || "") + "（翻譯機 " + nWords + " 筆、課堂記錄 " + nRec + " 筆）"); try{ trDrawList(); }catch(e){} }, 2500);
   }
 }
+// 現成教材有哪些課：依冊別分開寫，例如「共 42 課：第一冊第 6–12 課、第二冊第 1–12 課」
+function packLessonText(packs){
+  var by = {}, n = 0;
+  packs.forEach(function(x){
+    if(x.type === "project" || x.lesson == null) return;
+    var m = /第([零〇一二兩三四五六七八九十0-9]+)冊/.exec(x.bookTitle || "第一冊"), k = m ? m[0] : x.bookTitle, b = by[k] = by[k] || { v: m ? cnNum(m[1]) : 99, l: [] };
+    if(b.l.indexOf(Number(x.lesson)) < 0){ b.l.push(Number(x.lesson)); n++; }
+  });
+  return n ? "共 " + n + " 課：" + Object.keys(by).sort(function(a, b){ return by[a].v - by[b].v; }).map(function(k){
+    var l = by[k].l.sort(function(a, b){ return a - b; }), r = [];
+    l.forEach(function(v){ var e = r[r.length - 1]; if(e && v === e[1] + 1) e[1] = v; else r.push([v, v]); });
+    return k + "第 " + r.map(function(e){ return e[0] === e[1] ? e[0] : e[0] + "–" + e[1]; }).join("、") + " 課";
+  }).join("；") + "。" : "";
+}
+// 舊版的錯誤：新老師加入現成教材後第一次打開投影片，整個測驗庫會被預設範例蓋掉。
+// 判斷：預設範例在，而且「歸課表」裡有好幾份教材在庫裡找不到（老師自己刪除的會一起從歸課表拿掉，不會算進來）。回傳要補回來的教材 id
+async function packsLost(t){
+  var meta = S.plat.meta = S.plat.meta || {}; if(meta.packsChecked) return null;
+  var lib = "teacherLibraries/" + t, lost = null;
+  if(await fbGet(lib + "/projects/proj_review_1/id")){
+    var have = (await fbGet(lib + "/projects")) || {}, ids = Object.keys(S.plat.lessonMap || {}).filter(function(pid){ return !have[pid]; });
+    if(ids.length >= 5){ lost = {}; ids.forEach(function(pid){ lost[pid] = 1; }); }
+  }
+  return lost;
+}
 async function autoAddContentPacks(t, bank){
   if(!S.teacher || S.teacher.role === "ta") return bank;
   var list = null; try{ var r = await fetch("content/packs.json?v=" + MM_V, { cache: "no-store" }); if(r.ok) list = await r.json(); }catch(e){}
@@ -2020,11 +2045,21 @@ async function autoAddContentPacks(t, bank){
   // 還沒有自己教材的新老師：先問要不要加入《學華語向前走》的現成教材，不直接塞
   var optIn = (S.plat.meta || {}).packsOptIn, hasOwn = !!(bank && Array.isArray(bank.courseData) && bank.courseData.length);
   if(optIn === false) return bank;
-  if(optIn !== true && !hasOwn){ var ad0 = (bank && bank.autoAdded) || {}; var pend = list.packs.filter(function(x){ return x && x.id && !ad0[x.id]; }); S.packOffer = pend.length; S.packLessons = pend.map(function(x){ return x.lesson; }).filter(function(v, i, a){ return v && a.indexOf(v) === i; }).sort(function(a, b){ return a - b; }); return bank; }
+  if(optIn !== true && !hasOwn){ var ad0 = (bank && bank.autoAdded) || {}; var pend = list.packs.filter(function(x){ return x && x.id && !ad0[x.id]; }); S.packOffer = pend.length; S.packLessons = packLessonText(pend); return bank; }
   S.packOffer = 0;
-  bank = bank || {}; var cd = Array.isArray(bank.courseData) ? bank.courseData.slice() : [], done = Object.assign({}, bank.autoAdded || {}), added = [], changed = false;
+  bank = bank || {}; var cd = Array.isArray(bank.courseData) ? bank.courseData.slice() : [], done = Object.assign({}, bank.autoAdded || {}), added = [], changed = false, lost = null, lostErr = false;
+  try{ lost = await packsLost(t); }catch(eL){ lostErr = true; }
+  S.packsBack = 0;
   for(var i = 0; i < list.packs.length; i++){
-    var pk = list.packs[i]; if(!pk || !pk.id || done[pk.id]) continue;
+    var pk = list.packs[i]; if(!pk || !pk.id) continue;
+    if(done[pk.id]){
+      if(!lost || pk.type !== "project") continue;
+      try{   // 補回被蓋掉的：只補歸課表裡有、庫裡沒有的，現有的一律不動
+        var rl = await fetch(pk.file + "?v=" + MM_V, { cache: "no-store" }); if(!rl.ok){ lostErr = true; continue; } var pl = await rl.json(); if(!lost[pl.id]) continue;
+        pl.folderId = null; await fbSet("teacherLibraries/" + t + "/projects/" + pl.id, pl); delete lost[pl.id]; S.packsBack++;
+      }catch(eB){ lostErr = true; }
+      continue;
+    }
     try{ PROG.set(i, list.packs.length, "正在加入" + (pk.lesson != null ? "第 " + pk.lesson + " 課" : "教材") + (pk.type === "project" ? "的練習題" : "")); }catch(eP){}
     // bookLike：老師已經有名稱含這段文字的教材（例如「高中國文」）就放進那一本，不另外開新的
     if(pk.bookLike && !pk.book){ var tgtB = bookIds(true).filter(function(b){ return bookTitle(b).indexOf(pk.bookLike) >= 0 && bookTitle(b) !== pk.bookTitle; })[0]; if(tgtB) pk = Object.assign({}, pk, { book: tgtB }); }
@@ -2075,10 +2110,16 @@ async function autoAddContentPacks(t, bank){
     }
     done[pk.id] = Date.now(); changed = true;
   }
+  if(!lostErr && !(S.plat.meta || {}).packsChecked){ S.plat.meta.packsChecked = true; fbSet("teacherPlatform/" + t + "/meta/packsChecked", true).catch(function(){}); }
+  if(S.packsBack){ var nBack = S.packsBack; setTimeout(function(){ toast("已補回 " + nBack + " 份簡報和練習題"); }, 1500); }
   if(!changed) return bank;
   cd.sort(function(a, b){ return (Number(a.lesson) || 0) - (Number(b.lesson) || 0); });
   await fbUpdate("teacherVocabBanks/" + t, { courseData: cd, autoAdded: done, updatedAt: Date.now(), updatedBy: S.teacher.name || t });
-  if(added.length) setTimeout(function(){ toast("已自動加入新教材：" + added.map(function(l){ return l.isProj ? "「" + l.title + "」" : (l.book ? bookTitle(l.book) + " " : "") + "第" + l.lesson + "課 " + (l.title || "") + "（生詞、語法、課文）"; }).join("、")); }, 1500);
+  if(added.length){
+    var nL = added.filter(function(l){ return !l.isProj; }).length, nP = added.length - nL;
+    S.packMsg = added.length === 1 ? "已加入：" + (added[0].isProj ? added[0].title : "第 " + added[0].lesson + " 課 " + (added[0].title || "")) : nL ? "已加入 " + nL + " 課教材" : "已加入 " + nP + " 份簡報和練習題";
+    if(!S.packManual){ var pm = S.packMsg; setTimeout(function(){ toast(pm); }, 1500); }
+  }
   return Object.assign({}, bank, { courseData: cd, autoAdded: done });
 }
 // 把「雲端生詞庫」跟「測驗庫」整理成一份輕量的課次索引（學生端只讀這一份，不必下載整個測驗庫）
@@ -2103,9 +2144,10 @@ async function syncLessonIndex(opts){
     packsBefore = Object.keys((bank && bank.autoAdded) || {}).length;
     try{ bank = await autoAddContentPacks(t, bank); }catch(e){ console.warn("autoAddContentPacks", e); }
     if(light && Object.keys((bank && bank.autoAdded) || {}).length !== packsBefore) light = false;   // 剛自動加入新教材：要完整讀一次
+    if(S.packsBack) light = false;
   }
   if(!S.vocabPub && S.teacher.role !== "ta"){ S.vocabPub = true; setTimeout(function(){ allClassesList().forEach(function(x){ var ls = recLabelsOfClass(x.sel); publishClassVocab(ls[0] || "", x.sel.s + "|" + x.sel.t + "|" + x.sel.c); }); }, 4000); }
-  if(!S.fixesRun){ S.fixesRun = true; setTimeout(function(){ applyContentFixes().catch(function(e){ console.warn("fixes", e); }); }, 1500); }
+  if(!S.fixesRun && !S.packOffer){ S.fixesRun = true; setTimeout(function(){ applyContentFixes().catch(function(e){ console.warn("fixes", e); }); }, 1500); }
   S.bank = (bank && Array.isArray(bank.courseData)) ? bank.courseData : [];
   if(!useMemo){
     if(light){ var pj = {}; Object.keys(S.plat.projIndex).forEach(function(pid){ var x = S.plat.projIndex[pid] || {}; pj[pid] = { __idx: 1, title: x.title || "", slides: x.slides || 0, quiz: x.quiz || 0 }; }); lib = { projects: pj }; }
@@ -6809,6 +6851,8 @@ async function renderBoard(cls){
     }, 25000);
   }
   draw();
+  // 從班級頁「公布作業／考卷」選了線上考卷：直接開新增視窗，類型先選好
+  if(S.hw && S.hw.add){ var ad = S.hw.add; delete S.hw.add; openItemEditor(null, S.hwv.day, async function(){ items = await hwLoadItems(); B.items = items; draw(); }, { kind: ad }); }
 }
 // 範本清單視窗：點「使用」帶入編輯器，也可以刪除不要的範本
 function pickTemplate(tid){
@@ -6869,6 +6913,19 @@ function examQselHtml(st, ex){
     return '<div style="border-top:1px solid var(--line,#eee);padding:5px 0;"><div style="display:flex;gap:6px;align-items:center;"><b style="min-width:70px;">' + esc(n) + '</b><input type="text" class="ed-qper" data-n="' + esc(n) + '" value="' + esc(qNumFmt(cur, list)) + '" placeholder="全部" style="flex:1;"><span class="note" style="min-width:48px;">' + (cur.length ? cur.length + ' 題' : '全部') + '</span><button type="button" class="btn sm" data-e="qpick" data-t="' + esc(n) + '">' + (open ? "收起" : "勾選") + '</button></div>' + (open ? chips(n) : '') + '</div>';
   }).join("");
 }
+// 題號區塊改了之後只更新數字和勾選狀態，不重畫整個視窗：重畫會把剛點到的標題欄、按鈕換掉，第一下就像沒反應
+function qselRefresh(root, st, ex){
+  var box = root.querySelector("#ed-qbox"); if(!box) return;
+  var tmp = document.createElement("div"); tmp.innerHTML = examQselHtml(st, ex);
+  var a = box.querySelectorAll("*"), b = tmp.querySelectorAll("*"), same = a.length === b.length;
+  for(var i = 0; same && i < a.length; i++) if(a[i].tagName !== b[i].tagName) same = false;
+  if(!same){ box.innerHTML = tmp.innerHTML; return; }
+  for(i = 0; i < a.length; i++){
+    if(a[i].getAttribute("style") !== b[i].getAttribute("style")) a[i].setAttribute("style", b[i].getAttribute("style") || "");
+    if(a[i].tagName === "INPUT"){ if(a[i].type === "text" && a[i] !== document.activeElement) a[i].value = b[i].value; }
+    else if(!a[i].children.length && a[i].textContent !== b[i].textContent) a[i].textContent = b[i].textContent;
+  }
+}
 function examProjectOptions(selected){
   var all = S.allProjects || {}, lm = S.plat.lessonMap || {};
   return Object.keys(all).filter(function(pid){ return (all[pid].quiz || 0) > 0; }).map(function(pid){
@@ -6884,7 +6941,7 @@ function examEditorHtml(st){
     '<label>限時作答（分鐘，0＝不限時）</label><input type="number" id="ed-exmin" min="0" max="300" value="' + (ex.minutes || 0) + '" style="width:100px;"><span class="note">　學生按「開始作答」才開始倒數，時間到自動交卷</span>' +
     '<label>作答模式</label><select id="ed-exmode"><option value="test"' + (ex.mode !== "practice" ? " selected" : "") + '>測驗模式（交卷後才知道對錯）</option><option value="practice"' + (ex.mode === "practice" ? " selected" : "") + '>練習模式（填完立刻顯示對錯）</option></select>' +
     '<label>出給誰</label><label style="display:flex;align-items:center;gap:6px;margin:0 0 6px;font-weight:600;"><input type="checkbox" id="ed-exall"' + (all ? " checked" : "") + '> 全班</label>' +
-    '<div id="ed-exwho" style="' + (all ? "display:none;" : "") + '">' + (EXAM_ROSTER.length ? EXAM_ROSTER.map(function(n){ return '<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;font-weight:400;"><input type="checkbox" class="ed-exn" value="' + esc(n) + '"' + (ex.assignees && ex.assignees.indexOf(n) !== -1 ? " checked" : "") + '> ' + esc(n) + '</label>'; }).join("") : '<span class="note">班級名單是空的，先到「名單與帳號」貼上名單。</span>') + '</div>' + examQselHtml(st, ex) + '</div>';
+    '<div id="ed-exwho" style="' + (all ? "display:none;" : "") + '">' + (EXAM_ROSTER.length ? EXAM_ROSTER.map(function(n){ return '<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 10px 2px 0;font-weight:400;"><input type="checkbox" class="ed-exn" value="' + esc(n) + '"' + (ex.assignees && ex.assignees.indexOf(n) !== -1 ? " checked" : "") + '> ' + esc(n) + '</label>'; }).join("") : '<span class="note">班級名單是空的，先到「名單與帳號」貼上名單。</span>') + '</div><div id="ed-qbox">' + examQselHtml(st, ex) + '</div></div>';
 }
 function openItemEditor(it, day, done, preset){
   var d = document.getElementById("hwed"), st = it ? JSON.parse(JSON.stringify(it)) : Object.assign({ kind: "hw", day: day, title: "", body: "", progress: "", links: [], files: [], due: day + "T23:59", publishAt: null }, preset ? JSON.parse(JSON.stringify(preset)) : {});
@@ -6978,7 +7035,7 @@ function openItemEditor(it, day, done, preset){
   };
   d.onchange = async function(e){
     if(e.target.id === "ed-kind" || e.target.id === "ed-proj" || e.target.name === "ed-qmode"){ sync(); draw(); return; }
-    if(e.target.id === "ed-qdef" || (e.target.classList && e.target.classList.contains("ed-qper"))){ setTimeout(function(){ if(document.getElementById("ed-kind")){ sync(); draw(); } }, 0); return; }
+    if(e.target.id === "ed-qdef" || (e.target.classList && e.target.classList.contains("ed-qper"))){ setTimeout(function(){ if(document.getElementById("ed-kind") && st.kind === "exam"){ sync(); qselRefresh(d, st, st.exam || {}); } }, 0); return; }
     if(e.target.id === "ed-exall"){ var w = document.getElementById("ed-exwho"); if(w) w.style.display = e.target.checked ? "none" : ""; return; }
     if(e.target.id !== "ed-file") return;
     var fs = Array.prototype.slice.call(e.target.files); e.target.value = ""; sync();
@@ -7359,7 +7416,7 @@ function openHelp(){
 function goHomeForTour(){ var h = document.getElementById("navhome"); if(h) h.click(); setTimeout(function(){ startTour(0); }, 400); }
 function onboardHtml(){
   var m = S.plat.meta || {}, html = '';
-  if(S.packOffer) html += '<div class="panel" style="background:#E7F2EC;border-color:#BFDCCB;"><b>📦 要加入《學華語向前走》的現成教材嗎？</b><div class="note" style="margin:4px 0 8px;">第一冊第 ' + (S.packLessons || []).join('、') + ' 課，已經整理好生詞、語法、課文（含注音）和練習題。用別的課本的話選「不用」，之後隨時可以自己建立教材。</div><div class="tools"><button class="btn sm primary" data-ob="packyes">加入</button><button class="btn sm" data-ob="packno">不用</button></div></div>';
+  if(S.packOffer) html += '<div class="panel" style="background:#E7F2EC;border-color:#BFDCCB;"><b>📦 要加入《學華語向前走》的現成教材嗎？</b><div class="note" style="margin:4px 0 8px;">' + esc(S.packLessons || "") + '已經整理好生詞、語法、課文（含注音）和練習題。用別的課本的話選「不用」，之後隨時可以自己建立教材。</div><div class="tools"><button class="btn sm primary" data-ob="packyes">加入</button><button class="btn sm" data-ob="packno">不用</button></div></div>';
   if(!m.tourDone) html += '<div class="panel" style="background:#FFF6DC;border-color:#EBD79B;"><b>👋 第一次使用？花 1 分鐘認識平台吧</b><div class="note" style="margin:4px 0 8px;">我會一步一步指給你看每個按鈕是做什麼的，之後隨時可以在右上角名字 → ❓ 新手說明 再看。</div><div class="tools"><button class="btn sm primary" data-ob="tour">開始導覽</button><button class="btn sm" data-ob="tournot">不用了</button><button class="btn sm ghost" data-ob="help">❓ 看操作說明</button></div></div>';
   if(m.onboardDone) return html;
   var steps = [
@@ -7374,9 +7431,10 @@ function onboardHtml(){
 }
 async function runPackAdd(){
   PROG.show("正在加入現成教材", "準備中…請不要關閉這個視窗");
-  try{ await syncLessonIndex(); }
-  catch(e){ console.warn("packadd", e); PROG.fail("加入教材時發生錯誤（" + ((e && e.message) || "網路或權限問題") + "）。你的資料沒有被刪除，可以再試一次。", runPackAdd); return; }
-  PROG.set(1, 1, "完成了"); setTimeout(function(){ PROG.hide(); toast("教材加入完成！到「教材」就能看到"); render(); }, 500);
+  S.packMsg = ""; S.packManual = true;
+  try{ await syncLessonIndex(); S.packManual = false; }
+  catch(e){ S.packManual = false; console.warn("packadd", e); PROG.fail("加入教材時發生錯誤（" + ((e && e.message) || "網路或權限問題") + "）。你的資料沒有被刪除，可以再試一次。", runPackAdd); return; }
+  PROG.set(1, 1, "完成了"); setTimeout(function(){ PROG.hide(); toast(S.packMsg || "教材加入完成！到「教材」就能看到"); render(); }, 500);
 }
 async function onboardAct(a){
   var base = "teacherPlatform/" + S.teacher.id + "/meta/";
@@ -7569,7 +7627,7 @@ async function renderGrades(){
   });
   var groups = Object.keys(byPid).map(function(k){ return byPid[k]; }).sort(function(a, b){ return b.last.localeCompare(a.last); });
   var html = recTabsHtml("grades") + '<div class="head-row"><div style="flex:1;"><h2>📊 跨班成績</h2><div class="note">' + (S.recScope && S.recScope !== "?" ? '<b style="color:var(--ink);">' + esc(recScopeName()) + '</b>　<a href="#" id="gr-all">看全部</a>　' : '') + '同一份考卷派給不同班時，在這裡比較各班的表現。考卷會依它用的測驗自動歸在一起。</div></div></div>';
-  if(!groups.length) html += '<div class="panel"><p class="note" style="margin:0;">還沒有線上考卷。到班級頁「📝 測驗與作業」›「＋ 公布作業／考卷」，類型選「線上考卷」。</p></div>';
+  if(!groups.length) html += '<div class="panel"><p class="note" style="margin:0;">還沒有線上考卷。到班級頁「📝 測驗與作業」›「＋ 公布作業／考卷」，選「線上考卷」。</p></div>';
   groups.forEach(function(g){
     var lk = (S.plat.lessonMap || {})[g.pid], wl = Object.keys(g.wrong).map(function(t){ return { t: t, n: g.wrong[t] }; }).sort(function(a, b){ return b.n - a.n; }).slice(0, 5);
     html += '<div class="panel" style="overflow-x:auto;"><h3>' + esc(g.title) + (lk && (S.plat.lessons || {})[lk] ? '　<span class="note">' + esc(lessonTitle(lk)) + '</span>' : '') + '</h3><table class="hw-table"><thead><tr><th>班級</th><th>考卷</th><th>日期</th><th>交卷</th><th>平均</th><th>最高</th><th>最低</th><th></th></tr></thead><tbody>' +
@@ -7588,12 +7646,17 @@ async function renderGrades(){
 var CTABS = [["progress", "📈 進度"], ["tests", "📝 測驗與作業"], ["students", "👥 學生"], ["tools", "⚙️ 班級工具與設定"]];
 function classSlots(sel){ var m = schedMap(); return Object.keys(m).map(function(k){ return Object.assign({ id: k }, m[k]); }).filter(function(x){ return !x.resched && x.s === sel.s && x.t === sel.t && x.c === sel.c; }); }
 // 這個班每一課的狀態：上過的日期（上課時自動記錄＋課表上排了這一課的日子）、目前進度、預定日期
+// 這堂課結束了沒：今天的課要過了下課時間（沒填就看上課時間）才算上過
+function slotOver(x){
+  var n = new Date(), d = ymd(n); if(x.date !== d) return x.date < d;
+  var t = x.end || x.start; return !t || pad2(n.getHours()) + ":" + pad2(n.getMinutes()) >= t;
+}
 function classProgress(cls, sel){
-  var pg = cls.progress || {}, done = pg.done || {}, taught = {}, plan = {}, today = ymd(new Date());
+  var pg = cls.progress || {}, done = pg.done || {}, taught = {}, plan = {};
   Object.keys(pg.taught || {}).forEach(function(k){ taught[k] = Object.keys(pg.taught[k] || {}); });
   classSlots(sel).forEach(function(x){
     if(!x.lesson || !x.date) return;
-    if(x.date <= today){ var a = taught[x.lesson] = taught[x.lesson] || []; if(a.indexOf(x.date) < 0) a.push(x.date); }
+    if(slotOver(x)){ var a = taught[x.lesson] = taught[x.lesson] || []; if(a.indexOf(x.date) < 0) a.push(x.date); }
     else (plan[x.lesson] = plan[x.lesson] || []).push(x.date);
   });
   var keys = lessonKeys(cls), cur = pg.cur && keys.indexOf(pg.cur) >= 0 && !done[pg.cur] ? pg.cur : null;
@@ -7875,7 +7938,7 @@ async function fillClassTests(cls){
   W.items.forEach(function(it){ var k = itemLesson(it); (groups[k] = groups[k] || []).push(it); });
   var gk = order.filter(function(k){ return groups[k]; }); Object.keys(groups).forEach(function(k){ if(k && gk.indexOf(k) < 0) gk.push(k); }); if(groups[""]) gk.push("");
   gk.reverse();   // 最新的課次在上面
-  var html = '<div class="tools" style="margin-bottom:12px;"><button class="btn primary" data-ct="new">＋ 公布作業／考卷</button><button class="btn" data-ct="summary">學期總表</button><button class="btn" data-ct="board">聯絡簿</button></div>';
+  var html = '<div class="tools" style="margin-bottom:12px;">' + mnuHtml('<span class="btn primary">＋ 公布作業／考卷 ▾</span>', "公布作業或線上考卷", [['data-ct="new"', "📝 作業", "學生拍照或打字繳交"], ['data-ct="newexam"', "📄 線上考卷", "用課次裡的測驗出題，自動算分"]]) + '<button class="btn" data-ct="summary">學期總表</button><button class="btn" data-ct="board">聯絡簿</button></div>';
   var body = gk.map(function(k){
     var list = groups[k].sort(function(a, b){ return itemDay(b).localeCompare(itemDay(a)); });
     return '<div class="panel"><h3>' + (k ? esc(lessonTitle(k)) : '其他（沒有對應到課次）') + '</h3>' + list.map(function(it){
@@ -7893,6 +7956,7 @@ async function fillClassTests(cls){
   box.onclick = function(e){
     var b = e.target.closest("[data-ct]"); if(!b) return; var a = b.dataset.ct;
     if(a === "new"){ S.hw = { view: "new" }; render(); }
+    else if(a === "newexam"){ if(!needOwner()) return; S.hwv = S.hwv || {}; S.hwv.day = ymd(new Date()); S.hwv.month = S.hwv.day.slice(0, 7); S.hw = { view: "list", add: "exam" }; render(); }
     else if(a === "summary"){ S.hw = { view: "summary" }; render(); }
     else if(a === "board"){ S.hw = { view: "list" }; render(); }
     else if(a === "open"){ var it = W.items.filter(function(x){ return x.id === b.dataset.id; })[0]; if(!it) return; if(it.kind === "exam"){ S.testOpen = S.testOpen === it.id ? null : it.id; fillClassTests(cls); } else { S.hw = { view: "item", id: it.id }; render(); } }
@@ -8259,8 +8323,9 @@ async function gameCtx(){
   var keys = lessonKeys(cls).filter(function(k){ return !isUnit(k); });
   var lessons = keys.map(function(k){ return { key: k, title: lessonTitle(k), short: lessonTitle(k).replace(/^.*?(第 \d+ 課)/, "$1"), words: gameWords(k) }; }).filter(function(l){ return l.words.length; });
   var selK = []; (G.ls || []).forEach(function(k){ var l = (S.plat.lessons || {})[k]; (l && l.unit ? (l.members || []) : [k]).forEach(function(m){ if(selK.indexOf(m) < 0) selK.push(m); }); });
+  var taught = null; if(sel && cls){ var pr = classProgress(cls, sel); taught = keys.filter(function(k){ var x = pr.st[k]; return x && (x.dates.length || x.manualDone); }); }   // 這個班上過的課：遊戲的預設範圍只往前納入這些
   var roster = []; if(sel && cls){ try{ var r = await fbGet(hwBase(S.teacher.id, sel.c) + "/roster"); roster = Array.isArray(r) ? r.filter(Boolean) : (r ? Object.keys(r).map(function(k){ return r[k]; }) : []); }catch(e){} }
-  return { t: S.teacher.id, game: G.game, cls: sel && cls ? { c: sel.c, s: sel.s, tm: sel.t, name: cls.name } : null, roster: roster, lessons: lessons, recent: selK[0] || null, sel: selK, selExplicit: selK.length > 1 };
+  return { t: S.teacher.id, game: G.game, cls: sel && cls ? { c: sel.c, s: sel.s, tm: sel.t, name: cls.name } : null, roster: roster, lessons: lessons, taught: taught, recent: selK[0] || null, sel: selK, selExplicit: selK.length > 1 };
 }
 window.addEventListener("message", async function(e){
   var d = e.data; if(!d || !d.mmGame || !S.teacher) return;
@@ -9362,11 +9427,12 @@ async function openClassQsel(pid){
   var st = { _qpick: null }, ex = { pid: pid, assignees: null, qsel: cur ? JSON.parse(JSON.stringify(cur)) : null };
   function sync(){ ex.qsel = qselRead(ex.qsel, list, d); }
   function draw(){
-    d.innerHTML = '<form method="dialog" onsubmit="return false;" class="rec-form"><h3>🎯 選題：' + esc(title) + '</h3><p class="note" style="margin:0 0 6px;">這份通用教材維持全部題目。選了「<b>全班同一組題目</b>」：這個班上課時只會出勾選的題目（沒勾的隱藏，學生看不到、也不計分），學生自己練習時也一樣。選了「<b>每位學生各自不同</b>」：只對學生<b>自己練習</b>有效，上課時全班仍是全部題目。</p>' + examQselHtml(st, ex) + '<div class="row"><button type="button" class="btn" data-e="cancel">取消</button><button type="button" class="btn primary" data-e="save">儲存</button></div></form>';
+    d.innerHTML = '<form method="dialog" onsubmit="return false;" class="rec-form"><h3>🎯 選題：' + esc(title) + '</h3><p class="note" style="margin:0 0 6px;">這份通用教材維持全部題目。選了「<b>全班同一組題目</b>」：這個班上課時只會出勾選的題目（沒勾的隱藏，學生看不到、也不計分），學生自己練習時也一樣。選了「<b>每位學生各自不同</b>」：只對學生<b>自己練習</b>有效，上課時全班仍是全部題目。</p><div id="ed-qbox">' + examQselHtml(st, ex) + '</div><div class="row"><button type="button" class="btn" data-e="cancel">取消</button><button type="button" class="btn primary" data-e="save">儲存</button></div></form>';
   }
   draw();
   d.onchange = function(e){
-    if(e.target.name === "ed-qmode" || e.target.id === "ed-qdef" || (e.target.classList && e.target.classList.contains("ed-qper"))){ setTimeout(function(){ if(!d.open) return; sync(); draw(); }, 0); }
+    if(e.target.name === "ed-qmode"){ setTimeout(function(){ if(!d.open) return; sync(); draw(); }, 0); }
+    else if(e.target.id === "ed-qdef" || (e.target.classList && e.target.classList.contains("ed-qper"))){ setTimeout(function(){ if(!d.open) return; sync(); qselRefresh(d, st, ex); }, 0); }
   };
   d.onclick = async function(e){
     var b = e.target.closest("[data-e]"); if(!b) return; var a = b.dataset.e; sync();

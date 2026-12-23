@@ -1684,7 +1684,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   body.embed .topbar > .timer-floating-widget{ padding:1px 4px 1px 10px; transform-origin:left center; }
   body.embed .topbar > .timer-floating-widget .timer-ctrl-btn{ width:24px; height:24px; font-size:13px; }
   /* ===== 備課版面＋上課模式（平台裡的簡報）：左邊只放小縮圖的窄欄，投影片和工具多出空間；上課模式另外把會改內容的按鈕收起來，只留縮圖（點一下切頁、拖曳換順序）和「整理檢視」 ===== */
-  body.embed.kind-slides .layout:not(.sidebar-collapsed):not(.sidebar-narrow){ grid-template-columns:166px 1fr !important; }
+  body.embed.kind-slides:not(.focus) .layout:not(.sidebar-collapsed):not(.sidebar-narrow){ grid-template-columns:166px 1fr !important; }
   body.embed.kind-slides .layout:not(.sidebar-collapsed):not(.sidebar-narrow) .sidebar-resizer{ display:none; }
   body.embed.kind-slides .layout:not(.sidebar-collapsed):not(.sidebar-narrow) .sidebar{ padding:10px 8px; }
   body.embed.kind-slides .sidebar-collapse-label{ display:none; }
@@ -21665,6 +21665,9 @@ window.mmTA = (function(){
     var data = snap.exists() ? snap.val() : null;
     libBaseRev = (data && Number(data.__rev)) || 0;   // 記下讀進來的雲端版號（存檔時用來確認沒有被別的分頁改過）
     libStripSys(data);
+    // 雲端不會存「空的」項目：有教材但還沒有資料夾（或只剩資料夾）都不是空帳號，不能用預設範例蓋掉
+    if(data && data.projects && !data.folders) data.folders = {};
+    if(data && data.folders && !data.projects) data.projects = {};
     if(!data || !data.folders || !data.projects){
       data = freshDefaultFS();
       try{ await set(ref(db, base), data); }catch(e){} libSent = null;
