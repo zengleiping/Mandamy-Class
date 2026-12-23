@@ -32,8 +32,9 @@
   function lessonsSel(){ var L = G.cfg.lessons || {}; return G.ctx.lessons.map(function(l){ return Object.assign({}, l, { words: visWords(l), pct: Number(L[l.key]) || 0 }); }).filter(function(l){ return l.pct > 0 && l.words.length; }); }
   function poolFor(seed){ return MG.applyTr(MG.buildPool(lessonsSel().map(cloneLesson), G.cfg.sample, seed || 1, G.cfg.cap), G.trStore); }
   function cloneLesson(l){ return Object.assign({}, l, { words: l.words.map(function(w){ return Object.assign({}, w, { tr: Object.assign({}, w.tr) }); }) }); }
-  function presetFrom(key){
+  function presetFrom(key, only){   // only：哪些前面的課可以納入（老師自己按「套用」時不限制）
     var keys = G.ctx.lessons.map(function(l){ return l.key; }), i = keys.indexOf(key); if(i < 0) return;
+    if(only){ keys = keys.slice(0, i).filter(function(k){ return only(k); }).concat(key); i = keys.length - 1; }
     var steps = [100, 80, 60, 40, 20], L = {};
     for(var j = 0; j < steps.length && i - j >= 0; j++) L[keys[i - j]] = steps[j];
     G.cfg.lessons = L;
@@ -468,7 +469,11 @@
     var keys = ctx.lessons.map(function(l){ return l.key; });
     Object.keys(G.cfg.lessons || {}).forEach(function(k){ if(keys.indexOf(k) < 0) delete G.cfg.lessons[k]; });
     if(ctx.sel && ctx.sel.length && ctx.selExplicit){ G.cfg.lessons = {}; ctx.sel.forEach(function(k){ if(keys.indexOf(k) >= 0) G.cfg.lessons[k] = 100; }); }
-    if(!Object.keys(G.cfg.lessons).length && keys.length) presetFrom(ctx.recent && keys.indexOf(ctx.recent) >= 0 ? ctx.recent : keys[keys.length - 1]);
+    if(!Object.keys(G.cfg.lessons).length && keys.length) {
+      // 預設只往前納入這個班上過的課；沒有指定班級時不知道上過哪些，只在同一本教材裡往前
+      var bookOf = function(k){ k = String(k); return k.indexOf("~") < 0 ? "" : k.split("~")[0]; }, base = ctx.recent && keys.indexOf(ctx.recent) >= 0 ? ctx.recent : keys[keys.length - 1];
+      presetFrom(base, function(k){ return ctx.taught ? ctx.taught.indexOf(k) >= 0 : bookOf(k) === bookOf(base); });
+    }
     if(ctx.t){ G.trStore = await MG.fb.get("teacherPlatform/" + ctx.t + "/gameTr").catch(function(){ return null; }) || {}; }
     viewSetup();
   }
