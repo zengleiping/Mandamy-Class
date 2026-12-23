@@ -831,7 +831,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261223-1212";
+var MM_BUILD = "20261223-1644";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -2086,6 +2086,12 @@ async function autoAddContentPacks(t, bank){
           added.push({ lesson: pk.lesson, title: proj.title, isProj: true });
         } else if(pk.refresh){
           // 官方更正過的題庫：用新版內容覆蓋同一份（保留原本的資料夾與歸課），之後老師自己改過的不會再被動到（每個包只執行一次）
+          // 老師改過這一份（有 editedAt）：先把舊的備份到「最近刪除」（30 天內可還原），備份失敗就先不更新，下次再試
+          if(Object.keys(have.progress || {}).some(function(k){ return have.progress[k] && have.progress[k].editedAt; })){
+            var bid = proj.id + "_old" + Date.now().toString(36);
+            try{ await fbSet("teacherPlatform/" + t + "/projTrash/" + bid, { proj: Object.assign({}, have, { id: bid, title: (have.title || "") + "（更新前）" }), at: Date.now(), lesson: (S.plat.lessonMap || {})[proj.id] || null }); }
+            catch(eBk){ console.warn("refresh backup", eBk); continue; }
+          }
           proj.folderId = have.folderId || proj.folderId || null; await fbSet("teacherLibraries/" + t + "/projects/" + proj.id, proj);
           added.push({ lesson: pk.lesson, title: proj.title + "（已更新為正式答案）", isProj: true });
         } else if(pk.relocate && pk.book){
