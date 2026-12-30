@@ -17,6 +17,7 @@
       whack: { char: "cat", q: "w2p", lives: 3, speed: 3, seconds: 90, music: "happy" },
       find: { show: "zhzy", ctrl: "teacher", cursor: "lens", tts: true, pts: 10, bonus: 20 },
       cards: { n: 12, back: "num", label: "show", ans: "mc", q: "mix", sec: 20, pts: 10, music: "" },
+      joker: { ver: "vocab", vs: "solo", rounds: 5, sec: 75, lives: 3, music: "happy" },
       live: { scoring: "avg", seconds: 90, stuMusic: true }
     };
   }
@@ -114,7 +115,8 @@
     { id: "match", img: "../icons/act-match.png", t: "配對", d: "詞語和讀音、翻譯或圖片配成一對" },
     { id: "order", e: "👂", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，每輪多一個詞" },
     { id: "cards", e: "🃏", t: "翻卡選題", d: "輪流選一張蓋著的卡，翻開生詞答題，幫小組得分" },
-    { id: "find", e: "🔍", t: "找東西", d: "操控的人看不到目標，照同學說的上下左右前後走" }
+    { id: "find", e: "🔍", t: "找東西", d: "操控的人看不到目標，照同學說的上下左右前後走" },
+    { id: "joker", e: "🤡", t: "小丑牌對戰", d: "湊牌型、選小丑加分，跟同學或別組比分數" }
   ];
   function viewSetup(){
     var c = G.cfg, ctx = G.ctx, m = c.match, b = c.blast, qz = c.quiz, od = c.order;
@@ -176,7 +178,13 @@
       '<label>速度</label>' + seg("whack.speed", wk.speed || 3, [[1, "1 很慢"], [2, "2"], [3, "3"], [4, "4"], [5, "5 很快"]]) +
       '<label>時間</label>' + seg("whack.seconds", wk.seconds == null ? 90 : wk.seconds, [[0, "不限（命用完就結束）"], [60, "60 秒"], [90, "90 秒"], [120, "2 分鐘"], [180, "3 分鐘"]]) +
       '<div class="note" style="margin-top:6px;">上面出一個題目，地洞裡同時冒出 4 隻地鼠，每隻舉著一個答案，點對的那隻。打錯、或讓對的那隻縮回去都會少一條命。可以老師投影試玩、出作業連結讓學生自己玩，也可以開即時多人：個人比分數，開「分組」就是小組比賽（沒設時間時即時多人用 90 秒）。</div></div>';
-    var gameOpts = c.game === "find" ? findOpts : c.game === "whack" ? whackOpts : c.game === "cards" ? cardsOpts : c.game === "quiz" ? quizOpts : c.game === "order" ? orderOpts : c.game === "match" ?
+    var jk = c.joker || {};
+    var jokerOpts = '<div class="mg-opt"><label>版本</label><div>' + seg("joker.ver", jk.ver || "vocab", [["vocab", "生詞版"], ["poker", "原版（撲克牌）"]]) + '<div class="note" style="margin-top:4px;">' + (jk.ver === "poker" ? '一般撲克牌：湊對子、順子、同花、葫蘆…，不會用到生詞。' : '每個生詞有詞語、讀音、翻譯、圖片四張牌，把同一個生詞的牌湊成對子、三條、葫蘆、四條；湊錯就是 0 分。沒有圖片的詞就少一張牌。') + '</div></div>' +
+      '<label>怎麼對戰</label><div>' + seg("joker.vs", jk.vs || "solo", [["solo", "兩人一組（一對一）"], ["team", "小組對小組"]]) + '<div class="note" style="margin-top:4px;">' + (jk.vs === "team" ? '一組共用一副手牌，組員輪流出牌，其他人可以點牌給建議。在等待室分組，沒分好的話開始時會自動分。' : '每回合自動配對、換對手；人數是單數時，落單的那位跟電腦打。') + '</div></div>' +
+      '<label>幾回合</label>' + seg("joker.rounds", jk.rounds || 5, [[3, "3"], [5, "5"], [7, "7"]]) + '<label>每回合幾秒</label>' + seg("joker.sec", jk.sec || 75, [[45, "45 秒"], [60, "60 秒"], [75, "75 秒"], [90, "90 秒"], [120, "2 分鐘"]]) +
+      '<label>生命</label><div>' + seg("joker.lives", jk.lives == null ? 3 : jk.lives, [[2, "2 條"], [3, "3 條"], [5, "5 條"], [0, "不淘汰"]]) + '<div class="note" style="margin-top:4px;">輸一回合少一條命。命用完還是可以繼續玩，跟電腦練習，但不算輸贏。</div></div>' +
+      '<div class="note" style="margin-top:6px;">只有即時多人。每回合先從三張小丑選一張（每個人看到的不一樣），小丑會一直幫忙加分；接著兩邊拿到一樣的牌，限時出牌 3 次、換牌 2 次，分數＝籌碼 × 倍率，低的那邊少一條命。打完回合數，或只剩一個人（組）還有命就結束。排名：贏一場 100 分、平手 50 分，同分比總分。老師的畫面投影全班的對戰狀況，可以加時間或直接到下一步；老師的畫面要一直開著。</div></div>';
+    var gameOpts = c.game === "joker" ? jokerOpts : c.game === "find" ? findOpts : c.game === "whack" ? whackOpts : c.game === "cards" ? cardsOpts : c.game === "quiz" ? quizOpts : c.game === "order" ? orderOpts : c.game === "match" ?
       '<div class="mg-opt"><label>模式</label>' + seg("match.mode", m.mode, [["speed", "比速度：全部配完"], ["timed", "限時：時間內配越多越好"]]) +
       '' + (m.mode === "timed" ? '<label>時間</label><span><input type="number" class="mg-num" min="15" max="600" step="5" data-num="match.seconds" value="' + m.seconds + '"> 秒</span>' : '') +
       '<label>配對方式</label>' + seg("match.pair", m.pair, [["p", "詞語 ↔ 拼音"], ["t", "詞語 ↔ 翻譯"], ["pt", "詞語 ↔ 拼音＋翻譯"], ["i", "詞語 ↔ 圖片"]]) +
@@ -205,14 +213,14 @@
     app.innerHTML = '<div class="mg-wrap mg-setup"><div id="lv-resume"></div>' +
       '<div class="mg-pick" role="group" aria-label="換遊戲">' + SETUP_GAMES.map(function(g){ return '<button class="mg-pk' + (g.id === c.game ? " on" : "") + '" data-game="' + g.id + '">' + (g.img ? '<img src="' + g.img + '" alt="">' : '<span>' + g.e + '</span>') + g.t + '</button>'; }).join("") + '</div>' +
       '<div class="mg-head"><h2>' + MG.esc(info.t) + '</h2><span class="note">' + info.d + '</span></div>' +
-      (c.game === "find" ? '' : '<details class="mg-panel mg-fold" data-ui="scope"' + open("scope", !sum) + '><summary><h3>出題範圍</h3><span class="mg-sumtx">' + (sum ? used.join("、") + '　<b>共 ' + sum + ' 個生詞</b>' : '<b>還沒選，請勾選課次</b>') + '</span><span class="mg-chg">' + (sum ? '改課次' : '選課次') + '</span></summary>' +
+      (MG.noWords(c) ? '' : '<details class="mg-panel mg-fold" data-ui="scope"' + open("scope", !sum) + '><summary><h3>出題範圍</h3><span class="mg-sumtx">' + (sum ? used.join("、") + '　<b>共 ' + sum + ' 個生詞</b>' : '<b>還沒選，請勾選課次</b>') + '</span><span class="mg-chg">' + (sum ? '改課次' : '選課次') + '</span></summary>' +
       (rows ? '<div class="sc-list"><div class="sc-row head"><span></span><span>課次</span><span class="n">生詞</span><span>抽幾成</span><span></span></div>' + rows + '</div>' : '<p class="note">這個班的教材還沒有生詞。</p>') +
       (hasSupp ? '<label class="mg-row" style="margin-top:10px;cursor:pointer;"><input type="checkbox" data-supp="1"' + (c.supp ? ' checked' : '') + '><b>加入補充生詞</b></label>' : '') +
       '<div class="mg-row" style="margin-top:10px;"><button class="mg-btn sm" id="sc-custom" title="不用教材的生詞，自己輸入想考的詞語">✏️ 自己輸入生詞</button><button class="mg-btn sm ghost" id="sc-clear">全部不勾</button></div>' +
       '<div class="mg-row" style="margin-top:10px;"><span class="note">複習用：從</span><select class="mg-sel" id="sc-rec" style="max-width:260px;">' + recOpts + '</select><span class="note">往前五課，越舊抽越少（100%、80%…20%）</span><button class="mg-btn sm" id="sc-preset">套用</button></div>' +
       '<div class="mg-opt" style="margin-top:12px;"><label>一局最多</label><div>' + seg("cap", c.cap, [[10, "10 個"], [20, "20 個"], [30, "30 個"], [50, "50 個"], [0, "不限"]]) + '</div><label>怎麼抽</label><div>' + seg("sample", c.sample, [["fixed", "照課本順序"], ["random", "隨機（每次不一樣）"]]) + '</div></div></details>') +
       '<div class="mg-panel"><h3>設定</h3>' + gameOpts +
-      (c.game === "find" ? '' : '<div class="mg-opt mg-lang"><label>讀音</label><div>' + seg("phon", c.phon || "zy", [["zy", "注音"], ["py", "拼音"], ["both", "注音＋拼音"]]) + '</div><label>翻譯語言</label><div class="mg-row"><select class="mg-sel" id="lang">' + langOpts + '</select><button class="mg-btn sm" id="tr-edit">檢查／修改翻譯、拼音、圖片</button><span class="note" id="tr-miss"></span></div></div>') + '</div>' +
+      (MG.noWords(c) ? '' : '<div class="mg-opt mg-lang"><label>讀音</label><div>' + seg("phon", c.phon || "zy", [["zy", "注音"], ["py", "拼音"], ["both", "注音＋拼音"]]) + '</div><label>翻譯語言</label><div class="mg-row"><select class="mg-sel" id="lang">' + langOpts + '</select><button class="mg-btn sm" id="tr-edit">檢查／修改翻譯、拼音、圖片</button><span class="note" id="tr-miss"></span></div></div>') + '</div>' +
       (rule ? '<details class="mg-panel mg-fold" data-ui="rule"' + open("rule", false) + '><summary><h3>怎麼玩、怎麼計分</h3></summary><p class="note" style="margin:0;">' + rule + '</p></details>' : '') +
       '<details class="mg-panel mg-fold" data-ui="look"' + open("look", false) + '><summary><h3>' + (hasTheme ? "背景和音樂" : "音樂") + '</h3><span class="mg-sumtx">' + (hasTheme ? MG.esc((MG.THEMES[gm.theme] || {}).name || "") + '、' : '') + (gm.music ? '音樂：' + MG.esc((MG.MUSIC[gm.music] || {}).name || "") : '沒有音樂') + '</span></summary>' + lookOpts + '</details>' +
       '<div class="mg-start"><button class="mg-btn big primary" id="go-live" title="學生用手機或電腦輸入房間代碼（或掃 QR code）加入">即時多人遊戲</button>' +
@@ -260,10 +268,10 @@
     };
   }
   // 這個設定的題目需要翻譯／圖片嗎（綜合題型沒有翻譯的詞會自動跳過，所以不強迫）
-  function needTr(c){ var g = c.game, q = (c[g] || {}).q; return g === "match" ? c.match.pair !== "p" : g === "blast" ? (q === "w2t" || q === "t2w") && c.blast.input !== "type" : g === "quiz" ? (q === "w2t" || q === "t2w" || q === "a2t") : g === "cards" ? (c.cards.ans !== "oral" && q === "w2t") : g === "whack" ? (q === "w2t" || q === "t2w" || q === "a2t") : false; }
+  function needTr(c){ if(c.game === "joker") return !MG.noWords(c); var g = c.game, q = (c[g] || {}).q; return g === "match" ? c.match.pair !== "p" : g === "blast" ? (q === "w2t" || q === "t2w") && c.blast.input !== "type" : g === "quiz" ? (q === "w2t" || q === "t2w" || q === "a2t") : g === "cards" ? (c.cards.ans !== "oral" && q === "w2t") : g === "whack" ? (q === "w2t" || q === "t2w" || q === "a2t") : false; }
   function needPic(c){ var g = c.game, q = (c[g] || {}).q; return g === "match" ? c.match.pair === "i" : g === "blast" ? (q === "w2i" || q === "i2w") && c.blast.input !== "type" : g === "quiz" ? (q === "w2i" || q === "i2w") : g === "whack" ? (q === "a2i" || q === "i2w" || q === "w2i") : false; }
   function checkPool(){
-    if(G.cfg.game === "find") return true;
+    if(MG.noWords(G.cfg)) return true;
     var pool = poolFor(1);
     if(!pool.length){ MG.toast("請先在「出題範圍」勾選課次"); return false; }
     var need = G.cfg.game === "order" ? Math.max(MG.GAME_INFO.order.need, Number(G.cfg.order.start) || 2) : MG.GAME_INFO[G.cfg.game].need;
