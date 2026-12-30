@@ -153,9 +153,10 @@
     return mv;
   }
 
-  // ---------- 圖：老師提供的圖放在 games/joker/（小丑用代號，例如 smile.png；人頭牌 j.png、q.png、k.png），放好後把代號加進 ART；還沒有圖的先用表情符號 ----------
-  var ART = {};
-  function art(id){ return ART[id] ? '<img src="joker/' + id + '.png" alt="" draggable="false">' : ''; }
+  // ---------- 圖：老師提供的圖放在 games/joker/（小丑用代號，例如 smile.jpg；人頭牌 j.jpg、q.jpg、k.jpg），放好後把代號加進 ART；沒有圖的用表情符號 ----------
+  var ART = {}; (Object.keys(JK).join(" ") + " j q k").split(" ").forEach(function(id){ ART[id] = 1; });
+  function preload(P){ Object.keys(JK).forEach(function(id){ if(!JK[id].v || JK[id].v === P.ver) new Image().src = "joker/" + id + ".jpg"; }); if(P.ver === "poker") ["j", "q", "k"].forEach(function(id){ new Image().src = "joker/" + id + ".jpg"; }); }
+  function art(id){ return ART[id] ? '<img src="joker/' + id + '.jpg" alt="" draggable="false">' : ''; }
   function jkArt(id){ return art(id) || '<i>' + JK[id].p + '</i>'; }
   function jkCard(id, attr, cls){ var j = JK[id]; return '<button type="button" class="jk-j ' + (cls || "") + '" ' + (attr || "") + ' style="--c:' + j.c + '"><span class="ar">' + jkArt(id) + '</span><b>' + j.n + '</b><span class="ds">' + j.d + '<small>' + j.e + '</small></span></button>'; }
   function jkMini(ids){ return ids.map(function(id){ var j = JK[id]; return '<button type="button" class="jk-mn" data-jk="' + id + '" style="--c:' + j.c + '" aria-label="' + j.n + '"><span class="ar">' + jkArt(id) + '</span></button>'; }).join(""); }
@@ -164,7 +165,7 @@
   function cardIn(P, c){
     if(P.ver === "poker"){
       var s = SUITS[c.s], r = rankTx(c.n), pic = { J: "j", Q: "q", K: "k" }[r];
-      return '<span class="cn ' + s[2] + '">' + r + '<i>' + s[0] + '</i></span>' + (pic && ART[pic] ? '<span class="ct">' + art(pic) + '</span>' : '<span class="ct big ' + s[2] + '">' + s[0] + '</span>');
+      return '<span class="cn ' + s[2] + '">' + r + '<i>' + s[0] + '</i></span>' + (pic && ART[pic] ? '<span class="ct pic">' + art(pic) + '</span>' : '<span class="ct big ' + s[2] + '">' + s[0] + '</span>');
     }
     return '<span class="kt k-' + c.k + '">' + KINDS[c.k][0] + '</span><span class="ct k-' + c.k + '"><span class="tx">' + (c.k === "i" ? MG.picHtml(c.v) : '<span class="jf">' + face(c) + '</span>') + '</span></span>';
   }
@@ -307,7 +308,7 @@
       if(s === "bot"){ var v = M.ph === "res" ? [M.res[os] ? M.res[os][1] : 0, 0] : M.ph === "play" ? bot(os) : [0, 0]; return '<div class="sd bot"><span class="nm">🤖 電腦</span><span class="sr">' + (M.ph === "pick" ? "" : v[0]) + '</span></div>'; }
       var x = M.st[s], r = M.ph === "res" && M.res[s], S = M.ph === "play" ? state(s) : null, n = (M.jk[s] || "").split(",").filter(Boolean);
       return '<div class="sd' + (r ? (r[2] > 0 ? " win" : r[2] < 0 ? " lose" : "") : "") + '"><span class="nm">' + (r && r[2] > 0 ? "🏆 " : "") + esc(M.nm[s]) + (out(s) ? ' <em>練習 Practice</em>' : '') + '</span>' + hearts(x[0], C.lives) +
-        '<span class="sr">' + (M.ph === "pick" ? (allVoted(s) ? "✓" : "…") : r ? r[0] : S.tot) + '</span><span class="jk-ms">' + n.map(function(id){ return '<i title="' + JK[id].n + "：" + JK[id].d + '" style="--c:' + JK[id].c + '">' + JK[id].p + '</i>'; }).join("") + '</span>' + (S ? '<small>剩 ' + S.h + ' 次出牌</small>' : '') + '</div>';
+        '<span class="sr">' + (M.ph === "pick" ? (allVoted(s) ? "✓" : "…") : r ? r[0] : S.tot) + '</span><span class="jk-ms">' + n.map(function(id){ return '<i title="' + JK[id].n + "：" + JK[id].d + '" style="--c:' + JK[id].c + '">' + (art(id) || JK[id].p) + '</i>'; }).join("") + '</span>' + (S ? '<small>剩 ' + S.h + ' 次出牌</small>' : '') + '</div>';
     }
     function draw1(){
       if(stopped || !M) return;
@@ -365,6 +366,7 @@
     var M = null, T = null, L = null, J = (api.init && api.init.j) || { r: 0 }, sel = [], unsub = [], subT = "", subL = "", stopped = false, tmr = null, lastKey = "", seenN = -1, lock = 0, sort = "n", hist = null, sgKey = "";
     if(J.mv && !Array.isArray(J.mv)) J.mv = Object.keys(J.mv).map(function(k){ return J.mv[k]; });
     root.innerHTML = '<div class="jk-stu"><div class="mg-loading">準備中… Getting ready…</div></div>';
+    preload(P);
     var el = root.querySelector(".jk-stu"); window.scrollTo(0, 0);
     function me(){ return M ? (team ? (M.tm || {})[uid] : uid) : ""; }
     function save(){ var x = (M.st || {})[uid] || []; api.writeScore({ s: x[5] || 0, c: x[7] || 0, w: x[8] || 0, rt: 0, n: (x[7] || 0) + (x[8] || 0), j: J }); }
