@@ -17,6 +17,7 @@
       whack: { char: "cat", q: "w2p", lives: 3, speed: 3, seconds: 90, music: "happy" },
       find: { show: "zhzy", ctrl: "teacher", cursor: "lens", tts: true, pts: 10, bonus: 20 },
       cards: { n: 12, back: "num", label: "show", ans: "mc", q: "mix", sec: 20, pts: 10, music: "" },
+      avalon: { roles: "base", tables: 0, talk: 120, say: 3, music: "" },
       joker: { ver: "vocab", vs: "solo", rounds: 5, sec: 75, lives: 3, music: "happy" },
       live: { scoring: "avg", seconds: 90, stuMusic: true }
     };
@@ -116,7 +117,8 @@
     { id: "order", e: "👂", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，每輪多一個詞" },
     { id: "cards", e: "🃏", t: "翻卡選題", d: "輪流選一張蓋著的卡，翻開生詞答題，幫小組得分" },
     { id: "find", e: "🔍", t: "找東西", d: "操控的人看不到目標，照同學說的上下左右前後走" },
-    { id: "joker", img: "joker/menu.png", t: "小丑牌對戰", d: "湊牌型、選小丑加分；一個人跟電腦打，或跟同學、別組比" }
+    { id: "joker", img: "joker/menu.png", t: "小丑牌對戰", d: "湊牌型、選小丑加分；一個人跟電腦打，或跟同學、別組比" },
+    { id: "avalon", e: "🏰", t: "阿瓦隆", d: "每人一個祕密身分，討論、投票，找出誰是壞人；練口說" }
   ];
   function viewSetup(){
     var c = G.cfg, ctx = G.ctx, m = c.match, b = c.blast, qz = c.quiz, od = c.order;
@@ -183,8 +185,14 @@
       '<label>怎麼對戰</label><div>' + seg("joker.vs", jk.vs || "solo", [["solo", "兩人一組（一對一）"], ["team", "小組對小組"]]) + '<div class="note" style="margin-top:4px;">' + (jk.vs === "team" ? '一組共用一副手牌，組員輪流出牌，其他人可以點牌給建議。在等待室分組，沒分好的話開始時會自動分。' : '每回合自動配對、換對手；人數是單數時，落單的那位跟電腦打。') + '</div></div>' +
       '<label>幾回合</label>' + seg("joker.rounds", jk.rounds || 5, [[3, "3"], [5, "5"], [7, "7"]]) + '<label>每回合幾秒</label>' + seg("joker.sec", jk.sec || 75, [[45, "45 秒"], [60, "60 秒"], [75, "75 秒"], [90, "90 秒"], [120, "2 分鐘"]]) +
       '<label>生命</label><div>' + seg("joker.lives", jk.lives == null ? 3 : jk.lives, [[2, "2 條"], [3, "3 條"], [5, "5 條"], [0, "不淘汰"]]) + '<div class="note" style="margin-top:4px;">輸一回合少一條命。命用完還是可以繼續玩，跟電腦練習，但不算輸贏。</div></div>' +
-      '<div class="note" style="margin-top:6px;">只有即時多人。每回合先從三張小丑選一張（每個人看到的不一樣），小丑會一直幫忙加分；接著兩邊拿到一樣的牌，限時出牌 3 次、換牌 2 次，分數＝籌碼 × 倍率，低的那邊少一條命。打完回合數，或只剩一個人（組）還有命就結束。排名：贏一場 100 分、平手 50 分，同分比總分。老師的畫面投影全班的對戰狀況，可以加時間或直接到下一步；老師的畫面要一直開著。</div></div>';
-    var gameOpts = c.game === "joker" ? jokerOpts : c.game === "find" ? findOpts : c.game === "whack" ? whackOpts : c.game === "cards" ? cardsOpts : c.game === "quiz" ? quizOpts : c.game === "order" ? orderOpts : c.game === "match" ?
+      '<div class="note" style="margin-top:6px;">每回合先從三張小丑選一張（每個人看到的不一樣），小丑會一直幫忙加分；接著兩邊拿到一樣的牌，限時出牌 3 次、換牌 2 次，分數＝籌碼 × 倍率，低的那邊少一條命。打完回合數，或只剩一個人（組）還有命就結束。排名：贏一場 100 分、平手 50 分，同分比總分。老師的畫面投影全班的對戰狀況，可以加時間或直接到下一步；老師的畫面要一直開著。</div></div>';
+    var av = c.avalon || {};
+    var avalonOpts = '<div class="mg-opt"><label>角色</label><div>' + seg("avalon.roles", av.roles || "base", [["base", "基本：梅林、刺客"], ["pm", "加派西維爾、莫甘娜"], ["all", "全部角色"]]) + '<div class="note" style="margin-top:4px;">第一次玩建議用「基本」。' + (av.roles === "all" ? '7 人以上的桌會多莫德雷德，10 人的桌再多奧伯倫。' : '') + '</div></div>' +
+      '<label>分桌</label><div>' + seg("avalon.tables", av.tables || 0, [[0, "自動"], [1, "全班一桌"], [2, "2 桌"], [3, "3 桌"], [4, "4 桌"], ["grp", "照等待室的分組"]]) + '<div class="note" style="margin-top:4px;">一桌 5～10 個身分。自動：10 人以內一桌，更多就分成 6～8 人左右一桌。全班一桌而且超過 10 人時，兩三個人共用一個身分。不到 5 人會用電腦玩家補滿。' + (av.tables === "grp" ? '要在等待室打開「分組比賽」並分好組。' : '') + '</div></div>' +
+      '<label>討論時間</label>' + seg("avalon.talk", av.talk == null ? 120 : av.talk, [[60, "1 分鐘"], [120, "2 分鐘"], [180, "3 分鐘"], [300, "5 分鐘"], [0, "不限時"]]) +
+      '<label>討論句型</label>' + seg("avalon.say", av.say == null ? 3 : av.say, [[1, "簡單"], [2, "進階"], [3, "都要"], [0, "不顯示"]]) + '<label>句型讀音</label>' + seg("phon", c.phon || "zy", [["zy", "注音"], ["py", "拼音"], ["both", "注音＋拼音"]]) +
+      '<div class="note" style="margin-top:6px;">每個人有一個祕密身分，按住自己的螢幕才看得到。隊長選人出任務，大家討論後投票；通過的話，隊員偷偷選「成功」或「失敗」。好人完成三次任務，而且梅林沒被刺客猜中就贏；三次任務失敗，或連續五次投票沒通過，就是壞人贏。老師的畫面可以投影，不會顯示誰是壞人；可以加時間或直接到下一步，畫面要一直開著。線上課分桌時，請搭配視訊的分組討論室。</div></div>';
+    var gameOpts = c.game === "avalon" ? avalonOpts : c.game === "joker" ? jokerOpts : c.game === "find" ? findOpts : c.game === "whack" ? whackOpts : c.game === "cards" ? cardsOpts : c.game === "quiz" ? quizOpts : c.game === "order" ? orderOpts : c.game === "match" ?
       '<div class="mg-opt"><label>模式</label>' + seg("match.mode", m.mode, [["speed", "比速度：全部配完"], ["timed", "限時：時間內配越多越好"]]) +
       '' + (m.mode === "timed" ? '<label>時間</label><span><input type="number" class="mg-num" min="15" max="600" step="5" data-num="match.seconds" value="' + m.seconds + '"> 秒</span>' : '') +
       '<label>配對方式</label>' + seg("match.pair", m.pair, [["p", "詞語 ↔ 拼音"], ["t", "詞語 ↔ 翻譯"], ["pt", "詞語 ↔ 拼音＋翻譯"], ["i", "詞語 ↔ 圖片"]]) +
