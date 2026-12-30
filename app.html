@@ -655,8 +655,10 @@ function waitFirebase(){
 async function fbGet(path){ var s = await window.get(window.ref(window.db, path)); return s.exists() ? s.val() : null; }
 // 改到課程庫（teacherLibraries/{老師}/…）裡的東西時，把課程庫版號 +1：開著的舊編輯分頁下次存檔時會發現雲端已經更新、乖乖停下來，不會整份蓋回去
 function libRevBump(path){ try{ if(!window.runTransaction || typeof S === "undefined" || !S.teacher) return; var pre = "teacherLibraries/" + S.teacher.id + "/"; if(String(path).indexOf(pre) !== 0 || path === pre + "__rev") return; window.runTransaction(window.ref(window.db, pre + "__rev"), function(c){ return (Number(c) || 0) + 1; }).catch(function(){}); }catch(e){} }
-function fbSet(path, v){ var p = window.set(window.ref(window.db, path), v); try{ p.then(function(){ libRevBump(path); }, function(){}); }catch(e){} return p; }
-function fbUpdate(path, v){ var p = window.update(window.ref(window.db, path), v); try{ p.then(function(){ libRevBump(path); }, function(){}); }catch(e){} return p; }
+// 平台自己更正題庫／簡報內容（寫進某一份「裡面」的欄位）時，也把那一份的修改時間記下來，標明是平台改的
+function projSysStamp(path, whole){ try{ if(typeof S === "undefined" || !S.teacher) return; var m = /^teacherLibraries\/([^\/]+)\/projects\/([^\/]+)(\/.+)?$/.exec(String(path)); if(!m || m[1] !== S.teacher.id || (!m[3] && !whole)) return; window.update(window.ref(window.db, "teacherLibraries/" + m[1] + "/projects/" + m[2]), { updatedAt: Date.now(), updatedBy: "sys" }).catch(function(){}); }catch(e){} }
+function fbSet(path, v){ var p = window.set(window.ref(window.db, path), v); try{ p.then(function(){ projSysStamp(path, false); libRevBump(path); }, function(){}); }catch(e){} return p; }
+function fbUpdate(path, v){ var p = window.update(window.ref(window.db, path), v); try{ p.then(function(){ projSysStamp(path, true); libRevBump(path); }, function(){}); }catch(e){} return p; }
 function hex(b){ return Array.prototype.map.call(b, function(x){ return x.toString(16).padStart(2, "0"); }).join(""); }
 function unhex(h){ var b = new Uint8Array(h.length / 2); for(var i = 0; i < b.length; i++) b[i] = parseInt(h.substr(i * 2, 2), 16); return b; }
 async function pbkdf2(pw, saltHex){
@@ -831,7 +833,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261230-1554";
+var MM_BUILD = "20261230-1559";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -1730,7 +1732,7 @@ async function startTeacher(acc, owner){
     S.teacher = { id: owner, name: (acc.displayName || acc.username) + "（助教）", role: "ta", me: acc.id };
   }
   root.innerHTML = '<div class="center-wrap"><div class="note">載入中…</div></div>';
-  var plat = {}, pbase = "teacherPlatform/" + S.teacher.id, pkeys = ["schools", "lessonMap", "lessons", "units", "books", "customLessons", "hier", "schedule", "classRecords", "meta", "assistants", "lessonOrder", "projIndex", "projIndexAt"];
+  var plat = {}, pbase = "teacherPlatform/" + S.teacher.id, pkeys = ["schools", "lessonMap", "lessons", "units", "books", "customLessons", "hier", "schedule", "classRecords", "meta", "assistants", "lessonOrder", "projIndex", "projIndexAt", "lessonEdit"];
   var pvals = await Promise.all(pkeys.map(function(k){ return fbGet(pbase + "/" + k).catch(function(){ return null; }); }));
   pkeys.forEach(function(k, i){ if(pvals[i] != null) plat[k] = pvals[i]; });
   plat.schools = plat.schools || {}; plat.lessonMap = plat.lessonMap || {}; plat.lessons = plat.lessons || {}; plat.units = plat.units || {}; plat.books = plat.books || {}; plat.customLessons = plat.customLessons || {}; plat.lessonOrder = plat.lessonOrder || {};
@@ -2056,7 +2058,7 @@ async function autoAddContentPacks(t, bank){
       if(!lost || pk.type !== "project") continue;
       try{   // 補回被蓋掉的：只補歸課表裡有、庫裡沒有的，現有的一律不動
         var rl = await fetch(pk.file + "?v=" + MM_V, { cache: "no-store" }); if(!rl.ok){ lostErr = true; continue; } var pl = await rl.json(); if(!lost[pl.id]) continue;
-        pl.folderId = null; await fbSet("teacherLibraries/" + t + "/projects/" + pl.id, pl); delete lost[pl.id]; S.packsBack++;
+        pl.folderId = null; pl.createdAt = Date.now(); await fbSet("teacherLibraries/" + t + "/projects/" + pl.id, pl); delete lost[pl.id]; S.packsBack++;
       }catch(eB){ lostErr = true; }
       continue;
     }
@@ -2081,6 +2083,7 @@ async function autoAddContentPacks(t, bank){
           var folders = (await fbGet("teacherLibraries/" + t + "/folders")) || {}, fk = Object.keys(folders);
           var fid = fk.filter(function(k){ return /學華語向前走/.test((folders[k] || {}).title || ""); })[0] || fk[0] || null;
           if(fid) proj.folderId = fid;
+          proj.createdAt = Date.now();
           await fbSet("teacherLibraries/" + t + "/projects/" + proj.id, proj);
           var lk = lkey(pk.book || DEFAULT_BOOK, pk.lesson); S.plat.lessonMap = S.plat.lessonMap || {}; S.plat.lessonMap[proj.id] = lk;
           await fbSet("teacherPlatform/" + t + "/lessonMap/" + proj.id, lk);
@@ -2093,7 +2096,7 @@ async function autoAddContentPacks(t, bank){
             try{ await fbSet("teacherPlatform/" + t + "/projTrash/" + bid, { proj: Object.assign({}, have, { id: bid, title: (have.title || "") + "（更新前）" }), at: Date.now(), lesson: (S.plat.lessonMap || {})[proj.id] || null }); }
             catch(eBk){ console.warn("refresh backup", eBk); continue; }
           }
-          proj.folderId = have.folderId || proj.folderId || null; await fbSet("teacherLibraries/" + t + "/projects/" + proj.id, proj);
+          proj.folderId = have.folderId || proj.folderId || null; if(have.createdAt) proj.createdAt = have.createdAt; proj.updatedAt = Date.now(); proj.updatedBy = "sys"; await fbSet("teacherLibraries/" + t + "/projects/" + proj.id, proj);
           added.push({ lesson: pk.lesson, title: proj.title + "（已更新為正式答案）", isProj: true });
         } else if(pk.relocate && pk.book){
           // 先前放錯本的（自動新開了一本）：搬到老師原本的那一本；原本自動開的那本如果空了就收掉
@@ -2140,11 +2143,45 @@ async function bankCached(tid){
   try{ if(bank && bank.updatedAt != null) localStorage.setItem(key, JSON.stringify({ stamp: bank.updatedAt, bank: bank })); else localStorage.removeItem(key); }catch(e){ try{ localStorage.removeItem(key); }catch(e2){} }
   return bank;
 }
+// ---------- 修改時間 ----------
+// 每一份簡報／練習的時間：up＝最後一次改內容、sys＝那次是平台更正的、add＝加入（新增、匯入、平台自動加入）。
+// 2026-12-30 起才有記錄；更早的用投影片每一頁的編輯時間、教材包的加入時間往回推，推不出來就老實說沒有紀錄。
+var PROJ_TIME_FROM = Date.parse("2026-12-30T08:15:00Z"), PACK_PIDS = null;
+async function packPidsLoad(){ if(PACK_PIDS) return; try{ var r = await fetch("content/pack-pids.json?v=" + MM_V); if(r.ok) PACK_PIDS = await r.json(); }catch(e){} }
+function projTimes(pid, p, bank){
+  var o = {}, up = Number(p.updatedAt) || 0, sys = p.updatedBy === "sys", add = Number(p.createdAt) || 0;
+  if(p.__idx) return Object.keys(p.times || {}).reduce(function(a, k){ if(p.times[k]) a[k] = p.times[k]; return a; }, {});
+  var bd = {}; Object.keys(p.sections || {}).forEach(function(sid){ var sc = p.sections[sid] || {}; if(sc.type === "board") Object.keys(sc.questions || {}).forEach(function(q){ bd[q] = 1; }); });
+  if(!up) Object.keys(p.progress || {}).forEach(function(q){ var x = bd[q] && p.progress[q] && Number(p.progress[q].editedAt) || 0; if(x > up) up = x; });
+  var done = (bank && bank.autoAdded) || {};
+  if(!add && PACK_PIDS) Object.keys(PACK_PIDS).forEach(function(k){ if(PACK_PIDS[k] === pid && Number(done[k]) > add) add = Number(done[k]); });
+  if(up) o.up = up; if(up && sys) o.sys = 1; if(add) o.add = add;
+  return o;
+}
+function whenTxt(ts){
+  var d = new Date(ts), n = new Date(), hm = pad2(d.getHours()) + ":" + pad2(d.getMinutes()), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1);
+  return ymd(d) === ymd(n) ? "今天 " + hm : ymd(d) === ymd(y) ? "昨天 " + hm : (d.getFullYear() === n.getFullYear() ? "" : d.getFullYear() + "/") + (d.getMonth() + 1) + "/" + d.getDate() + " " + hm;
+}
+function projWhenHtml(p){
+  var a = []; if(p.up) a.push((p.sys ? "平台更新 " : "修改 ") + whenTxt(p.up)); if(p.add) a.push("加入 " + whenTxt(p.add));
+  return a.length ? "🕘 " + esc(a.join("・")) : '<span title="以前沒有記錄修改時間；之後只要改過內容，這裡就會顯示">🕘 還沒有修改紀錄</span>';
+}
+// 生詞・語法・課文：跟這次登入上一次讀到的比，內容不一樣的那幾課記下時間
+var LESSON_SIG = null;
+function lessonEditDiff(t, bank){
+  if(!bank || !Array.isArray(bank.courseData)) return;
+  var now = {}, up = {}, n = 0, old = LESSON_SIG && LESSON_SIG.t === t ? LESSON_SIG.m : null;
+  bank.courseData.forEach(function(l){ if(!l) return; var s = JSON.stringify(l), h = 0; for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; now[lkey(l.book || DEFAULT_BOOK, l.lesson)] = s.length + "." + h; });
+  LESSON_SIG = { t: t, m: now }; if(!old) return;
+  S.plat.lessonEdit = S.plat.lessonEdit || {};
+  Object.keys(now).forEach(function(k){ if(old[k] !== now[k]){ up[k] = S.plat.lessonEdit[k] = Date.now(); n++; } });
+  if(n) fbUpdate("teacherPlatform/" + t + "/lessonEdit", up).catch(function(){});
+}
 // 重新整理課次索引。登入時、從編輯器回來時要完整讀取（讀整個測驗庫與生詞庫，資料量很大）；
 // 只是改排序、隱藏教材、新增空課次這類「不動到內容」的操作，傳 { cached: true } 沿用這次登入已經讀過的內容，不要每次都重新下載（Firebase 下載量就是這樣被耗掉的）
 async function syncLessonIndex(opts){
   var t = S.teacher.id, bank = null, lib = null, useMemo = !!(opts && opts.cached && S._memoLib && S._memoBank && Date.now() - (S._memoAt || 0) < 300000);   // 5 分鐘內讀過的才沿用
-  var light = !!(opts && opts.light) && !!S.plat.projIndex && Object.keys(S.plat.projIndex).length > 0 && Date.now() - (Number(S.plat.projIndexAt) || 0) < 86400000, packsBefore = 0;   // 簡短索引超過一天沒更新就完整讀一次
+  var light = !!(opts && opts.light) && !!S.plat.projIndex && (Number(S.plat.projIndexAt) || 0) > PROJ_TIME_FROM && Object.keys(S.plat.projIndex).length > 0 && Date.now() - (Number(S.plat.projIndexAt) || 0) < 86400000, packsBefore = 0;   // 簡短索引超過一天沒更新就完整讀一次
   if(useMemo){ bank = S._memoBank; lib = S._memoLib; }
   else {
     try{ bank = await bankCached(t); }catch(e){}
@@ -2157,9 +2194,11 @@ async function syncLessonIndex(opts){
   if(!S.fixesRun && !S.packOffer){ S.fixesRun = true; setTimeout(function(){ applyContentFixes().catch(function(e){ console.warn("fixes", e); }); }, 1500); }
   S.bank = (bank && Array.isArray(bank.courseData)) ? bank.courseData : [];
   if(!useMemo){
-    if(light){ var pj = {}; Object.keys(S.plat.projIndex).forEach(function(pid){ var x = S.plat.projIndex[pid] || {}; pj[pid] = { __idx: 1, title: x.title || "", slides: x.slides || 0, quiz: x.quiz || 0 }; }); lib = { projects: pj }; }
+    if(light){ var pj = {}; Object.keys(S.plat.projIndex).forEach(function(pid){ var x = S.plat.projIndex[pid] || {}; pj[pid] = { __idx: 1, title: x.title || "", slides: x.slides || 0, quiz: x.quiz || 0, times: { up: x.up || null, add: x.add || null, sys: x.sys || null } }; }); lib = { projects: pj }; }
     else { try{ lib = await fbGet("teacherLibraries/" + t); }catch(e){} }
     S._memoBank = bank; S._memoLib = lib; S._memoAt = Date.now();
+    if(!light) await packPidsLoad();
+    lessonEditDiff(t, bank);
   }
   var lessons = {}, lm = S.plat.lessonMap || {};
   // 雲端生詞庫：沒有標「book」的課次都算預設教材（第一冊）
@@ -2187,15 +2226,15 @@ async function syncLessonIndex(opts){
     var slides = 0, quiz = 0;
     if(p.__idx){ slides = p.slides || 0; quiz = p.quiz || 0; }
     else Object.keys(p.sections || {}).forEach(function(sid){ var sc = p.sections[sid], n = Object.keys(sc.questions || {}).length; if(sc.type === "board") slides += n; else quiz += n; });
-    allProjects[pid] = { title: p.title, slides: slides, quiz: quiz };
-    if(key == null){ unassigned[pid] = { title: p.title, slides: slides, quiz: quiz }; return; }
-    if(key.indexOf("u_") === 0 && !lessons[key]){ unassigned[pid] = { title: p.title, slides: slides, quiz: quiz }; return; } // 歸去的複習單元已被刪除
+    var info = Object.assign({ title: p.title, slides: slides, quiz: quiz }, projTimes(pid, p, bank)); allProjects[pid] = info;
+    if(key == null){ unassigned[pid] = info; return; }
+    if(key.indexOf("u_") === 0 && !lessons[key]){ unassigned[pid] = info; return; } // 歸去的複習單元已被刪除
     if(!lessons[key]){
       var pk = parseKey(key);
-      if(!pk || !booksObj()[pk.book]){ unassigned[pid] = { title: p.title, slides: slides, quiz: quiz }; return; }
+      if(!pk || !booksObj()[pk.book]){ unassigned[pid] = info; return; }
       lessons[key] = { book: pk.book, no: pk.no, title: (p.title || "").replace(/^第\s*[0-9零〇一二兩三四五六七八九十]+\s*課\s*/, ""), counts: {}, projects: {} };
     }
-    lessons[key].projects[pid] = { title: p.title, slides: slides, quiz: quiz };
+    lessons[key].projects[pid] = Object.assign({}, info);
   });
   var lo = S.plat.lessonOrder || {}; Object.keys(lessons).forEach(function(k){ if(!lessons[k].unit && lo[k] != null && lo[k] !== "") lessons[k].ord = Number(lo[k]); });   // 老師拖曳排過的課次順序（學生端也依這個順序）
   S.plat.lessons = lessons; S.plat.lessonMap = lm; S.unassigned = unassigned; S.allProjects = allProjects;
@@ -2494,7 +2533,7 @@ function mnuHtml(label, title, items){ return '<details class="mnu"><summary cla
 })();
 function libProjRow(pid, p, key, isDup){
   var ns = p.slides || 0, nq = p.quiz || 0, cnt = [ns ? '投影片 ' + ns + ' 頁' : '', nq ? '題目 ' + nq + ' 題' : ''].filter(Boolean).join('・') || '還沒有內容';
-  return '<div class="prow"><span class="prow-k' + (nq && !ns ? ' q' : '') + '">' + (nq && !ns ? '練習題' : '簡報') + '</span><div class="prow-main"><button class="prow-t" data-pe="' + esc(pid) + '" title="打開編輯">' + esc(p.title || "（未命名）") + '</button>' + (isDup ? ' <span class="chip" style="background:#FBEBC8;" title="同一課有標題很像的另一份，到「整理建議」比對">⚠ 可能重複</span>' : '') + '<div class="note" style="margin-top:2px;">' + cnt + '</div></div>' +
+  return '<div class="prow"><span class="prow-k' + (nq && !ns ? ' q' : '') + '">' + (nq && !ns ? '練習題' : '簡報') + '</span><div class="prow-main"><button class="prow-t" data-pe="' + esc(pid) + '" title="打開編輯">' + esc(p.title || "（未命名）") + '</button>' + (isDup ? ' <span class="chip" style="background:#FBEBC8;" title="同一課有標題很像的另一份，到「整理建議」比對">⚠ 可能重複</span>' : '') + '<div class="note" style="margin-top:2px;">' + cnt + '</div><div class="note prow-w">' + projWhenHtml(p) + '</div></div>' +
     (key ? '' : '<button class="btn sm" data-pmove="' + esc(pid) + '">歸到某一課…</button>') + '<button class="btn sm primary" data-pe="' + esc(pid) + '">編輯</button>' +
     mnuHtml("⋯", "移動、複製、刪除", [key ? ['data-pmove="' + esc(pid) + '"', '📦 移到別課…', '搬過去，這一課就沒有了'] : null, ['data-pcopy="' + esc(pid) + '"', '📄 複製到別課…', '原本這份留著，多一份'], "-", ['data-pdel="' + esc(pid) + '"', '🗑 刪除', '30 天內可以還原', 1]]) + '</div>';
 }
@@ -2754,7 +2793,7 @@ async function libCopyProject(pid, fromKey){
   var v = await askChoice("把「" + (src.title || "未命名") + "」複製到哪一課？", lg.groups, "複製", lg.def); if(!v) return null;
   if(v.indexOf("__new:") === 0){ v = await newLessonFlow(v.slice(6)); if(!v) return null; }
   var pj = JSON.parse(JSON.stringify(src)), nid = uid("proj_");
-  pj.id = nid; delete pj.folderId;
+  pj.id = nid; delete pj.folderId; pj.createdAt = Date.now(); delete pj.updatedAt; delete pj.updatedBy;
   if(v === fromKey) pj.title = (src.title || "未命名") + "（副本）";
   try{
     await fbSet("teacherLibraries/" + t + "/projects/" + nid, pj);
@@ -2936,7 +2975,7 @@ async function libImportLesson(file, cur){
     }
     var n = 0;
     for(var i = 0; i < (data.projects || []).length; i++){
-      var pj = JSON.parse(JSON.stringify(data.projects[i])), nid = uid("proj_"); pj.id = nid; delete pj.folderId;
+      var pj = JSON.parse(JSON.stringify(data.projects[i])), nid = uid("proj_"); pj.id = nid; delete pj.folderId; pj.createdAt = Date.now(); delete pj.updatedAt; delete pj.updatedBy;
       await fbSet("teacherLibraries/" + t + "/projects/" + nid, pj); S.plat.lessonMap = S.plat.lessonMap || {}; S.plat.lessonMap[nid] = key; await fbSet("teacherPlatform/" + t + "/lessonMap/" + nid, key); n++;
     }
     await syncLessonIndex(); toast("已匯入到" + lessonTitle(key) + (data.bank ? "：生詞・語法・課文" : "") + (n ? "、簡報／練習 " + n + " 份" : ""));
@@ -2979,7 +3018,7 @@ function libLessonHtml(key){
     ['data-lesren="' + esc(key) + '"', '改名稱'], ['data-lesnum="' + esc(key) + '"', '改課次編號', '換成第幾課，內容和班級進度一起搬'], ['data-lesnonum="' + esc(key) + '"', l.noNum ? '顯示「第幾課」' : '不顯示「第幾課」', l.noNum ? '' : '複習卷、考卷用：只顯示名稱'], "-",
     ['data-lesexp="' + esc(key) + '"', '⬇ 匯出這一課', '打包成檔案，可以傳給別的老師'], "-", ['data-lesdel="' + esc(key) + '"', '🗑 刪除這一課', '沒有內容的課才能刪', 1]])) + '</div>';
   h += '<div class="panel"><div class="sec-h"><h3>📖 生詞・語法・課文</h3><span class="chip">生詞 ' + c.vocab + '</span><span class="chip">語法 ' + c.grammar + '</span><span class="chip">課文 ' + c.text + '</span><span class="sp"></span>' + (l.unit ? '' : '<button class="btn sm" data-vcards="1" title="用上課時看到的卡片樣子瀏覽生詞・語法・課文，可以直接按 ✏️ 修改、換圖片">🗂 卡片檢視</button><button class="btn sm" data-vtool="1" title="把這一課的生詞整理成生詞表：自動補拼音／注音、英文、TOCFL／HSK 級別，加例句、挖空練習，匯出 Word、PPT、字卡">生詞表製作</button><button class="btn sm primary" data-bank="1" title="編輯生詞・語法・課文">編輯</button>') + '</div>' +
-    (l.unit ? '<p class="note" style="margin:8px 0 0;">複習單元的生詞・語法・課文是 ' + esc(memberRange(l.members)) + ' 的合計，請到各課編輯。</p>' : (c.vocab + c.grammar + c.text ? '' : '<p class="note" style="margin:8px 0 0;">這一課還沒有生詞・語法・課文。按「編輯」開始，或用 Excel 匯入。</p>')) + (l.unit ? '' : '<div style="margin-top:10px;">' + stdSelectHtml() + '</div>') + '</div>';
+    (l.unit ? '<p class="note" style="margin:8px 0 0;">複習單元的生詞・語法・課文是 ' + esc(memberRange(l.members)) + ' 的合計，請到各課編輯。</p>' : (c.vocab + c.grammar + c.text ? '' : '<p class="note" style="margin:8px 0 0;">這一課還沒有生詞・語法・課文。按「編輯」開始，或用 Excel 匯入。</p>')) + (l.unit ? '' : '<div style="margin-top:10px;">' + stdSelectHtml() + '</div>' + ((S.plat.lessonEdit || {})[key] ? '<div class="note" style="margin-top:8px;">🕘 修改 ' + esc(whenTxt(S.plat.lessonEdit[key])) + '</div>' : '')) + '</div>';
   h += '<div class="panel"><div class="sec-h" style="margin-bottom:6px;"><h3>🖥️ 簡報與練習</h3><span class="sp"></span><button class="btn sm" data-pnewvt="' + esc(key) + '" title="選好這一課，自動做出一份生詞投影片">📚 自動做生詞簡報</button><button class="btn sm" data-pnew="' + esc(key) + '">＋ 新增</button></div>' +
     (pids.length ? pids.map(function(pid){ return libProjRow(pid, ps[pid], key, dup[pid]); }).join("") : '<p class="note" style="margin:6px 0 0;">這一課還沒有簡報或練習題。按「＋ 新增」開始。</p>') + '</div>';
   var use = lessonProgressLine(key);
@@ -2994,7 +3033,7 @@ function libUnassignedHtml(){
 function libSugHtml(sug){
   var ap = S.allProjects || {}, h = '<div class="head-row" style="margin-bottom:10px;"><div style="flex:1;"><h2>💡 整理建議</h2><div class="note">只是建議，按了「歸課」才會移動；重複的請先「打開比對」，確定不要再按「刪除」（30 天內可以在「🗑️ 最近刪除」還原）。</div></div></div>';
   h += '<div class="panel"><h3>建議歸課（' + sug.assign.length + '）</h3>' + (sug.assign.length ? sug.assign.map(function(x){ return '<div class="slot"><div class="slot-main"><b>' + esc(x.title || "（未命名）") + '</b><div class="note">標題跟「' + esc(lessonTitle(x.key)) + '」很像</div></div><div class="slot-act"><button class="btn sm primary" data-sugok="' + esc(x.pid) + '" data-to="' + esc(x.key) + '">歸到' + esc(lessonTitle(x.key).replace(/^(.*?第 \d+ 課).*$/, "$1")) + '</button><button class="btn sm" data-pe="' + esc(x.pid) + '">打開看看</button></div></div>'; }).join("") : '<p class="note" style="margin:0;">沒有需要歸課的。</p>') + '</div>';
-  h += '<div class="panel"><h3>可能重複（' + sug.dup.length + '）</h3>' + (sug.dup.length ? sug.dup.map(function(d){ return '<div class="lesson" style="margin-bottom:8px;"><div class="note" style="font-weight:700;">' + esc(lessonTitle(d.key)) + '</div>' + d.pids.map(function(pid){ var p = ap[pid] || {}; return '<div class="slot"><div class="slot-main"><b>' + esc(p.title || "（未命名）") + '</b>　<span class="note">投影片 ' + (p.slides || 0) + '・測驗 ' + (p.quiz || 0) + '</span></div><div class="slot-act"><button class="btn sm" data-pe="' + esc(pid) + '">打開比對</button><button class="btn sm danger" data-pdel="' + esc(pid) + '">刪除</button></div></div>'; }).join("") + '</div>'; }).join("") : '<p class="note" style="margin:0;">沒有發現重複的簡報或測驗。</p>') + '</div>';
+  h += '<div class="panel"><h3>可能重複（' + sug.dup.length + '）</h3>' + (sug.dup.length ? sug.dup.map(function(d){ return '<div class="lesson" style="margin-bottom:8px;"><div class="note" style="font-weight:700;">' + esc(lessonTitle(d.key)) + '</div>' + d.pids.map(function(pid){ var p = ap[pid] || {}; return '<div class="slot"><div class="slot-main"><b>' + esc(p.title || "（未命名）") + '</b>　<span class="note">投影片 ' + (p.slides || 0) + '・測驗 ' + (p.quiz || 0) + '</span><div class="note">' + projWhenHtml(p) + '</div></div><div class="slot-act"><button class="btn sm" data-pe="' + esc(pid) + '">打開比對</button><button class="btn sm danger" data-pdel="' + esc(pid) + '">刪除</button></div></div>'; }).join("") + '</div>'; }).join("") : '<p class="note" style="margin:0;">沒有發現重複的簡報或測驗。</p>') + '</div>';
   return h;
 }
 function sortedBy(obj, desc){ return Object.keys(obj || {}).sort(function(a, b){ var d = (obj[a].order || 0) - (obj[b].order || 0); return desc ? -d : d; }); }
@@ -9255,7 +9294,7 @@ async function classRescueMaster(pid){
       var fresh = await fbGet("teacherLibraries/" + t + "/projects/" + pid); if(!fresh){ alert("通用教材不見了，沒有做任何事。"); d.close(); return; }
       await fbSet("teacherPlatform/" + t + "/masterRescueBackup/" + pid, { at: Date.now(), proj: fresh });
       var nm = rescueBuild(fresh, items);
-      await fbSet("teacherLibraries/" + t + "/projects/" + pid, nm);
+      nm.updatedAt = Date.now(); delete nm.updatedBy; await fbSet("teacherLibraries/" + t + "/projects/" + pid, nm);
       d.close(); alert("已補回 " + sel.length + " 頁。\n\n請現在重新整理這個頁面（Cmd＋R）。\n重新整理之前，不要開其他簡報編輯。\n\n（補之前的通用教材已備份在 teacherPlatform/…/masterRescueBackup，需要的話我可以幫你還原。）");
     }catch(er){ console.error("classRescueMaster write", er); alert("補回失敗：" + (er && (er.code || er.message) || er) + "\n\n什麼都還沒有被改動（失敗在寫入之前或寫入中，請重新整理後檢查通用教材）。"); b.disabled = false; b.textContent = "補回選取的頁面"; }
   };
@@ -9956,7 +9995,7 @@ window.addEventListener("message", function(e){
   if(!S.teacher || !e.data || e.data.mm !== "projectCopied") return;
   var d = e.data, key = d.target;
   S.plat.lessonMap[d.pid] = key; fbSet("teacherPlatform/" + S.teacher.id + "/lessonMap/" + d.pid, key).catch(function(){});
-  var l = S.plat.lessons[key]; if(l){ l.projects = l.projects || {}; l.projects[d.pid] = { title: d.title, slides: d.slides || 0, quiz: d.quiz || 0 }; }
+  var l = S.plat.lessons[key]; if(l){ l.projects = l.projects || {}; l.projects[d.pid] = { title: d.title, slides: d.slides || 0, quiz: d.quiz || 0, add: Date.now() }; }
   toast("已複製到「" + lessonTitle(key) + "」");
 });
 // 教材庫（iframe）儲存後：重新整理課次索引
