@@ -50,7 +50,7 @@
           if(M.act(P, C, t.st, i, parse(a.v, {}))) moved = true;
         }); });
         if(!moved) t.w.some(function(i){
-          if(!t.bt[i] && !t.aw[i]) return false; if(!t.bots[i]) t.bots[i] = n + (t.aw[i] ? 2500 : (w.fast ? 700 : 1400) + Math.random() * (w.fast ? 900 : 1800)) * (C.pace || 1); if(n < t.bots[i]) return false;
+          if(!t.bt[i] && !t.aw[i]) return false; if(!t.bots[i]) t.bots[i] = n + (t.aw[i] ? 2500 : (w.fast ? 700 : 1400) + Math.random() * (w.fast ? 900 : 1800)) * (C.pace || 1) * (t.al && !t.al.some(function(a, j){ return a && !t.bt[j]; }) ? 0.35 : 1); /* 真人都倒下了，剩下的電腦打快一點 */ if(n < t.bots[i]) return false;
           var a = M.bot(P, C, t.st, i); t.bots[i] = 0; if(!a || !M.act(P, C, t.st, i, a)) M.late(P, C, t.st, i); moved = true; return true;
         });
         if(!moved && (force || (t.end && n > t.end + 900))){ force = false; t.w.slice().forEach(function(i){ if(!t.bt[i] && !t.aw[i]){ t.to[i] = (t.to[i] || 0) + 1; if(t.to[i] >= (M.away || 2) && !api.solo) t.aw[i] = 1; } M.late(P, C, t.st, i); }); moved = true; }

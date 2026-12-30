@@ -841,7 +841,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261230-2231";
+var MM_BUILD = "20261231-0120";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -8214,7 +8214,7 @@ var ACTS = [
   { id: "joker", e: "", img: "games/joker/menu.png", t: "小丑牌對戰", d: "湊牌型過關、賺金幣買小丑；一個人玩，或一對一、小組對戰；有生詞版和原版", et: "Joker Battle", en: "Reach the goal, earn coins and buy jokers", need: "lesson", game: true },
   { id: "avalon", e: "🏰", t: "阿瓦隆", d: "每人一個祕密身分，討論、投票，找出誰是壞人；練口說", et: "Avalon", en: "Secret roles: talk, vote and find out who is evil", need: "lesson", game: true },
   { id: "rummi", e: "🀱", t: "拉密", d: "湊牌組、重新組合桌上的牌，先出完的贏；有生詞版和原版", et: "Rummi", en: "Make sets, rearrange the table and use all your tiles first", need: "lesson", game: true },
-  { id: "sgs", e: "⚔️", t: "三國殺", d: "選武將出牌對戰，猜誰是主公的敵人；可以邊玩邊答生詞題", et: "Three Kingdoms", en: "Pick a hero, play cards and beat the other side", need: "lesson", game: true },
+  { id: "sgs", e: "⚔️", t: "三國殺", d: "選武將出牌對戰，猜誰是主公的敵人；有桌遊原版和簡化版", et: "Three Kingdoms", en: "Pick a hero, play cards and beat the other side", need: "lesson", game: true },
   { id: "mj", e: "🀄", t: "麻將", d: "湊滿幾組加一對就胡；有生詞版和萬筒條原版", et: "Mahjong", en: "Collect sets and a pair to win", need: "lesson", game: true },
   { id: "quiz", e: "🎯", t: "快問快答 Quiz", d: "一題一題四選一，越快分數越高", et: "Quiz", en: "Answer fast to score more, one question at a time", need: "lesson", game: true },
   { id: "listenorder", e: "👂", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，越來越長", et: "Listen & Order", en: "Listen, then drag the words into the order you heard", need: "lesson", game: true },
