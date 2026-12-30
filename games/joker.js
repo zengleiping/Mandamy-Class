@@ -155,8 +155,11 @@
 
   // ---------- 圖：老師提供的圖放在 games/joker/（小丑用代號，例如 smile.jpg；人頭牌 j.jpg、q.jpg、k.jpg），放好後把代號加進 ART；沒有圖的用表情符號 ----------
   var ART = {}; (Object.keys(JK).join(" ") + " j q k").split(" ").forEach(function(id){ ART[id] = 1; });
-  function preload(P){ Object.keys(JK).forEach(function(id){ if(!JK[id].v || JK[id].v === P.ver) new Image().src = "joker/" + id + ".jpg"; }); if(P.ver === "poker") ["j", "q", "k"].forEach(function(id){ new Image().src = "joker/" + id + ".jpg"; }); }
+  function preload(P){ ["win.jpg", "lose.jpg", "tie.jpg", "wait.jpg", "robot.jpg", "bye.jpg", "think.jpg", "table.jpg", "back.jpg", "heart1.png", "heart0.png"].forEach(function(f){ new Image().src = "joker/" + f; }); Object.keys(JK).forEach(function(id){ if(!JK[id].v || JK[id].v === P.ver) new Image().src = "joker/" + id + ".jpg"; }); if(P.ver === "poker") ["j", "q", "k"].forEach(function(id){ new Image().src = "joker/" + id + ".jpg"; }); }
   function art(id){ return ART[id] ? '<img src="joker/' + id + '.jpg" alt="" draggable="false">' : ''; }
+  function scene(n){ return '<img src="joker/' + n + '.jpg" alt="" draggable="false">'; }   // win lose tie wait robot bye champ think
+  function ic(n){ return '<img class="jk-ic" src="joker/' + n + '.png" alt="" draggable="false">'; }   // heart1 heart0 chip star trophy crown cards glass
+  var BOTIC = '<img class="jk-bot" src="joker/robot.jpg" alt="" draggable="false">';
   function jkArt(id){ return art(id) || '<i>' + JK[id].p + '</i>'; }
   function jkCard(id, attr, cls){ var j = JK[id]; return '<button type="button" class="jk-j ' + (cls || "") + '" ' + (attr || "") + ' style="--c:' + j.c + '"><span class="ar">' + jkArt(id) + '</span><b>' + j.n + '</b><span class="ds">' + j.d + '<small>' + j.e + '</small></span></button>'; }
   function jkMini(ids){ return ids.map(function(id){ var j = JK[id]; return '<button type="button" class="jk-mn" data-jk="' + id + '" style="--c:' + j.c + '" aria-label="' + j.n + '"><span class="ar">' + jkArt(id) + '</span></button>'; }).join(""); }
@@ -170,7 +173,7 @@
     return '<span class="kt k-' + c.k + '">' + KINDS[c.k][0] + '</span><span class="ct k-' + c.k + '"><span class="tx">' + (c.k === "i" ? MG.picHtml(c.v) : '<span class="jf">' + face(c) + '</span>') + '</span></span>';
   }
   function cardHtml(P, c, attr, cls){ return '<button type="button" class="jk-c ' + (P.ver === "poker" ? "pk" : "vc") + ' ' + (cls || "") + '" ' + (attr || "") + '><span class="in">' + cardIn(P, c) + '</span></button>'; }
-  function hearts(hp, max){ return max ? '<span class="jk-hp">' + new Array(Math.max(0, hp) + 1).join("♥") + '<i>' + new Array(Math.max(0, max - hp) + 1).join("♥") + '</i></span>' : ''; }
+  function hearts(hp, max){ return max ? '<span class="jk-hp">' + new Array(Math.max(0, hp) + 1).join(ic("heart1")) + new Array(Math.max(0, max - hp) + 1).join(ic("heart0")) + '</span>' : ''; }
   function typesHtml(ver){
     var vo = { four: "一個生詞的 4 張牌 4 cards of one word", full: "3 張＋2 張 3 of one word + 2 of another", trips: "一個生詞的 3 張牌 3 cards of one word", two: "兩個生詞各 2 張 2 cards each of two words", pair: "一個生詞的 2 張牌 2 cards of one word", single: "只出一張 Just one card" };
     var po = { sf: "5 張同花色又連號 5 in a row, same suit", four: "4 張一樣的數字 4 of the same number", full: "3 張＋2 張 3 of a kind + a pair", flush: "5 張同花色 5 of the same suit", straight: "5 張連號 5 in a row", trips: "3 張一樣的數字 3 of the same number", two: "兩個對子 Two pairs", pair: "2 張一樣的數字 2 of the same number", single: "都沒有湊到 Nothing matches" };
@@ -305,18 +308,19 @@
     }
     // ---------- 投影畫面 ----------
     function side(s, op, os){
-      if(s === "bot"){ var v = M.ph === "res" ? [M.res[os] ? M.res[os][1] : 0, 0] : M.ph === "play" ? bot(os) : [0, 0]; return '<div class="sd bot"><span class="nm">🤖 電腦</span><span class="sr">' + (M.ph === "pick" ? "" : v[0]) + '</span></div>'; }
+      if(s === "bot"){ var v = M.ph === "res" ? [M.res[os] ? M.res[os][1] : 0, 0] : M.ph === "play" ? bot(os) : [0, 0]; return '<div class="sd bot"><span class="nm">' + BOTIC + '電腦</span><span class="sr">' + (M.ph === "pick" ? "" : v[0]) + '</span></div>'; }
       var x = M.st[s], r = M.ph === "res" && M.res[s], S = M.ph === "play" ? state(s) : null, n = (M.jk[s] || "").split(",").filter(Boolean);
-      return '<div class="sd' + (r ? (r[2] > 0 ? " win" : r[2] < 0 ? " lose" : "") : "") + '"><span class="nm">' + (r && r[2] > 0 ? "🏆 " : "") + esc(M.nm[s]) + (out(s) ? ' <em>練習 Practice</em>' : '') + '</span>' + hearts(x[0], C.lives) +
-        '<span class="sr">' + (M.ph === "pick" ? (allVoted(s) ? "✓" : "…") : r ? r[0] : S.tot) + '</span><span class="jk-ms">' + n.map(function(id){ return '<i title="' + JK[id].n + "：" + JK[id].d + '" style="--c:' + JK[id].c + '">' + (art(id) || JK[id].p) + '</i>'; }).join("") + '</span>' + (S ? '<small>剩 ' + S.h + ' 次出牌</small>' : '') + '</div>';
+      var ot = !S ? 0 : op === "bot" ? bot(s)[0] : M.pr[op] && M.st[op] ? state(op).tot : 0, lead = S && S.tot > ot;
+      return '<div class="sd' + (r ? (r[2] > 0 ? " win" : r[2] < 0 ? " lose" : "") : "") + '"><span class="nm">' + (r && r[2] > 0 ? ic("trophy") : S && lead ? ic("crown") : "") + esc(M.nm[s]) + (out(s) ? ' <em>練習 Practice</em>' : '') + '</span>' + hearts(x[0], C.lives) +
+        '<span class="sr">' + (M.ph === "pick" ? (allVoted(s) ? "✓" : "…") : r ? r[0] : S.tot) + '</span><span class="jk-ms">' + n.map(function(id){ return '<i title="' + JK[id].n + "：" + JK[id].d + '" style="--c:' + JK[id].c + '">' + (art(id) || JK[id].p) + '</i>'; }).join("") + '</span>' + (S ? '<small>' + ic("cards") + '剩 ' + S.h + ' 次出牌</small>' : '') + '</div>';
     }
     function draw1(){
       if(stopped || !M) return;
       var t = now(), done = {}, cdE = Math.max(0, Math.ceil((M.end - t) / 1000));
       var ph = { pick: ["選小丑", "Pick a joker"], play: ["出牌對戰", "Battle"], res: ["這回合的結果", "Results"] }[M.ph];
-      var rows = Object.keys(M.pr).filter(function(s){ return M.st[s] && M.nm[s]; }).map(function(s){ if(done[s]) return ""; var op = M.pr[s][0]; done[s] = 1; if(op !== "bot") done[op] = 1; return '<div class="jk-m">' + side(s) + '<b class="vs">VS</b>' + (op === "bot" || M.st[op] ? side(op, s, s) : '') + '</div>'; }).join("");
-      var html = '<div class="jk-hh"><b>第 ' + M.r + ' / ' + C.rounds + ' 回合</b><span class="ph">' + ph[0] + ' <small>' + ph[1] + '</small></span><span class="cd' + (cdE <= 10 && M.ph === "play" ? " hot" : "") + '">' + cdE + '</span><button type="button" class="mg-btn sm" data-h="more">＋15 秒</button><button type="button" class="mg-btn sm" data-h="skip">' + (M.ph === "pick" ? "直接開打" : M.ph === "play" ? "結束這回合" : "下一回合") + '</button></div>' +
-        (rows ? '<div class="jk-mg">' + rows + '</div>' : '<p class="note" style="text-align:center;">等學生加入…</p>') + '<details class="jk-dt"' + (box.querySelector(".jk-dt[open]") ? " open" : "") + '><summary>牌型和分數 Hands</summary>' + typesHtml(P.ver) + '</details>';
+      var rows = Object.keys(M.pr).filter(function(s){ return M.st[s] && M.nm[s]; }).map(function(s){ if(done[s]) return ""; var op = M.pr[s][0]; done[s] = 1; if(op !== "bot") done[op] = 1; return '<div class="jk-m">' + side(s, op) + '<b class="vs">VS</b>' + (op === "bot" || M.st[op] ? side(op, s, s) : '') + '</div>'; }).join("");
+      var html = '<div class="jk-hh"><b>第 ' + M.r + ' / ' + C.rounds + ' 回合</b><span class="ph">' + ph[0] + ' <small>' + ph[1] + '</small></span>' + ic("glass") + '<span class="cd' + (cdE <= 10 && M.ph === "play" ? " hot" : "") + '">' + cdE + '</span><button type="button" class="mg-btn sm" data-h="more">＋15 秒</button><button type="button" class="mg-btn sm" data-h="skip">' + (M.ph === "pick" ? "直接開打" : M.ph === "play" ? "結束這回合" : "下一回合") + '</button></div>' +
+        (rows ? '<div class="jk-mg">' + rows + '</div>' : '<div class="jk-vsimg"><img src="joker/vs.jpg" alt=""></div><p class="note" style="text-align:center;">等學生加入…</p>') + '<details class="jk-dt"' + (box.querySelector(".jk-dt[open]") ? " open" : "") + '><summary>牌型和分數 Hands</summary>' + typesHtml(P.ver) + '</details>';
       if(html !== lastHtml){ lastHtml = html; box.innerHTML = '<div class="jk-host">' + html + '</div>'; }
     }
     box.onclick = function(e){
@@ -363,7 +367,7 @@
   // =====================================================================
   function student(root, api){
     var C = conf(api.cfg.joker), P = prep(api.cfg), g = api.round, base = api.base + "/joker", uid = api.uid, team = C.vs === "team", now = MG.fb.now;
-    var M = null, T = null, L = null, J = (api.init && api.init.j) || { r: 0 }, sel = [], unsub = [], subT = "", subL = "", stopped = false, tmr = null, lastKey = "", seenN = -1, lock = 0, sort = "n", hist = null, sgKey = "";
+    var M = null, T = null, L = null, J = (api.init && api.init.j) || { r: 0 }, sel = [], unsub = [], subT = "", subL = "", stopped = false, tmr = null, lastKey = "", seenN = -1, lock = 0, sort = "n", hist = null, sgKey = "", dealt = null;
     if(J.mv && !Array.isArray(J.mv)) J.mv = Object.keys(J.mv).map(function(k){ return J.mv[k]; });
     root.innerHTML = '<div class="jk-stu"><div class="mg-loading">準備中… Getting ready…</div></div>';
     preload(P);
@@ -374,7 +378,7 @@
     function moves(){ if(team) return T && T.r === M.r && T.g === g ? T.mv || [] : []; return J.r === M.r ? J.mv || [] : []; }
     function myS(){ var s = me(); return replay(P, M.pr[s][1], M.jk[s], moves()); }
     function oppKey(){ var s = me(), o = M.pr[s][0]; return o === "bot" ? "bot_" + s : o; }
-    function oppName(){ var o = M.pr[me()][0]; return o === "bot" ? "🤖 電腦 Computer" : (M.nm || {})[o] || "?"; }
+    function oppName(){ var o = M.pr[me()][0]; return o === "bot" ? BOTIC + "電腦 Computer" : esc((M.nm || {})[o] || "?"); }
     function listen(){
       var s = me(); if(!s) return;
       if(team && subT !== s){ subT = s; unsub.push(MG.fb.on(base + "/t/" + s, function(v){ if(stopped) return; T = v; lock = 0; if(M) render(); })); }
@@ -384,8 +388,8 @@
     function opp(){ var e = el.querySelector("#jk-op"), v = L && L[2] === M.r && L[3] === g ? L : null; if(e) e.textContent = v ? v[0] : 0; var h = el.querySelector("#jk-oh"); if(h) h.textContent = v && v[1] != null ? "還有 " + v[1] + " 次 " + v[1] + " left" : ""; }
     function head(){
       var s = me(), x = M.st[s] || [], o = M.pr[s][0], ox = M.st[o] || [];
-      return '<div class="jk-top"><span class="rd">回合 Round<b>' + M.r + '/' + M.R + '</b></span><span class="cd" id="jk-cd"></span></div>' +
-        '<div class="jk-vs"><div class="me"><span class="nm">' + esc(M.nm[s] || "") + '</span>' + hearts(x[0], C.lives) + '<b id="jk-my">0</b></div><i>VS</i><div class="op"><span class="nm">' + esc(oppName()) + '</span>' + (o === "bot" ? '' : hearts(ox[0], C.lives)) + '<b id="jk-op">0</b><small id="jk-oh"></small></div></div>' + (x[6] ? '<div class="jk-pr">你的命用完了，這回合是練習，不算輸贏。 Out of lives — this round is just for practice.</div>' : '');
+      return '<div class="jk-top"><span class="rd">回合 Round<b>' + M.r + '/' + M.R + '</b></span><span class="tm">' + ic("glass") + '<span class="cd" id="jk-cd"></span></span></div>' +
+        '<div class="jk-vs"><div class="me"><span class="nm">' + esc(M.nm[s] || "") + '</span>' + hearts(x[0], C.lives) + '<b id="jk-my">0</b></div><i>VS</i><div class="op"><span class="nm">' + oppName() + '</span>' + (o === "bot" ? '' : hearts(ox[0], C.lives)) + '<b id="jk-op">0</b><small id="jk-oh"></small></div></div>' + (x[6] ? '<div class="jk-pr"><img src="joker/bye.jpg" alt="">你的命用完了，這回合是練習，不算輸贏。 Out of lives — this round is just for practice.</div>' : '');
     }
     function owned(){ return (M.jk[me()] || "").split(",").filter(function(x){ return JK[x]; }); }
     function mates(){ var ps = api.players(), s = me(); return (M.od[s] || []).filter(function(u){ return ps[u] && !ps[u].kicked; }).map(function(u){ return { uid: u, name: ps[u].name, act: ps[u].act && ps[u].act.g === g && ps[u].act.r === M.r ? ps[u].act : null }; }); }
@@ -396,7 +400,7 @@
     function render(){
       if(stopped || !M) return;
       var s = me();
-      if(!s || !M.pr || !M.pr[s] || !M.st[s]){ el.innerHTML = '<div class="jk-wait"><div class="ar">' + jkArt("smile") + '</div><h2>下一回合就換你加入！<span class="en">You will join in the next round!</span></h2></div>'; lastKey = ""; return; }
+      if(!s || !M.pr || !M.pr[s] || !M.st[s]){ el.innerHTML = '<div class="jk-wait"><div class="ar">' + scene("wait") + '</div><h2>下一回合就換你加入！<span class="en">You will join in the next round!</span></h2></div>'; lastKey = ""; return; }
       listen();
       if(M.ph === "pick") rPick(s); else if(M.ph === "play") rPlay(s); else rRes(s);
       opp(); clock();
@@ -406,7 +410,7 @@
       sel = []; seenN = -1; hist = null;
       el.innerHTML = head() + '<h2 class="jk-h">選一張小丑<span class="en">Pick a joker</span></h2><p class="jk-n">' + (team ? '小組投票，票最多的加入 Vote as a team' : '小丑會一直幫你加分 It helps you for the whole game') + '</p><div class="jk-of">' + of.map(function(id, i){ return '<div>' + jkCard(id, 'data-pk="' + i + '"', mine === i ? "on" : "") + (team ? '<div class="vt">' + ms.filter(function(x){ return x.act && x.act.k === "pk" && x.act.v === i; }).map(function(x){ return '<span>' + esc(x.name) + '</span>'; }).join("") + '</div>' : '') + '</div>'; }).join("") + '</div>' +
         (ow.length ? '<div class="jk-ow"><span class="note">你有的小丑 Your jokers</span>' + jkMini(ow) + '</div>' : '') +
-        (M.r === 1 ? '<div class="jk-how">' + (P.ver === "poker" ? '選 1～5 張牌湊牌型。<b>籌碼 × 倍率</b>＝分數，分數比對手高就贏。<br>Choose 1–5 cards to make a poker hand. Chips × Mult = points. Beat your opponent!' : '每個生詞有 <b>詞語、讀音、翻譯、圖片</b> 幾張牌。把<b>同一個生詞</b>的牌選在一起出牌，選錯就是 0 分！<br>Each word has several cards. Play cards of the same word together. A wrong match scores 0!') + '</div>' : '');
+        (M.r === 1 ? '<div class="jk-how">' + (P.ver === "poker" ? '選 1～5 張牌湊牌型。<b>' + ic("chip") + '籌碼 × ' + ic("star") + '倍率</b>＝分數，分數比對手高就贏。<br>Choose 1–5 cards to make a poker hand. Chips × Mult = points. Beat your opponent!' : '每個生詞有 <b>詞語、讀音、翻譯、圖片</b> 幾張牌。把<b>同一個生詞</b>的牌選在一起出牌，選錯就是 0 分！<br>Each word has several cards. Play cards of the same word together. A wrong match scores 0!') + '</div>' : '');
     }
     // 牌面的字：先用大字，放不下（單字太寬或太多行）就縮小
     function fit(){
@@ -426,12 +430,13 @@
     }
     function rPlay(s){
       var S = myS(), n = S.n; if(seenN >= 0 && n > seenN){ var l = S.log[S.log.length - 1]; MG.beep(l.k === "d" ? "pop" : l.r ? "ok" : "bad"); sel = []; sgKey = ""; }
+      var had = dealt && dealt.k === M.r ? dealt.h : {}; dealt = { k: M.r, h: {} }; S.hand.forEach(function(i){ dealt.h[i] = 1; });   // 剛抽到的牌：從牌背翻過來
       seenN = n; hist = S; sel = sel.filter(function(i){ return S.hand.indexOf(i) >= 0; });
       var hand = S.hand.slice(); if(P.ver === "poker") hand.sort(function(a, b){ a = S.deck[a]; b = S.deck[b]; return sort === "n" ? b.n - a.n || a.s - b.s : a.s - b.s || b.n - a.n; });
       var over = S.h < 1, ow = owned();
       var html = head() + '<div class="jk-row"><div class="jk-ow">' + jkMini(ow) + '</div><button type="button" class="mg-btn sm" data-a="types">牌型 Hands</button>' + (P.ver === "poker" ? '<button type="button" class="mg-btn sm" data-a="sort">' + (sort === "n" ? "照花色 By suit" : "照數字 By number") + '</button>' : '') + '</div>' +
         '<div class="jk-tb">' + tableHtml(S) + '</div>' + (team ? '<div class="jk-tn" id="jk-tn"></div>' : '') +
-        (over ? '<div class="jk-over"><b>出完了！ All hands played!</b><span>等對手出完… Waiting for your opponent…</span></div>' : '<div class="jk-hd n' + hand.length + '">' + hand.map(function(i){ return cardHtml(P, S.deck[i], 'data-c="' + i + '"', sel.indexOf(i) >= 0 ? "on" : ""); }).join("") + '</div>' +
+        (over ? '<div class="jk-over"><div class="ar">' + scene("think") + '</div><b>出完了！ All hands played!</b><span>等對手出完… Waiting for your opponent…</span></div>' : '<div class="jk-hd n' + hand.length + '">' + hand.map(function(i){ return cardHtml(P, S.deck[i], 'data-c="' + i + '"', (sel.indexOf(i) >= 0 ? "on" : "") + (had[i] ? "" : " deal")); }).join("") + '</div>' +
         '<div class="jk-bt"><div class="pv" id="jk-pv"></div><button type="button" class="mg-btn big" data-a="d">換牌 Swap <b>' + S.d + '</b></button><button type="button" class="mg-btn big primary" data-a="p">出牌 Play <b>' + S.h + '</b></button></div>');
       el.innerHTML = html; el.querySelector("#jk-my").textContent = S.tot; fit(); paint();
     }
@@ -456,7 +461,7 @@
       var r = (M.res || {})[s], x = M.st[s] || []; hist = null; seenN = -1; if(!r){ el.innerHTML = head(); return; }
       var w = r[2], key = "res" + M.r; if(lastKey !== key){ lastKey = key; MG.beep(w > 0 ? "go" : w < 0 ? "bad" : "pop"); }
       var last = M.r >= M.R;
-      el.innerHTML = head() + '<div class="jk-rs ' + (w > 0 ? "win" : w < 0 ? "lose" : "") + '"><div class="ar">' + jkArt(owned()[0] || "smile") + '</div><h2>' + (w > 0 ? '你贏了！ You win!' : w < 0 ? (r[1] ? r[0] / r[1] : 1) >= 0.8 ? '差一點！ So close!' : '這回合輸了 You lost this round' : '平手！ It\'s a tie!') + '</h2><div class="nb"><b>' + r[0] + '</b><i>：</i><b>' + r[1] + '</b></div>' +
+      el.innerHTML = head() + '<div class="jk-rs ' + (w > 0 ? "win" : w < 0 ? "lose" : "") + '"><div class="ar">' + scene(w > 0 ? "win" : w < 0 ? "lose" : "tie") + '</div><h2>' + (w > 0 ? '你贏了！ You win!' : w < 0 ? (r[1] ? r[0] / r[1] : 1) >= 0.8 ? '差一點！ So close!' : '這回合輸了 You lost this round' : '平手！ It\'s a tie!') + '</h2><div class="nb"><b>' + r[0] + '</b><i>：</i><b>' + r[1] + '</b></div>' +
         (r[3] ? '<p>練習回合，不算輸贏 Practice round</p>' : w < 0 && C.lives ? '<p>少一條命 You lose a life　' + hearts(x[0], C.lives) + '</p>' : w > 0 ? '<p>+100 分 points</p>' : w === 0 ? '<p>+50 分 points</p>' : '') + '<p class="note">' + (last ? '最後排行馬上出來 Final ranking is coming…' : '準備下一回合… Next round is coming…') + '</p></div>';
       el.querySelector("#jk-my").textContent = r[0]; L = [r[1], null, M.r, g];
     }
@@ -478,7 +483,7 @@
       if((b = e.target.closest("[data-c]"))){ var i = Number(b.dataset.c), at = sel.indexOf(i); if(b.disabled) return; if(at >= 0) sel.splice(at, 1); else if(sel.length >= 5){ MG.toast("最多選 5 張 Up to 5 cards"); return; } else sel.push(i); if(sel.length) MG.beep("pop"); paint(); if(team && turn(hist.n) !== uid) suggest(); return; }
       if((b = e.target.closest("[data-pk]"))){ var p = Number(b.dataset.pk); if(M.ph !== "pick") return; MG.beep("pop"); if(team){ act({ k: "pk", v: p }); el.querySelectorAll("[data-pk]").forEach(function(x){ x.classList.toggle("on", x === b); }); } else { J = { r: M.r, pk: p }; save(); render(); } return; }
       if((b = e.target.closest("[data-jk]"))){ var j = JK[b.dataset.jk]; MG.toast(j.n + "：" + j.d + "　" + j.e, 3500); return; }
-      if((b = e.target.closest("[data-a]"))){ var a = b.dataset.a; if(a === "types"){ MG.dialog('<h3>牌型 Hands</h3><p class="note">籌碼 Chips × 倍率 Mult＝分數 Points</p>' + typesHtml(P.ver) + '<div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>'); return; } if(a === "sort"){ sort = sort === "n" ? "s" : "n"; render(); return; } if(!b.disabled) send(a); }
+      if((b = e.target.closest("[data-a]"))){ var a = b.dataset.a; if(a === "types"){ MG.dialog('<h3>牌型 Hands</h3><p class="note">' + ic("chip") + '籌碼 Chips × ' + ic("star") + '倍率 Mult＝分數 Points</p>' + typesHtml(P.ver) + '<div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>'); return; } if(a === "sort"){ sort = sort === "n" ? "s" : "n"; render(); return; } if(!b.disabled) send(a); }
     };
     unsub.push(MG.fb.on(base + "/m", function(v){
       if(stopped || !v || v.g !== g) return;
@@ -493,5 +498,5 @@
     };
   }
 
-  MG.Joker = { host: host, student: student, summary: summary, conf: conf, JK: JK, TYPES: TYPES, evalHand: evalHand, replay: replay, botMoves: botMoves, prep: prep, offer: offer, deckOf: deckOf, scoreHand: scoreHand, begin: begin, apply: apply };
+  MG.Joker = { ic: ic, host: host, student: student, summary: summary, conf: conf, JK: JK, TYPES: TYPES, evalHand: evalHand, replay: replay, botMoves: botMoves, prep: prep, offer: offer, deckOf: deckOf, scoreHand: scoreHand, begin: begin, apply: apply };
 })();
