@@ -18,7 +18,7 @@
       find: { show: "zhzy", ctrl: "teacher", cursor: "lens", tts: true, pts: 10, bonus: 20 },
       cards: { n: 12, back: "num", label: "show", ans: "mc", q: "mix", sec: 20, pts: 10, music: "" },
       avalon: { roles: "base", tables: 0, talk: 120, say: 3, music: "" },
-      joker: { ver: "vocab", vs: "solo", rounds: 5, sec: 75, lives: 3, music: "happy" },
+      joker: { ver: "vocab", vs: "solo", rounds: 5, sec: 90, diff: "mid", lives: 3, music: "happy" },
       live: { scoring: "avg", seconds: 90, stuMusic: true }
     };
   }
@@ -117,7 +117,7 @@
     { id: "order", e: "👂", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，每輪多一個詞" },
     { id: "cards", e: "🃏", t: "翻卡選題", d: "輪流選一張蓋著的卡，翻開生詞答題，幫小組得分" },
     { id: "find", e: "🔍", t: "找東西", d: "操控的人看不到目標，照同學說的上下左右前後走" },
-    { id: "joker", img: "joker/menu.png", t: "小丑牌對戰", d: "湊牌型、選小丑加分；一個人跟電腦打，或跟同學、別組比" },
+    { id: "joker", img: "joker/menu.png", t: "小丑牌對戰", d: "湊牌型過關、賺金幣買小丑；可以一個人玩，或跟同學、別組比" },
     { id: "avalon", e: "🏰", t: "阿瓦隆", d: "每人一個祕密身分，討論、投票，找出誰是壞人；練口說" }
   ];
   function viewSetup(){
@@ -182,10 +182,10 @@
       '<div class="note" style="margin-top:6px;">上面出一個題目，地洞裡同時冒出 4 隻地鼠，每隻舉著一個答案，點對的那隻。打錯、或讓對的那隻縮回去都會少一條命。可以老師投影試玩、出作業連結讓學生自己玩，也可以開即時多人：個人比分數，開「分組」就是小組比賽（沒設時間時即時多人用 90 秒）。</div></div>';
     var jk = c.joker || {};
     var jokerOpts = '<div class="mg-opt"><label>版本</label><div>' + seg("joker.ver", jk.ver || "vocab", [["vocab", "生詞版"], ["poker", "原版（撲克牌）"]]) + '<div class="note" style="margin-top:4px;">' + (jk.ver === "poker" ? '一般撲克牌：湊對子、順子、同花、葫蘆…，不會用到生詞。' : '每個生詞有詞語、讀音、翻譯、圖片四張牌，把同一個生詞的牌湊成對子、三條、葫蘆、四條；湊錯就是 0 分。沒有圖片的詞就少一張牌。') + '</div></div>' +
-      '<label>怎麼對戰</label><div>' + seg("joker.vs", jk.vs || "solo", [["solo", "兩人一組（一對一）"], ["team", "小組對小組"]]) + '<div class="note" style="margin-top:4px;">' + (jk.vs === "team" ? '一組共用一副手牌，組員輪流出牌，其他人可以點牌給建議。在等待室分組，沒分好的話開始時會自動分。' : '每回合自動配對、換對手；人數是單數時，落單的那位跟電腦打。') + '</div></div>' +
-      '<label>幾回合</label>' + seg("joker.rounds", jk.rounds || 5, [[3, "3"], [5, "5"], [7, "7"]]) + '<label>每回合幾秒</label>' + seg("joker.sec", jk.sec || 75, [[45, "45 秒"], [60, "60 秒"], [75, "75 秒"], [90, "90 秒"], [120, "2 分鐘"]]) +
-      '<label>生命</label><div>' + seg("joker.lives", jk.lives == null ? 3 : jk.lives, [[2, "2 條"], [3, "3 條"], [5, "5 條"], [0, "不淘汰"]]) + '<div class="note" style="margin-top:4px;">輸一回合少一條命。命用完還是可以繼續玩，跟電腦練習，但不算輸贏。</div></div>' +
-      '<div class="note" style="margin-top:6px;">每回合先從三張小丑選一張（每個人看到的不一樣），小丑會一直幫忙加分；接著兩邊拿到一樣的牌，限時出牌 3 次、換牌 2 次，分數＝籌碼 × 倍率，低的那邊少一條命。打完回合數，或只剩一個人（組）還有命就結束。排名：贏一場 100 分、平手 50 分，同分比總分。老師的畫面投影全班的對戰狀況，可以加時間或直接到下一步；老師的畫面要一直開著。</div></div>';
+      '<label>怎麼對戰</label><div>' + seg("joker.vs", jk.vs || "solo", [["solo", "兩人一組（一對一）"], ["team", "小組對小組"]]) + '<div class="note" style="margin-top:4px;">' + (jk.vs === "team" ? '一組共用一副手牌和金幣，組員輪流買小丑、出牌，其他人可以點牌給建議。在等待室分組，沒分好的話開始時會自動分。' : '每一關自動配對、換對手，兩個人拿到一樣的牌；人數是單數時，落單的那位這一關自己闖。') + '</div></div>' +
+      '<label>難度</label><div>' + seg("joker.diff", jk.diff || "mid", [["easy", "簡單"], ["mid", "普通"], ["hard", "困難"]]) + '<div class="note" style="margin-top:4px;">難度決定每一關的目標分數，越後面的關目標越高。</div></div><label>幾關</label>' + seg("joker.rounds", jk.rounds || 5, [[3, "3"], [5, "5"], [7, "7"]]) + '<label>每一關幾秒</label>' + seg("joker.sec", jk.sec == null ? 90 : jk.sec, [[0, "不限時"], [45, "45 秒"], [60, "60 秒"], [75, "75 秒"], [90, "90 秒"], [120, "2 分鐘"]]) +
+      '<label>生命</label><div>' + seg("joker.lives", jk.lives == null ? 3 : jk.lives, [[2, "2 條"], [3, "3 條"], [5, "5 條"], [0, "不淘汰"]]) + '<div class="note" style="margin-top:4px;">沒過關少一條命。即時多人時，命用完還是可以繼續練習，但不算名次；一個人玩時，命用完就結束。</div></div>' +
+      '<div class="note" style="margin-top:6px;">每一關有目標分數，出牌 4 次以內加到目標就過關，分數＝籌碼 × 倍率。開始前先逛商店，用金幣買小丑（最多 5 張），小丑會一直幫忙加分。過關拿 4 金幣，剩下的出牌次數每次多 1 金幣；沒過關拿 2 金幣，少一條命。跟對手比：先看有沒有過關，再看剩幾次出牌，再看分數，贏的多 2 金幣。排名：過一關 100 分，剩的出牌每次 10 分，贏對手 30 分，同分比總分。老師的畫面投影全班的狀況，可以加時間或直接到下一步；老師的畫面要一直開著。</div></div>';
     var av = c.avalon || {};
     var avalonOpts = '<div class="mg-opt"><label>角色</label><div>' + seg("avalon.roles", av.roles || "base", [["base", "基本：梅林、刺客"], ["pm", "加派西維爾、莫甘娜"], ["all", "全部角色"]]) + '<div class="note" style="margin-top:4px;">第一次玩建議用「基本」。' + (av.roles === "all" ? '7 人以上的桌會多莫德雷德，10 人的桌再多奧伯倫。' : '') + '</div></div>' +
       '<label>分桌</label><div>' + seg("avalon.tables", av.tables || 0, [[0, "自動"], [1, "全班一桌"], [2, "2 桌"], [3, "3 桌"], [4, "4 桌"], ["grp", "照等待室的分組"]]) + '<div class="note" style="margin-top:4px;">一桌 5～10 個身分。自動：10 人以內一桌，更多就分成 6～8 人左右一桌。全班一桌而且超過 10 人時，兩三個人共用一個身分。不到 5 人會用電腦玩家補滿。' + (av.tables === "grp" ? '要在等待室打開「分組比賽」並分好組。' : '') + '</div></div>' +
@@ -232,7 +232,7 @@
       (rule ? '<details class="mg-panel mg-fold" data-ui="rule"' + open("rule", false) + '><summary><h3>怎麼玩、怎麼計分</h3></summary><p class="note" style="margin:0;">' + rule + '</p></details>' : '') +
       '<details class="mg-panel mg-fold" data-ui="look"' + open("look", false) + '><summary><h3>' + (hasTheme ? "背景和音樂" : "音樂") + '</h3><span class="mg-sumtx">' + (hasTheme ? MG.esc((MG.THEMES[gm.theme] || {}).name || "") + '、' : '') + (gm.music ? '音樂：' + MG.esc((MG.MUSIC[gm.music] || {}).name || "") : '沒有音樂') + '</span></summary>' + lookOpts + '</details>' +
       '<div class="mg-start"><button class="mg-btn big primary" id="go-live" title="學生用手機或電腦輸入房間代碼（或掃 QR code）加入">即時多人遊戲</button>' +
-      (solo ? '<button class="mg-btn big" id="go-solo" title="' + (c.game === "joker" ? '不用開房間，跟電腦對戰；也可以投影給全班一起玩' : '投影給全班看，不用學生的裝置') + '">' + (c.game === "joker" ? '一個人玩（對電腦）' : '老師投影玩') + '</button><button class="mg-btn big" id="go-link" title="學生自己練習，成績會記在這裡">作業連結</button>' : '<span class="note">這個遊戲要學生用自己的裝置加入</span>') +
+      (solo ? '<button class="mg-btn big" id="go-solo" title="' + (c.game === "joker" ? '不用開房間，自己闖關；也可以投影給全班一起玩' : '投影給全班看，不用學生的裝置') + '">' + (c.game === "joker" ? '一個人玩' : '老師投影玩') + '</button><button class="mg-btn big" id="go-link" title="學生自己練習，成績會記在這裡">作業連結</button>' : '<span class="note">這個遊戲要學生用自己的裝置加入</span>') +
       '<span class="grow"></span>' + (ctx.cls ? '<button class="mg-btn sm ghost" id="go-groups">分組名單</button>' : '') + (solo ? '<button class="mg-btn sm ghost" id="go-results">作業成績</button>' : '') + '</div></div>';
     var nl = MG.$(".sc-list"); if(nl) nl.scrollTop = keepTop;
     MG.$$("details[data-ui]").forEach(function(d){ d.addEventListener("toggle", function(){ ui[d.dataset.ui] = d.open; }); });

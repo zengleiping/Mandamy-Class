@@ -466,13 +466,15 @@
   // ---------- 音效（WebAudio 合成，不用音檔） ----------
   var actx = null;
   MG.sound = { on: true };
-  MG.beep = function(kind){
+  MG.beep = function(kind, step){   // step：同一種音越來越高（算分、金幣）
     if(!MG.sound.on) return;
     try{
       actx = MG.audioCtx ? MG.audioCtx() : (actx || new (window.AudioContext || window.webkitAudioContext)()); if(!actx) return;
-      var now = actx.currentTime, seq = { ok: [[660, 0], [880, 0.08]], bad: [[220, 0], [180, 0.09]], pop: [[520, 0], [1040, 0.05]], go: [[523, 0], [659, 0.12], [784, 0.24]], tick: [[880, 0]], end: [[784, 0], [659, 0.15], [523, 0.3]] }[kind] || [[600, 0]];
+      var now = actx.currentTime, seq = { ok: [[660, 0], [880, 0.08]], bad: [[220, 0], [180, 0.09]], pop: [[520, 0], [1040, 0.05]], go: [[523, 0], [659, 0.12], [784, 0.24]], tick: [[880, 0]], end: [[784, 0], [659, 0.15], [523, 0.3]],
+        chip: [[440, 0]], mult: [[587, 0], [880, 0.05]], tock: [[330, 0]], slam: [[262, 0], [392, 0.02], [523, 0.07]], big: [[262, 0], [523, 0.03], [659, 0.1], [784, 0.17], [1047, 0.24]], win: [[523, 0], [659, 0.1], [784, 0.2], [1047, 0.3], [784, 0.42], [1047, 0.5], [1319, 0.6]], fail: [[392, 0], [349, 0.18], [311, 0.36], [262, 0.54]],
+        coin: [[988, 0], [1319, 0.06]], cash: [[1047, 0], [1319, 0.05], [1568, 0.1], [2093, 0.16]], buy: [[659, 0], [988, 0.07], [1319, 0.14]], shuffle: [[300, 0], [420, 0.05], [360, 0.1], [520, 0.15]] }[kind] || [[600, 0]];
       seq.forEach(function(n){
-        var o = actx.createOscillator(), g = actx.createGain(); o.type = kind === "bad" ? "square" : "triangle"; o.frequency.value = n[0];
+        var o = actx.createOscillator(), g = actx.createGain(); o.type = kind === "bad" ? "square" : "triangle"; o.frequency.value = n[0] * (step ? Math.pow(2, Math.min(step, 14) / (kind === "coin" ? 24 : 12)) : 1);
         g.gain.setValueAtTime(0.0001, now + n[1]); g.gain.exponentialRampToValueAtTime(kind === "bad" ? 0.06 : 0.12, now + n[1] + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, now + n[1] + 0.16);
         o.connect(g); g.connect(actx.destination); o.start(now + n[1]); o.stop(now + n[1] + 0.2);
       });
