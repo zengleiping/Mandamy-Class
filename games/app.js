@@ -116,7 +116,7 @@
     { id: "order", e: "👂", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，每輪多一個詞" },
     { id: "cards", e: "🃏", t: "翻卡選題", d: "輪流選一張蓋著的卡，翻開生詞答題，幫小組得分" },
     { id: "find", e: "🔍", t: "找東西", d: "操控的人看不到目標，照同學說的上下左右前後走" },
-    { id: "joker", img: "joker/menu.png", t: "小丑牌對戰", d: "湊牌型、選小丑加分，跟同學或別組比分數" }
+    { id: "joker", img: "joker/menu.png", t: "小丑牌對戰", d: "湊牌型、選小丑加分；一個人跟電腦打，或跟同學、別組比" }
   ];
   function viewSetup(){
     var c = G.cfg, ctx = G.ctx, m = c.match, b = c.blast, qz = c.quiz, od = c.order;
@@ -224,7 +224,7 @@
       (rule ? '<details class="mg-panel mg-fold" data-ui="rule"' + open("rule", false) + '><summary><h3>怎麼玩、怎麼計分</h3></summary><p class="note" style="margin:0;">' + rule + '</p></details>' : '') +
       '<details class="mg-panel mg-fold" data-ui="look"' + open("look", false) + '><summary><h3>' + (hasTheme ? "背景和音樂" : "音樂") + '</h3><span class="mg-sumtx">' + (hasTheme ? MG.esc((MG.THEMES[gm.theme] || {}).name || "") + '、' : '') + (gm.music ? '音樂：' + MG.esc((MG.MUSIC[gm.music] || {}).name || "") : '沒有音樂') + '</span></summary>' + lookOpts + '</details>' +
       '<div class="mg-start"><button class="mg-btn big primary" id="go-live" title="學生用手機或電腦輸入房間代碼（或掃 QR code）加入">即時多人遊戲</button>' +
-      (solo ? '<button class="mg-btn big" id="go-solo" title="投影給全班看，不用學生的裝置">老師投影玩</button><button class="mg-btn big" id="go-link" title="學生自己練習，成績會記在這裡">作業連結</button>' : '<span class="note">這個遊戲要學生用自己的裝置加入</span>') +
+      (solo ? '<button class="mg-btn big" id="go-solo" title="' + (c.game === "joker" ? '不用開房間，跟電腦對戰；也可以投影給全班一起玩' : '投影給全班看，不用學生的裝置') + '">' + (c.game === "joker" ? '一個人玩（對電腦）' : '老師投影玩') + '</button><button class="mg-btn big" id="go-link" title="學生自己練習，成績會記在這裡">作業連結</button>' : '<span class="note">這個遊戲要學生用自己的裝置加入</span>') +
       '<span class="grow"></span>' + (ctx.cls ? '<button class="mg-btn sm ghost" id="go-groups">分組名單</button>' : '') + (solo ? '<button class="mg-btn sm ghost" id="go-results">作業成績</button>' : '') + '</div></div>';
     var nl = MG.$(".sc-list"); if(nl) nl.scrollTop = keepTop;
     MG.$$("details[data-ui]").forEach(function(d){ d.addEventListener("toggle", function(){ ui[d.dataset.ui] = d.open; }); });
@@ -356,17 +356,19 @@
     if(game === "match") return MG.Match.create(root, Object.assign(opts, o.match || {}, o.theme ? { theme: o.theme } : {}));
     if(game === "quiz") return MG.Quiz.create(root, Object.assign(opts, o.quiz || {}));
     if(game === "order") return MG.Order.create(root, Object.assign(opts, o.order || {}));
+    if(game === "joker") return MG.Joker.create(root, opts);
     if(game === "whack") return MG.Whack.create(root, Object.assign(opts, o.whack || {}));
     return MG.Blast.create(root, Object.assign(opts, o.blast || {}, { theme: o.theme || (o.blast || {}).theme }));
   };
   MG.resultHtml = function(game, r, title){
+    if(game === "joker" && r.rec) return MG.Joker.resultHtml(r);
     var acc = Math.round(MG.acc(r) * 100), avg = MG.avgRt(r);
     var stats = '<div><small>答對 Correct</small><b>' + r.c + '</b></div><div><small>答錯 Wrong</small><b>' + r.w + '</b></div><div><small>正確率 Accuracy</small><b>' + acc + '%</b></div>' +
       (game === "match" ? '<div><small>' + (r.done ? "完成時間 Finish time" : "時間 Time") + '</small><b>' + MG.fmtSec(r.time) + '</b></div>' : game === "order" ? '<div><small>最長排對 Longest</small><b>' + (r.best || 0) + ' 個詞</b></div>' : '<div><small>平均反應 Avg. speed</small><b>' + (avg ? (avg / 1000).toFixed(1) + " 秒" : "—") + '</b></div>');
     var miss = (r.missed || []).length ? '<div class="gm-miss"><div class="note">再複習一下 Review these words：</div>' + r.missed.map(function(w){ return '<span>' + MG.esc(w.w) + '<i>' + MG.esc(w.p || "") + '</i></span>'; }).join("") + '</div>' : '';
     return '<h2>' + MG.esc(title || (r.done ? "全部配完了！ All matched!" : "時間到！ Time's up!")) + '</h2><div class="note">分數 Score</div><div class="big">' + r.s + '</div><div class="grid">' + stats + '</div>' + miss;
   };
-  function gameOpts(cfg){ return { lang: cfg.lang, phon: cfg.phon, match: cfg.match, blast: cfg.blast, whack: cfg.whack, quiz: cfg.quiz, order: cfg.order }; }
+  function gameOpts(cfg){ return { lang: cfg.lang, phon: cfg.phon, match: cfg.match, blast: cfg.blast, whack: cfg.whack, quiz: cfg.quiz, order: cfg.order, joker: cfg.joker }; }
 
   function teacherSolo(){
     window.scrollTo(0, 0);
@@ -388,10 +390,10 @@
   function baseUrl(){ return location.href.split("?")[0].split("#")[0].replace(/index\.html$/, ""); }
   async function makeLink(){
     var c = G.cfg, t = G.ctx.t; if(!t){ MG.toast("要登入老師帳號才能產生連結"); return; }
-    var lessons = lessonsSel().map(function(l){ return { title: l.title, pct: l.pct, words: MG.applyTr(cloneLesson(l).words, G.trStore).map(slim) }; });
-    var title = await MG.ask("連結名稱（學生會看到）", MG.gameTitle(c.game).split(" ")[0] + "：" + lessonsSel().map(function(l){ return l.short || l.title; }).join("、"), "產生連結");
+    var lessons = (MG.noWords(c) ? [] : lessonsSel()).map(function(l){ return { title: l.title, pct: l.pct, words: MG.applyTr(cloneLesson(l).words, G.trStore).map(slim) }; });
+    var title = await MG.ask("連結名稱（學生會看到）", MG.gameTitle(c.game).split(" ")[0] + (MG.noWords(c) ? "" : "：" + lessonsSel().map(function(l){ return l.short || l.title; }).join("、")), "產生連結");
     if(!title) return;
-    var id = MG.fb.newId(), set = { title: title.slice(0, 120), game: c.game, sample: c.sample, cap: c.cap || 0, lang: c.lang, phon: c.phon || "py", match: c.match, blast: c.blast, whack: c.whack, quiz: c.quiz, order: c.order, lessons: lessons, cls: G.ctx.cls ? G.ctx.cls.name : "", clsId: G.ctx.cls ? G.ctx.cls.c : "", createdAt: Date.now() };
+    var id = MG.fb.newId(), set = { title: title.slice(0, 120), game: c.game, sample: c.sample, cap: c.cap || 0, lang: c.lang, phon: c.phon || "py", match: c.match, blast: c.blast, whack: c.whack, quiz: c.quiz, order: c.order, joker: Object.assign({}, c.joker, { vs: "solo", bot: 1 }), lessons: lessons, cls: G.ctx.cls ? G.ctx.cls.name : "", clsId: G.ctx.cls ? G.ctx.cls.c : "", createdAt: Date.now() };
     try{ await MG.fb.set("teacherPlatform/" + t + "/gameSets/" + id, set); }catch(e){ MG.toast("產生失敗，請檢查網路"); return; }
     showLink(id, set);
   }
@@ -452,7 +454,7 @@
       countdown(3, function(){
         // 學生換了主題：音樂也換成搭配的（老師有開音樂才會播）
         var musOv = theme !== gcfg.theme && gcfg.music && MG.THEMES[theme] ? { music: MG.THEMES[theme].music } : {};
-        var g = MG.playGame(app, set.game, words, { lang: lang, phon: set.phon, match: Object.assign({}, set.match, musOv), blast: Object.assign({}, set.blast, musOv), whack: Object.assign({}, set.whack, musOv), quiz: set.quiz, order: set.order, theme: theme, seed: seed, title: set.title,
+        var g = MG.playGame(app, set.game, words, { lang: lang, phon: set.phon, match: Object.assign({}, set.match, musOv), blast: Object.assign({}, set.blast, musOv), whack: Object.assign({}, set.whack, musOv), quiz: set.quiz, order: set.order, joker: set.joker, theme: theme, seed: seed, title: set.title,
           onQuit: function(){ g.stop(); form(); },
           onEnd: function(r){
             MG.fb.set("teacherPlatform/" + t + "/gameResults/" + id + "/" + MG.fb.newId(), { name: name.slice(0, 20), s: r.s, c: r.c, w: r.w, rt: r.rt, n: r.n, time: Math.round(r.time), done: !!r.done, lang: lang, at: Date.now() }).catch(function(){});

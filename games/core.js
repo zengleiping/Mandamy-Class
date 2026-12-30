@@ -120,7 +120,7 @@
   };
   // 由共用時鐘排程的遊戲（快問快答、聽音排序）：全班同一秒進到同一題，不用老師一題一題按下一題
   // 只能開即時多人的遊戲（沒有作業連結、也沒有單人練習）
-  MG.isLiveOnly = function(g){ return g === "cards" || g === "find" || g === "joker"; };
+  MG.isLiveOnly = function(g){ return g === "cards" || g === "find"; };
   // 不用生詞的遊戲：找東西、小丑牌對戰的原版（一般撲克牌）
   MG.noWords = function(c){ return c.game === "find" || (c.game === "joker" && (c.joker || {}).ver === "poker"); };
   MG.isSynced = function(g){ return g === "quiz" || g === "order"; };
