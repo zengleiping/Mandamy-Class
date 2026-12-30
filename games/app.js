@@ -8,7 +8,7 @@
 
   // ---------- 預設設定 ----------
   function defaults(game){
-    return {
+    var D = {
       game: game || "match", lessons: {}, custom: [], sample: "fixed", cap: 30, lang: "en", phon: "zy",
       match: { mode: "speed", seconds: 60, pair: "p", batch: 6, theme: "plain", themeFree: true, music: "happy" },
       blast: { q: "w2p", input: "tap", lives: 3, speed: 3, seconds: 0, theme: "space", themeFree: true, music: "space", liveOut: "revive" },
@@ -20,7 +20,7 @@
       avalon: { roles: "base", tables: 0, talk: 120, say: 3, music: "" },
       joker: { ver: "vocab", vs: "solo", rounds: 5, sec: 90, diff: "mid", lives: 3, music: "happy" },
       live: { scoring: "avg", seconds: 90, stuMusic: true }
-    };
+    }; Object.keys(MG.TG).forEach(function(k){ D[k] = Object.assign({}, MG.TG[k].defaults); }); return D;
   }
   function merge(a, b){ Object.keys(b || {}).forEach(function(k){ if(b[k] && typeof b[k] === "object" && !Array.isArray(b[k]) && a[k] && typeof a[k] === "object") merge(a[k], b[k]); else if(b[k] !== undefined) a[k] = b[k]; }); return a; }
   function prefKey(){ return "mm_game_cfg_" + (G.ctx.t || "") + "_" + (G.ctx.cls ? G.ctx.cls.c : ""); }
@@ -119,7 +119,7 @@
     { id: "find", e: "🔍", t: "找東西", d: "操控的人看不到目標，照同學說的上下左右前後走" },
     { id: "joker", img: "joker/menu.png", t: "小丑牌對戰", d: "湊牌型過關、賺金幣買小丑；可以一個人玩，或跟同學、別組比" },
     { id: "avalon", e: "🏰", t: "阿瓦隆", d: "每人一個祕密身分，討論、投票，找出誰是壞人；練口說" }
-  ];
+  ].concat(Object.keys(MG.TG).map(function(k){ return Object.assign({ id: k }, MG.TG[k].info); }));
   function viewSetup(){
     var c = G.cfg, ctx = G.ctx, m = c.match, b = c.blast, qz = c.quiz, od = c.order;
     var pctOpts = function(v){ var s = ""; for(var p = 0; p <= 100; p += 10) s += '<option value="' + p + '"' + (p === v ? " selected" : "") + '>' + (p ? p + "%" : "不用") + '</option>'; return s; };
@@ -192,7 +192,7 @@
       '<label>討論時間</label>' + seg("avalon.talk", av.talk == null ? 120 : av.talk, [[60, "1 分鐘"], [120, "2 分鐘"], [180, "3 分鐘"], [300, "5 分鐘"], [0, "不限時"]]) +
       '<label>討論句型</label>' + seg("avalon.say", av.say == null ? 3 : av.say, [[1, "簡單"], [2, "進階"], [3, "都要"], [0, "不顯示"]]) + '<label>句型讀音</label>' + seg("phon", c.phon || "zy", [["zy", "注音"], ["py", "拼音"], ["both", "注音＋拼音"]]) +
       '<div class="note" style="margin-top:6px;">每個人有一個祕密身分，按住自己的螢幕才看得到。隊長選人出任務，大家討論後投票；通過的話，隊員偷偷選「成功」或「失敗」。好人完成三次任務，而且梅林沒被刺客猜中就贏；三次任務失敗，或連續五次投票沒通過，就是壞人贏。老師的畫面可以投影，不會顯示誰是壞人；可以加時間或直接到下一步，畫面要一直開著。線上課分桌時，請搭配視訊的分組討論室。</div></div>';
-    var gameOpts = c.game === "avalon" ? avalonOpts : c.game === "joker" ? jokerOpts : c.game === "find" ? findOpts : c.game === "whack" ? whackOpts : c.game === "cards" ? cardsOpts : c.game === "quiz" ? quizOpts : c.game === "order" ? orderOpts : c.game === "match" ?
+    var gameOpts = MG.isTable(c.game) ? MG.TG[c.game].setup(c[c.game], seg, c) : c.game === "avalon" ? avalonOpts : c.game === "joker" ? jokerOpts : c.game === "find" ? findOpts : c.game === "whack" ? whackOpts : c.game === "cards" ? cardsOpts : c.game === "quiz" ? quizOpts : c.game === "order" ? orderOpts : c.game === "match" ?
       '<div class="mg-opt"><label>模式</label>' + seg("match.mode", m.mode, [["speed", "比速度：全部配完"], ["timed", "限時：時間內配越多越好"]]) +
       '' + (m.mode === "timed" ? '<label>時間</label><span><input type="number" class="mg-num" min="15" max="600" step="5" data-num="match.seconds" value="' + m.seconds + '"> 秒</span>' : '') +
       '<label>配對方式</label>' + seg("match.pair", m.pair, [["p", "詞語 ↔ 拼音"], ["t", "詞語 ↔ 翻譯"], ["pt", "詞語 ↔ 拼音＋翻譯"], ["i", "詞語 ↔ 圖片"]]) +
@@ -232,7 +232,7 @@
       (rule ? '<details class="mg-panel mg-fold" data-ui="rule"' + open("rule", false) + '><summary><h3>怎麼玩、怎麼計分</h3></summary><p class="note" style="margin:0;">' + rule + '</p></details>' : '') +
       '<details class="mg-panel mg-fold" data-ui="look"' + open("look", false) + '><summary><h3>' + (hasTheme ? "背景和音樂" : "音樂") + '</h3><span class="mg-sumtx">' + (hasTheme ? MG.esc((MG.THEMES[gm.theme] || {}).name || "") + '、' : '') + (gm.music ? '音樂：' + MG.esc((MG.MUSIC[gm.music] || {}).name || "") : '沒有音樂') + '</span></summary>' + lookOpts + '</details>' +
       '<div class="mg-start"><button class="mg-btn big primary" id="go-live" title="學生用手機或電腦輸入房間代碼（或掃 QR code）加入">即時多人遊戲</button>' +
-      (solo ? '<button class="mg-btn big" id="go-solo" title="' + (c.game === "joker" ? '不用開房間，自己闖關；也可以投影給全班一起玩' : '投影給全班看，不用學生的裝置') + '">' + (c.game === "joker" ? '一個人玩' : '老師投影玩') + '</button><button class="mg-btn big" id="go-link" title="學生自己練習，成績會記在這裡">作業連結</button>' : '<span class="note">這個遊戲要學生用自己的裝置加入</span>') +
+      (solo ? '<button class="mg-btn big" id="go-solo" title="' + (MG.isTable(c.game) ? '不用開房間，跟電腦玩' : c.game === "joker" ? '不用開房間，自己闖關；也可以投影給全班一起玩' : '投影給全班看，不用學生的裝置') + '">' + (MG.isTable(c.game) ? '一個人玩（對電腦）' : c.game === "joker" ? '一個人玩' : '老師投影玩') + '</button><button class="mg-btn big" id="go-link" title="學生自己練習，成績會記在這裡">作業連結</button>' : '<span class="note">這個遊戲要學生用自己的裝置加入</span>') +
       '<span class="grow"></span>' + (ctx.cls ? '<button class="mg-btn sm ghost" id="go-groups">分組名單</button>' : '') + (solo ? '<button class="mg-btn sm ghost" id="go-results">作業成績</button>' : '') + '</div></div>';
     var nl = MG.$(".sc-list"); if(nl) nl.scrollTop = keepTop;
     MG.$$("details[data-ui]").forEach(function(d){ d.addEventListener("toggle", function(){ ui[d.dataset.ui] = d.open; }); });
@@ -276,13 +276,13 @@
     };
   }
   // 這個設定的題目需要翻譯／圖片嗎（綜合題型沒有翻譯的詞會自動跳過，所以不強迫）
-  function needTr(c){ if(c.game === "joker") return !MG.noWords(c); var g = c.game, q = (c[g] || {}).q; return g === "match" ? c.match.pair !== "p" : g === "blast" ? (q === "w2t" || q === "t2w") && c.blast.input !== "type" : g === "quiz" ? (q === "w2t" || q === "t2w" || q === "a2t") : g === "cards" ? (c.cards.ans !== "oral" && q === "w2t") : g === "whack" ? (q === "w2t" || q === "t2w" || q === "a2t") : false; }
+  function needTr(c){ if(c.game === "joker" || MG.isTable(c.game)) return !MG.noWords(c); var g = c.game, q = (c[g] || {}).q; return g === "match" ? c.match.pair !== "p" : g === "blast" ? (q === "w2t" || q === "t2w") && c.blast.input !== "type" : g === "quiz" ? (q === "w2t" || q === "t2w" || q === "a2t") : g === "cards" ? (c.cards.ans !== "oral" && q === "w2t") : g === "whack" ? (q === "w2t" || q === "t2w" || q === "a2t") : false; }
   function needPic(c){ var g = c.game, q = (c[g] || {}).q; return g === "match" ? c.match.pair === "i" : g === "blast" ? (q === "w2i" || q === "i2w") && c.blast.input !== "type" : g === "quiz" ? (q === "w2i" || q === "i2w") : g === "whack" ? (q === "a2i" || q === "i2w" || q === "w2i") : false; }
   function checkPool(){
     if(MG.noWords(G.cfg)) return true;
     var pool = poolFor(1);
     if(!pool.length){ MG.toast("請先在「出題範圍」勾選課次"); return false; }
-    var need = G.cfg.game === "order" ? Math.max(MG.GAME_INFO.order.need, Number(G.cfg.order.start) || 2) : MG.GAME_INFO[G.cfg.game].need;
+    var need = G.cfg.game === "order" ? Math.max(MG.GAME_INFO.order.need, Number(G.cfg.order.start) || 2) : MG.isTable(G.cfg.game) ? MG.TG[G.cfg.game].need || 0 : MG.GAME_INFO[G.cfg.game].need;
     if(pool.length < need){ MG.toast("生詞太少了，至少要 " + need + " 個，請多勾幾課或提高比例"); return false; }
     var lang = G.cfg.lang, usesTr = needTr(G.cfg), usesPic = needPic(G.cfg);
     if(usesPic){
@@ -364,11 +364,13 @@
     if(game === "match") return MG.Match.create(root, Object.assign(opts, o.match || {}, o.theme ? { theme: o.theme } : {}));
     if(game === "quiz") return MG.Quiz.create(root, Object.assign(opts, o.quiz || {}));
     if(game === "order") return MG.Order.create(root, Object.assign(opts, o.order || {}));
+    if(MG.isTable(game)) return MG.Table.create(MG.TG[game], root, opts);
     if(game === "joker") return MG.Joker.create(root, opts);
     if(game === "whack") return MG.Whack.create(root, Object.assign(opts, o.whack || {}));
     return MG.Blast.create(root, Object.assign(opts, o.blast || {}, { theme: o.theme || (o.blast || {}).theme }));
   };
   MG.resultHtml = function(game, r, title){
+    if(MG.isTable(game)) return MG.Table.resultHtml(r);
     if(game === "joker" && r.rec) return MG.Joker.resultHtml(r);
     var acc = Math.round(MG.acc(r) * 100), avg = MG.avgRt(r);
     var stats = '<div><small>答對 Correct</small><b>' + r.c + '</b></div><div><small>答錯 Wrong</small><b>' + r.w + '</b></div><div><small>正確率 Accuracy</small><b>' + acc + '%</b></div>' +
@@ -376,7 +378,7 @@
     var miss = (r.missed || []).length ? '<div class="gm-miss"><div class="note">再複習一下 Review these words：</div>' + r.missed.map(function(w){ return '<span>' + MG.esc(w.w) + '<i>' + MG.esc(w.p || "") + '</i></span>'; }).join("") + '</div>' : '';
     return '<h2>' + MG.esc(title || (r.done ? "全部配完了！ All matched!" : "時間到！ Time's up!")) + '</h2><div class="note">分數 Score</div><div class="big">' + r.s + '</div><div class="grid">' + stats + '</div>' + miss;
   };
-  function gameOpts(cfg){ return { lang: cfg.lang, phon: cfg.phon, match: cfg.match, blast: cfg.blast, whack: cfg.whack, quiz: cfg.quiz, order: cfg.order, joker: cfg.joker }; }
+  function gameOpts(cfg){ var o = { lang: cfg.lang, phon: cfg.phon, match: cfg.match, blast: cfg.blast, whack: cfg.whack, quiz: cfg.quiz, order: cfg.order, joker: cfg.joker }; if(MG.isTable(cfg.game)) o[cfg.game] = cfg[cfg.game]; return o; }
 
   function teacherSolo(){
     window.scrollTo(0, 0);
@@ -401,7 +403,7 @@
     var lessons = (MG.noWords(c) ? [] : lessonsSel()).map(function(l){ return { title: l.title, pct: l.pct, words: MG.applyTr(cloneLesson(l).words, G.trStore).map(slim) }; });
     var title = await MG.ask("連結名稱（學生會看到）", MG.gameTitle(c.game).split(" ")[0] + (MG.noWords(c) ? "" : "：" + lessonsSel().map(function(l){ return l.short || l.title; }).join("、")), "產生連結");
     if(!title) return;
-    var id = MG.fb.newId(), set = { title: title.slice(0, 120), game: c.game, sample: c.sample, cap: c.cap || 0, lang: c.lang, phon: c.phon || "py", match: c.match, blast: c.blast, whack: c.whack, quiz: c.quiz, order: c.order, joker: Object.assign({}, c.joker, { vs: "solo", bot: 1 }), lessons: lessons, cls: G.ctx.cls ? G.ctx.cls.name : "", clsId: G.ctx.cls ? G.ctx.cls.c : "", createdAt: Date.now() };
+    var id = MG.fb.newId(), set = { title: title.slice(0, 120), game: c.game, sample: c.sample, cap: c.cap || 0, lang: c.lang, phon: c.phon || "py", match: c.match, blast: c.blast, whack: c.whack, quiz: c.quiz, order: c.order, joker: Object.assign({}, c.joker, { vs: "solo", bot: 1 }), lessons: lessons, cls: G.ctx.cls ? G.ctx.cls.name : "", clsId: G.ctx.cls ? G.ctx.cls.c : "", createdAt: Date.now() }; if(MG.isTable(c.game)) set[c.game] = c[c.game];
     try{ await MG.fb.set("teacherPlatform/" + t + "/gameSets/" + id, set); }catch(e){ MG.toast("產生失敗，請檢查網路"); return; }
     showLink(id, set);
   }
@@ -462,7 +464,7 @@
       countdown(3, function(){
         // 學生換了主題：音樂也換成搭配的（老師有開音樂才會播）
         var musOv = theme !== gcfg.theme && gcfg.music && MG.THEMES[theme] ? { music: MG.THEMES[theme].music } : {};
-        var g = MG.playGame(app, set.game, words, { lang: lang, phon: set.phon, match: Object.assign({}, set.match, musOv), blast: Object.assign({}, set.blast, musOv), whack: Object.assign({}, set.whack, musOv), quiz: set.quiz, order: set.order, joker: set.joker, theme: theme, seed: seed, title: set.title,
+        var g = MG.playGame(app, set.game, words, { lang: lang, phon: set.phon, match: Object.assign({}, set.match, musOv), blast: Object.assign({}, set.blast, musOv), whack: Object.assign({}, set.whack, musOv), quiz: set.quiz, order: set.order, joker: set.joker, theme: theme, rummi: set.rummi, sgs: set.sgs, mj: set.mj, seed: seed, title: set.title,
           onQuit: function(){ g.stop(); form(); },
           onEnd: function(r){
             MG.fb.set("teacherPlatform/" + t + "/gameResults/" + id + "/" + MG.fb.newId(), { name: name.slice(0, 20), s: r.s, c: r.c, w: r.w, rt: r.rt, n: r.n, time: Math.round(r.time), done: !!r.done, lang: lang, at: Date.now() }).catch(function(){});
