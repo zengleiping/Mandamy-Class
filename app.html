@@ -841,7 +841,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261230-2212";
+var MM_BUILD = "20261230-2226";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -8214,6 +8214,7 @@ var ACTS = [
   { id: "joker", e: "", img: "games/joker/menu.png", t: "小丑牌對戰", d: "湊牌型過關、賺金幣買小丑；一個人玩，或一對一、小組對戰；有生詞版和原版", et: "Joker Battle", en: "Reach the goal, earn coins and buy jokers", need: "lesson", game: true },
   { id: "avalon", e: "🏰", t: "阿瓦隆", d: "每人一個祕密身分，討論、投票，找出誰是壞人；練口說", et: "Avalon", en: "Secret roles: talk, vote and find out who is evil", need: "lesson", game: true },
   { id: "rummi", e: "🀱", t: "拉密", d: "湊牌組、重新組合桌上的牌，先出完的贏；有生詞版和原版", et: "Rummi", en: "Make sets, rearrange the table and use all your tiles first", need: "lesson", game: true },
+  { id: "sgs", e: "⚔️", t: "三國殺", d: "選武將出牌對戰，猜誰是主公的敵人；可以邊玩邊答生詞題", et: "Three Kingdoms", en: "Pick a hero, play cards and beat the other side", need: "lesson", game: true },
   { id: "quiz", e: "🎯", t: "快問快答 Quiz", d: "一題一題四選一，越快分數越高", et: "Quiz", en: "Answer fast to score more, one question at a time", need: "lesson", game: true },
   { id: "listenorder", e: "👂", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，越來越長", et: "Listen & Order", en: "Listen, then drag the words into the order you heard", need: "lesson", game: true },
   { id: "flashcard", e: "", t: "字卡練習", d: "生詞字卡，翻面看注音和意思", et: "Flashcards", en: "Flip a card to see zhuyin and meaning", need: "lesson" },
@@ -8229,7 +8230,7 @@ var ACTS = [
   { id: "capsule", e: "", t: "時空膠囊", d: "學生寫給未來的自己", et: "Time Capsule", en: "Write a letter to your future self", need: "classOnly" }
 ];
 // 選單上的大圖示：[圖示或圖片, 底色, 短名稱]
-var ACT_ICON = { match: ["", "#E3ECF7", "配對"], blast: ["", "#E8E3F5", "Blast"], whack: ["🔨", "#DDF0DC", "打貓咪"], cards: ["🃏", "#FBE3D8", "翻卡選題"], find: ["🔍", "#E0F0F5", "找東西"], joker: ["", "#F3E4F5", "小丑牌"], avalon: ["🏰", "#E4E1D3", "阿瓦隆"], rummi: ["🀱", "#DCEBE4", "拉密"], quiz: ["🎯", "#FBDFE0", "快問快答"], listenorder: ["👂", "#FBEBC8", "聽音排序"], flashcard: ["🎴", "#FBE3D8", "字卡練習"], flip: ["", "#E3ECF7", "翻牌記憶"], bingo: ["", "#FBEBC8", "賓果卡"], pbingo: ["", "#DCEEE6", "線上賓果", "📱"], qa: ["💬", "#E3ECF7", "回答問題"], kinship: ["👪", "#FBE3D8", "親屬稱謂"], order: ["🍳", "#FBEBC8", "點餐"], dtq: ["📅", "#E0F0F5", "日期時間"], petgame: ["🐾", "#FBE3D8", "寵物遊戲"], petpark: ["🏞️", "#DDF0DC", "寵物園"], capsule: ["⏳", "#E8E3F5", "時空膠囊"] };
+var ACT_ICON = { match: ["", "#E3ECF7", "配對"], blast: ["", "#E8E3F5", "Blast"], whack: ["🔨", "#DDF0DC", "打貓咪"], cards: ["🃏", "#FBE3D8", "翻卡選題"], find: ["🔍", "#E0F0F5", "找東西"], joker: ["", "#F3E4F5", "小丑牌"], avalon: ["🏰", "#E4E1D3", "阿瓦隆"], rummi: ["🀱", "#DCEBE4", "拉密"], sgs: ["⚔️", "#F0DAD2", "三國殺"], quiz: ["🎯", "#FBDFE0", "快問快答"], listenorder: ["👂", "#FBEBC8", "聽音排序"], flashcard: ["🎴", "#FBE3D8", "字卡練習"], flip: ["", "#E3ECF7", "翻牌記憶"], bingo: ["", "#FBEBC8", "賓果卡"], pbingo: ["", "#DCEEE6", "線上賓果", "📱"], qa: ["💬", "#E3ECF7", "回答問題"], kinship: ["👪", "#FBE3D8", "親屬稱謂"], order: ["🍳", "#FBEBC8", "點餐"], dtq: ["📅", "#E0F0F5", "日期時間"], petgame: ["🐾", "#FBE3D8", "寵物遊戲"], petpark: ["🏞️", "#DDF0DC", "寵物園"], capsule: ["⏳", "#E8E3F5", "時空膠囊"] };
 function actTile(a){ var c = ACT_ICON[a.id] || ["🎲", "#F1E6DA", a.t], im = a.img || (/\.png$/.test(c[0]) ? c[0] : ""); return '<span class="act-ic" style="background:' + c[1] + ';">' + (im ? '<img src="' + im + '" alt="">' : c[0]) + (c[3] ? '<i>' + c[3] + '</i>' : '') + '</span>'; }
 function actShort(a){ return (ACT_ICON[a.id] || [])[2] || a.t; }
 var ACT_FIXED = { kinship: 1, dtq: 1, order: 1 };   // 題目固定，跟課次的生詞無關
@@ -8247,7 +8248,7 @@ var ACT_GROUPS = [
   { t: "選出正確答案", d: "同樣是看題目選答案，三種玩法；可以全班即時比賽、分組、出作業連結", ids: ["quiz", "blast", "whack"] },
   { t: "配對", d: "把詞語和拼音、意思或圖片配成一對", ids: ["match", "flip"] },
   { t: "賓果", d: "用這一課的生詞玩賓果", ids: ["pbingo", "bingo"] },
-  { t: "分組合作", d: "要開即時多人，學生用自己的裝置一起玩", ids: ["avalon", "joker", "rummi", "cards", "find"] },
+  { t: "分組合作", d: "要開即時多人，學生用自己的裝置一起玩", ids: ["avalon", "joker", "rummi", "sgs", "cards", "find"] },
   { h: "🗣 聽說練習" },
   { ids: ["flashcard"] }, { ids: ["listenorder"] }, { ids: ["qa"] },
   { t: "主題對話", d: "固定主題的口說題目，跟課次的生詞無關", ids: ["kinship", "dtq", "order"] },

@@ -4,7 +4,7 @@
      w/{uid} "桌.位子"；t/{桌} 公開的牌局；s/{uid} 自己的手牌；h 裁判的完整紀錄（老師重新整理後接著玩）
    學生的動作寫在 scores/{uid}/a = { p:步驟代號, v:JSON 字串, at }：只有老師的裝置在聽。
    每個遊戲是一個模組 MG.TG[id]：
-     min max fill  一桌最少／最多幾人、不到幾人用電腦補        conf(c) summary(c) prep(cfg)
+     min max fill  一桌最少／最多幾人、不到幾人用電腦補（跟設定有關就用 size(C)，even 表示要雙數）        conf(c) summary(c) prep(cfg)
      init(P,C,n) → st（牌局，純資料）                          wait(st,C) → { k:步驟代號, seats:[要動作的位子], sec }
      act(P,C,st,i,v) → 合規則就改 st 並回傳 true                late(P,C,st,i) 時間到的預設動作
      bot(P,C,st,i) → 電腦的動作                                pub(st) priv(st,i) 公開的／自己才看得到的
@@ -17,7 +17,7 @@
   function parse(s, d){ try{ var v = JSON.parse(s); return v == null ? d : v; }catch(e){ return d; } }
 
   function host(M, box, api){
-    var fb = api.fb || MG.fb, now = fb.now, cfg = api.cfg(), C = M.conf(cfg[M.id]), P = M.prep(cfg), st0 = api.state(), g = st0.round || 1, base = api.base + "/tg";
+    var fb = api.fb || MG.fb, now = fb.now, cfg = api.cfg(), C = M.conf(cfg[M.id]), P = M.prep(cfg), st0 = api.state(), g = st0.round || 1, base = api.base + "/tg", Z = Object.assign({ min: M.min, max: M.max, fill: M.fill }, M.size ? M.size(C) : null);
     var T = {}, W = {}, sent = {}, stopped = false, tmr = null, last = "", t0 = 0;
     function here(){ var ps = api.players(); return Object.keys(ps).filter(function(u){ return ps[u] && !ps[u].kicked && ps[u].name; }).sort(function(a, b){ return (ps[a].at || 0) - (ps[b].at || 0) || (a < b ? -1 : 1); }); }
     function nameOf(us){ var ps = api.players(); return us.map(function(u){ return (ps[u] || {}).name || "?"; }).join("＋"); }
@@ -29,11 +29,11 @@
     }
     function start(){
       var us = MG.shuffle(here()), up = {}, ps; if(!us.length) return; T = {}; W = {}; sent = {}; t0 = Math.max(now(), st0.startAt || 0);
-      ps = plan(us, M, C.tables); ps.forEach(function(ss, k){ open("t" + (k + 1), ss); }); up.w = W; up.t = null; up.s = null; fb.update(base, up).catch(function(){}); save(Object.keys(T));
+      ps = plan(us, Z, C.tables); ps.forEach(function(ss, k){ open("t" + (k + 1), ss); }); up.w = W; up.t = null; up.s = null; fb.update(base, up).catch(function(){}); save(Object.keys(T));
     }
     function open(id, ss){
-      var bt = {}, nm, b = 0, want = Math.max(M.min, Math.min(M.max, api.solo ? 1 + (C.bots || M.fill - 1) : M.fill)); ss = ss.slice();
-      while(ss.length < want) ss.push([]); if(M.fixed) while(ss.length < M.fixed) ss.push([]); ss = MG.shuffle(ss);
+      var bt = {}, nm, b = 0, want = Math.max(Z.min, Math.min(Z.max, api.solo ? 1 + (C.bots || Z.fill - 1) : Z.fill)); ss = ss.slice();
+      while(ss.length < want) ss.push([]); if(Z.even && ss.length % 2) ss.push([]); ss = MG.shuffle(ss);
       nm = ss.map(function(us, i){ if(us.length) return nameOf(us); bt[i] = 1; return "電腦" + (++b); });
       ss.forEach(function(us, i){ us.forEach(function(u){ W[u] = id + ".s" + i; }); });
       T[id] = { n: ss.length, seats: ss, nm: nm, bt: bt, aw: {}, to: {}, seen: {}, bots: {}, k: "", w: [], at: 0, end: 0, st: M.init(P, C, ss.length, bt) };
@@ -45,14 +45,15 @@
         var o = M.over(t.st); if(o){ t.res = o; t.k = "end"; t.w = []; t.end = 0; t.at = n; if(api.onScores) setTimeout(function(){ if(!stopped) api.onScores(); }, 0); return true; }
         var w = M.wait(t.st, C), moved = false; if(w.k !== t.k){ t.k = w.k; t.at = n; t.end = w.sec ? n + w.sec * 1000 : 0; t.bots = {}; ch = true; } if(w.seats.join() !== t.w.join()){ t.w = w.seats; ch = true; }
         t.seats.forEach(function(us, i){ us.forEach(function(u){
-          var v = sc[u], a = v && v.r === g && v.a; if(!a || !a.at || t.seen[u] === a.at) return; if(a.p !== t.k && a.p !== "back") return; t.seen[u] = a.at; t.to[i] = 0; if(t.aw[i]){ delete t.aw[i]; ch = true; } if(a.p === "back" || moved || t.w.indexOf(i) < 0) return;
+          var v = sc[u], a = v && v.r === g && v.a; if(moved || !a || !a.at || t.seen[u] === a.at) return;   // 一次只處理一個，其他人的下一圈再看
+          if(a.p !== t.k && a.p !== "back") return; t.seen[u] = a.at; t.to[i] = 0; if(t.aw[i]){ delete t.aw[i]; ch = true; } if(a.p === "back" || t.w.indexOf(i) < 0) return;
           if(M.act(P, C, t.st, i, parse(a.v, {}))) moved = true;
         }); });
         if(!moved) t.w.some(function(i){
           if(!t.bt[i] && !t.aw[i]) return false; if(!t.bots[i]) t.bots[i] = n + (t.aw[i] ? 2500 : (w.fast ? 700 : 1400) + Math.random() * (w.fast ? 900 : 1800)) * (C.pace || 1); if(n < t.bots[i]) return false;
           var a = M.bot(P, C, t.st, i); t.bots[i] = 0; if(!a || !M.act(P, C, t.st, i, a)) M.late(P, C, t.st, i); moved = true; return true;
         });
-        if(!moved && (force || (t.end && n > t.end + 900))){ force = false; t.w.slice().forEach(function(i){ if(!t.bt[i] && !t.aw[i]){ t.to[i] = (t.to[i] || 0) + 1; if(t.to[i] >= 2 && !api.solo) t.aw[i] = 1; } M.late(P, C, t.st, i); }); moved = true; }
+        if(!moved && (force || (t.end && n > t.end + 900))){ force = false; t.w.slice().forEach(function(i){ if(!t.bt[i] && !t.aw[i]){ t.to[i] = (t.to[i] || 0) + 1; if(t.to[i] >= (M.away || 2) && !api.solo) t.aw[i] = 1; } M.late(P, C, t.st, i); }); moved = true; }
         if(!moved) break; ch = true;
       }
       return ch;
