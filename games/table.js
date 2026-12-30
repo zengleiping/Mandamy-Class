@@ -140,7 +140,9 @@
     if(C.music) MG.music.play(C.music); return { stop: stop, finish: stop };
   }
   function resultHtml(r){ return '<h2>' + esc(r.tx || "結束了 Game over") + '</h2><div class="note">分數 Score</div><div class="big">' + r.s + '</div>'; }
-  MG.Table = { plan: plan, host: host, student: student, create: create, resultHtml: resultHtml, seatsHtml: seatsHtml };
+  // 生詞牌至少要 3 種（詞語、讀音、翻譯、圖片）才湊得成一組；這種詞不到 5 個就改玩原版
+  function enough(ws, lang){ var n = ws.filter(function(w){ return ["w", "p", "t", "i"].filter(function(k){ return k === "t" ? MG.trOf(w, lang) : MG.sideText(w, k, lang); }).length >= 3; }).length; if(n < 5) MG.toast("有翻譯或圖片的生詞不到 5 個，先玩原版 Not enough words, so we will play the classic version", 5000); return n >= 5; }
+  MG.Table = { enough: enough, plan: plan, host: host, student: student, create: create, resultHtml: resultHtml, seatsHtml: seatsHtml };
   // 即時多人用的裁判／學生畫面
   MG.refMod = function(game){ if(game === "joker") return MG.Joker; if(game === "avalon") return MG.Avalon; var M = MG.TG[game]; return M ? { host: function(b, a){ return host(M, b, a); }, student: function(r, a){ return student(M, r, a); } } : null; };
 })();
