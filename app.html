@@ -831,7 +831,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261230-1554";
+var MM_BUILD = "20261230-1603";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -1927,6 +1927,22 @@ function ctrLines(text, size, wpct){
   String(text || "").split("\n").forEach(function(ln){ var cur = 0; n++; Array.from(ln).forEach(function(ch){ var a = ch.charCodeAt(0) >= 0x2e80 ? size : size * 0.55; if(cur + a > wpx){ n++; cur = 0; } cur += a; }); });
   return n;
 }
+// 官方教材的投影片：系統曾把沒有疊到的文字誤判成疊在一起而推歪，把版面還原成教材原本的位置。老師自己編輯過的頁（有 editedAt）不動
+async function applyProjectLayoutRestore(fx){
+  var n = 0;
+  for(var i = 0; i < (fx.projects || []).length; i++){
+    var pj = fx.projects[i], base = "teacherLibraries/" + S.teacher.id + "/projects/" + pj.id, have = await fbGet(base + "/progress"); if(!have) continue;
+    var r = await fetch(pj.file + "?v=" + MM_V, { cache: "no-store" }); if(!r.ok) throw new Error("fetch " + pj.file);
+    var src = (await r.json()).progress || {}, upd = {};
+    Object.keys(src).forEach(function(q){
+      var a = src[q], b = have[q]; if(!b || b.editedAt || !a.texts || !a.texts.length) return;
+      if(pj.idPrefix && String(a.texts[0].id).indexOf(pj.idPrefix) !== 0) return;
+      upd[q + "/texts"] = a.texts; upd[q + "/fitNew"] = null; if(a.medias && a.medias.length) upd[q + "/medias"] = a.medias; n++;
+    });
+    if(Object.keys(upd).length) await fbUpdate(base + "/progress", upd);
+  }
+  return n;
+}
 async function applyProjectTextCenter(fx){
   var t = S.teacher.id, total = 0;
   for(var i = 0; i < (fx.projectIds || []).length; i++){
@@ -1977,6 +1993,7 @@ async function applyContentFixes(){
     if(fx.kind === "projectTrashImported"){ try{ await applyProjectTrashImported(fx); }catch(e){ console.warn("projectTrashImported", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "projectRemove"){ try{ await applyProjectRemove(fx); }catch(e){ console.warn("projectRemove", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "projectTextCenter"){ try{ await applyProjectTextCenter(fx); }catch(e){ console.warn("projectTextCenter", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
+    if(fx.kind === "projectLayoutRestore"){ try{ await applyProjectLayoutRestore(fx); }catch(e){ console.warn("projectLayoutRestore", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "sectionReplace"){ try{ await applySectionReplace(fx); }catch(e){ console.warn("sectionReplace", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "projectEdit"){ try{ await applyProjectEdit(fx); }catch(e){ console.warn("projectEdit", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }
     if(fx.kind === "vocabSet"){ try{ await applyVocabSet(fx); }catch(e){ console.warn("vocabSet", e); continue; } done[fx.id] = Date.now(); S.plat.meta = S.plat.meta || {}; S.plat.meta.fixesApplied = done; try{ await fbSet(base + "/meta/fixesApplied/" + fx.id, done[fx.id]); }catch(e){} continue; }

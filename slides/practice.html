@@ -16984,6 +16984,18 @@ window.mmTA = (function(){
       if(fitTimer) return; fitTimer = true;
       Promise.race([document.fonts && document.fonts.ready, new Promise(function(r){ setTimeout(r, 2500); })]).catch(function(){}).then(function(){ setTimeout(function(){ fitTimer = false; fitOnce(); }, 60); });   // 等字型和版面好了再量，只有一次機會
     }
+    // 量「看得到的字」的範圍：有拼音的文字方塊行高很大，上下各有一大塊空白，用整個方塊來量會把沒有疊到的字誤判成疊在一起
+    function inkRect(d){
+      var b = d.getBoundingClientRect(), c = d.querySelector(".text-content"); if(!c || !c.querySelector("ruby")) return b;
+      var t = Infinity, bt = -Infinity, w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT), n, rg = document.createRange();
+      while((n = w.nextNode())){
+        if(!n.nodeValue.trim()) continue; rg.selectNodeContents(n);
+        Array.prototype.forEach.call(rg.getClientRects(), function(r){ if(!r.width || !r.height) return; var pad = r.height * 0.12; t = Math.min(t, r.top + pad); bt = Math.max(bt, r.bottom - pad); });   // 字型本身上下也有一點留白
+      }
+      if(!(bt > t)) return b;
+      t = Math.max(t, b.top); bt = Math.min(bt, b.bottom);
+      return { left: b.left, right: b.right, top: t, bottom: bt, width: b.width, height: bt - t };
+    }
     function fitOnce(){
       if(!fitPending || !document.body.contains(cWrap)) return;
       if(!(getProgress(q.id) || {}).fitNew || inPlaceEdit || isDrawing || objDragActive()){ fitPending = false; return; }
@@ -16997,7 +17009,7 @@ window.mmTA = (function(){
           var over = [];
           textLayer.querySelectorAll(".movable-text").forEach(function(d){
             if(d.classList.contains("editing")) return;
-            var r = d.getBoundingClientRect(); if(!r.width) return;
+            var r = inkRect(d); if(!r.width) return;
             var id0 = d.dataset.textId;
             if(rnd === 0 && (r.right <= cr0.left || r.left >= cr0.right || r.bottom <= cr0.top || r.top >= cr0.bottom)) spare[id0] = 1;
             if(spare[id0]) return;
@@ -17024,7 +17036,7 @@ window.mmTA = (function(){
           var items = [];
           textLayer.querySelectorAll(".movable-text").forEach(function(d){
             if(d.classList.contains("editing")) return;
-            var r = d.getBoundingClientRect(); if(!r.width || !r.height) return;
+            var r = inkRect(d); if(!r.width || !r.height) return;
             items.push({ id: d.dataset.textId, l: (r.left - cr0.left) / cr0.width * 100, r: (r.right - cr0.left) / cr0.width * 100, t: (r.top - cr0.top) / cr0.height * 100, b: (r.bottom - cr0.top) / cr0.height * 100 });
           });
           items.sort(function(a, b){ return a.t - b.t; });
