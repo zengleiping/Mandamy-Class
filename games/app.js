@@ -116,7 +116,7 @@
     { id: "order", e: "👂", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，每輪多一個詞" },
     { id: "cards", e: "🃏", t: "翻卡選題", d: "輪流選一張蓋著的卡，翻開生詞答題，幫小組得分" },
     { id: "find", e: "🔍", t: "找東西", d: "操控的人看不到目標，照同學說的上下左右前後走" },
-    { id: "joker", e: "🤡", t: "小丑牌對戰", d: "湊牌型、選小丑加分，跟同學或別組比分數" }
+    { id: "joker", img: "joker/menu.png", t: "小丑牌對戰", d: "湊牌型、選小丑加分，跟同學或別組比分數" }
   ];
   function viewSetup(){
     var c = G.cfg, ctx = G.ctx, m = c.match, b = c.blast, qz = c.quiz, od = c.order;
