@@ -99,7 +99,7 @@
     var blast = Object.assign({}, c.blast);
     if(blast.liveOut !== "end" && Number(blast.lives) > 0){ blast.revive = true; if(!blast.seconds) blast.seconds = 90; }
     var whack = Object.assign({}, c.whack); if(!whack.seconds) whack.seconds = 90;   // 打地鼠即時多人：沒設時間就 90 秒（比賽要有結束時間）
-    return { game: c.game, lang: c.lang, phon: c.phon || "py", match: c.match, blast: blast, whack: whack, quiz: c.quiz, order: c.order, cards: c.cards, find: c.find, words: words, seed: seed, title: MG.gameTitle(c.game), scoring: (TL && TL.cfg && TL.cfg.scoring) || (c.game === "cards" || c.game === "find" ? "sum" : (c.live || {}).scoring) || "avg", studentMusic: (c.live || {}).stuMusic !== false, cls: G.ctx.cls ? G.ctx.cls.name : "" };
+    return { game: c.game, lang: c.lang, phon: c.phon || "py", match: c.match, blast: blast, whack: whack, quiz: c.quiz, order: c.order, cards: c.cards, find: c.find, joker: c.joker, words: MG.noWords(c) ? [] : words, seed: seed, title: MG.gameTitle(c.game), scoring: (TL && TL.cfg && TL.cfg.scoring) || (c.game === "cards" || c.game === "find" || c.game === "joker" ? "sum" : (c.live || {}).scoring) || "avg", studentMusic: (c.live || {}).stuMusic !== false, cls: G.ctx.cls ? G.ctx.cls.name : "" };
   }
   // 換遊戲／改設定：學生留在等待室，老師回設定頁改好再「套用到房間」
   function changeMode(){ if(!TL) return; TL.editing = true; MG.viewSetup(); }
@@ -138,6 +138,7 @@
     if(!TL) return;
     if(TL.cards) TL.cards.update();
     if(TL.find) TL.find.update();
+    if(TL.joker) TL.joker.update();
     autoPlace();
     if(TL.state.phase === "lobby"){ if(TL.ed) TL.ed.setNames(names()); updateLobbyCount(); pushGrp(); }
     else onScores();
@@ -147,9 +148,10 @@
     MG.confirm("把「" + name + "」移出房間？", "移出").then(function(ok){ if(ok) MG.fb.update(TL.base + "/players/" + uid, { kicked: true }).catch(function(){}); });
   }
   function lobby(){
+    if(teamJoker(TL.cfg) && !TL.groupsOn){ TL.groupsOn = true; if(TL.groups.groups.length < 2) TL.groups = MG.Groups.blank(Math.max(2, Math.min(8, Math.round(names().length / 3)))); }
     var url = joinUrl(TL.code), c = TL.cfg;
-    var sum = c.game === "quiz" || c.game === "order" || c.game === "cards" || c.game === "find" || c.game === "whack" ? MG.gameSummary(c.game, c[c.game], c.phon) : c.game === "match" ? "配對・" + (c.match.mode === "timed" ? "限時 " + c.match.seconds + " 秒" : "比速度（全部配完）") + "・" + MG.ph(MG.MATCH_PAIRS[c.match.pair], c.phon) : "Blast・" + (c.blast.input === "type" ? "打拼音" : MG.ph(MG.BLAST_Q[c.blast.q], c.phon)) + "・" + MG.THEMES[c.blast.theme].name + (c.blast.seconds ? "・" + c.blast.seconds + " 秒" : "") + (c.blast.lives ? "・" + c.blast.lives + " 條命" : "") + (c.blast.revive ? "・命用完可以復活挑戰" : "");
-    app.innerHTML = '<div class="mg-wrap"><div class="mg-head"><h2>即時遊戲・等待室</h2><span class="note">' + MG.esc(sum) + '・' + c.words.length + ' 個生詞</span><span class="grow"></span><button class="mg-btn" id="lv-mode">換遊戲／改設定</button><button class="mg-btn" id="lv-close">關閉房間</button></div>' +
+    var sum = c.game === "quiz" || c.game === "order" || c.game === "cards" || c.game === "find" || c.game === "joker" || c.game === "whack" ? MG.gameSummary(c.game, c[c.game], c.phon) : c.game === "match" ? "配對・" + (c.match.mode === "timed" ? "限時 " + c.match.seconds + " 秒" : "比速度（全部配完）") + "・" + MG.ph(MG.MATCH_PAIRS[c.match.pair], c.phon) : "Blast・" + (c.blast.input === "type" ? "打拼音" : MG.ph(MG.BLAST_Q[c.blast.q], c.phon)) + "・" + MG.THEMES[c.blast.theme].name + (c.blast.seconds ? "・" + c.blast.seconds + " 秒" : "") + (c.blast.lives ? "・" + c.blast.lives + " 條命" : "") + (c.blast.revive ? "・命用完可以復活挑戰" : "");
+    app.innerHTML = '<div class="mg-wrap"><div class="mg-head"><h2>即時遊戲・等待室</h2><span class="note">' + MG.esc(sum) + (MG.noWords(c) ? '' : '・' + c.words.length + ' 個生詞') + '</span><span class="grow"></span><button class="mg-btn" id="lv-mode">換遊戲／改設定</button><button class="mg-btn" id="lv-close">關閉房間</button></div>' +
       '<div class="lv-lobby"><div class="mg-panel lv-code"><div class="note">房間代碼</div><div class="code">' + TL.code + '</div><div class="qr">' + MG.qrSvg(url, 220) + '</div><div class="url">' + MG.esc(url) + '</div><div class="mg-row" style="justify-content:center;margin-top:8px;"><button class="mg-btn sm" id="lv-copy">複製連結</button></div><p class="note">學生掃 QR code，或打開連結輸入代碼，填名字就能加入。</p></div>' +
       '<div><div class="mg-panel"><h3>已加入 <span id="lv-n">0</span> 人 <span class="grow" style="flex:1"></span><label class="note" style="display:flex;gap:6px;align-items:center;font-weight:700;"><input type="checkbox" id="lv-gon"' + (TL.groupsOn ? " checked" : "") + '> 分組比賽</label></h3>' +
       '<div id="lv-gopts" style="' + (TL.groupsOn ? "" : "display:none;") + '"><div class="mg-row" style="margin-bottom:8px;"><span class="note">組別分數：</span><div class="mg-seg" id="lv-scoring"><button type="button" data-v="avg"' + (c.scoring !== "sum" ? ' class="on"' : '') + '>平均（預設）</button><button type="button" data-v="sum"' + (c.scoring === "sum" ? ' class="on"' : '') + '>總分</button></div><span class="grow" style="flex:1"></span>' + (MG.G.ctx.cls ? '<button class="mg-btn sm" id="lv-gload">載入班級分組</button><button class="mg-btn sm" id="lv-gsave">存成班級分組</button>' : '') + '</div></div>' +
@@ -179,17 +181,29 @@
     return MG.Order.totalMs(Object.assign({}, c.order, { seed: seedFor(c, round) }), c.words || []);
   }
   function orderSub(r){ return "對 " + r.c + "・錯 " + r.w + (r.best ? "・最長 " + r.best + " 個詞" : "") + (r.gh ? "・旁觀練習中" : r.lives != null ? "・" + new Array(Math.max(0, r.lives) + 1).join("♥") : "") + (r.done ? "・結束" : ""); }
+  // 小丑牌的「小組對小組」一定要分組：還沒分組就幫忙分，漏掉的人放進人最少的組
+  function teamJoker(c){ return c.game === "joker" && (c.joker || {}).vs === "team"; }
+  function fillGroups(){
+    var ns = names(), d = TL.groups; TL.groupsOn = true;
+    if(d.groups.length < 2 && ns.length > 1){ d = TL.groups = MG.Groups.blank(Math.max(2, Math.min(8, Math.round(ns.length / 3)))); }
+    if(!d.groups.length) d = TL.groups = MG.Groups.blank(1);
+    ns.forEach(function(nm){ if(!MG.Groups.groupOf(d, nm)) d.groups.slice().sort(function(a, b){ return a.members.filter(isHere).length - b.members.filter(isHere).length; })[0].members.push(nm); });
+    function isHere(x){ return ns.indexOf(x) >= 0; }
+    pushGrp();
+  }
+  function boardsNow(){ return TL.joker ? TL.joker.boards(computeBoards, TL.players, TL.cfg.scoring) : computeBoards(TL.players, TL.scores, TL.state, TL.cfg.scoring); }
   async function startRound(){
     if(!names().length && !(await MG.confirm("還沒有學生加入，還是要開始嗎？", "開始"))) return;
     var c = TL.cfg, now = MG.fb.now(), startAt = now + 4500, endAt;
     if(MG.isSynced(c.game)) endAt = startAt + syncedTotal(c, TL.state.round || 1);
-    else if(c.game === "cards" || c.game === "find") endAt = startAt + 3 * 3600 * 1000;
+    else if(c.game === "cards" || c.game === "find" || c.game === "joker") endAt = startAt + 3 * 3600 * 1000;
     else if(c.game === "match") endAt = c.match.mode === "timed" ? startAt + c.match.seconds * 1000 : startAt + CAP_MS;
     else if(c.game === "whack") endAt = startAt + (Number(c.whack.seconds) || 90) * 1000;
     else endAt = c.blast.seconds ? startAt + c.blast.seconds * 1000 : startAt + CAP_MS;
+    if(teamJoker(c)) fillGroups();
     var pg = {}, gn = {};
     if(TL.groupsOn){ TL.groups.groups.forEach(function(g){ gn[g.id] = g.name; g.members.forEach(function(m){ var u = uidOf(m); if(u) pg[u] = g.id; }); }); }
-    var st = { phase: "play", round: TL.state.round || 1, startAt: startAt, endAt: endAt, timed: MG.isSynced(c.game) ? true : c.game === "cards" || c.game === "find" ? false : c.game === "match" ? c.match.mode === "timed" : c.game === "whack" ? true : !!c.blast.seconds, groupsOn: TL.groupsOn && Object.keys(gn).length > 0, pg: pg, gn: gn };
+    var st = { phase: "play", round: TL.state.round || 1, startAt: startAt, endAt: endAt, timed: MG.isSynced(c.game) ? true : c.game === "cards" || c.game === "find" || c.game === "joker" ? false : c.game === "match" ? c.match.mode === "timed" : c.game === "whack" ? true : !!c.blast.seconds, groupsOn: TL.groupsOn && Object.keys(gn).length > 0, pg: pg, gn: gn };
     TL.state = st;
     try{ await MG.fb.update(TL.base, { state: st, final: null, board: null }); }catch(e){ MG.toast("開始失敗，請檢查網路"); return; }
     playView();
@@ -197,7 +211,7 @@
   var pushBoard = throttle(function(b){ if(!TL) return; MG.fb.set(TL.base + "/board", b).catch(function(){}); }, 2500);
   function onScores(){
     if(!TL || TL.state.phase !== "play") return;
-    var B = computeBoards(TL.players, TL.scores, TL.state, TL.cfg.scoring);
+    var B = boardsNow();
     renderBoards(B);
     var rk = {}; B.ind.forEach(function(x, i){ rk[x.uid] = i + 1; });
     var compact = { ind: B.ind.slice(0, 5).map(function(x){ return [x.name, x.s]; }), grp: B.grp.map(function(g){ return [g.name, g.s]; }), rk: rk, n: B.ind.length, at: Date.now() };
@@ -209,9 +223,9 @@
   function renderBoards(B){
     var bi = MG.$("#lv-bi"), bg = MG.$("#lv-bg"), c = TL.cfg; if(!bi) return;
     var total = c.words.length;
-    bi.innerHTML = boardHtml(B.ind, { bars: true, empty: "還沒有人", sub: function(r){ var gname = TL.state.gn && TL.state.gn[r.g]; return (gname ? gname + "・" : "") + (c.game === "order" ? orderSub(r) : c.game === "match" && c.match.mode !== "timed" ? Math.min(r.c, total) + "/" + total + (r.done ? " 完成 " + MG.fmtSec(r.time) : "") : "對 " + r.c + "・錯 " + r.w + (r.done ? "・結束" : "")); } });
-    if(bg) bg.innerHTML = boardHtml(B.grp, { bars: true, sub: function(g){ return g.valid + " 人計分"; } });
-    var dn = MG.$("#lv-done"); if(dn) dn.textContent = B.ind.filter(function(x){ return x.done; }).length + " / " + B.ind.length + " 人完成";
+    bi.innerHTML = boardHtml(B.ind, { bars: true, empty: "還沒有人", sub: function(r){ var gname = TL.state.gn && TL.state.gn[r.g]; return (gname ? gname + "・" : "") + (r.j ? r.j : c.game === "order" ? orderSub(r) : c.game === "match" && c.match.mode !== "timed" ? Math.min(r.c, total) + "/" + total + (r.done ? " 完成 " + MG.fmtSec(r.time) : "") : MG.noWords(c) ? "出牌 " + r.n + " 次" : "對 " + r.c + "・錯 " + r.w + (r.done ? "・結束" : "")); } });
+    if(bg) bg.innerHTML = boardHtml(B.grp, { bars: true, sub: function(g){ return g.j ? g.valid + " 人・" + g.j : g.valid + " 人計分"; } });
+    var dn = MG.$("#lv-done"); if(dn) dn.textContent = TL.joker ? "" : B.ind.filter(function(x){ return x.done; }).length + " / " + B.ind.length + " 人完成";
   }
   function playView(){
     var st = TL.state;
@@ -219,7 +233,7 @@
       '<div id="lv-stage" class="lv-stage"></div>' +
       '<div class="lv-boards"' + (st.groupsOn ? '' : ' style="grid-template-columns:1fr"') + '><div class="lb"><h3>個人排行</h3><div id="lv-bi"></div></div>' + (st.groupsOn ? '<div class="lb"><h3>組別排行 <span class="note">（' + (TL.cfg.scoring === "sum" ? "總分" : "平均") + '）</span></h3><div id="lv-bg"></div></div>' : '') + '</div></div>';
     MG.bindMusicBtn(app, (TL.cfg[TL.cfg.game] || {}).music);
-    startSpectate(); startCards(); startFind();
+    startSpectate(); startCards(); startFind(); startJoker();
     MG.$("#lv-end").onclick = async function(){ if(await MG.confirm("現在結束這一局？", "結束")) endRound(); };
     clearInterval(TL.tmr);
     TL.tmr = setInterval(function(){
@@ -251,8 +265,16 @@
     var box = MG.$("#lv-stage"); if(!box || TL.cfg.game !== "find" || !MG.Find) return;
     TL.find = MG.Find.host(box, { cfg: function(){ return TL.cfg; }, state: function(){ return TL.state; }, players: function(){ return TL.players; }, base: TL.base, endRound: endRound });
   }
+  // 小丑牌對戰：老師的裝置是裁判（配對、計分、換回合），畫面投影全班的對戰狀況
+  function startJoker(){
+    if(TL.joker){ TL.joker.stop(); TL.joker = null; }
+    var box = MG.$("#lv-stage"); if(!box || TL.cfg.game !== "joker" || !MG.Joker) return;
+    TL.joker = MG.Joker.host(box, { cfg: function(){ return TL.cfg; }, state: function(){ return TL.state; }, players: function(){ return TL.players; }, scores: function(){ return TL.scores; }, base: TL.base, endRound: endRound, onScores: onScores });
+  }
   async function endRound(){
     if(!TL || TL.state.phase !== "play") return;
+    var jkB = TL.joker ? boardsNow() : null;
+    if(TL.joker){ TL.joker.stop(); TL.joker = null; }
     if(TL.spec){ TL.spec.stop(); TL.spec = null; }
     if(TL.cards){ TL.cards.stop(); TL.cards = null; }
     if(TL.find){ TL.find.stop(); TL.find = null; }
@@ -260,8 +282,8 @@
     TL.state = Object.assign({}, TL.state, { phase: "end" });
     // 等最後一筆分數寫進來
     await new Promise(function(r){ setTimeout(r, 1600); });
-    var B = computeBoards(TL.players, TL.scores, TL.state, TL.cfg.scoring);
-    var fin = { ind: B.ind.map(function(x){ return { uid: x.uid, name: x.name, g: x.g, s: x.s, c: x.c, w: x.w, rt: x.rt, n: x.n, time: x.time, done: x.done }; }), grp: B.grp, at: Date.now() };
+    var B = jkB || computeBoards(TL.players, TL.scores, TL.state, TL.cfg.scoring);
+    var fin = { ind: B.ind.map(function(x){ var o = { uid: x.uid, name: x.name, g: x.g, s: x.s, c: x.c, w: x.w, rt: x.rt, n: x.n, time: x.time, done: x.done }; if(x.j) o.j = x.j; return o; }), grp: B.grp, at: Date.now() };
     try{ await MG.fb.update(TL.base, { final: fin, "state/phase": "end" }); }catch(e){}
     MG.fb.set("teacherPlatform/" + TL.t + "/liveResults/" + TL.code + "_" + TL.state.round, { title: TL.cfg.title, game: TL.cfg.game, cls: TL.cfg.cls, at: Date.now(), ind: fin.ind.map(function(x){ var o = Object.assign({}, x); delete o.uid; return o; }), grp: fin.grp, scoring: TL.cfg.scoring }).catch(function(){});
     MG.beep("end"); finalView(fin);
@@ -270,8 +292,8 @@
     TL.lastFinal = fin;
     var st = TL.state, gn = st.gn || {}, c = TL.cfg;
     app.innerHTML = '<div class="mg-wrap"><div class="mg-head"><h2>最後排行</h2><span class="note">房間 ' + TL.code + '・第 ' + st.round + ' 局</span><span class="grow"></span><button class="mg-btn" id="lv-csv">匯出 CSV</button><button class="mg-btn primary" id="lv-again">再玩一局</button><button class="mg-btn" id="lv-mode">換遊戲／改設定</button><button class="mg-btn" id="lv-close">關閉房間</button></div>' +
-      '<div class="lv-boards"' + (st.groupsOn ? '' : ' style="grid-template-columns:1fr"') + '><div class="lb"><h3>個人</h3>' + boardHtml(fin.ind, { bars: true, sub: function(r){ return (gn[r.g] ? gn[r.g] + "・" : "") + "對 " + r.c + "・錯 " + r.w + "・正確率 " + Math.round(MG.acc(r) * 100) + "%" + (c.game === "match" && c.match.mode !== "timed" && r.done ? "・" + MG.fmtSec(r.time) : ""); } }) + '</div>' +
-      (st.groupsOn ? '<div class="lb"><h3>組別 <span class="note">（' + (c.scoring === "sum" ? "總分" : "平均") + '，同分比正確率、再比反應時間）</span></h3>' + boardHtml(fin.grp, { bars: true, sub: function(g){ return g.valid + " 人計分・正確率 " + Math.round(g.c * 100) + "%"; } }) + '</div>' : '') + '</div></div>';
+      '<div class="lv-boards"' + (st.groupsOn ? '' : ' style="grid-template-columns:1fr"') + '><div class="lb"><h3>個人</h3>' + boardHtml(fin.ind, { bars: true, sub: function(r){ return (gn[r.g] ? gn[r.g] + "・" : "") + (r.j ? r.j + "・" : "") + (MG.noWords(c) ? "出牌 " + r.n + " 次" : c.game === "joker" ? "出對 " + r.c + "・出錯 " + r.w : "對 " + r.c + "・錯 " + r.w + "・正確率 " + Math.round(MG.acc(r) * 100) + "%") + (c.game === "match" && c.match.mode !== "timed" && r.done ? "・" + MG.fmtSec(r.time) : ""); } }) + '</div>' +
+      (st.groupsOn ? '<div class="lb"><h3>組別 <span class="note">（' + (c.game === "joker" ? "贏一場 100 分、平手 50 分，同分比總分" : (c.scoring === "sum" ? "總分" : "平均") + "，同分比正確率、再比反應時間") + '）</span></h3>' + boardHtml(fin.grp, { bars: true, sub: function(g){ return g.j ? g.valid + " 人・" + g.j : g.valid + " 人計分・正確率 " + Math.round(g.c * 100) + "%"; } }) + '</div>' : '') + '</div></div>';
     MG.$("#lv-csv").onclick = function(){
       var rows = [["名次", "名字", "組別", "分數", "答對", "答錯", "正確率", "平均反應(秒)", "時間(秒)", "完成"]];
       fin.ind.forEach(function(r, i){ rows.push([i + 1, r.name, gn[r.g] || "", r.s, r.c, r.w, Math.round(MG.acc(r) * 100) + "%", MG.avgRt(r) ? (MG.avgRt(r) / 1000).toFixed(2) : "", ((r.time || 0) / 1000).toFixed(1), r.done ? "是" : ""]); });
@@ -289,7 +311,7 @@
   }
   async function closeRoom(){
     if(!(await MG.confirm("關閉房間？學生的畫面會顯示遊戲結束。", "關閉"))) return;
-    TL.unsub.forEach(function(u){ try{ u(); }catch(e){} }); clearInterval(TL.tmr); MG.music.stop(); if(TL.spec){ TL.spec.stop(); TL.spec = null; } if(TL.cards){ TL.cards.stop(); TL.cards = null; } if(TL.find){ TL.find.stop(); TL.find = null; }
+    TL.unsub.forEach(function(u){ try{ u(); }catch(e){} }); clearInterval(TL.tmr); MG.music.stop(); if(TL.spec){ TL.spec.stop(); TL.spec = null; } if(TL.cards){ TL.cards.stop(); TL.cards = null; } if(TL.find){ TL.find.stop(); TL.find = null; } if(TL.joker){ TL.joker.stop(); TL.joker = null; }
     await MG.fb.remove(TL.base).catch(function(){});
     MG.fb.remove("teacherPlatform/" + TL.t + "/liveGameList/" + TL.code).catch(function(){});
     try{ window.parent.postMessage({ mmGame: "room", code: null }, "*"); }catch(e){}
@@ -318,6 +340,7 @@
   async function resume(code, base){
     var G = MG.G, cfg = await MG.fb.get(base + "/cfg").catch(function(){ return null; }), st = await MG.fb.get(base + "/state").catch(function(){ return null; });
     if(!cfg || !st){ MG.toast("房間已經不在了"); return; }
+    cfg.words = cfg.words || [];   // 不用生詞的遊戲：空的清單資料庫不會存
     var grp = await MG.fb.get(base + "/grp").catch(function(){ return null; });
     var groups = grp && grp.groups ? MG.Groups.norm({ groups: grp.groups }) : (await MG.Groups.load()) || MG.Groups.blank(0);
     TL = { code: code, base: base, cfg: cfg, state: st, players: {}, scores: {}, groups: groups, groupsOn: grp ? !!grp.on : !!st.groupsOn, unsub: [], t: G.ctx.t };
@@ -381,9 +404,9 @@
   function enter(code, base, name){
     var uid = MG.fb.uid();
     SL = { code: code, base: base, name: name, uid: uid, cfg: null, state: null, board: null, grp: null, players: {}, game: null, playedRound: 0, unsub: [], seen: false };
-    SL.unsub.push(MG.fb.on(base + "/cfg", function(v){ SL.cfg = v; route(); }));
+    SL.unsub.push(MG.fb.on(base + "/cfg", function(v){ if(v) v.words = v.words || []; SL.cfg = v; route(); }));
     SL.unsub.push(MG.fb.on(base + "/state", function(v){ if(v) SL.seen = true; SL.state = v; route(); }));
-    SL.unsub.push(MG.fb.on(base + "/players", function(v){ SL.players = v || {}; var me = SL.players[uid]; if(SL.seen && (!me || me.kicked)){ kicked(!!(me && me.kicked)); return; } if(me && me.name !== SL.name) SL.name = me.name; if(SL.state && SL.state.phase === "lobby") waitView(); }));
+    SL.unsub.push(MG.fb.on(base + "/players", function(v){ SL.players = v || {}; var me = SL.players[uid]; if(SL.seen && (!me || me.kicked)){ kicked(!!(me && me.kicked)); return; } if(me && me.name !== SL.name) SL.name = me.name; if(SL.state && SL.state.phase === "lobby") waitView(); else if(SL.game && SL.game.players) SL.game.players(); }));
     SL.unsub.push(MG.fb.on(base + "/board", function(v){ SL.board = v; strip(); }));
     SL.unsub.push(MG.fb.on(base + "/grp", function(v){ SL.grp = v; if(SL.state && SL.state.phase === "lobby") waitView(); }));
     SL.unsub.push(MG.fb.on(base + "/final", function(v){ SL.final = v; if(v && SL.state && SL.state.phase === "end") endView(); }));
@@ -416,7 +439,7 @@
       try{ (c.game === "quiz" ? MG.Quiz : MG.Order).prefetch(po, c.words || []).catch(function(){}); }catch(e){}
     }
     app.innerHTML = '<div class="lv-wait"><div class="brand-line" style="justify-content:center;"><img src="../icons/logo.svg" alt="">曼米中文・房間 ' + SL.code + '</div><div class="note">你好！ Hi!</div><div class="me">' + MG.esc(SL.name) + '</div>' + (gname ? '<div class="note" style="font-size:16px;">你在 Your team：<b>' + MG.esc(gname) + '</b></div>' : '') +
-      '<div class="mg-panel" style="margin-top:14px;"><b>' + MG.esc(MG.gameTitle(c.game)) + '</b><div class="note">' + MG.esc(c.game === "quiz" || c.game === "order" || c.game === "cards" || c.game === "find" || c.game === "whack" ? MG.gameSummary(c.game, c[c.game], c.phon) : c.game === "match" ? (c.match.mode === "timed" ? "限時 " + c.match.seconds + " 秒，配越多越好" : "比速度，全部配完") + "・" + MG.ph(MG.MATCH_PAIRS[c.match.pair], c.phon) : (c.blast.input === "type" ? "看詞語，打拼音（數字標調）" : MG.ph(MG.BLAST_Q[c.blast.q], c.phon)) + (c.blast.lives ? "・" + c.blast.lives + " 條命" : "")) + '</div><p style="margin:10px 0 0;font-weight:700;color:var(--seal);">等老師開始… Waiting for the teacher to start…</p></div>' +
+      '<div class="mg-panel" style="margin-top:14px;"><b>' + MG.esc(MG.gameTitle(c.game)) + '</b><div class="note">' + MG.esc(c.game === "quiz" || c.game === "order" || c.game === "cards" || c.game === "find" || c.game === "joker" || c.game === "whack" ? MG.gameSummary(c.game, c[c.game], c.phon) : c.game === "match" ? (c.match.mode === "timed" ? "限時 " + c.match.seconds + " 秒，配越多越好" : "比速度，全部配完") + "・" + MG.ph(MG.MATCH_PAIRS[c.match.pair], c.phon) : (c.blast.input === "type" ? "看詞語，打拼音（數字標調）" : MG.ph(MG.BLAST_Q[c.blast.q], c.phon)) + (c.blast.lives ? "・" + c.blast.lives + " 條命" : "")) + '</div><p style="margin:10px 0 0;font-weight:700;color:var(--seal);">等老師開始… Waiting for the teacher to start…</p></div>' +
       '<div class="note">已經有 ' + ps.length + ' 人加入 · ' + ps.length + ' joined</div><div class="lv-pl">' + ps.map(function(p){ return '<span' + (p.uid === SL.uid ? ' class="me"' : '') + '>' + MG.esc(p.name) + '</span>'; }).join("") + '</div></div>';
     // 還沒點過畫面（例如上課中自動加入）：先點一下把聲音打開，遊戲開始時才有音樂和音效
     if(!MG.audioReady()){
@@ -447,6 +470,10 @@
       if(c.game === "find"){
         SL.game = MG.Find.student(app, { cfg: c, round: round, base: SL.base, uid: SL.uid, init: init, group: function(){ return (SL.state.pg || {})[SL.uid] || ""; }, groupsOn: function(){ return !!SL.state.groupsOn; }, writeScore: function(v){ writeScore.flush(Object.assign({}, v, { r: round, st: startAt, t: MG.fb.now() })); } });
         strip(true); return;
+      }
+      if(c.game === "joker"){
+        SL.game = MG.Joker.student(app, { cfg: c, round: round, base: SL.base, uid: SL.uid, init: init, players: function(){ return SL.players; }, writeScore: function(v){ writeScore.flush(Object.assign({}, v, { r: round, st: startAt, t: MG.fb.now() })); } });
+        return;
       }
       if(c.game === "cards"){
         SL.game = MG.Cards.student(app, { cfg: c, round: round, base: SL.base, uid: SL.uid, init: init, writeScore: function(v){ writeScore.flush(Object.assign({}, v, { r: round, st: startAt, t: MG.fb.now() })); } });
@@ -493,7 +520,9 @@
     if(!SL) return;
     var f = SL.final; if(!f){ app.innerHTML = '<div class="lv-wait"><h2>時間到！<span class="en">Time\'s up!</span></h2><p class="note">老師正在整理排行榜… The teacher is getting the results…</p></div>'; return; }
     var ind = f.ind || [], me = ind.filter(function(x){ return x.uid === SL.uid; })[0], rank = me ? ind.indexOf(me) + 1 : 0, gn = (SL.state && SL.state.gn) || {};
-    app.innerHTML = '<div class="mg-wrap"><div class="gm-res" style="margin-top:10px;"><h2>' + (rank === 1 ? "第一名！太厲害了！ 1st place!" : rank && rank <= 3 ? "第 " + rank + " 名，好棒！ #" + rank + ", great job!" : "遊戲結束 Game over") + '</h2>' + (me ? '<div class="note">你的分數 Your score</div><div class="big">' + me.s + '</div><div class="note">第 ' + rank + ' 名（共 ' + ind.length + ' 人）・對 ' + me.c + '・錯 ' + me.w + '<br>#' + rank + ' of ' + ind.length + ' · ' + me.c + ' correct · ' + me.w + ' wrong</div>' : '') + '</div>' +
+    // 小組對小組：先說自己這組第幾名
+    var tg = me && SL.cfg && teamJoker(SL.cfg) ? (f.grp || []).map(function(x){ return x.id; }).indexOf(me.g) + 1 : 0;
+    app.innerHTML = '<div class="mg-wrap"><div class="gm-res" style="margin-top:10px;"><h2>' + (tg === 1 ? "你們這組贏了！ Your team wins!" : tg ? "你們這組第 " + tg + " 名 Your team is #" + tg : rank === 1 ? "第一名！太厲害了！ 1st place!" : rank && rank <= 3 ? "第 " + rank + " 名，好棒！ #" + rank + ", great job!" : "遊戲結束 Game over") + '</h2>' + (me ? '<div class="note">你的分數 Your score</div><div class="big">' + me.s + '</div><div class="note">第 ' + rank + ' 名（共 ' + ind.length + ' 人）' + (MG.noWords(SL.cfg) ? '' : '・對 ' + me.c + '・錯 ' + me.w) + '<br>#' + rank + ' of ' + ind.length + (MG.noWords(SL.cfg) ? '' : ' · ' + me.c + ' correct · ' + me.w + ' wrong') + '</div>' : '') + '</div>' +
       '<div class="lv-boards"' + ((f.grp || []).length ? '' : ' style="grid-template-columns:1fr"') + '><div class="lb"><h3>個人排行<span class="en">Players</span></h3>' + boardHtml(ind, { me: SL.uid, bars: true, sub: function(r){ return gn[r.g] || ""; } }) + '</div>' + ((f.grp || []).length ? '<div class="lb"><h3>組別排行<span class="en">Teams</span></h3>' + boardHtml(f.grp, { bars: true }) + '</div>' : '') + '</div><p class="note" style="text-align:center;">老師可能會再開一局，請留在這個畫面。 Please stay on this page — there may be another round.</p></div>';
   }
 
