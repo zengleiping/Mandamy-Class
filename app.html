@@ -362,6 +362,14 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
   .bg-team-h{ display:flex; align-items:center; gap:6px; margin-bottom:6px; }
   .bg-tname{ flex:1; min-width:0; font:inherit; font-weight:700; padding:4px 8px; border:1.5px solid var(--line); border-radius:8px; }
   .bg-dot{ width:12px; height:12px; border-radius:50%; flex:none; }
+  .bg-main{ display:flex; flex-direction:column; } .bg-main > :not(.bg-side){ order:2; width:100%; } .bg-side{ display:flex; flex-direction:column; min-width:0; }
+  .bg-tm{ background:var(--surface); border:2.5px solid var(--tc); border-radius:14px; overflow:hidden; margin:3px 0; } .bg-tm-h{ background:var(--tc); color:#fff; font-weight:700; text-align:center; padding:3px 8px; overflow:hidden; text-overflow:ellipsis; }
+  .bg-tm-l{ display:flex; flex-wrap:wrap; padding:3px 5px; } .bg-tm-l span{ font-size:16px; padding:1px 8px; margin:1px; border-radius:9px; overflow-wrap:anywhere; } .bg-tm-l small{ font-size:.75em; opacity:.8; } .bg-tm-l .me{ box-shadow:0 0 0 2px var(--tc) inset; font-weight:700; } .bg-tm-l .who{ background:var(--tc); color:#fff; font-weight:700; } .bg-tm.now{ box-shadow:0 0 0 3px var(--ink); }
+  @media (min-width:900px){
+    .bg-wrap:has(.bg-main){ max-width:1280px; padding-right:34px; } .bg-wrap.play:has(.bg-main){ max-width:1640px; padding-right:34px; }
+    .bg-main{ flex-direction:row; align-items:stretch; } .bg-main > :not(.bg-side){ order:0; flex:1 1 0; min-width:0; width:auto; } .bg-side{ flex:0 0 clamp(130px,14vw,220px); justify-content:flex-start; overflow-y:auto; max-height:100%; padding:4px; } .bg-side:first-child{ margin-right:10px; } .bg-side:last-child{ margin-left:10px; }
+    .bg-wrap.play .bg-main{ flex:1; min-height:0; } .bg-tm{ flex:none; margin:4px 0 8px; } .bg-tm-h{ font-size:20px; padding:6px 8px; } .bg-tm-l{ flex-direction:column; padding:6px; } .bg-tm-l span{ font-size:clamp(17px,1.5vw,22px); padding:3px 10px; text-align:center; } .bg-tm:not(:only-child) .bg-tm-l{ flex-direction:row; justify-content:center; } .bg-tm:not(:only-child) .bg-tm-l span{ font-size:16px; padding:2px 7px; } .bg-tm-l.two{ flex-direction:row; } .bg-tm-l.two span{ width:calc(50% - 2px); font-size:16px; padding:2px 3px; }
+  }
   .bg-who{ background:#fff; color:var(--ink); border-radius:99px; padding:2px 10px; margin-left:4px; box-shadow:0 0 0 2px var(--seal) inset; white-space:nowrap; display:inline-block; }
   .bg-pick.on{ border-color:var(--bamboo); }
   .bg-en{ display:block; font-size:.6em; font-weight:600; color:var(--ink-soft); margin-top:2px; }
@@ -833,7 +841,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261230-1622";
+var MM_BUILD = "20261230-2006";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -10746,7 +10754,7 @@ function bingoDrawOrder(d){
   var root = B.root;
   if(!root.querySelector('[data-lay="order"]')){
     root.innerHTML = '<div class="bg-wrap" data-lay="order"><div class="head-row"><div style="flex:1;"><h2>抽出場順序<span class="bg-en">Who goes first?</span></h2><div class="note">每個人（每一組）有自己的代表顏色，轉到誰就排下一位。</div></div></div>' + bgMyBar(d) +
-      '<div class="panel" style="text-align:center;"><canvas id="bg-wheel" width="420" height="420" style="max-width:100%;"></canvas><div id="bg-wres" style="font-size:26px;font-weight:700;margin:10px 0;min-height:40px;"></div><div id="bg-ordbtns" class="tools" style="justify-content:center;"></div></div>' +
+      bgWithTeams(d, '<div class="panel" style="text-align:center;"><canvas id="bg-wheel" width="420" height="420" style="max-width:100%;"></canvas><div id="bg-wres" style="font-size:26px;font-weight:700;margin:10px 0;min-height:40px;"></div><div id="bg-ordbtns" class="tools" style="justify-content:center;"></div></div>') +
       '<div class="panel"><h3>順序</h3><div id="bg-orderlist"></div></div></div>';
   }
   var left = bgPoolLeft(d), btn = root.querySelector("#bg-ordbtns");
@@ -10765,10 +10773,10 @@ function bingoDrawFill(d){
   var html = '<div class="bg-wrap"><div class="head-row"><div style="flex:1;"><h2>輪流填格子<span class="bg-en">Fill in the board</span></h2><div class="note">已填 ' + n + ' / 25 格。輪到的人點一個空格，打一個詞。 Take turns: tap an empty square and type a word.</div></div>' +
     (B.teacher && d.phase === "ready" ? '<div><button class="btn primary" data-b="ordnext">開始遊戲 ▶</button></div>' : '') + '</div>' + bgMyBar(d) +
     (d.phase === "fill" ? '<div class="bg-turn">輪到 Turn：' + bChip(d, k) + (bTeamCur(d, k) ? '　' + bWho(d, k) : '') + (mine ? (bLocked(d) ? '　<b>就是你！請告訴老師要填什麼 Tell the teacher your word</b>' : '　<b>就是你！點一個空格 Your turn — tap an empty square</b>') : '') + (B.teacher ? '　<button class="btn sm" data-b="skip">跳過這位</button>' + bLockBtn(d) : '') + '</div>' : '<div class="bg-turn">25 格都填好了！ The board is full!</div>') +
-    '<div class="bg-grid">' + cells.map(function(c, i){
+    bgWithTeams(d, '<div class="bg-grid">' + cells.map(function(c, i){
       c = c || {}; var filled = !!c.w;
       return '<div class="bg-cell' + (filled ? ' filled' : ' empty') + (canAct && !filled ? ' tap' : '') + '" data-b="fill" data-i="' + i + '"' + (filled && c.by ? ' style="border-color:' + bColor(d, c.by) + ';box-shadow:inset 0 0 0 3px ' + bColor(d, c.by) + ';"' : '') + '>' + (filled ? bCellHtml(c, d) : '<span class="note">' + (i + 1) + '</span>') + '</div>';
-    }).join("") + '</div>' + bgOrderStrip(d) + '</div>';
+    }).join("") + '</div>') + bgOrderStrip(d) + '</div>';
   B.root.innerHTML = html;
 }
 
@@ -10785,6 +10793,17 @@ function bingoDrawPlay(d){
   html += '<div class="panel"><h3>計分 Score</h3><div class="bg-score">' + Object.keys(d.members || {}).map(function(k){ return bChip(d, k, '　' + ((d.lines || {})[k] || 0) + ' 條線 lines' + (cfg.mode === "claim" ? '・佔 ' + Object.keys(d.owner || {}).filter(function(c){ return d.owner[c] === k; }).length + ' 格' : '')); }).join(" ") + '</div></div></div>';
   B.root.innerHTML = html;
 }
+// 分組時：每一組有哪些同學，放在盤面左右兩邊（單數組在左、雙數組在右）；窄螢幕排在盤面上面。輪到的同學和自己的名字會標出來
+function bgWithTeams(d, inner){
+  var ks = Object.keys(d.members || {}).filter(function(k){ return d.members[k] && d.members[k].team; }); if(!ks.length) return inner;
+  var ord = bA(d.order), on = d.phase === "play" || d.phase === "fill", every = !!(d.cfg && d.cfg.mode === "personal" && d.phase === "play"), cur = on && ord.length ? ord[(d.turn || 0) % ord.length] : null, me = B.teacher ? null : bMyKey();
+  var card = function(k){
+    var act = on && (every || k === cur), who = act ? bTeamCur(d, k) : null, st = bA(d.members[k].students);
+    return '<div class="bg-tm' + (act && !every ? ' now' : '') + '" style="--tc:' + bColor(d, k) + ';"><div class="bg-tm-h">' + esc(bName(d, k)) + '</div><div class="bg-tm-l' + (st.length > 9 ? ' two' : '') + '">' + st.map(function(sk){ return '<span class="' + (sk === who ? 'who' : '') + (sk === me ? ' me' : '') + '">' + esc(bStuName(d, k, sk)) + (sk === me ? ' <small>你 You</small>' : '') + '</span>'; }).join("") + '</div></div>';
+  };
+  var side = function(odd){ return '<div class="bg-side">' + ks.filter(function(_, i){ return i % 2 === odd; }).map(card).join("") + '</div>'; };
+  return '<div class="bg-main">' + side(0) + inner + side(1) + '</div>';
+}
 function bingoClaimHtml(d, done){
   var cells = bCells(d.cells), owner = d.owner || {}, ord = bA(d.order), k = ord.length ? ord[(d.turn || 0) % ord.length] : null, pend = d.pending, mine = !!k && !B.teacher && bCanAct(d, k);
   var out = '';
@@ -10796,11 +10815,11 @@ function bingoClaimHtml(d, done){
     } else if(B.teacher) out += '<div class="tools" style="margin-bottom:8px;"><span class="note">' + (bLocked(d) ? '學生的操作鎖住了：請你代輪到的同學點一格。' : '請輪到的同學點一格（或你代他點）。') + '</span><button class="btn sm" data-b="skip">跳過這位</button></div>';
     else if(mine) out += '<div class="note" style="margin-bottom:8px;">點一個格子，再唸出那個詞。 Tap a square, then read the word.</div>';
   }
-  out += '<div class="bg-grid">' + cells.map(function(c, i){
+  out += bgWithTeams(d, '<div class="bg-grid">' + cells.map(function(c, i){
     var o = owner[i], isP = d.pending && d.pending.cell === i;
     var canTap = !done && !d.pending && !o && (B.teacher || mine);
     return '<div class="bg-cell' + (o ? ' owned' : '') + (canTap ? ' tap' : '') + (isP ? ' pend' : '') + '" data-b="tap" data-i="' + i + '"' + (o ? ' style="background:' + bColor(d, o) + ';color:#fff;border-color:' + bColor(d, o) + ';"' : '') + '>' + bCellHtml(c, d) + '</div>';
-  }).join("") + '</div>' + bgOrderStrip(d);
+  }).join("") + '</div>') + bgOrderStrip(d);
   return out;
 }
 function cfg_py(d){ return d.cfg && d.cfg.pinyin; }
@@ -10815,10 +10834,10 @@ function bingoPersonalHtml(d, done){
   var board = bA((d.boards || {})[viewKey]);
   if(!board.length){ out += '<div class="panel"><p class="note">你這局沒有盤子，請老師把你加進來。 You don\'t have a board this round.</p></div>'; return out; }
   var marks = (d.marks || {})[viewKey] || {};
-  out += '<div class="bg-grid">' + board.map(function(pi, pos){
+  out += bgWithTeams(d, '<div class="bg-grid">' + board.map(function(pi, pos){
     var c = pool[pi] || {}, mk = !!marks[pos], ready = !mk && calledSet[pi] && !done && bCanAct(d, viewKey);
     return '<div class="bg-cell' + (mk ? ' owned' : '') + (ready ? ' tap' : '') + '" data-b="mark" data-k="' + esc(viewKey) + '" data-i="' + pos + '"' + (mk ? ' style="background:' + bColor(d, viewKey) + ';color:#fff;border-color:' + bColor(d, viewKey) + ';"' : '') + '>' + bCellHtml(c, d) + '</div>';
-  }).join("") + '</div>';
+  }).join("") + '</div>');
   return out;
 }
 
