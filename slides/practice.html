@@ -4788,8 +4788,21 @@ window.mmTA = (function(){
   window.addEventListener("beforeunload", function(e){   // 還有東西沒存到雲端就要離開：先攔一下
     try{ if(saveUiActive() && (pendingCloudUploads > 0 || cloudUploadFailed || libBlocked)){ e.preventDefault(); e.returnValue = ""; return ""; } }catch(er){}
   });
+  // 每一份簡報／練習記兩個時間，教材頁才看得出哪一份是新的：createdAt＝加入（新增、匯入、複製），updatedAt＝老師最後一次改內容。
+  // 只是打開、翻頁、收合、背景同步圖片都不算修改。
+  function projTouch(proj){ if(isStudent || window.__solo || !proj) return; proj.updatedAt = Date.now(); delete proj.updatedBy; }
+  var PROG_CONTENT = { texts: 1, images: 1, shapes: 1, tables: 1, medias: 1, mediaData: 1, strokes: 1, bgImage: 1, bgColor: 1, bgOp: 1, gridType: 1, canvasRatio: 1 };
+  var projSeenNew = {};
+  function projStampNew(){   // 雲端還沒有的＝剛新增的（複製來的不要沿用原本那份的時間）
+    if(isStudent || !libSent || !fsData || !fsData.projects) return;
+    Object.keys(fsData.projects).forEach(function(pid){
+      var p = fsData.projects[pid]; if(!p || libSent.p[pid] || projSeenNew[pid]) return;
+      projSeenNew[pid] = 1; p.createdAt = Date.now(); delete p.updatedAt; delete p.updatedBy;
+    });
+  }
   function saveFS(){
     if(window.__solo) return; // 學生自習模式：只看、不存回老師的資料庫
+    projStampNew();
     if(currentTeacher){
       cloudSaveFS(libQuietNext);
       scheduleLibMirror(3000); // 同時存一份在這台裝置（離線時就靠這份）
@@ -5692,7 +5705,7 @@ window.mmTA = (function(){
     var redo = e.shiftKey || /y/i.test(e.key);
     if(secHistGo(redo)){ e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
-  function writeSections(newSections, newCurrentQId, extraProgress){
+  function writeSections(newSections, newCurrentQId, extraProgress, viewOnly){
     secHistPush(newSections);
     // extraProgress：{ qId: {texts, images, shapes, medias, mediaData…} }——匯入 PowerPoint 時，每一頁的物件跟著一起寫進去
     if(inRoom()){
@@ -5722,6 +5735,7 @@ window.mmTA = (function(){
       if(proj){
         proj.sections = newSections; if(newCurrentQId !== undefined) proj.currentQId = newCurrentQId;
         if(extraProgress){ if(!proj.progress) proj.progress = {}; Object.keys(extraProgress).forEach(function(qid){ proj.progress[qid] = Object.assign(proj.progress[qid] || {}, extraProgress[qid]); }); }
+        if(!viewOnly) projTouch(proj);
         saveFS(); renderSidebar(); renderStage();
       }
     }
@@ -5825,7 +5839,7 @@ window.mmTA = (function(){
       }
     }
     if(inRoom()){ protectTeacherInk(qId, patch); mmFbUpdate("rooms/" + activeRoomId + "/sharedProgress/" + qId, strokeDeltaPatch(qId, patch)); }
-    else { Object.assign(getProgress(qId), patch); saveFS(); renderStage(); }
+    else { Object.assign(getProgress(qId), patch); if(!autoW && Object.keys(patch).some(function(k){ return PROG_CONTENT[k]; })) projTouch(getActiveProject()); saveFS(); renderStage(); }
   }
 
   // 答對／答錯的音效與動畫改成跟著 progress 裡的 lastEvent 同步觸發，不再由點擊的那一端自己直接播放，
@@ -6905,6 +6919,7 @@ window.mmTA = (function(){
       var ep = fsData.projects[editingProjectId];
       ep.title = title; ep.desc = desc; ep.folderId = folderId;
       if(tagList.length) ep.tags = tagList; else delete ep.tags;
+      projTouch(ep);
     } else {
       var newProj = createDefaultProjectData(title, desc, folderId); if(tagList.length) newProj.tags = tagList; fsData.projects[newProj.id] = newProj;
     }
@@ -10431,7 +10446,7 @@ window.mmTA = (function(){
       var hideSecBtn = head.querySelector(".btn-hide-sec");
       if(hideSecBtn) hideSecBtn.onclick = function(e){ e.stopPropagation(); if(sec.hidden) delete sec.hidden; else sec.hidden = true; writeSections(secs); };
 
-      head.onclick = function(e){ if(e.target.closest("button")) return; sec.collapsed = !sec.collapsed; writeSections(secs); };
+      head.onclick = function(e){ if(e.target.closest("button")) return; sec.collapsed = !sec.collapsed; writeSections(secs, undefined, undefined, true); };
       head.querySelector(".btn-edit-sec").onclick = function(e){ e.stopPropagation(); openSectionDialog(secId); };
       var frBtn = head.querySelector(".btn-findrep"); if(frBtn) frBtn.onclick = function(e){ e.stopPropagation(); openFindReplace(); };
       var sorterBtn = head.querySelector(".btn-sorter"); if(sorterBtn) sorterBtn.onclick = function(e){ e.stopPropagation(); openSlideSorter(); };
@@ -16403,7 +16418,7 @@ window.mmTA = (function(){
         var ts = src[qid].texts; ts.forEach(function(t){ if(t){ t.ph = mode; try{ mmStripSpans(t, ["f"]); }catch(e){} } });
         if(inRoom()) writeProgress(qid, { texts: ts });
       });
-      if(!inRoom()) saveFS();   // 離開房間編輯：資料已經直接改好，整份一次存檔
+      if(!inRoom()){ projTouch(proj); saveFS(); }   // 離開房間編輯：資料已經直接改好，整份一次存檔
       setPhoneticMode(mode); boardState.phFont = mode;
       renderTexts();
     }
