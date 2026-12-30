@@ -1,4 +1,4 @@
-/* 曼米中文 · 三國殺（簡化版；牌桌底層在 table.js）
+/* 曼米中文 · 三國殺：設定，和「簡化版」的規則畫面（牌桌底層在 table.js）。照桌遊標準版規則的「原版」在 sgs-std.js
    簡化：沒有距離、沒有無懈可擊，武將各一個技能，花色只分紅黑。規則文字和圖都是自己寫的。
    role 身分局：主公＋忠臣 對 反賊，內奸最後單獨打贏主公。team 兩隊對戰：座位交錯分兩隊。
    quiz：回合開始先答一題生詞，答對多抽一張牌。過了時間上限進入「決戰」：每個人回合開始扣 1 血，很快就會結束。
@@ -42,8 +42,11 @@
   }, HL = Object.keys(H);
   var R = { Z: { n: "主公", en: "Lord", c: "#B5392E", g: "打敗所有反賊和內奸", ge: "Defeat all rebels and the spy" }, C: { n: "忠臣", en: "Loyalist", c: "#B07D1A", g: "保護主公，打敗反賊和內奸", ge: "Protect the lord" }, F: { n: "反賊", en: "Rebel", c: "#3E7A5C", g: "打敗主公", ge: "Defeat the lord" }, N: { n: "內奸", en: "Spy", c: "#4B6A9B", g: "先讓別人都倒下，最後打敗主公", ge: "Be the last one standing with the lord, then defeat the lord" }, A: { n: "紅隊", en: "Red team", c: "#C04A3E", g: "打敗藍隊", ge: "Defeat the blue team" }, B: { n: "藍隊", en: "Blue team", c: "#3F72AF", g: "打敗紅隊", ge: "Defeat the red team" } };
   function roles(C, n){ return C.mode === "team" ? "AB".repeat(n / 2).split("") : { 2: "ZF", 3: "ZFF", 4: "ZFFN", 5: "ZCFFN", 6: "ZCFFFN" }[n].split(""); }
-  function conf(c){ c = c || {}; var z = Number(c.size) || 5; return { mode: c.mode === "team" ? "team" : "role", size: c.mode === "team" && z === 5 ? 6 : z, quiz: c.quiz === undefined ? true : !!c.quiz && c.quiz !== "0", sec: c.sec == null ? 60 : Number(c.sec), min: c.min == null ? 15 : Number(c.min), lv: c.lv || "mid", bots: (c.mode === "team" && z === 5 ? 6 : z) - 1 }; }
-  function summary(c){ c = conf(c); return "三國殺 Three Kingdoms・" + (c.mode === "team" ? "兩隊對戰 Two teams" : "身分局 Secret roles") + "・一桌最多 " + c.size + " 人 players" + (c.quiz ? "・答題抽牌 Quiz for cards" : "") + (c.min ? "・" + c.min + " 分鐘後決戰 min" : ""); }
+  function conf(c){
+    c = c || {}; var std = c.ver !== "easy", z = Number(c.size) || 5, tm = !std && c.mode === "team"; if(!std) z = Math.min(6, z); if(tm && z === 5) z = 6;
+    return { ver: std ? "std" : "easy", mode: tm ? "team" : "role", size: z, quiz: !std && (c.quiz === undefined ? true : !!c.quiz && c.quiz !== "0"), sec: c.sec == null ? 60 : Number(c.sec), min: std ? 0 : c.min == null ? 15 : Number(c.min), lv: c.lv || "mid", bots: z - 1 };
+  }
+  function summary(c){ c = conf(c); return "三國殺 Three Kingdoms・" + (c.ver === "std" ? "原版 Classic rules" : "簡化版 Easy・" + (c.mode === "team" ? "兩隊對戰 Two teams" : "身分局 Secret roles")) + "・一桌最多 " + c.size + " 人 players" + (c.quiz ? "・答題抽牌 Quiz for cards" : "") + (c.min ? "・" + c.min + " 分鐘後決戰 min" : ""); }
   function prep(cfg){ var c = conf(cfg.sgs), ws = c.quiz ? MG.withPhon(cfg.words || [], cfg.phon) : []; return { lang: cfg.lang, ws: ws }; }
   function words(c){ return conf(c).quiz; }
 
@@ -243,13 +246,21 @@
   }
   function host(P, C, t){ return t.ph === "pick" ? MG.Table.seatsHtml(t, -1, function(i){ return t.hr[i] ? H[t.hr[i]].n : "選武將中 Choosing"; }) : '<div class="sg-tb host n' + t.n + '">' + t.nm.map(function(_, i){ return seat(t, i, -1); }).join("") + '</div>' + mid(t, true) + (t.res ? '' : '<div class="sg-msg">' + waitText(t, -1) + '</div>'); }
   MG.TG.sgs = {
-    id: "sgs", title: "三國殺 Three Kingdoms", need: 0, info: { e: "⚔️", t: "三國殺", d: "選武將出牌對戰，猜誰是主公的敵人；可以邊玩邊答生詞題" }, defaults: { mode: "role", size: 5, quiz: true, sec: 60, min: 15, lv: "mid", music: "adventure" }, words: words, away: 3,
+    id: "sgs", title: "三國殺 Three Kingdoms", need: 0, info: { e: "⚔️", t: "三國殺", d: "選武將出牌對戰，猜誰是主公的敵人；有桌遊原版和簡化版" }, defaults: { ver: "std", mode: "role", size: 5, quiz: true, sec: 60, min: 15, lv: "mid", music: "adventure" }, words: words, away: 3,
     size: function(C){ return { min: C.mode === "team" ? 2 : 3, max: C.size, fill: 4, even: C.mode === "team" }; },
     setup: function(c, seg){ c = conf(c);
-      return '<div class="mg-opt"><label>玩法</label><div>' + seg("sgs.mode", c.mode, [["role", "身分局（猜身分）"], ["team", "兩隊對戰（比較簡單）"]]) + '<div class="note" style="margin-top:4px;">' + (c.mode === "team" ? '紅隊對藍隊，誰和誰同隊大家都看得到，第一次玩適合從這個開始。' : '主公和忠臣一起對抗反賊和內奸；只有主公的身分是公開的。') + '</div></div>' +
+      var ver = '<div class="mg-opt"><label>版本</label><div>' + seg("sgs.ver", c.ver, [["std", "原版（桌遊標準版）"], ["easy", "簡化版（課堂用）"]]) + '<div class="note" style="margin-top:4px;">' + (c.ver === "std" ? '照桌遊標準版的規則：108 張牌、25 位武將，有距離、無懈可擊、判定。規則比較多，適合玩過或有時間慢慢玩的班。' : '沒有距離和無懈可擊，每位武將一個技能，可以加生詞題。第一次玩適合從這個開始。') + '</div></div>';
+      if(c.ver === "std") return ver + '<label>一桌最多</label>' + seg("sgs.size", c.size, [[4, "4 人"], [5, "5 人"], [6, "6 人"], [7, "7 人"], [8, "8 人"]]) + '<label>出牌幾秒</label>' + seg("sgs.sec", c.sec, [[40, "40 秒"], [60, "60 秒"], [90, "90 秒"], [0, "不限時"]]) + '<label>電腦玩家</label><div>' + seg("sgs.lv", c.lv, [["easy", "簡單"], ["mid", "普通"], ["hard", "厲害"]]) +
+        '<div class="note" style="margin-top:6px;">人多會自動分桌，不到 4 人用電腦補。主公先從 5 位武將選 1 位，其他人從 3 位選 1 位。身分照人數分配：4 人是主公、忠臣、反賊、內奸各 1；5 人反賊 2；6 人反賊 3；7 人忠臣 2、反賊 3；8 人忠臣 2、反賊 4。5 人以上主公多 1 血。只有好處的技能（英姿、集智、連營、梟姬、閉月、天妒、克己）會自動發動。沒有時間上限，一局可能要 30 分鐘以上，老師可以隨時按「結束遊戲」。贏的人 100 分，輸的人 30 分，每打敗一個人加 10 分。老師的畫面可以投影，看不到手牌和身分，要一直開著。</div></div></div>';
+      return ver + '<label>玩法</label><div>' + seg("sgs.mode", c.mode, [["role", "身分局（猜身分）"], ["team", "兩隊對戰（比較簡單）"]]) + '<div class="note" style="margin-top:4px;">' + (c.mode === "team" ? '紅隊對藍隊，誰和誰同隊大家都看得到，第一次玩適合從這個開始。' : '主公和忠臣一起對抗反賊和內奸；只有主公的身分是公開的。') + '</div></div>' +
         '<label>一桌最多</label>' + seg("sgs.size", c.size, c.mode === "team" ? [[4, "4 人（2 對 2）"], [6, "6 人（3 對 3）"]] : [[4, "4 人"], [5, "5 人"], [6, "6 人"]]) + '<label>生詞題</label><div>' + seg("sgs.quiz", c.quiz ? "1" : "0", [["1", "回合開始先答一題，答對多抽一張"], ["0", "不要題目"]]) + '</div>' +
         '<label>每回合幾秒</label>' + seg("sgs.sec", c.sec, [[40, "40 秒"], [60, "60 秒"], [90, "90 秒"], [0, "不限時"]]) + '<label>幾分鐘後決戰</label>' + seg("sgs.min", c.min, [[8, "8 分鐘"], [10, "10 分鐘"], [15, "15 分鐘"], [20, "20 分鐘"], [0, "不要"]]) + '<label>電腦玩家</label><div>' + seg("sgs.lv", c.lv, [["easy", "簡單"], ["mid", "普通"], ["hard", "厲害"]]) +
         '<div class="note" style="margin-top:6px;">人多會自動分桌，不到 4 人用電腦補。每個人選一個武將，輪流抽牌、出牌，血扣完就倒下。這是簡化版：沒有距離、沒有「無懈可擊」，每個武將只有一個技能，牌的意思點一下就會顯示（中文＋English）。「決戰」是時間到以後每個人回合開始扣 1 血，讓遊戲快點結束。贏的人 100 分，輸的人 30 分，每打敗一個人加 10 分。老師的畫面可以投影，看不到手牌和身分，要一直開著。</div></div></div>'; },
-    conf: conf, summary: summary, prep: prep, init: init, act: act, wait: wait, late: late, bot: bot, pub: pub, priv: priv, over: over, host: host, ui: ui, H: H, K: K, DECK: DECK, R: R, ART: ART
+    conf: conf, summary: summary, prep: prep, H: H, K: K, DECK: DECK, R: R, ART: ART
   };
+  // 原版（sgs-std.js）和簡化版接在同一個遊戲：看設定或牌局決定用哪一套
+  var X = { init: init, act: act, wait: wait, late: late, bot: bot, pub: pub, priv: priv, over: over, host: host, ui: ui }, M = MG.TG.sgs;
+  function S(std){ return std ? MG.SgsStd : X; }
+  M.init = function(P, C, n){ return S(C.ver === "std").init(P, C, n); }; M.host = function(P, C, t){ return S(t.std).host(P, C, t); }; M.ui = function(x){ return S(x.C.ver === "std").ui(x); };
+  ["act", "late", "bot"].forEach(function(k){ M[k] = function(P, C, st, i, v){ return S(st.std)[k](P, C, st, i, v); }; }); ["wait", "pub", "priv", "over"].forEach(function(k){ M[k] = function(st, a){ return S(st.std)[k](st, a); }; });
 })();
