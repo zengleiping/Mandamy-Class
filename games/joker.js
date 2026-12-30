@@ -592,5 +592,5 @@
     return '<img class="jk-end" src="joker/' + (all ? "champ" : a[0] * 2 >= a[1] ? "win" : "bye") + '.jpg" alt=""><h2>' + (all ? "全部過關！ You cleared every round!" : "過了 " + a[0] + " 關！ You cleared " + a[0] + (a[0] === 1 ? " round!" : " rounds!")) + '</h2><div class="note">總分 Total score</div><div class="big">' + r.s + '</div><p>過關 Rounds cleared <b>' + a[0] + ' / ' + a[1] + '</b></p>';
   }
 
-  MG.Joker = { create: create, resultHtml: resultHtml, ic: ic, host: host, student: student, summary: summary, conf: conf, JK: JK, TYPES: TYPES, evalHand: evalHand, replay: replay, done: done, goalOf: goalOf, GOAL: GOAL, shop: shop, shopApply: shopApply, prep: prep, offer: offer, deckOf: deckOf, scoreHand: scoreHand, begin: begin, apply: apply };
+  MG.Joker = { memFb: memFb, create: create, resultHtml: resultHtml, ic: ic, host: host, student: student, summary: summary, conf: conf, JK: JK, TYPES: TYPES, evalHand: evalHand, replay: replay, done: done, goalOf: goalOf, GOAL: GOAL, shop: shop, shopApply: shopApply, prep: prep, offer: offer, deckOf: deckOf, scoreHand: scoreHand, begin: begin, apply: apply };
 })();

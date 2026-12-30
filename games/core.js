@@ -106,13 +106,16 @@
     joker: { title: "小丑牌對戰 Joker Battle", need: 5 },
     avalon: { title: "阿瓦隆 Avalon", need: 0 }
   };
-  MG.gameTitle = function(g){ return (MG.GAME_INFO[g] || MG.GAME_INFO.blast).title; };
+  // 牌桌遊戲（拉密、三國殺、麻將…）：模組在 MG.TG，設定、說明、要不要生詞都寫在自己的檔案
+  MG.isTable = function(g){ return !!(MG.TG && MG.TG[g]); };
+  MG.gameTitle = function(g){ if(MG.isTable(g)) return MG.TG[g].title; return (MG.GAME_INFO[g] || MG.GAME_INFO.blast).title; };
   // 一行說明這局怎麼玩（等待室、作業連結頁用）；c 是那個遊戲自己的設定（cfg.match／blast／quiz／order）
   MG.gameSummary = function(game, c, phon){
     c = c || {};
     if(game === "match") return "配對 Match・" + (c.mode === "timed" ? "限時 " + c.seconds + " 秒" : "比速度") + "・" + MG.ph((MG.MATCH_PAIRS || {})[c.pair] || "", phon);
     if(game === "whack") return "打貓咪 Whack-a-Cat・" + MG.ph((MG.WHACK_Q || {})[c.q || "w2p"] || "", phon) + (c.seconds ? "・" + c.seconds + " 秒" : "") + (c.lives ? "・" + c.lives + " 條命" : "");
     if(game === "find") return MG.Find ? MG.Find.summary(c) : "找東西 Find It";
+    if(MG.isTable(game)) return MG.TG[game].summary(c);
     if(game === "avalon") return MG.Avalon ? MG.Avalon.summary(c) : "阿瓦隆 Avalon";
     if(game === "joker") return MG.Joker ? MG.Joker.summary(c) : "小丑牌對戰 Joker Battle";
     if(game === "cards") return MG.Cards ? MG.Cards.summary(c, phon) : "翻卡選題 Card Pick";
@@ -124,7 +127,7 @@
   // 只能開即時多人的遊戲（沒有作業連結、也沒有單人練習）
   MG.isLiveOnly = function(g){ return g === "cards" || g === "find" || g === "avalon"; };
   // 不用生詞的遊戲：找東西、小丑牌對戰的原版（一般撲克牌）
-  MG.noWords = function(c){ return c.game === "find" || c.game === "avalon" || (c.game === "joker" && (c.joker || {}).ver === "poker"); };
+  MG.noWords = function(c){ if(MG.isTable(c.game)) return !MG.TG[c.game].words(c[c.game]); return c.game === "find" || c.game === "avalon" || (c.game === "joker" && (c.joker || {}).ver === "poker"); };
   MG.isSynced = function(g){ return g === "quiz" || g === "order"; };
 
   // ---------- 朗讀 ----------
