@@ -1,4 +1,4 @@
-/* 曼米中文 · 生詞遊戲：小丑牌對戰 Joker Battle（只有即時多人）
+/* 曼米中文 · 生詞遊戲：小丑牌對戰 Joker Battle（即時多人；也可以一個人跟電腦打）
    兩種版本：vocab 生詞版（同一個生詞的 詞語／讀音／翻譯／圖片 湊成牌型）、poker 原版（一般撲克牌型）
    兩種對戰：solo 一對一（每回合換對手，落單的跟電腦打）、team 小組對小組（一組共用一副手牌，輪流出牌）
    資料（{房間}/joker，只有老師的裝置會寫，學生只聽自己要的那幾個）：
@@ -181,15 +181,15 @@
   }
 
   function conf(c){ c = c || {}; return { ver: c.ver === "poker" ? "poker" : "vocab", vs: c.vs === "team" ? "team" : "solo", rounds: Number(c.rounds) || 5, sec: Number(c.sec) || 75, lives: c.lives == null ? 3 : Number(c.lives) }; }
-  function summary(c){ c = conf(c); return "小丑牌對戰 Joker Battle・" + (c.ver === "poker" ? "原版 Poker" : "生詞版 Vocabulary") + "・" + (c.vs === "team" ? "小組對小組 Team vs team" : "一對一 1 vs 1") + "・" + c.rounds + " 回合 rounds・每回合 " + c.sec + " 秒 sec"; }
+  function summary(c){ var bot = c && c.bot; c = conf(c); return "小丑牌對戰 Joker Battle・" + (c.ver === "poker" ? "原版 Poker" : "生詞版 Vocabulary") + "・" + (bot ? "跟電腦對戰 vs computer" : c.vs === "team" ? "小組對小組 Team vs team" : "一對一 1 vs 1") + "・" + c.rounds + " 回合 rounds・每回合 " + c.sec + " 秒 sec"; }
 
   // =====================================================================
   // 老師：裁判＋投影畫面
   // =====================================================================
   function host(box, api){
-    var cfg = api.cfg(), C = conf(cfg.joker), P = prep(cfg), st0 = api.state(), g = st0.round || 1, base = api.base + "/joker", team = C.vs === "team";
+    var fb = api.fb || MG.fb, cfg = api.cfg(), C = conf(cfg.joker), P = prep(cfg), st0 = api.state(), g = st0.round || 1, base = api.base + "/joker", team = C.vs === "team";
     var M = null, H = { met: {}, bot: {}, idl: {}, con: {} }, TT = {}, L = {}, BOT = {}, cache = {}, stopped = false, tmr = null, due = 0, lDirty = {}, lLast = 0, lastHtml = "", ended = false;
-    var now = MG.fb.now;
+    var now = fb.now;
     function present(){ var ps = api.players(); return Object.keys(ps).filter(function(u){ return ps[u] && !ps[u].kicked && ps[u].name; }).sort(function(a, b){ return (ps[a].at || 0) - (ps[b].at || 0) || (a < b ? -1 : 1); }); }
     function members(gid){ return present().filter(function(u){ return M.tm[u] === gid; }); }
     function sides(){ return team ? Object.keys(st0.gn || {}).filter(function(x){ return members(x).length; }) : present(); }
@@ -203,7 +203,7 @@
       sides().forEach(function(s){ var nm = team ? st0.gn[s] : ps[s].name; if(!M.st[s]){ M.st[s] = [C.lives, 0, 0, 0, 0, 0, 0, 0, 0]; M.jk[s] = ""; ch = true; } if(M.nm[s] !== nm){ M.nm[s] = nm; ch = true; } });
       return ch;
     }
-    function save(){ MG.fb.update(base, { m: M, h: JSON.stringify(H) }).catch(function(){}); }
+    function save(){ fb.update(base, { m: M, h: JSON.stringify(H) }).catch(function(){}); }
     function botKey(s){ return "bot_" + s; }
     function out(s){ return C.lives > 0 && M.st[s][6] === 1; }
     function pairUp(){
@@ -263,7 +263,7 @@
         if(!moves(s).length) H.idl[s] = (H.idl[s] || 0) + 1; else H.idl[s] = 0;
       });
       Object.keys(res).forEach(function(s){ if(res[s][4]) M.st[s][6] = 1; });
-      M.res = res; M.ph = "res"; M.at = now(); M.end = M.at + RES * 1000; due = 0; save(); draw1(); if(api.onScores) api.onScores();
+      M.res = res; M.ph = "res"; M.at = now(); M.end = M.at + (api.solo ? 1800 : RES) * 1000; due = 0; save(); draw1(); if(api.onScores) api.onScores();
     }
     function alive(){ return Object.keys(M.st).filter(function(s){ return !out(s) && (H.idl[s] || 0) < 2; }); }
     function next(){
@@ -278,7 +278,7 @@
         var put = function(k, v, h){ var o = L[k]; if(!o || o[0] !== v || o[1] !== h){ L[k] = [v, h, M.r, g]; lDirty[k] = L[k]; } };
         var S = state(s); put(s, S.tot, S.h); if(M.pr[s][0] === "bot"){ var b = bot(s); put(botKey(s), b[0], b[1]); }
       });
-      if(Object.keys(lDirty).length && (force || t - lLast > 1200)){ lLast = t; MG.fb.update(base + "/l", lDirty).catch(function(){}); lDirty = {}; }
+      if(Object.keys(lDirty).length && (force || t - lLast > 1200)){ lLast = t; fb.update(base + "/l", lDirty).catch(function(){}); lDirty = {}; }
     }
     // 小組對戰：收組員的「出牌／換牌」，照順序只收第一個有效的
     function teamActs(){
@@ -290,7 +290,7 @@
         members(s).forEach(function(u){
           if(t.mv.length !== n) return; var a = actOf(u); if(!a || a.k !== "mv" || a.n !== n || (u !== who && !late)) return;
           var S = replay(P, M.pr[s][1], M.jk[s], t.mv); if(!apply(S, a.v)) return;
-          t.mv.push(a.v); t.by.push(u); t.at = now(); MG.fb.set(base + "/t/" + s, t).catch(function(){});
+          t.mv.push(a.v); t.by.push(u); t.at = now(); fb.set(base + "/t/" + s, t).catch(function(){});
         });
       });
     }
@@ -328,7 +328,7 @@
       if(b.dataset.h === "more"){ M.end = Math.max(M.end, now()) + 15000; due = 0; save(); draw1(); return; }
       if(M.ph === "pick") endPick(); else if(M.ph === "play") endPlay(); else next();
     };
-    MG.fb.get(base).then(function(sv){
+    fb.get(base).then(function(sv){
       if(stopped) return;
       if(sv && sv.m && sv.m.g === g){
         M = sv.m; ["pr", "st", "jk", "nm", "tm", "od"].forEach(function(k){ M[k] = M[k] || {}; }); try{ H = Object.assign(H, JSON.parse(sv.h || "{}")); }catch(e){}
@@ -358,7 +358,7 @@
         if(M.ph === "pick") sides().forEach(function(s){ if(!M.pr[s]){ M.pr[s] = ["bot", (Number(cfg.seed) || 1) % 1000003 + hashS(s) + M.r * 1009]; ch = true; } });   // 選小丑時才到的人：這回合先跟電腦打
         if(ch) save(); teamActs(); draw1();
       },
-      boards: boards, stop: function(){ stopped = true; clearInterval(tmr); box.onclick = null; }
+      boards: boards, next: function(){ if(M && M.ph === "res" && !stopped) next(); }, row: function(s){ return M && M.st[s]; }, stop: function(){ stopped = true; clearInterval(tmr); box.onclick = null; }
     };
   }
 
@@ -366,7 +366,7 @@
   // 學生
   // =====================================================================
   function student(root, api){
-    var C = conf(api.cfg.joker), P = prep(api.cfg), g = api.round, base = api.base + "/joker", uid = api.uid, team = C.vs === "team", now = MG.fb.now;
+    var fb = api.fb || MG.fb, C = conf(api.cfg.joker), P = prep(api.cfg), g = api.round, base = api.base + "/joker", uid = api.uid, team = C.vs === "team", now = fb.now;
     var M = null, T = null, L = null, J = (api.init && api.init.j) || { r: 0 }, sel = [], unsub = [], subT = "", subL = "", stopped = false, tmr = null, lastKey = "", seenN = -1, lock = 0, sort = "n", hist = null, sgKey = "", dealt = null;
     if(J.mv && !Array.isArray(J.mv)) J.mv = Object.keys(J.mv).map(function(k){ return J.mv[k]; });
     root.innerHTML = '<div class="jk-stu"><div class="mg-loading">準備中… Getting ready…</div></div>';
@@ -374,21 +374,21 @@
     var el = root.querySelector(".jk-stu"); window.scrollTo(0, 0);
     function me(){ return M ? (team ? (M.tm || {})[uid] : uid) : ""; }
     function save(){ var x = (M.st || {})[uid] || []; api.writeScore({ s: x[5] || 0, c: x[7] || 0, w: x[8] || 0, rt: 0, n: (x[7] || 0) + (x[8] || 0), j: J }); }
-    function act(o){ MG.fb.update(api.base + "/players/" + uid, { act: Object.assign({ g: g, r: M.r, at: now() }, o) }).catch(function(){ lock = 0; }); }
+    function act(o){ fb.update(api.base + "/players/" + uid, { act: Object.assign({ g: g, r: M.r, at: now() }, o) }).catch(function(){ lock = 0; }); }
     function moves(){ if(team) return T && T.r === M.r && T.g === g ? T.mv || [] : []; return J.r === M.r ? J.mv || [] : []; }
     function myS(){ var s = me(); return replay(P, M.pr[s][1], M.jk[s], moves()); }
     function oppKey(){ var s = me(), o = M.pr[s][0]; return o === "bot" ? "bot_" + s : o; }
     function oppName(){ var o = M.pr[me()][0]; return o === "bot" ? BOTIC + "電腦 Computer" : esc((M.nm || {})[o] || "?"); }
     function listen(){
       var s = me(); if(!s) return;
-      if(team && subT !== s){ subT = s; unsub.push(MG.fb.on(base + "/t/" + s, function(v){ if(stopped) return; T = v; lock = 0; if(M) render(); })); }
+      if(team && subT !== s){ subT = s; unsub.push(fb.on(base + "/t/" + s, function(v){ if(stopped) return; T = v; lock = 0; if(M) render(); })); }
       if(!M.pr[s]) return; var k = oppKey();
-      if(subL !== k){ subL = k; L = null; if(listen.off) try{ listen.off(); }catch(e){} listen.off = MG.fb.on(base + "/l/" + k, function(v){ if(stopped || subL !== k) return; L = v; opp(); }); }
+      if(subL !== k){ subL = k; L = null; if(listen.off) try{ listen.off(); }catch(e){} listen.off = fb.on(base + "/l/" + k, function(v){ if(stopped || subL !== k) return; L = v; opp(); }); }
     }
     function opp(){ var e = el.querySelector("#jk-op"), v = L && L[2] === M.r && L[3] === g ? L : null; if(e) e.textContent = v ? v[0] : 0; var h = el.querySelector("#jk-oh"); if(h) h.textContent = v && v[1] != null ? "還有 " + v[1] + " 次 " + v[1] + " left" : ""; }
     function head(){
       var s = me(), x = M.st[s] || [], o = M.pr[s][0], ox = M.st[o] || [];
-      return '<div class="jk-top"><span class="rd">回合 Round<b>' + M.r + '/' + M.R + '</b></span><span class="tm">' + ic("glass") + '<span class="cd" id="jk-cd"></span></span></div>' +
+      return '<div class="jk-top"><span class="rd">回合 Round<b>' + M.r + '/' + M.R + '</b></span>' + (api.onQuit ? '<button type="button" class="mg-btn sm" data-a="quit">離開 Quit</button>' : '') + '<span class="tm">' + ic("glass") + '<span class="cd" id="jk-cd"></span></span></div>' +
         '<div class="jk-vs"><div class="me"><span class="nm">' + esc(M.nm[s] || "") + '</span>' + hearts(x[0], C.lives) + '<b id="jk-my">0</b></div><i>VS</i><div class="op"><span class="nm">' + oppName() + '</span>' + (o === "bot" ? '' : hearts(ox[0], C.lives)) + '<b id="jk-op">0</b><small id="jk-oh"></small></div></div>' + (x[6] ? '<div class="jk-pr"><img src="joker/bye.jpg" alt="">你的命用完了，這回合是練習，不算輸贏。 Out of lives — this round is just for practice.</div>' : '');
     }
     function owned(){ return (M.jk[me()] || "").split(",").filter(function(x){ return JK[x]; }); }
@@ -462,12 +462,12 @@
       var w = r[2], key = "res" + M.r; if(lastKey !== key){ lastKey = key; MG.beep(w > 0 ? "go" : w < 0 ? "bad" : "pop"); }
       var last = M.r >= M.R;
       el.innerHTML = head() + '<div class="jk-rs ' + (w > 0 ? "win" : w < 0 ? "lose" : "") + '"><div class="ar">' + scene(w > 0 ? "win" : w < 0 ? "lose" : "tie") + '</div><h2>' + (w > 0 ? '你贏了！ You win!' : w < 0 ? (r[1] ? r[0] / r[1] : 1) >= 0.8 ? '差一點！ So close!' : '這回合輸了 You lost this round' : '平手！ It\'s a tie!') + '</h2><div class="nb"><b>' + r[0] + '</b><i>：</i><b>' + r[1] + '</b></div>' +
-        (r[3] ? '<p>練習回合，不算輸贏 Practice round</p>' : w < 0 && C.lives ? '<p>少一條命 You lose a life　' + hearts(x[0], C.lives) + '</p>' : w > 0 ? '<p>+100 分 points</p>' : w === 0 ? '<p>+50 分 points</p>' : '') + '<p class="note">' + (last ? '最後排行馬上出來 Final ranking is coming…' : '準備下一回合… Next round is coming…') + '</p></div>';
+        (r[3] ? '<p>練習回合，不算輸贏 Practice round</p>' : w < 0 && C.lives ? '<p>少一條命 You lose a life　' + hearts(x[0], C.lives) + '</p>' : w > 0 ? '<p>+100 分 points</p>' : w === 0 ? '<p>+50 分 points</p>' : '') + (api.next ? '<p><button type="button" class="mg-btn big primary" data-a="next">' + (last || (C.lives && x[0] < 1) ? '看結果 See results' : '下一回合 Next round') + '</button></p>' : '<p class="note">' + (last ? '最後排行馬上出來 Final ranking is coming…' : '準備下一回合… Next round is coming…') + '</p>') + '</div>';
       el.querySelector("#jk-my").textContent = r[0]; L = [r[1], null, M.r, g];
     }
     function clock(){
       if(!M) return; var e = el.querySelector("#jk-cd"); if(!e) return; var t = Math.max(0, Math.ceil((M.end - now()) / 1000));
-      e.textContent = t; e.classList.toggle("hot", M.ph === "play" && t <= 10);
+      e.parentNode.style.visibility = api.next && M.ph === "res" ? "hidden" : ""; e.textContent = t; e.classList.toggle("hot", M.ph === "play" && t <= 10);
       if(M.ph === "play" && hist) paint();
     }
     function send(k){
@@ -483,9 +483,9 @@
       if((b = e.target.closest("[data-c]"))){ var i = Number(b.dataset.c), at = sel.indexOf(i); if(b.disabled) return; if(at >= 0) sel.splice(at, 1); else if(sel.length >= 5){ MG.toast("最多選 5 張 Up to 5 cards"); return; } else sel.push(i); if(sel.length) MG.beep("pop"); paint(); if(team && turn(hist.n) !== uid) suggest(); return; }
       if((b = e.target.closest("[data-pk]"))){ var p = Number(b.dataset.pk); if(M.ph !== "pick") return; MG.beep("pop"); if(team){ act({ k: "pk", v: p }); el.querySelectorAll("[data-pk]").forEach(function(x){ x.classList.toggle("on", x === b); }); } else { J = { r: M.r, pk: p }; save(); render(); } return; }
       if((b = e.target.closest("[data-jk]"))){ var j = JK[b.dataset.jk]; MG.toast(j.n + "：" + j.d + "　" + j.e, 3500); return; }
-      if((b = e.target.closest("[data-a]"))){ var a = b.dataset.a; if(a === "types"){ MG.dialog('<h3>牌型 Hands</h3><p class="note">' + ic("chip") + '籌碼 Chips × ' + ic("star") + '倍率 Mult＝分數 Points</p>' + typesHtml(P.ver) + '<div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>'); return; } if(a === "sort"){ sort = sort === "n" ? "s" : "n"; render(); return; } if(!b.disabled) send(a); }
+      if((b = e.target.closest("[data-a]"))){ var a = b.dataset.a; if(a === "types"){ MG.dialog('<h3>牌型 Hands</h3><p class="note">' + ic("chip") + '籌碼 Chips × ' + ic("star") + '倍率 Mult＝分數 Points</p>' + typesHtml(P.ver) + '<div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>'); return; } if(a === "quit"){ api.onQuit(); return; } if(a === "next"){ api.next(); return; } if(a === "sort"){ sort = sort === "n" ? "s" : "n"; render(); return; } if(!b.disabled) send(a); }
     };
-    unsub.push(MG.fb.on(base + "/m", function(v){
+    unsub.push(fb.on(base + "/m", function(v){
       if(stopped || !v || v.g !== g) return;
       ["pr", "st", "jk", "nm", "tm", "od"].forEach(function(k){ v[k] = v[k] || {}; });
       var k0 = M ? M.r + M.ph : "", k1 = v.r + v.ph; M = v; if(k0 !== k1){ sel = []; lock = 0; if(k0 && M.ph === "play") MG.beep("go"); }
@@ -498,5 +498,41 @@
     };
   }
 
-  MG.Joker = { ic: ic, host: host, student: student, summary: summary, conf: conf, JK: JK, TYPES: TYPES, evalHand: evalHand, replay: replay, botMoves: botMoves, prep: prep, offer: offer, deckOf: deckOf, scoreHand: scoreHand, begin: begin, apply: apply };
+  // =====================================================================
+  // 一個人玩：裁判和學生畫面都在同一台裝置上跑，資料只放在記憶體（不連資料庫），每回合都跟電腦對戰
+  // =====================================================================
+  function memFb(){
+    var D = {}, subs = [];
+    function clean(v){ if(v === undefined || v === null) return null; if(typeof v !== "object") return v; var o = Array.isArray(v) ? [] : {}, n = 0; Object.keys(v).forEach(function(k){ var c = clean(v[k]); if(c !== null){ o[k] = c; n++; } }); return n ? o : null; }
+    function get(p){ var o = D; p.split("/").forEach(function(k){ o = o == null ? null : o[k]; }); return o == null ? null : JSON.parse(JSON.stringify(o)); }
+    function put(p, v){
+      var ks = p.split("/"), last = ks.pop(), o = D; v = clean(v); ks.forEach(function(k){ o = o[k] = o[k] && typeof o[k] === "object" ? o[k] : {}; }); if(v === null) delete o[last]; else o[last] = v;
+      subs.forEach(function(s){ if((s.p + "/").indexOf(p + "/") === 0 || (p + "/").indexOf(s.p + "/") === 0) fire(s); });
+    }
+    function fire(s){ setTimeout(function(){ if(subs.indexOf(s) >= 0) s.f(get(s.p)); }, 0); }
+    return {
+      now: function(){ return Date.now(); }, get: function(p){ return Promise.resolve(get(p)); }, set: function(p, v){ put(p, v); return Promise.resolve(); },
+      update: function(p, o){ Object.keys(o).forEach(function(k){ put(p + "/" + k, o[k]); }); return Promise.resolve(); },
+      on: function(p, f){ var s = { p: p, f: f }; subs.push(s); fire(s); return function(){ subs = subs.filter(function(x){ return x !== s; }); }; }
+    };
+  }
+  function create(root, o){
+    var fb = memFb(), cfg = { joker: Object.assign({}, o.joker, { vs: "solo" }), words: o.words || [], lang: o.lang, phon: o.phon, seed: o.seed }, t0 = Date.now(), stopped = false, H = null, St = null;
+    var st = { round: 1, startAt: t0, pg: {}, gn: {} }, players = { me: { name: "你 You", at: t0 } }, scores = {};
+    function stop(){ if(stopped) return; stopped = true; if(H) H.stop(); if(St) St.stop(); if(cfg.joker.music) MG.music.stop(); }
+    H = host(document.createElement("div"), { fb: fb, solo: true, cfg: function(){ return cfg; }, state: function(){ return st; }, players: function(){ return players; }, scores: function(){ return scores; }, base: "x", endRound: function(){
+      var x = H.row("me") || []; stop(); MG.beep("end");
+      o.onEnd({ s: x[4] || 0, c: x[7] || 0, w: x[8] || 0, n: (x[7] || 0) + (x[8] || 0), rt: 0, time: Date.now() - t0, done: true, rec: [x[1] || 0, x[2] || 0, x[3] || 0] });
+    } });
+    St = student(root, { fb: fb, cfg: cfg, round: 1, base: "x", uid: "me", players: function(){ return players; }, writeScore: function(v){ scores.me = Object.assign({}, v, { r: 1 }); }, next: function(){ H.next(); }, onQuit: function(){ if(o.onQuit) o.onQuit(); } });
+    if(cfg.joker.music) MG.music.play(cfg.joker.music);
+    return { stop: stop, finish: stop };
+  }
+  // 一個人玩的結果
+  function resultHtml(r){
+    var a = r.rec || [0, 0, 0], win = a[0] > a[2];
+    return '<img class="jk-end" src="joker/' + (win ? "champ" : a[0] === a[2] ? "tie" : "bye") + '.jpg" alt=""><h2>' + (win ? "你贏了電腦！ You beat the computer!" : a[0] === a[2] ? "平手！ It's a tie!" : "再挑戰一次！ Try again!") + '</h2><div class="note">總分 Total score</div><div class="big">' + r.s + '</div><div class="grid" style="grid-template-columns:repeat(3,1fr);"><div><small>贏 Won</small><b>' + a[0] + '</b></div><div><small>平手 Tied</small><b>' + a[1] + '</b></div><div><small>輸 Lost</small><b>' + a[2] + '</b></div></div>';
+  }
+
+  MG.Joker = { create: create, resultHtml: resultHtml, ic: ic, host: host, student: student, summary: summary, conf: conf, JK: JK, TYPES: TYPES, evalHand: evalHand, replay: replay, botMoves: botMoves, prep: prep, offer: offer, deckOf: deckOf, scoreHand: scoreHand, begin: begin, apply: apply };
 })();
