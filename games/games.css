@@ -564,3 +564,15 @@ h2 .en, h3 .en{ display:block; margin:2px 0 0; font-size:.6em; }
 .jk-of .jk-j .ar{ height:auto; position:relative; } .jk-of .jk-j .ar:before{ content:""; display:block; padding-top:100%; } .jk-of .jk-j .ar img, .jk-of .jk-j .ar i{ position:absolute; left:0; top:0; }
 .jk-of .jk-j{ max-width:240px; width:100%; margin:0 auto; }
 .jk-m .jk-ms i img{ width:34px; height:34px; border-radius:8px; border:2px solid var(--c); vertical-align:middle; }
+.jk-ic{ width:1.25em; height:1.25em; vertical-align:-.25em; margin-right:3px; } .jk-hp .jk-ic{ width:19px; height:19px; margin:0 1px 0 0; vertical-align:-3px; } .jk-bot{ width:1.35em; height:1.35em; border-radius:50%; vertical-align:-.3em; margin-right:5px; }
+.jk-top .tm{ display:flex; align-items:center; } .jk-top .tm .jk-ic{ width:30px; height:30px; } .jk-hh > .jk-ic{ width:40px; height:40px; margin:0 2px 6px 0; }
+.jk-stu .jk-tb{ background:#A9BE8C url(joker/table.jpg) 50% 68%/175% auto no-repeat; border:3px solid #9A6B45; } .jk-stu .jk-tb .em{ color:var(--ink); font-weight:700; } .jk-tb .rs, .jk-tb .an{ background:rgba(255,255,255,.86); border-radius:12px; padding:3px 8px; display:inline-block; max-width:100%; }
+.jk-pr img{ width:34px; height:34px; border-radius:50%; vertical-align:middle; margin-right:8px; }
+.jk-over{ padding:12px; } .jk-over .ar{ width:120px; height:120px; margin:0 auto 10px; border-radius:24px; } .jk-rs .ar{ width:170px; height:170px; }
+.jk-vsimg{ max-width:560px; margin:12px auto 0; } .jk-vsimg img{ display:block; width:100%; border-radius:18px; } .jk-end{ display:block; width:170px; height:170px; border-radius:28px; margin:0 auto 10px; }
+.jk-host{ background:#F3E3C6 url(joker/table.jpg) 50% 40%/cover no-repeat; border-radius:16px; } .jk-host .jk-hh{ background:rgba(255,255,255,.92); border-radius:14px; padding:8px 14px 2px; } .jk-host .jk-dt{ background:rgba(255,255,255,.92); border-radius:14px; padding:8px 14px; display:inline-block; min-width:220px; }
+.jk-m .nm .jk-ic{ width:26px; height:26px; }
+.jk-c.deal .in{ -webkit-animation:jkFace .42s ease-out both; animation:jkFace .42s ease-out both; } .jk-c.deal:after{ content:""; position:absolute; left:-2px; top:-2px; right:-2px; bottom:-2px; border-radius:11px; background:url(joker/back.jpg) 50% 50%/100% 100%; pointer-events:none; -webkit-animation:jkBack .42s ease-out both; animation:jkBack .42s ease-out both; }
+@-webkit-keyframes jkFace{ 0%,50%{ -webkit-transform:scaleX(0); } 100%{ -webkit-transform:scaleX(1); } } @keyframes jkFace{ 0%,50%{ transform:scaleX(0); } 100%{ transform:scaleX(1); } }
+@-webkit-keyframes jkBack{ 0%{ -webkit-transform:scaleX(1); } 50%,100%{ -webkit-transform:scaleX(0); } } @keyframes jkBack{ 0%{ transform:scaleX(1); } 50%,100%{ transform:scaleX(0); } }
+@media (max-width:680px){ .jk-top .tm .jk-ic{ width:24px; height:24px; } .jk-rs .ar{ width:140px; height:140px; } .jk-hp .jk-ic{ width:16px; height:16px; } .jk-stu .jk-tb{ background-size:290% auto; background-position:50% 66%; } }
