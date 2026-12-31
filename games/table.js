@@ -24,7 +24,7 @@
     function pub(id){ var t = T[id]; return Object.assign({ g: g, id: id, tb: Object.keys(T).length, n: t.n, nm: t.nm, bt: t.bt, aw: t.aw, k: t.k, w: t.w, at: t.at, end: t.end, res: t.res || null }, M.pub(t.st)); }
     function save(ids, more){
       var up = more || {}; function put(k, v){ v = JSON.stringify(v); if(sent[k] !== v){ sent[k] = v; up[k] = v; } }
-      ids.forEach(function(id){ put("t/" + id, pub(id)); T[id].seats.forEach(function(us, i){ us.forEach(function(u){ put("s/" + u, Object.assign({ g: g, p: i, t: id }, M.priv(T[id].st, i))); }); }); });
+      ids.forEach(function(id){ put("t/" + id, pub(id)); T[id].seats.forEach(function(us, i){ us.forEach(function(u){ put("s/" + u, Object.assign({ g: g, p: i, t: id }, M.priv(T[id].st, i), T[id].hint && T[id].hint[i] && T[id].hint[i].k === T[id].k ? { hint: T[id].hint[i] } : null)); }); }); });
       up.h = JSON.stringify({ g: g, T: T, W: W, t0: t0 }); fb.update(base, up).catch(function(){}); draw();
     }
     function start(){
@@ -48,7 +48,8 @@
         line.forEach(function(e){
           var i = e[0], u = e[1], v = sc[u], a = v && v.r === g && v.a; if(moved || !a || !a.at || t.seen[u] === a.at) return;   // 一次只處理一個，其他人的下一圈再看
           if(a.p !== t.k && a.p !== "back" && !M.race) return; t.seen[u] = a.at; t.to[i] = 0; if(t.aw[i]){ delete t.aw[i]; ch = true; } if(a.p === "back" || t.w.indexOf(i) < 0) return;
-          if(M.act(P, C, t.st, i, parse(a.v, {}))) moved = true;
+          var v2 = parse(a.v, {}) || {}; if(v2.hint){ (t.hint = t.hint || {})[i] = { k: t.k, n: a.at, v: M.bot(P, Object.assign({}, C, { lv: "hard" }), t.st, i) }; ch = true; return; }   // 「幫我想」：只算給他看，不幫他出
+          if(M.act(P, C, t.st, i, v2)) moved = true;
         });
         if(!moved) t.w.some(function(i){
           if(!t.bt[i] && !t.aw[i]) return false; if(!t.bots[i]) t.bots[i] = n + (M.think && !t.aw[i] ? M.think(C, t.st, i, Object.keys(t.bt).length) : t.aw[i] ? 2500 : (w.fast ? 700 : 1400) + Math.random() * (w.fast ? 900 : 1800)) * (C.pace || 1) * (t.st.al && !t.st.al.some(function(a, j){ return a && !t.bt[j]; }) ? 0.35 : 1); /* 真人都倒下了，剩下的電腦打快一點 */ if(n < t.bots[i]) return false;
@@ -109,7 +110,7 @@
     root.innerHTML = '<div class="tg-stu ' + M.id + '"><div class="tg-top"><span id="tg-n"></span>' + (api.onQuit ? '<button type="button" class="mg-btn sm" data-tg="quit">離開 Quit</button>' : '') + '<span class="cd" id="tg-cd" style="visibility:hidden"></span></div><div class="tg-aw" hidden><button type="button" class="mg-btn big primary" data-tg="back">我回來了 I\'m back</button><span>電腦正在幫你玩 The computer is playing for you</span></div><div class="tg-c"><div class="mg-loading">準備中… Getting ready…</div></div></div>'; window.scrollTo(0, 0);
     var x = { P: P, C: C, el: root.querySelector(".tg-c"), t: null, me: null, sent: false, solo: !!api.onQuit, now: fb.now, my: function(){ return x.t && x.t.w.indexOf(x.me.p) >= 0 && !x.sent; },
       act: function(v){ if(!x.my()) return false; x.sent = true; send(x.t.k, v); return true; },
-      send: function(v){ if(x.t) send(x.t.k, v); } };   // 搶快的遊戲用：不用等下一步，可以一直送
+      send: function(v){ if(x.t) send(x.t.k, v); }, hint: function(){ if(x.my()) send(x.t.k, { hint: 1 }); }, newHint: function(){ var h = x.me.hint; if(!h || h.n === x.__h || h.k !== x.t.k || !x.my()) return null; x.__h = h.n; return h.v || {}; } };   // 搶快的遊戲用：不用等下一步，可以一直送
     function send(p, v){ api.writeScore({ s: 0, c: 0, w: 0, rt: 0, n: 0, a: { p: p, v: JSON.stringify(v), at: fb.now() + Math.random() } }); }
     function later(){ clearTimeout(rt); rt = setTimeout(render, 15); }
     function render(){
@@ -134,7 +135,10 @@
   }
 
   // 一個人玩：裁判和學生畫面都在同一台裝置，資料只放在記憶體
-  function create(M, root, o){
+  function create(M, root, o){   // 有新手教學的遊戲，第一次先問要不要看
+    if(!MG.Tut || !MG.Tut.has(M.id) || MG.Tut.seen(M.id)) return create1(M, root, o); var g = null, dead = false; MG.Tut.ask(M.id, M.conf(o[M.id]), function(){ if(!dead) g = create1(M, root, o); }); function stop(){ dead = true; if(g) g.stop(); } return { stop: stop, finish: stop };
+  }
+  function create1(M, root, o){
     var fb = MG.Joker.memFb(), cfg = { words: o.words || [], lang: o.lang, phon: o.phon, seed: o.seed }, t0 = Date.now(), stopped = false, H, S, st = { round: 1, startAt: t0 }, players = { me: { name: "你 You", at: t0 } }, scores = {}, C; cfg[M.id] = o[M.id] || {}; C = cfg[M.id];
     function stop(){ if(stopped) return; stopped = true; if(H) H.stop(); if(S) S.stop(); if(C.music) MG.music.stop(); }
     H = host(M, document.createElement("div"), { fb: fb, solo: true, cfg: function(){ return cfg; }, state: function(){ return st; }, players: function(){ return players; }, scores: function(){ return scores; }, base: "x", endRound: function(){} });
@@ -150,9 +154,10 @@
   // 設定頁共用的幾列：每次幾秒、最多幾分鐘、電腦程度、一個人玩時幾個電腦
   function optRows(id, c, seg, o){
     return (o.sec ? '<label>每次幾秒</label>' + seg(id + ".sec", c.sec, o.sec.map(function(v){ return [v, v ? v + " 秒" : "不限時"]; })) : '') + (o.min ? '<label>一局最多</label>' + seg(id + ".min", c.min, o.min.map(function(v){ return [v, v ? v + " 分鐘" : "不限"]; })) : '') +
-      '<label>電腦玩家</label><div>' + seg(id + ".lv", c.lv, [["easy", "簡單"], ["mid", "普通"], ["hard", "厲害"]]) + '</div><label>一個人玩時</label>' + seg(id + ".bots", c.bots, o.bots.map(function(v){ return [v, v + " 個電腦"]; }));
+      '<label>電腦玩家</label><div>' + seg(id + ".lv", c.lv, [["easy", "簡單"], ["mid", "普通"], ["hard", "厲害"]]) + '</div><label>一個人玩時</label>' + seg(id + ".bots", c.bots, o.bots.map(function(v){ return [v, v + " 個電腦"]; })) + (c.pace ? paceRow(id, c, seg) : '');
   }
-  MG.Table = { rank: rank, optRows: optRows, enough: enough, plan: plan, host: host, student: student, create: create, resultHtml: resultHtml, seatsHtml: seatsHtml };
+  function paceRow(id, c, seg){ return '<label>電腦出牌的速度</label>' + seg(id + ".pace", c.pace, [[1.8, "慢（看得清楚）"], [1, "普通"], [.6, "快"]]); }
+  MG.Table = { paceRow: paceRow, rank: rank, optRows: optRows, enough: enough, plan: plan, host: host, student: student, create: create, resultHtml: resultHtml, seatsHtml: seatsHtml };
   // 即時多人用的裁判／學生畫面
   MG.refMod = function(game){ if(game === "joker") return MG.Joker; if(game === "avalon") return MG.Avalon; var M = MG.TG[game]; return M ? { host: function(b, a){ return host(M, b, a); }, student: function(r, a){ return student(M, r, a); } } : null; };
 })();
