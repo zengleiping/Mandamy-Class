@@ -128,7 +128,7 @@
         (mine ? '<div class="lv-bt"><button type="button" class="mg-btn big primary" data-l="go"' + ((t.ph === "keep" ? sel >= 0 : rdy) ? '' : ' disabled') + '>' + (t.ph === "keep" ? '留這張 Keep' : '出牌 Play') + '</button></div>' : '')) + '<div class="lv-ft"><button type="button" class="mg-btn sm" data-l="help">規則和所有的牌 Rules &amp; cards</button></div></div>';
       var l = t.lg.length ? t.lg[t.lg.length - 1] : null; if(l && l.n !== ln){ if(ln >= 0){
         t.lg.forEach(function(e){ if(e.n <= ln) return; if(e.k === "end"){ MG.Stage.fx(t.wn.indexOf(my) >= 0 ? "heal" : "gong"); return; } if(e.k !== "play") return; MG.Stage.fx("card"); if(e.o != null){ setTimeout(function(){ MG.Stage.fx(e.o === my ? "dead" : "slash"); }, 250); if(e.o === my) MG.Stage.banner("你出局了", "You are out", "bad"); else { var q = x.el.querySelector('[data-seat="' + e.o + '"]'); if(q) q.classList.add("gm-hit"); } } else if(e.c === 4 || e.c === 2) MG.Stage.fx("magic"); });
-      } ln = l.n; } if(mine && t.ph === "play" && x.__k !== t.k){ x.__k = t.k; MG.Stage.fx("drum"); var n = x.el.querySelectorAll(".lv-h .lv-c"); if(n[1]) n[1].classList.add("gm-deal"); }
+      } ln = l.n; } if(mine && t.ph === "play" && x.__k !== t.k){ x.__k = t.k; MG.Stage.fx("turn"); var n = x.el.querySelectorAll(".lv-h .lv-c"); if(n[1]) n[1].classList.add("gm-deal"); }
     }
     function click(e){
       var b = e.target.closest("[data-l]"), t = x.t, v; if(b && b.dataset.l === "help") return help(x); if(b && b.dataset.l === "ok"){ x.act({ k: "ok" }); render(); return; } if(!x.my() || t.ph === "show") return;

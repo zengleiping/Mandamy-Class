@@ -265,7 +265,7 @@
   // 換階段的橫幅和音效
   function stageFx(t, lead, on){
     var S = MG.Stage, w; if(t.ph === "qres"){ w = (t.qr[t.qr.length - 1] || {}).w; S.banner(w ? "任務成功" : "任務失敗", w ? "Quest succeeded" : "Quest failed", w ? "" : "bad"); S.fx(w ? "heal" : "dead"); }
-    else if(t.ph === "team" && lead){ S.banner("你是隊長", "You are the leader", "mine"); S.fx("drum"); } else if(t.ph === "quest"){ if(on) S.banner("出任務", "You are on the quest", "mine"); S.fx("war"); }
+    else if(t.ph === "team" && lead){ S.banner("你是隊長", "You are the leader", "mine"); S.fx("turn"); } else if(t.ph === "quest"){ if(on) S.banner("出任務", "You are on the quest", "mine"); S.fx("war"); }
     else if(t.ph === "kill"){ S.banner("刺客出手", "The Assassin strikes", "bad"); S.fx("thunder"); } else if(t.ph === "end") S.fx("gong"); else if(t.ph === "vres") S.fx(t.ok ? "magic" : "hurt"); else S.fx("card");
   }
   function student(root, api){
