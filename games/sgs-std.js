@@ -299,15 +299,15 @@
   function waiting(t, my){ if(t.ph === "pick") return "等大家選武將…　Waiting for others…"; if(my >= 0 && !t.al[my]) return "你倒下了，看看誰會贏！　You are out. Watch who wins!"; if(my >= 0 && t.w.indexOf(my) >= 0) return "好，等一下…　OK, one moment…"; if(t.hid) return "有沒有人要用「無懈可擊」？　Anyone want to Nullify?"; return '等 ' + t.w.map(function(i){ return esc(t.nm[i]); }).join("、") + '…　Waiting…'; }
   function info(h){ var x = H[h]; return '<h3>' + x.n + ' ' + x.en + '</h3><p class="note">' + x.k + '國 ' + KE[x.k] + '・' + x.hp + ' 血 HP</p>' + x.s.map(function(s){ return '<p><b>' + s[0] + '</b>　' + s[1] + '<br><small>' + s[2] + '</small></p>'; }).join(""); }
   function ui(x){
-    var oi = -1, sel = [], tg = [], last = 0;
+    var oi = -1, sel = [], tg = [];
     function Q(){ return x.my() ? x.me.q : null; } function O(){ var q = Q(); return q && q.o[oi]; } function reset(){ sel = []; tg = []; var q = Q(); oi = q && q.o.length === 1 && !q.play && !q.o[0].hero ? 0 : -1; }
     function rng(v){ return v || [0, 0]; } function full(o){ return o && sel.length >= rng(o.n)[0] && sel.length <= rng(o.n)[1] && tg.length >= rng(o.tn)[0] && tg.length <= rng(o.tn)[1]; } function needs(o){ return rng(o.n)[1] || rng(o.tn)[1]; }
     function lbl(l, plain){ var y = two(l, x.t); return y[0] + (y[1] ? (plain ? " " : ' <span class="en2">') + y[1] + (plain ? "" : "</span>") : ""); }
     function render(nk){
-      var t = x.t, me = x.me, i = me.p, q, o, html, R = MG.TG.sgs.R; if(nk) reset(); q = Q(); o = O(); t.lg.forEach(function(l){ if(l.n > last && last) MG.beep(/^💥|^☠️/.test(l.m) ? (l.m.indexOf("#" + i + " ") > 0 ? "fail" : "bad") : /^⚔️/.test(l.m) ? "slam" : "chip"); }); if(t.lg.length) last = t.lg[t.lg.length - 1].n;
+      var t = x.t, me = x.me, i = me.p, q, o, html, R = MG.TG.sgs.R; if(nk) reset(); q = Q(); o = O(); 
       if(t.ph === "pick"){
         html = '<div class="sg-goal" style="border-color:' + R[me.r].c + '">你是 You are ' + badge(me.r) + '<br>' + R[me.r].g + ' <small>' + R[me.r].ge + '</small><br><small>' + (me.r === "Z" ? "大家都知道你是主公。 Everyone knows you are the lord." : "不要讓別人知道！ Keep it secret!") + '</small></div>'; t.hr.forEach(function(h, j){ if(h && j !== i) html += '<div class="sg-msg">👑 主公 Lord：<b>' + esc(t.nm[j]) + '</b>・' + H[h].n + ' ' + H[h].en + '</div>'; });
-        html += '<div class="sg-msg' + (q ? " me" : "") + '">' + (q ? lbl(q.m) : waiting(t, i)) + '</div>' + (q ? '<div class="sg-pk std">' + q.o.map(function(z, y){ var h = H[z.hero]; return '<button type="button" class="sg-hero" data-o="' + y + '"><span class="pt">' + img(z.hero, h.e) + '</span><b>' + h.n + '</b><small><s style="background:' + KC[h.k] + '">' + h.k + '</s> ' + h.en + '</small><span class="hp">' + new Array(h.hp + 1).join("♥") + '</span>' + h.s.map(function(s){ return '<em>' + s[0] + '</em><p>' + s[1] + '</p><p class="en">' + s[2] + '</p>'; }).join("") + '</button>'; }).join("") + '</div>' : ''); x.el.innerHTML = html; return;
+        html += '<div class="sg-msg' + (q ? " me" : "") + '">' + (q ? lbl(q.m) : waiting(t, i)) + '</div>' + (q ? '<div class="sg-pk std">' + q.o.map(function(z, y){ var h = H[z.hero]; return '<button type="button" class="sg-hero" data-o="' + y + '"><span class="pt">' + img(z.hero, h.e) + '</span><span class="in"><b>' + h.n + '</b><small><s style="background:' + KC[h.k] + '">' + h.k + '</s> ' + h.en + '</small><span class="hp">' + new Array(h.hp + 1).join("♥") + '</span>' + h.s.map(function(s){ return '<em>' + s[0] + '</em><p>' + s[1] + '</p><p class="en">' + s[2] + '</p>'; }).join("") + '</span></button>'; }).join("") + '</div>' : ''); x.el.innerHTML = html; return;
       }
       function tc(j){ if(!o || !o.tg || o.tg.indexOf(j) < 0) return ""; var y = tg.indexOf(j); return y < 0 ? "tg" : "tg pick" + (rng(o.tn)[1] > 1 ? " o" + (y + 1) : ""); }
       function cc(c){ if(!q) return ""; var can = o && (sel.length || needs(o)) ? (o.cs || []).indexOf(c) >= 0 || (q.play && q.o.some(function(z){ return z.cs && z.cs.indexOf(c) >= 0; })) : q.o.some(function(z){ return z.cs && z.cs.indexOf(c) >= 0; }); return (sel.indexOf(c) >= 0 ? "on" + (o && o.ord ? " o" + (sel.indexOf(c) + 1) : "") : can ? "" : "off"); }
@@ -321,7 +321,7 @@
       }
       var eqc = q ? ["w", "a", "p", "m"].map(function(z){ return t.eq[i][z]; }).filter(function(c){ return c != null && q.o.some(function(z){ return z.cs && z.cs.indexOf(c) >= 0; }); }) : [];
       html += (t.al[i] ? '<div class="sg-h">' + me.h.map(function(c){ return card(c, 'data-c="' + c + '"', cc(c)); }).join("") + eqc.map(function(c){ return card(c, 'data-c="' + c + '"', "eqd " + cc(c)); }).join("") + '</div>' : '') + (tip ? '<div class="sg-tip">' + tip + '</div>' : '') + (bt ? '<div class="sg-bt">' + bt + '</div>' : '') + '<div class="sg-me std">' + seat(t, i, i, "mine " + tc(i), me.r) + '<div class="sg-sk">' + hs.s.map(function(s){ return '<b' + (s[3] && me.r !== "Z" ? ' style="opacity:.5"' : '') + '>✨ ' + s[0] + '</b>'; }).join(" ") + '<button type="button" class="mg-btn sm" data-inf="' + i + '">技能說明 Skills</button><span class="gl" style="color:' + R[me.r].c + '">🎯 ' + R[me.r].g + ' <small>' + R[me.r].ge + '</small></span></div></div>';
-      x.el.innerHTML = html;
+      x.el.innerHTML = html; MG.Stage.sgs(x.el, t, i);
     }
     function send(v){ x.act(v); sel = []; tg = []; oi = -1; render(); }
     function click(e){

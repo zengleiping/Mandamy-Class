@@ -18,7 +18,7 @@
 
   function host(M, box, api){
     var fb = api.fb || MG.fb, now = fb.now, cfg = api.cfg(), C = M.conf(cfg[M.id]), P = M.prep(cfg), st0 = api.state(), g = st0.round || 1, base = api.base + "/tg", Z = Object.assign({ min: M.min, max: M.max, fill: M.fill }, M.size ? M.size(C) : null);
-    var T = {}, W = {}, sent = {}, stopped = false, tmr = null, last = "", t0 = 0;
+    var T = {}, W = {}, sent = {}, stopped = false, tmr = null, last = "", t0 = 0, snaps = {}, off = api.solo ? function(){} : MG.Stage.on(M.id);
     function here(){ var ps = api.players(); return Object.keys(ps).filter(function(u){ return ps[u] && !ps[u].kicked && ps[u].name; }).sort(function(a, b){ return (ps[a].at || 0) - (ps[b].at || 0) || (a < b ? -1 : 1); }); }
     function nameOf(us){ var ps = api.players(); return us.map(function(u){ return (ps[u] || {}).name || "?"; }).join("＋"); }
     function pub(id){ var t = T[id]; return Object.assign({ g: g, id: id, tb: Object.keys(T).length, n: t.n, nm: t.nm, bt: t.bt, aw: t.aw, k: t.k, w: t.w, at: t.at, end: t.end, res: t.res || null }, M.pub(t.st)); }
@@ -71,7 +71,7 @@
       if(api.solo) return; var ids = Object.keys(T), all = ids.length && ids.every(function(id){ return T[id].res; });
       var html = '<div class="tg-host' + (ids.length > 1 ? " many" : "") + '">' + (all ? '<div class="av-all"><b>全部結束了！</b><button type="button" class="mg-btn big primary" data-av="fin">結束這一局</button></div>' : '') + (ids.length ? '<div class="av-tbs">' + ids.map(function(id, k){
         var t = pub(id); return '<section class="av-tb"><div class="av-th"><h3>' + (ids.length > 1 ? '第 ' + (k + 1) + ' 桌 Table ' + (k + 1) : '') + '</h3><span class="cd" data-cd="' + id + '"></span>' + (t.res ? '' : '<button type="button" class="mg-btn sm" data-av="more" data-t="' + id + '">＋30 秒</button><button type="button" class="mg-btn sm" data-av="skip" data-t="' + id + '" title="這個人這一步用預設的動作，換下一個人">跳過這個人</button>') + '</div>' + (t.res ? result(t) : '') + M.host(P, C, t) + '</section>'; }).join("") + '</div>' : '<p class="note" style="text-align:center;">等學生加入…</p>') + '</div>';
-      if(html !== last){ last = html; box.innerHTML = html; if(M.fit) M.fit(box); }
+      if(html !== last){ last = html; box.innerHTML = html; if(M.fit) M.fit(box); if(M.stage) Array.prototype.forEach.call(box.querySelectorAll(".av-tb"), function(e, k){ var q = snaps[ids[k]]; if(q) e.__gm = q; M.stage(e, pub(ids[k]), -1); snaps[ids[k]] = e.__gm; }); }
       ids.forEach(function(id){ var e = box.querySelector('[data-cd="' + id + '"]'); if(e) e.textContent = left(T[id], now()); });
     }
     box.onclick = function(e){
@@ -90,7 +90,7 @@
         var B = compute(players, fake, st0, scoring); B.ind.forEach(function(x){ if((fake[x.uid] || {}).j) x.j = fake[x.uid].j; }); return B;
       },
       result: function(){ var a = (W.me || "t1.s0").split("."), t = T[a[0]]; return t && t.res ? t.res[Number(a[1].slice(1))] : { s: 0, j: "" }; },
-      stop: function(){ stopped = true; clearInterval(tmr); box.onclick = null; }
+      stop: function(){ stopped = true; off(); clearInterval(tmr); box.onclick = null; }
     };
   }
   function left(t, n){ return t.end ? String(Math.max(0, Math.ceil((t.end - n) / 1000))) : ""; }
@@ -104,7 +104,7 @@
   }
 
   function student(M, root, api){
-    var fb = api.fb || MG.fb, C = M.conf(api.cfg[M.id]), P = M.prep(api.cfg), g = api.round, base = api.base + "/tg", tid = "", offT = null, unsub = [], stopped = false, tmr = null, rt = null, ui = null, k0 = "", lastTick = 0;
+    var fb = api.fb || MG.fb, C = M.conf(api.cfg[M.id]), P = M.prep(api.cfg), g = api.round, base = api.base + "/tg", tid = "", offT = null, unsub = [], stopped = false, tmr = null, rt = null, ui = null, k0 = "", lastTick = 0, off = MG.Stage.on(M.id);
     root.innerHTML = '<div class="tg-stu ' + M.id + '"><div class="tg-top"><span id="tg-n"></span>' + (api.onQuit ? '<button type="button" class="mg-btn sm" data-tg="quit">離開 Quit</button>' : '') + '<span class="cd" id="tg-cd" style="visibility:hidden"></span></div><div class="tg-aw" hidden><button type="button" class="mg-btn big primary" data-tg="back">我回來了 I\'m back</button><span>電腦正在幫你玩 The computer is playing for you</span></div><div class="tg-c"><div class="mg-loading">準備中… Getting ready…</div></div></div>'; window.scrollTo(0, 0);
     var x = { P: P, C: C, el: root.querySelector(".tg-c"), t: null, me: null, sent: false, solo: !!api.onQuit, now: fb.now, my: function(){ return x.t && x.t.w.indexOf(x.me.p) >= 0 && !x.sent; },
       act: function(v){ if(!x.my()) return false; x.sent = true; send(x.t.k, v); return true; } };
@@ -112,8 +112,8 @@
     function later(){ clearTimeout(rt); rt = setTimeout(render, 15); }
     function render(){
       var t = x.t; if(stopped || !t || !x.me || t.g !== g || x.me.g !== g) return; if(!ui) ui = M.ui(x); var nk = t.k !== k0;
-      if(nk){ k0 = t.k; x.sent = false; if(x.my() && !t.res) MG.beep("pop"); if(t.res) MG.beep(t.res[x.me.p].s === Math.max.apply(null, t.res.map(function(r){ return r.s; })) ? "win" : "end"); }
-      root.querySelector("#tg-n").innerHTML = t.tb > 1 ? '<b>第 ' + t.id.slice(1) + ' 桌 Table ' + t.id.slice(1) + '</b>' : ''; root.querySelector(".tg-aw").hidden = !t.aw[x.me.p] || !!t.res;
+      if(nk){ k0 = t.k; x.sent = false; if(x.my() && !t.res){ if(M.id === "rummi"){ MG.Stage.banner("換你了", "Your turn", "mine"); MG.Stage.fx("drum"); } else MG.beep("pop"); } if(t.res) MG.beep(t.res[x.me.p].s === Math.max.apply(null, t.res.map(function(r){ return r.s; })) ? "win" : "end"); }
+      root.querySelector("#tg-n").innerHTML = typeof t.tb === "number" && t.tb > 1 ? '<b>第 ' + t.id.slice(1) + ' 桌 Table ' + t.id.slice(1) + '</b>' : ''; root.querySelector(".tg-aw").hidden = !t.aw[x.me.p] || !!t.res;
       if(t.res) x.el.innerHTML = '<div class="tg-end"><h2>這一局結束了<span class="en">Game over</span></h2>' + result(t, x.me.p) + (api.next ? '<button type="button" class="mg-btn big primary" data-tg="next">看結果 See results</button>' : '<p class="note">請等老師結束這一局 Please wait for the teacher</p>') + (M.endView ? M.endView(x) : '') + '</div>';
       else ui.render(nk); if(t.res && M.fit) M.fit(x.el); clock();
     }
@@ -128,7 +128,7 @@
       if(stopped || !v) return; var id = String(v).split(".")[0]; if(id === tid) return; tid = id; if(offT) try{ offT(); }catch(e){} offT = fb.on(base + "/t/" + id, function(s){ if(stopped || !s) return; x.t = parse(s, null); later(); });
     }));
     unsub.push(fb.on(base + "/s/" + api.uid, function(s){ if(stopped || !s) return; x.me = parse(s, null); later(); })); tmr = setInterval(clock, 250);
-    return { players: function(){}, stop: function(){ if(stopped) return; stopped = true; clearInterval(tmr); clearTimeout(rt); if(ui && ui.stop) ui.stop(); if(offT) try{ offT(); }catch(e){} unsub.forEach(function(u){ try{ u(); }catch(e){} }); root.onclick = null; }, finish: function(){ this.stop(); } };
+    return { players: function(){}, stop: function(){ if(stopped) return; stopped = true; off(); clearInterval(tmr); clearTimeout(rt); if(ui && ui.stop) ui.stop(); if(offT) try{ offT(); }catch(e){} unsub.forEach(function(u){ try{ u(); }catch(e){} }); root.onclick = null; }, finish: function(){ this.stop(); } };
   }
 
   // 一個人玩：裁判和學生畫面都在同一台裝置，資料只放在記憶體
