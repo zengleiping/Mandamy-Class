@@ -4449,72 +4449,10 @@ window.mmTA = (function(){
     return result;
   }
 
+  // 新的課程庫是空的，只有一個資料夾；使用說明簡報由平台（app.html）加入。不可以放任何老師的教材當範例。
   var DEFAULT_FS = {
-    folders: {
-      "f_review": {
-        id: "f_review", parentId: null, title: "《學華語向前走》第一冊 (L1~L4)", desc: "全範圍綜合測驗複習卷範本"
-      }
-    },
-    projects: {
-      "proj_review_1": {
-        id: "proj_review_1", folderId: "f_review", title: "第一冊 L1~L4 綜合複習卷", desc: "包含詞彙對應連連看、句型排列重組、短文閱讀選擇與漢字書寫",
-        currentQId: "q_m_1",
-        sections: {
-          "sec_1": {
-            id: "sec_1", title: "壹、詞彙與義涵對應 (連連看)", type: "match", order: 0, collapsed: false,
-            questions: {
-              "q_m_1": {
-                id: "q_m_1", title: "第 1 題：第一冊核心生詞對應", order: 0, leftLabel: "華語詞彙", rightLabel: "英文意涵",
-                pairs: {
-                  p1: {id:"p1", left:"三明治", right:"Sandwich"},
-                  p2: {id:"p2", left:"同學", right:"Classmates"},
-                  p3: {id:"p3", left:"早飯", right:"Breakfast"},
-                  p4: {id:"p4", left:"雞蛋", right:"Egg"},
-                  p5: {id:"p5", left:"牛奶", right:"Milk"}
-                }
-              }
-            }
-          },
-          "sec_2": {
-            id: "sec_2", title: "貳、句型排列 (句子重組)", type: "reorder", order: 1, collapsed: false,
-            questions: {
-              "q_r_1": {
-                id: "q_r_1", title: "第 1 題：你叫什麼名字？", order: 0, prompt: "請將下列詞語重組為正確句子", words: ["你", "叫", "什麼", "名字", "？"]
-              },
-              "q_r_2": {
-                id: "q_r_2", title: "第 2 題：我們班也有十個同學", order: 1, prompt: "請將下列詞語重組為正確句子", words: ["我們班", "也", "有", "十個", "同學"]
-              },
-              "q_r_3": {
-                id: "q_r_3", title: "第 3 題：早飯有麵包還有牛奶", order: 2, prompt: "請將下列詞語重組為正確句子", words: ["早飯", "有", "麵包", "，", "還有", "牛奶", "。"]
-              }
-            }
-          },
-          "sec_3": {
-            id: "sec_3", title: "參、短文閱讀理解 (選擇題)", type: "choice", order: 2, collapsed: false,
-            questions: {
-              "q_c_1": {
-                id: "q_c_1", title: "第 1 題：心美的班級人數", order: 0, prompt: "根據短文：「你好！我是陳心美。我們班有九個同學，有五個女同學，四個男同學。」請問班上男同學多還是女同學多？",
-                choices: { c1: {id:"c1", text: "男同學比較多"}, c2: {id:"c2", text: "女同學比較多"}, c3: {id:"c3", text: "一樣多"} },
-                answerIds: ["c2"]
-              },
-              "q_c_2": {
-                id: "q_c_2", title: "第 2 題：媽媽準備的早餐", order: 1, prompt: "根據短文：「今天早飯媽媽做了麵包和雞蛋，還有蘋果。」請問今天早上媽媽準備了哪些食物？",
-                choices: { c1: {id:"c1", text: "三明治和果汁"}, c2: {id:"c2", text: "麵包、雞蛋和蘋果"}, c3: {id:"c3", text: "牛奶和香蕉"} },
-                answerIds: ["c2"]
-              }
-            }
-          },
-          "sec_4": {
-            id: "sec_4", title: "肆、漢字書寫與筆畫 (小白板)", type: "whiteboard", order: 3, collapsed: false,
-            questions: {
-              "q_b_1": {
-                id: "q_b_1", title: "第 1 題：書寫『好』與『叫』", order: 0, desc: "請在田字格中練習書寫『好』與『叫』", bgImage: "", gridType: "tian"
-              }
-            }
-          }
-        }
-      }
-    }
+    folders: { "f_mine": { id: "f_mine", parentId: null, title: "我的簡報", desc: "" } },
+    projects: {}
   };
 
   function createDefaultProjectData(title, desc, folderId){

@@ -841,7 +841,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261231-1426";
+var MM_BUILD = "20261231-1432";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -2050,6 +2050,36 @@ async function packsLost(t){
 }
 // content/ 裡整理好的教材是平台管理員自己的，只加進管理員的帳號，其他老師的帳號一律不加、不詢問（2026-12-31）
 function ownsPacks(){ return !!S.teacher && S.teacher.role !== "ta" && (S.teacher.isAdmin === true || /莉評/.test(String(S.teacher.name || ""))); }
+// 新帳號：教材裡只放一份使用說明簡報（guide/guide.json）。已經有自己教材的帳號不動
+function contentHash(x){
+  var canon = function(v){ if(v && typeof v === "object"){ var a = Object.keys(v).sort().map(function(k){ var c = canon(v[k]); return c === "" ? "" : k + ":" + c; }).filter(Boolean); return a.length ? "{" + a.join(",") + "}" : ""; } return v == null ? "" : JSON.stringify(v); };
+  var c = canon(x), h = 0; for(var i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) | 0; return c.length + "." + h;
+}
+async function seedGuide(t, bank){
+  if(!S.teacher || S.teacher.role === "ta" || ownsPacks()) return false;
+  var meta = S.plat.meta = S.plat.meta || {}, base = "teacherPlatform/" + t, lib = "teacherLibraries/" + t; if(meta.guideAdded) return false;
+  var has = (bank && Array.isArray(bank.courseData) && bank.courseData.length) || Object.keys(S.plat.customLessons || {}).length, old = false;
+  if(!has){
+    var pj = (await fbGet(lib + "/projects")) || {}, ks = Object.keys(pj);
+    // 以前第一次打開編輯器會自動放一份綜合複習卷範例：完全沒改過、也沒有別的東西才換掉
+    old = ks.length === 1 && ks[0] === "proj_review_1" && contentHash(pj.proj_review_1.sections) === "1553.1168310748" && !pj.proj_review_1.progress;
+    has = ks.length && !old;
+  }
+  if(!has){
+    var rs = await fetch("guide/guide.json?v=" + MM_V, { cache: "no-store" }); if(!rs.ok) return false;
+    var g = await rs.json(); g.folderId = "f_mine"; g.createdAt = Date.now();
+    var up = {}; up["folders/f_mine"] = { id: "f_mine", title: "我的簡報", desc: "" }; up["projects/proj_guide"] = g;
+    if(old){ up["projects/proj_review_1"] = null; up["folders/f_review"] = null; }
+    await fbUpdate(lib, up);
+    var bk = S.plat.books = S.plat.books || {}, key = lkey(DEFAULT_BOOK, 901), pu = {};
+    if(!bk[DEFAULT_BOOK] || bk[DEFAULT_BOOK].title === DEFAULT_BOOK_TITLE){ bk[DEFAULT_BOOK] = Object.assign({ order: 0 }, bk[DEFAULT_BOOK], { title: "我的教材" }); pu["books/" + DEFAULT_BOOK] = bk[DEFAULT_BOOK]; }
+    S.plat.customLessons = S.plat.customLessons || {}; pu["customLessons/" + key] = S.plat.customLessons[key] = { book: DEFAULT_BOOK, no: 901, title: "使用說明", noNum: true };
+    S.plat.lessonMap = S.plat.lessonMap || {}; if(old) delete S.plat.lessonMap.proj_review_1; pu["lessonMap/proj_guide"] = S.plat.lessonMap.proj_guide = key;
+    await fbUpdate(base, pu);
+  }
+  meta.guideAdded = Date.now(); fbSet(base + "/meta/guideAdded", meta.guideAdded).catch(function(){});
+  return !has;
+}
 async function autoAddContentPacks(t, bank){
   if(!ownsPacks()) return bank;
   var list = null; try{ var r = await fetch("content/packs.json?v=" + MM_V, { cache: "no-store" }); if(r.ok) list = await r.json(); }catch(e){}
@@ -2196,6 +2226,7 @@ async function syncLessonIndex(opts){
     try{ bank = await bankCached(t); }catch(e){}
     packsBefore = Object.keys((bank && bank.autoAdded) || {}).length;
     try{ bank = await autoAddContentPacks(t, bank); }catch(e){ console.warn("autoAddContentPacks", e); }
+    try{ if(await seedGuide(t, bank)) light = false; }catch(e){ console.warn("seedGuide", e); }
     if(light && Object.keys((bank && bank.autoAdded) || {}).length !== packsBefore) light = false;   // 剛自動加入新教材：要完整讀一次
     if(S.packsBack) light = false;
   }
@@ -8211,6 +8242,9 @@ var ACT_ICON = { match: ["", "#E3ECF7", "配對"], blast: ["", "#E8E3F5", "Blast
 function actTile(a){ var c = ACT_ICON[a.id] || ["🎲", "#F1E6DA", a.t], im = a.img || (/\.png$/.test(c[0]) ? c[0] : ""); return '<span class="act-ic" style="background:' + c[1] + ';">' + (im ? '<img src="' + im + '" alt="">' : c[0]) + (c[3] ? '<i>' + c[3] + '</i>' : '') + '</span>'; }
 function actShort(a){ return (ACT_ICON[a.id] || [])[2] || a.t; }
 var ACT_FIXED = { kinship: 1, dtq: 1, order: 1 };   // 題目固定，跟課次的生詞無關
+// 沒有課次或沒有生詞也能開：題目固定的活動，還有遊戲（原版規則不用生詞；要用生詞的遊戲可以在設定頁自己輸入）
+function actNoLesson(id){ var a = actById(id); return !!(ACT_FIXED[id] || (a && a.game)); }
+function actFixedParam(){ embedBankSet(DEFAULT_BOOK); return "lesson=1&book=" + DEFAULT_BOOK; }
 window.mmActRoster = async function(){ return S.teacher && S.sel && S.sel.c ? await hwLoadRoster() : []; };   // 活動頁的計分板、轉盤用班級名單
 function actById(id){ return ACTS.filter(function(a){ return a.id === id; })[0]; }
 function actFavs(){ var f = (S.plat.meta || {}).actFav; return Array.isArray(f) ? f : []; }
@@ -8263,7 +8297,8 @@ async function actRun(id, sel, ls){
   }
   actNoteRecent(id);
   if(a.pet){ if(!window.CT){ toast("工具箱還沒載入完成，請稍後再試"); return; } S.act = null; S.sel = sel; S.lib = null; S.rec = null; S.grades = null; S.day = null; S.settings = false; S.hw = null; S.lesson = null; render(); window.CT.showDock(true); window.CT.open(a.pet); return; }
-  if(a.need === "lesson" && !actVocabCount(ls)){ toast("選的課次還沒有生詞，請按「選課次」多勾幾課"); return; }
+  if(a.need === "lesson" && !actNoLesson(id) && !actVocabCount(ls)){ toast("「" + a.t + "」要用生詞玩，選的課次還沒有生詞，請按「換課次」"); return; }
+  if(sel && !lsel && actNoLesson(id)) sel = null;   // 這個班還沒有課次：不進課次頁，直接玩
   if(!sel){ S.act = { cls: "", lesson: lsel, ls: ls, run: id }; render(); return; }
   S.act = null; S.sel = sel; S.lib = null; S.rec = null; S.grades = null; S.day = null; S.settings = false;
   if(a.need === "classOnly"){ S.lesson = null; S.hw = { view: id }; render(); return; }
@@ -8306,9 +8341,9 @@ function renderActHub(){
   var A = S.act, sel = null, keys = lessonKeys(null), lk = A.lesson && keys.indexOf(A.lesson) >= 0 ? A.lesson : actDefaultLesson(keys, actWantLesson(null));
   var ls = (A.ls || []).filter(function(k){ return keys.indexOf(k) >= 0; }); if(!ls.length && lk) ls = [lk];
   if(A.run){
-    var a = actById(A.run), lp = a && a.game ? null : actLessonsParam(ls);
+    var a = actById(A.run), fx = !!(a && ACT_FIXED[a.id]), lp = a && a.game ? null : actLessonsParam(ls) || (fx ? actFixedParam() : null);
     if(a && a.game) S.gameCtx = { game: a.id, sel: sel, ls: ls };
-    var html0 = '<div class="tabs"><button class="tab" data-actback="1">‹ 回課堂活動</button><span class="note" style="align-self:center;margin-left:8px;">' + esc(a ? a.t : "") + (a && a.game ? '' : '　｜　' + esc(ls.map(lessonTitle).join("、")) + '（' + actVocabCount(ls) + ' 個生詞）') + '</span>' + (a && a.game ? '' : '<button class="tab" data-actmore="1" style="margin-left:auto;">選課次（可多選）</button>') + '</div>' +
+    var html0 = '<div class="tabs"><button class="tab" data-actback="1">‹ 回課堂活動</button><span class="note" style="align-self:center;margin-left:8px;">' + esc(a ? a.t : "") + (a && a.game || fx ? '' : '　｜　' + esc(ls.map(lessonTitle).join("、")) + '（' + actVocabCount(ls) + ' 個生詞）') + '</span>' + (a && a.game || fx ? '' : '<button class="tab" data-actmore="1" style="margin-left:auto;">選課次（可多選）</button>') + '</div>' +
       (a && a.game ? gameFrameHtml(a.id) : lp ? '<iframe class="frame" id="fr" src="' + esc("index.html?v=" + MM_V + "&embed=1&" + lp + "&tab=activities&activity=" + encodeURIComponent(A.run)) + '" allow="microphone; autoplay; clipboard-write"></iframe>' : '<div class="empty"><p class="note">這一課還沒有生詞，活動沒有內容可以用。</p></div>');
     shell(html0, { flush: true }); setCrumb([]);
     document.getElementById("main").onclick = async function(e){ if(e.target.closest("[data-actback]")){ S.act = { cls: A.cls, lesson: A.lesson, ls: A.ls }; render(); } else if(e.target.closest("[data-actmore]")){ var nk = await actPickLessons(keys, ls); if(nk){ S.act = Object.assign({}, A, { ls: nk }); render(); } } };
@@ -8318,7 +8353,7 @@ function renderActHub(){
   var quick = []; allClassesList().filter(function(x){ return x.latest; }).forEach(function(x){ var k = actCurLesson(x.cls, x.sel); if(k && keys.indexOf(String(k)) >= 0 && lessonCounts(k).vocab && quick.indexOf(String(k)) < 0) quick.push(String(k)); }); quick = quick.filter(function(k){ return !(ls.length === 1 && ls[0] === k); }).slice(0, 5);
   var nm = function(k){ var x = lessonShort(k); return '<b>' + esc(x.no || x.name) + '</b>' + (x.no ? ' ' + esc(x.name) : ''); }, bk = ls[0] && !isUnit(ls[0]) ? (parseKey(ls[0]) || {}).book : null;
   var html = '<div class="head-row"><div style="flex:1;"><h2>課堂活動</h2></div></div>' +
-    '<div class="panel act-les"><div class="al-main"><div class="note">用這' + (ls.length > 1 ? '幾' : '一') + '課的生詞玩' + (bk ? '　' + esc(bookTitle(bk)) : '') + '</div><div class="al-now">' + (ls.length ? ls.map(function(k){ return '<span class="al-l" title="' + esc(lessonTitle(k)) + '">' + nm(k) + (ls.length > 1 ? '<button type="button" data-lesrm="' + esc(k) + '" aria-label="拿掉這一課">✕</button>' : '') + '</span>'; }).join("") : '還沒選課次') + '</div><div class="note">' + (ls.length ? '共 ' + actVocabCount(ls) + ' 個生詞' : '') + '</div></div><button class="btn primary" id="act-les">換課次</button>' +
+    '<div class="panel act-les"><div class="al-main"><div class="note">用這' + (ls.length > 1 ? '幾' : '一') + '課的生詞玩' + (bk ? '　' + esc(bookTitle(bk)) : '') + '</div><div class="al-now">' + (ls.length ? ls.map(function(k){ return '<span class="al-l" title="' + esc(lessonTitle(k)) + '">' + nm(k) + (ls.length > 1 ? '<button type="button" data-lesrm="' + esc(k) + '" aria-label="拿掉這一課">✕</button>' : '') + '</span>'; }).join("") : '還沒有課次') + '</div><div class="note">' + (actVocabCount(ls) ? '共 ' + actVocabCount(ls) + ' 個生詞' : '沒有生詞也可以玩：阿瓦隆、三國殺、找東西、點餐…，還有小丑牌、拉密、麻將的原版') + '</div></div><button class="btn primary" id="act-les">換課次</button>' +
     (quick.length ? '<div class="al-q"><span class="note">各班上到</span>' + quick.map(function(k){ return '<button type="button" class="rl-chip" data-lesgo="' + esc(k) + '" title="' + esc(lessonTitle(k)) + '">' + nm(k) + '</button>'; }).join("") + '</div>' : '') + '</div>' +
     actGridHtml("data-actrun");
   shell(html); setCrumb([]);
@@ -9537,6 +9572,7 @@ function renderLessonCommon(no, open, teacher, liveStudent){
     var subId = S.sub ? String(S.sub).split("|")[0] : null, subLs = S.sub && String(S.sub).indexOf("|") > 0 ? String(S.sub).split("|")[1].split(",") : null;
     var actOk = subId && actById(subId) && actById(subId).need === "lesson";
     if(actOk && subLs){ var lpM = actLessonsParam(subLs); if(lpM) lp2 = lpM; }
+    if(!lp2 && ACT_FIXED[subId]) lp2 = actFixedParam();
     if(teacher && !actOk){ S.sub = null; frame = lessonActPickerHtml(); }
     else if(actOk && actById(subId).game){
       if(teacher){
