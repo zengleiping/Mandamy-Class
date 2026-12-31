@@ -120,7 +120,50 @@
     { id: "joker", img: "joker/menu.png", t: "小丑牌對戰", d: "湊牌型過關、賺金幣買小丑；可以一個人玩，或跟同學、別組比" },
     { id: "avalon", img: "avalon/menu.jpg", t: "阿瓦隆", d: "每人一個祕密身分，討論、投票，找出誰是壞人；練口說" }
   ].concat(Object.keys(MG.TG).map(function(k){ return Object.assign({ id: k }, MG.TG[k].info); }));
+  /* 桌遊類（牌桌遊戲、阿瓦隆、小丑牌）的設定頁：像把遊戲盒打開放在桌上。左邊盒子封面和開始按鈕，右邊規則板 */
+  function isBoard(g){ return MG.isTable(g) || g === "avalon" || g === "joker"; }
+  var offStage = null;
+  function boardLook(id){
+    if(offStage){ offStage(); offStage = null; }
+    if(id && MG.Stage){ offStage = MG.Stage.on(id); if(id === "joker") document.documentElement.style.setProperty("--gm-bg", "url(joker/table.jpg)"); }
+  }
+  // 等待室（老師、學生）也用同一張桌子；root＝那個畫面最外層
+  MG.boardLobby = function(g, root){ if(!isBoard(g) || !root) return; root.classList.add("bs-lobby"); boardLook(g); };
+  MG.boardCover = function(g){ var i = isBoard(g) && SETUP_GAMES.filter(function(x){ return x.id === g; })[0]; return i && i.img ? '<img class="bs-lc" src="' + i.img + '" alt="">' : ""; };
+  // 換到別的畫面（等待室、遊戲、作業成績…）就把桌面收起來
+  if(window.MutationObserver) new MutationObserver(function(){ if(offStage && !app.querySelector(".bs, .bs-lobby")) boardLook(null); }).observe(app, { childList: true });
+  function boardSetup(c, info){
+    var w = MG.$(".mg-setup"), M = MG.TG[c.game], el = function(cls, html){ var d = document.createElement("div"); d.className = cls; d.innerHTML = html || ""; return d; };
+    w.classList.add("bs"); boardLook(c.game);
+    var head = w.querySelector(".mg-head"), n = M && M.min ? M.min + "～" + M.max : c.game === "sgs" ? "4～8" : c.game === "avalon" ? "5～10" : "";
+    head.innerHTML = '<img class="bs-cv" src="' + (info.img || "") + '" alt=""><div class="bs-ti"><h2>' + MG.esc(info.t) + '</h2><p>' + info.d + '</p>' + (n ? '<span class="bs-n"><img src="ui/team.png" alt="">一桌 ' + n + ' 人</span>' : '') + '</div>';
+    // 一排一排的選項改成一格一格的規則卡
+    MG.$$(".mg-opt", w).forEach(function(o){
+      var g = el("bs-g"), it = null, ks = Array.prototype.slice.call(o.childNodes);
+      ks.forEach(function(k){
+        if(k.nodeType !== 1) return;
+        if(k.tagName === "LABEL" && !k.querySelector("input")){ it = el("bs-i"); g.appendChild(it); if(k.innerHTML){ var h = el("bs-l"); h.innerHTML = k.innerHTML; it.appendChild(h); } return; }
+        if(!it){ it = el("bs-i"); g.appendChild(it); } it.appendChild(k);
+      });
+      MG.$$(".bs-i", g).forEach(function(i){ var s = i.querySelectorAll(".mg-seg button"), len = 0; for(var j = 0; j < s.length; j++) len += s[j].textContent.length + 3; if(i.querySelector(".note, input, select") || len > 34 || !s.length) i.classList.add("w"); });
+      if(o.classList.contains("mg-lang")) g.classList.add("mg-lang");
+      o.parentNode.replaceChild(g, o);
+    });
+    var pn = w.querySelector(".mg-panel:not(.mg-fold)"), first = pn && pn.querySelector(".bs-i");
+    if(first && /\.(ver|mode|roles)$/.test((first.querySelector("[data-seg]") || { dataset: {} }).dataset.seg || "")) first.classList.add("big");
+    // 一格落單就拉滿，右邊不留洞
+    MG.$$(".bs-g", w).forEach(function(g){ var run = 0, last = null; Array.prototype.forEach.call(g.children, function(i){ if(i.classList.contains("w")){ if(run % 2) last.classList.add("w"); run = 0; } else { run++; last = i; } }); if(run % 2) last.classList.add("w"); });
+    var h3 = pn && pn.querySelector("h3"); if(h3) h3.textContent = "這一局的規則";
+    var pk = w.querySelector(".mg-pick"), sh = document.createElement("details"); sh.className = "mg-panel mg-fold bs-sh"; sh.dataset.ui = "shelf"; if((G.ui || {}).shelf) sh.open = true;
+    sh.innerHTML = '<summary><h3>換別的遊戲</h3></summary>'; sh.appendChild(pk);
+    var main = el("bs-m"), side = el("bs-s"), st = w.querySelector(".mg-start"), lr = w.querySelector("#lv-resume");
+    side.appendChild(head); side.appendChild(st);
+    MG.$$(".mg-panel", w).forEach(function(p){ if(p !== sh) main.appendChild(p); }); main.appendChild(sh);
+    if(pn) main.insertBefore(pn, main.firstChild);
+    w.appendChild(lr); w.appendChild(side); w.appendChild(main);
+  }
   function viewSetup(){
+    if(!isBoard(G.cfg.game)) boardLook(null);
     var c = G.cfg, ctx = G.ctx, m = c.match, b = c.blast, qz = c.quiz, od = c.order;
     var pctOpts = function(v){ var s = ""; for(var p = 0; p <= 100; p += 10) s += '<option value="' + p + '"' + (p === v ? " selected" : "") + '>' + (p ? p + "%" : "不用") + '</option>'; return s; };
     var selL = lessonsSel(), cnts = MG.poolCounts(selL, c.cap), cntOf = {}; selL.forEach(function(l, i){ cntOf[l.key] = cnts[i]; });
@@ -205,7 +248,7 @@
       '<label>即時多人命用完</label><div>' + seg("blast.liveOut", b.liveOut || "revive", [["revive", "復活挑戰"], ["end", "直接結束"]]) + '<div class="note" style="margin-top:4px;">復活挑戰：命用完時，連續答對自己答錯的詞（3 題起，每復活一次多 1 題）就帶 1 條命回到遊戲，挑戰本身不加分。時間選「不限」時，即時遊戲會用 90 秒。學生自己練習時命用完就結束。</div></div>' +
       '</div>';
 
-    gameOpts = MG.ph(gameOpts, c.phon);
+    gameOpts = MG.ph(gameOpts, c.phon).replace(/(data-v="py"[^>]*>)注音</g, "$1拼音<").replace(/(data-v="both"[^>]*>)注音＋注音</g, "$1注音＋拼音<");
     var gm = c[c.game], thList = c.game === "match" ? MG.MATCH_THEMES : MG.THEME_ORDER, hasTheme = c.game === "match" || c.game === "blast";
     var lookOpts = (!hasTheme ? '' : '<div class="mg-opt" style="margin-top:12px;"><label>主題（背景）</label><div><div class="th-list">' + thList.map(function(id){ return '<button type="button" class="th-card' + (gm.theme === id ? " on" : "") + '" data-theme="' + id + '">' + MG.themeSwatch(id) + '<b>' + MG.esc(MG.THEMES[id].name) + '</b></button>'; }).join("") + '</div>' +
       '<label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-weight:400;"><input type="checkbox" data-chk="' + c.game + '.themeFree"' + (gm.themeFree !== false ? " checked" : "") + '> 學生自己練習時可以換主題</label><div class="note" style="margin-top:4px;">選主題時，背景音樂會換成搭配的曲子（下面還可以改）。</div></div></div>') +
@@ -234,6 +277,7 @@
       '<div class="mg-start"><button class="mg-btn big primary" id="go-live" title="學生用手機或電腦輸入房間代碼（或掃 QR code）加入">即時多人遊戲</button>' +
       (solo ? '<button class="mg-btn big" id="go-solo" title="' + (MG.isTable(c.game) ? '不用開房間，跟電腦玩' : c.game === "joker" ? '不用開房間，自己闖關；也可以投影給全班一起玩' : '投影給全班看，不用學生的裝置') + '">' + (MG.isTable(c.game) ? '一個人玩（對電腦）' : c.game === "joker" ? '一個人玩' : '老師投影玩') + '</button><button class="mg-btn big" id="go-link" title="學生自己練習，成績會記在這裡">作業連結</button>' : '<span class="note">這個遊戲要學生用自己的裝置加入</span>') +
       '<span class="grow"></span>' + (ctx.cls ? '<button class="mg-btn sm ghost" id="go-groups">分組名單</button>' : '') + (solo ? '<button class="mg-btn sm ghost" id="go-results">作業成績</button>' : '') + '</div></div>';
+    if(isBoard(c.game)) boardSetup(c, info);
     var nl = MG.$(".sc-list"); if(nl) nl.scrollTop = keepTop;
     MG.$$("details[data-ui]").forEach(function(d){ d.addEventListener("toggle", function(){ ui[d.dataset.ui] = d.open; }); });
     bindSetup();
