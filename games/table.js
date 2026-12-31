@@ -114,7 +114,7 @@
     function later(){ clearTimeout(rt); rt = setTimeout(render, 15); }
     function render(){
       var t = x.t; if(stopped || !t || !x.me || t.g !== g || x.me.g !== g) return; if(!ui) ui = M.ui(x); var nk = t.k !== k0;
-      if(nk){ k0 = t.k; x.sent = false; if(x.my() && !t.res){ if(M.id === "rummi"){ MG.Stage.banner("換你了", "Your turn", "mine"); MG.Stage.fx("drum"); } else if(!M.race) MG.beep("pop"); } if(t.res) MG.beep(t.res[x.me.p].s === Math.max.apply(null, t.res.map(function(r){ return r.s; })) ? "win" : "end"); }
+      if(nk){ k0 = t.k; x.sent = false; if(x.my() && !t.res){ if(M.id === "rummi"){ MG.Stage.banner("換你了", "Your turn", "mine"); MG.Stage.fx("turn"); } else if(!M.race) MG.beep("pop"); } if(t.res) MG.beep(t.res[x.me.p].s === Math.max.apply(null, t.res.map(function(r){ return r.s; })) ? "win" : "end"); }
       root.querySelector("#tg-n").innerHTML = typeof t.tb === "number" && t.tb > 1 ? '<b>第 ' + t.id.slice(1) + ' 桌 Table ' + t.id.slice(1) + '</b>' : ''; root.querySelector(".tg-aw").hidden = !t.aw[x.me.p] || !!t.res;
       if(t.res) x.el.innerHTML = '<div class="tg-end"><h2>這一局結束了<span class="en">Game over</span></h2>' + result(t, x.me.p) + (api.next ? '<button type="button" class="mg-btn big primary" data-tg="next">看結果 See results</button>' : '<p class="note">請等老師結束這一局 Please wait for the teacher</p>') + (M.endView ? M.endView(x) : '') + '</div>';
       else ui.render(nk); if(t.res && M.fit) M.fit(x.el); clock();

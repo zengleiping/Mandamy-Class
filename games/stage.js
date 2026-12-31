@@ -24,6 +24,17 @@
   function pop(e, txt, cls){ var r = vis(e); if(r) put("gm-pop " + (cls || ""), txt, 1100, { left: r.left + r.width / 2 + "px", top: r.top + Math.min(r.height, 150) / 2 + "px" }); }
   function hit(e, n){ anim(e, "gm-hit", 550); var r = vis(e); if(r && !calm) put("gm-slash", "", 420, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: Math.min(r.height, 170) + "px" }); pop(e, "−" + n, "bad"); }
   function heal(e, n){ anim(e, "gm-heal", 800); pop(e, "＋" + n, "good"); }
+  // 發牌：蓋著從牌堆飛到位子上，翻開、落下；many＝一次發很多張（快一點），gone＝發給別人（不翻開）
+  function deal(from, to, delay, many, gone, done){
+    var p = vis(from), q = vis(to); if(!p || !q || calm || !layer){ if(!gone) fx("tile"); if(done) done(); return; } var w = gone ? 34 : q.width, h = gone ? 45 : q.height, c = gone ? document.createElement("div") : to.cloneNode(true), x = gone ? q.left + q.width / 2 - w / 2 : q.left, y = gone ? q.top + q.height / 2 - h / 2 : q.top, ms = many ? 260 : 460;
+    c.removeAttribute("data-i"); c.className += " gm-dl dn" + (gone ? " rm-t" : ""); c.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px;margin:0;"; function tf(v, t){ c.style.webkitTransition = "-webkit-transform " + t + "ms cubic-bezier(.25,.75,.35,1)"; c.style.transition = "transform " + t + "ms cubic-bezier(.25,.75,.35,1), opacity .15s"; c.style.webkitTransform = c.style.transform = v; }
+    var dx = p.left + p.width / 2 - x - w / 2, dy = p.top + p.height / 2 - y - h / 2, up = "translate(0,-" + (many ? 10 : 34) + "px) rotate(0deg) scale(" + (many ? 1.05 : 1.35) + ")"; if(!gone) to.style.visibility = "hidden"; c.style.opacity = 0; c.style.webkitTransform = c.style.transform = "translate(" + dx + "px," + dy + "px) rotate(-10deg) scale(.8)"; layer.appendChild(c);
+    function at(t, f){ setTimeout(function(){ if(c.parentNode) f(); }, delay + t); }
+    at(20, function(){ c.style.opacity = 1; if(!many || delay % 190 < 95) fx("deal"); tf(gone ? "translate(0,0) rotate(6deg) scale(.7)" : up, ms); });
+    if(gone){ at(ms + 40, function(){ c.style.opacity = 0; }); at(ms + 220, end); return; }
+    at(ms + 30, function(){ tf(up + " scaleX(.04)", 90); }); at(ms + 125, function(){ c.classList.remove("dn"); tf(up, 100); }); at(ms + (many ? 230 : 420), function(){ tf("none", 130); }); at(ms + (many ? 360 : 550), function(){ if(!many) fx("tile"); end(); });
+    function end(){ if(c.parentNode) c.parentNode.removeChild(c); if(!gone) to.style.visibility = ""; if(done) done(); }
+  }
   function banner(zh, en, cls){ put("gm-ban " + (cls || ""), '<div><b>' + zh + '</b><i>' + (en || "") + '</i></div>', 1500); }
   // 手牌排成一排：放不下就疊起來，疊太多（看不到字）才換行
   function fan(box){
@@ -39,6 +50,8 @@
   var SY = {
     card: function(c, t){ hiss(c, t, .09, .22, 2600, 900); }, deal: function(c, t){ hiss(c, t, .07, .14, 3200, 1500); hiss(c, t + .08, .07, .14, 3200, 1500); },
     slash: function(c, t){ hiss(c, t, .2, .4, 900, 6500, "bandpass", 2.5); tone(c, t + .03, 2400, 1500, .35, .05, "triangle"); }, hurt: function(c, t){ tone(c, t, 150, 45, .28, .5); hiss(c, t, .12, .3, 700, 200, "lowpass"); },
+    // 輪到你：兩個很輕的鈴聲
+    turn: function(c, t){ [[784, 0], [1175, .16]].forEach(function(a){ var o = c.createOscillator(), g = c.createGain(), s = t + a[1]; o.type = "sine"; o.frequency.setValueAtTime(a[0], s); g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(.075, s + .025); g.gain.exponentialRampToValueAtTime(.0001, s + .6); o.connect(g); g.connect(c.destination); o.start(s); o.stop(s + .65); }); },
     heal: function(c, t){ [523, 659, 784, 1047].forEach(function(f, i){ tone(c, t + i * .07, f, f, .4, .09, "triangle"); }); }, drum: function(c, t){ tone(c, t, 130, 50, .35, .5); tone(c, t + .18, 150, 55, .4, .5); },
     gong: function(c, t){ [196, 293, 417, 540].forEach(function(f, i){ tone(c, t, f, f * .985, 1.6 - i * .25, .11 / (i + 1), "sine"); }); }, magic: function(c, t){ [880, 1175, 1568].forEach(function(f, i){ tone(c, t + i * .05, f, f * 1.02, .5, .05, "sine"); }); hiss(c, t, .4, .06, 2000, 7000); },
     thunder: function(c, t){ hiss(c, t, .12, .5, 5000, 900, "highpass"); hiss(c, t + .08, 1.1, .5, 400, 60, "lowpass"); }, tile: function(c, t){ tone(c, t, 1900, 1300, .045, .22, "triangle"); hiss(c, t, .035, .25, 3500, 1800); }, war: function(c, t){ SY.drum(c, t); SY.gong(c, t + .3); }, dead: function(c, t){ tone(c, t, 220, 50, 1, .3, "sawtooth"); tone(c, t, 110, 35, 1.1, .4); }
@@ -63,7 +76,7 @@
     var hand = el.querySelector(".sg-h:not(.show)"); fan(hand); if(my >= 0 && hand) n.h = Array.prototype.map.call(hand.querySelectorAll("[data-c]"), function(x){ return x.getAttribute("data-c"); }); el.__gm = n; if(!S || t.ph === "pick") return;
     if(S.ph === "pick" && t.ph !== "pick"){ fx("war"); banner("開戰", "Battle begins"); }
     news = t.lg.filter(function(l){ return l.n > l0; }); s = news.map(function(l){ return l.m || (l.t + (l.k || "")); }).join("\n");
-    if(t.cur !== S.cur && t.cur === my && my >= 0 && S.ph !== "pick"){ banner("換你了", "Your turn", "mine"); fx("drum"); }
+    if(t.cur !== S.cur && t.cur === my && my >= 0 && S.ph !== "pick"){ banner("換你了", "Your turn", "mine"); fx("turn"); }
     if(news.length && cards.length && (n.tb.length ? n.tb.join() !== S.tb.join() : /use|resp/.test(s))){ var m = /#(\d)/.exec(news[news.length - 1].m || ""), who = m ? Number(m[1]) : news[news.length - 1].a; if(news[0].m) news.forEach(function(l){ var y = /^(?:⚔️|🃏)?\D*#(\d)/.exec(l.m); if(y && /用|出/.test(l.m)) who = Number(y[1]); }); for(i = 0; i < cards.length; i++) if(n.tb.length ? S.tb.indexOf(n.tb[i]) < 0 : true) fly(seat(who), cards[i], i * 40); }
     n.hp.forEach(function(v, j){ var d = v - S.hp[j]; if(d < 0) hit(seat(j), -d); else if(d > 0) heal(seat(j), d); });
     var down = n.al.some(function(a, j){ return !a && S.al[j]; }), hurt = n.hp.some(function(v, j){ return v < S.hp[j]; }), up = n.hp.some(function(v, j){ return v > S.hp[j]; });
@@ -83,5 +96,5 @@
   function noEmoji(ws){ return (ws || []).map(function(w){ var p = MG.picOf(w); return !p || MG.isUrl(p) ? w : Object.assign({}, w, { img: "-" }); }); }
   // 身分徽章：主公、忠臣、反賊、內奸有圖；兩隊對戰用顏色
   function role(r, R, en){ var k = { Z: "lord", C: "loyal", F: "rebel", N: "spy" }[r]; return r ? '<span class="sg-r' + (k ? " ro" : "") + '" style="background:' + R[r].c + '">' + (k ? ic(k) : "") + R[r].n + '<u> ' + en + '</u></span>' : '<span class="sg-r un" title="？">' + ic("unknown") + '</span>'; }
-  MG.Stage = { ic: ic, mark: mark, noEmoji: noEmoji, role: role, on: on, fly: fly, hit: hit, heal: heal, banner: banner, pop: pop, fan: fan, fx: fx, sgs: sgs, BG: BG, SFX: SFX };
+  MG.Stage = { deal: deal, ic: ic, mark: mark, noEmoji: noEmoji, role: role, on: on, fly: fly, hit: hit, heal: heal, banner: banner, pop: pop, fan: fan, fx: fx, sgs: sgs, BG: BG, SFX: SFX };
 })();
