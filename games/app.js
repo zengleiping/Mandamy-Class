@@ -129,6 +129,8 @@
   }
   // 等待室（老師、學生）也用同一張桌子；root＝那個畫面最外層
   MG.boardLobby = function(g, root){ if(!isBoard(g) || !root) return; root.classList.add("bs-lobby"); boardLook(g); };
+  // 結果頁：留在同一張牌桌上（按下去的時候先把主題留著，再換成結果）
+  function resLook(g){ MG.boardLobby(g, app.querySelector(".gm-res") || app.firstElementChild); return isBoard(g) ? 60 : 700; }
   MG.boardCover = function(g){ var i = isBoard(g) && SETUP_GAMES.filter(function(x){ return x.id === g; })[0]; return i && i.img ? '<img class="bs-lc" src="' + i.img + '" alt="">' : ""; };
   // 換到別的畫面（等待室、遊戲、作業成績…）就把桌面收起來
   if(window.MutationObserver) new MutationObserver(function(){ if(offStage && !app.querySelector(".bs, .bs-lobby")) boardLook(null); }).observe(app, { childList: true });
@@ -430,7 +432,7 @@
     var run = function(){
       var g = MG.playGame(app, cfg.game, words, Object.assign(gameOpts(cfg), { seed: seed, title: MG.gameTitle(cfg.game),
         onQuit: function(){ g.stop(); viewSetup(); },
-        onEnd: function(r){ setTimeout(function(){ app.innerHTML = '<div class="gm-res">' + MG.resultHtml(cfg.game, r, cfg.game === "match" ? null : "遊戲結束") + '<div class="mg-row" style="justify-content:center;margin-top:14px;"><button class="mg-btn big primary" id="again">再玩一次</button><button class="mg-btn big" id="back">回設定</button></div></div>'; MG.$("#again").onclick = function(){ seed = MG.newSeed(); if(cfg.sample === "random") words = poolFor(seed); run(); }; MG.$("#back").onclick = viewSetup; }, 700); } }));
+        onEnd: function(r){ var ms = resLook(cfg.game); setTimeout(function(){ app.innerHTML = '<div class="gm-res">' + MG.resultHtml(cfg.game, r, cfg.game === "match" ? null : "遊戲結束") + '<div class="mg-row" style="justify-content:center;margin-top:14px;"><button class="mg-btn big primary" id="again">再玩一次</button><button class="mg-btn big" id="back">回設定</button></div></div>'; resLook(cfg.game); MG.$("#again").onclick = function(){ seed = MG.newSeed(); if(cfg.sample === "random") words = poolFor(seed); run(); }; MG.$("#back").onclick = viewSetup; }, ms); } }));
     };
     countdown(3, run);
   }
@@ -513,7 +515,7 @@
           onQuit: function(){ g.stop(); form(); },
           onEnd: function(r){
             MG.fb.set("teacherPlatform/" + t + "/gameResults/" + id + "/" + MG.fb.newId(), { name: name.slice(0, 20), s: r.s, c: r.c, w: r.w, rt: r.rt, n: r.n, time: Math.round(r.time), done: !!r.done, lang: lang, at: Date.now() }).catch(function(){});
-            setTimeout(function(){ app.innerHTML = '<div class="gm-res">' + MG.resultHtml(set.game, r, set.game === "match" ? null : "遊戲結束 Game over") + '<p class="note">成績已經記下來了，可以再玩一次挑戰更高分。<br>Your score is saved. Play again to beat it!</p><div class="mg-row" style="justify-content:center;margin-top:14px;"><button class="mg-btn big primary" id="again">再玩一次 Play again</button><button class="mg-btn big" id="back">換設定 Settings</button></div></div>'; MG.$("#again").onclick = function(){ form(); start(); }; MG.$("#back").onclick = form; }, 700);
+            var ms = resLook(set.game); setTimeout(function(){ app.innerHTML = '<div class="gm-res">' + MG.resultHtml(set.game, r, set.game === "match" ? null : "遊戲結束 Game over") + '<p class="note">成績已經記下來了，可以再玩一次挑戰更高分。<br>Your score is saved. Play again to beat it!</p><div class="mg-row" style="justify-content:center;margin-top:14px;"><button class="mg-btn big primary" id="again">再玩一次 Play again</button><button class="mg-btn big" id="back">換設定 Settings</button></div></div>'; resLook(set.game); MG.$("#again").onclick = function(){ form(); start(); }; MG.$("#back").onclick = form; }, ms);
           } }));
       });
     }
