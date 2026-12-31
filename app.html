@@ -776,7 +776,7 @@ function lessonParam(key){
   if(l && l.unit){ var nums = (l.members || []).map(parseKey).filter(function(pk){ return pk && pk.book === book; }).map(function(pk){ return pk.no; }); return nums.length ? "lessons=" + encodeURIComponent(nums.join(",")) + "&book=" + encodeURIComponent(book) : null; }
   var pk = parseKey(key); return pk ? "lesson=" + encodeURIComponent(pk.no) + "&book=" + encodeURIComponent(book) : null;
 }
-// 教材資料：老師雲端的生詞庫（依「教材」分冊）。放進 sessionStorage 給內嵌的教材頁讀；沒有資料時，第一冊會退回內建的 data.js
+// 教材資料：老師雲端的生詞庫（依「教材」分冊）。放進 sessionStorage 給內嵌的教材頁讀；沒有資料就是空的，不會拿別的老師的教材來補
 function bankFor(book){ return (S.bank || []).filter(function(l){ return (l.book || DEFAULT_BOOK) === book; }); }
 function embedBankSet(book){
   var arr = bankFor(book);
@@ -841,7 +841,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261231-0120";
+var MM_BUILD = "20261231-1426";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -1261,6 +1261,7 @@ window.addEventListener("message", function(e){
 // 每個詞組存成一段 JSON 文字（[{id,f,s,e,q,c,n,t}]）。
 // 🔎 等級檢核與語料庫工具（tools/tbcl）：和「近義詞」一樣是全螢幕視窗，隨時從上方選單打開，不放在教材／生詞裡面
 var TBCLV = { ov: null };
+window.mmMyLessons = function(){ return bankFor(DEFAULT_BOOK); };   // 等級檢核工具讀的是這位老師自己的教材
 function openTbcl(){
   if(TBCLV.ov) return;
   var ov = document.createElement("div"); ov.className = "syn-ov";
@@ -2036,20 +2037,6 @@ async function applyContentFixes(){
     if(nWords || nRec) setTimeout(function(){ toast("已修正翻譯：" + (fx.note || "") + "（翻譯機 " + nWords + " 筆、課堂記錄 " + nRec + " 筆）"); try{ trDrawList(); }catch(e){} }, 2500);
   }
 }
-// 現成教材有哪些課：依冊別分開寫，例如「共 42 課：第一冊第 6–12 課、第二冊第 1–12 課」
-function packLessonText(packs){
-  var by = {}, n = 0;
-  packs.forEach(function(x){
-    if(x.type === "project" || x.lesson == null) return;
-    var m = /第([零〇一二兩三四五六七八九十0-9]+)冊/.exec(x.bookTitle || "第一冊"), k = m ? m[0] : x.bookTitle, b = by[k] = by[k] || { v: m ? cnNum(m[1]) : 99, l: [] };
-    if(b.l.indexOf(Number(x.lesson)) < 0){ b.l.push(Number(x.lesson)); n++; }
-  });
-  return n ? "共 " + n + " 課：" + Object.keys(by).sort(function(a, b){ return by[a].v - by[b].v; }).map(function(k){
-    var l = by[k].l.sort(function(a, b){ return a - b; }), r = [];
-    l.forEach(function(v){ var e = r[r.length - 1]; if(e && v === e[1] + 1) e[1] = v; else r.push([v, v]); });
-    return k + "第 " + r.map(function(e){ return e[0] === e[1] ? e[0] : e[0] + "–" + e[1]; }).join("、") + " 課";
-  }).join("；") + "。" : "";
-}
 // 舊版的錯誤：新老師加入現成教材後第一次打開投影片，整個測驗庫會被預設範例蓋掉。
 // 判斷：預設範例在，而且「歸課表」裡有好幾份教材在庫裡找不到（老師自己刪除的會一起從歸課表拿掉，不會算進來）。回傳要補回來的教材 id
 async function packsLost(t){
@@ -2061,19 +2048,16 @@ async function packsLost(t){
   }
   return lost;
 }
+// content/ 裡整理好的教材是平台管理員自己的，只加進管理員的帳號，其他老師的帳號一律不加、不詢問（2026-12-31）
+function ownsPacks(){ return !!S.teacher && S.teacher.role !== "ta" && (S.teacher.isAdmin === true || /莉評/.test(String(S.teacher.name || ""))); }
 async function autoAddContentPacks(t, bank){
-  if(!S.teacher || S.teacher.role === "ta") return bank;
+  if(!ownsPacks()) return bank;
   var list = null; try{ var r = await fetch("content/packs.json?v=" + MM_V, { cache: "no-store" }); if(r.ok) list = await r.json(); }catch(e){}
   if(!list || !Array.isArray(list.packs) || !list.packs.length) return bank;
   // 指定給特定老師的教材包（onlyName：老師顯示名稱包含這段文字才會加）：不會自動加給其他老師
   var tnm = String((S.teacher && S.teacher.name) || "");
   list.packs = list.packs.filter(function(x){ return !x || !x.onlyName || tnm.indexOf(x.onlyName) >= 0; });
   if(!list.packs.length) return bank;
-  // 還沒有自己教材的新老師：先問要不要加入《學華語向前走》的現成教材，不直接塞
-  var optIn = (S.plat.meta || {}).packsOptIn, hasOwn = !!(bank && Array.isArray(bank.courseData) && bank.courseData.length);
-  if(optIn === false) return bank;
-  if(optIn !== true && !hasOwn){ var ad0 = (bank && bank.autoAdded) || {}; var pend = list.packs.filter(function(x){ return x && x.id && !ad0[x.id]; }); S.packOffer = pend.length; S.packLessons = packLessonText(pend); return bank; }
-  S.packOffer = 0;
   bank = bank || {}; var cd = Array.isArray(bank.courseData) ? bank.courseData.slice() : [], done = Object.assign({}, bank.autoAdded || {}), added = [], changed = false, lost = null, lostErr = false;
   try{ lost = await packsLost(t); }catch(eL){ lostErr = true; }
   S.packsBack = 0;
@@ -2216,7 +2200,8 @@ async function syncLessonIndex(opts){
     if(S.packsBack) light = false;
   }
   if(!S.vocabPub && S.teacher.role !== "ta"){ S.vocabPub = true; setTimeout(function(){ allClassesList().forEach(function(x){ var ls = recLabelsOfClass(x.sel); publishClassVocab(ls[0] || "", x.sel.s + "|" + x.sel.t + "|" + x.sel.c); }); }, 4000); }
-  if(!S.fixesRun && !S.packOffer){ S.fixesRun = true; setTimeout(function(){ applyContentFixes().catch(function(e){ console.warn("fixes", e); }); }, 1500); }
+  if(!S.fixesRun && (ownsPacks() || packsBefore > 0)){   // 教材更正只給有這些教材的帳號
+     S.fixesRun = true; setTimeout(function(){ applyContentFixes().catch(function(e){ console.warn("fixes", e); }); }, 1500); }
   S.bank = (bank && Array.isArray(bank.courseData)) ? bank.courseData : [];
   if(!useMemo){
     if(light){ var pj = {}; Object.keys(S.plat.projIndex).forEach(function(pid){ var x = S.plat.projIndex[pid] || {}; pj[pid] = { __idx: 1, title: x.title || "", slides: x.slides || 0, quiz: x.quiz || 0, times: { up: x.up || null, add: x.add || null, sys: x.sys || null } }; }); lib = { projects: pj }; }
@@ -2627,7 +2612,7 @@ function renderLibrary(){
   } else if(S.lib.bank){
     var pk = parseKey(key), lno = pk && pk.book === cur ? pk.no : (S.lib.lesson || "");
     html = '<div class="tabs"><button class="tab" data-bankback="1">‹ 回' + esc(key.charAt(0) === "_" ? "教材" : lessonTitle(key)) + '</button><span class="note" style="align-self:center;margin-left:8px;">編輯生詞・語法・課文（改完會自動存到雲端）</span></div>' +
-      '<iframe class="frame" id="fr" src="' + esc("index.html?v=" + MM_V + "&embed=1&manage=1&book=" + encodeURIComponent(cur) + (lno ? "&lesson=" + encodeURIComponent(lno) : "")) + '"></iframe>';
+      '<iframe class="frame" id="fr" src="' + esc("index.html?v=" + MM_V + "&embed=1&manage=1" + (ownsPacks() ? "&own=1" : "") + "&book=" + encodeURIComponent(cur) + (lno ? "&lesson=" + encodeURIComponent(lno) : "")) + '"></iframe>';
   } else {
     var nav;
     if(tidy){
@@ -7462,7 +7447,7 @@ function openHelp(){
   var old = document.getElementById("helpdlg"); if(old) old.remove();
   var items = [
     ["🏫 建立班級", "家教一對一也一樣：填學生的名字就好，不用先建年度和學校。建好後會有一組班級代碼和學生連結。", "cls", "新增班級"],
-    ["📚 準備教材", "按「教材」，可以加入現成的《學華語向前走》，也能新增自己的課次、貼上生詞、做簡報和測驗。", "lib", "到教材"],
+    ["📚 準備教材", "按「教材」，新增自己的課次、貼上生詞、做簡報和測驗。", "lib", "到教材"],
     ["🗓 排課", "把上課時間排進課表，首頁的月課表和「下一堂」提醒就會出現；課堂記錄也會跟著這個時間。", "sched", "新增排課"],
     ["🔗 把連結給學生", "到班級頁拿學生連結，貼到 LINE 或寄給學生；學生打開就能看作業、進教室，不用註冊。", "link", "到班級拿連結"],
     ["🎲 上課用遊戲", "「課堂活動」選一個遊戲（配對、找東西、快問快答…），選好班級和課次，學生用自己的手機或電腦輸入房間代碼加入。", "act", "到課堂活動"],
@@ -7487,12 +7472,11 @@ function openHelp(){
 function goHomeForTour(){ var h = document.getElementById("navhome"); if(h) h.click(); setTimeout(function(){ startTour(0); }, 400); }
 function onboardHtml(){
   var m = S.plat.meta || {}, html = '';
-  if(S.packOffer) html += '<div class="panel" style="background:#E7F2EC;border-color:#BFDCCB;"><b>📦 要加入《學華語向前走》的現成教材嗎？</b><div class="note" style="margin:4px 0 8px;">' + esc(S.packLessons || "") + '已經整理好生詞、語法、課文（含注音）和練習題。用別的課本的話選「不用」，之後隨時可以自己建立教材。</div><div class="tools"><button class="btn sm primary" data-ob="packyes">加入</button><button class="btn sm" data-ob="packno">不用</button></div></div>';
   if(!m.tourDone) html += '<div class="panel" style="background:#FFF6DC;border-color:#EBD79B;"><b>👋 第一次使用？花 1 分鐘認識平台吧</b><div class="note" style="margin:4px 0 8px;">我會一步一步指給你看每個按鈕是做什麼的，之後隨時可以在右上角名字 → ❓ 新手說明 再看。</div><div class="tools"><button class="btn sm primary" data-ob="tour">開始導覽</button><button class="btn sm" data-ob="tournot">不用了</button><button class="btn sm ghost" data-ob="help">❓ 看操作說明</button></div></div>';
   if(m.onboardDone) return html;
   var steps = [
     ["cls", "建立第一個班級", allClassesList().length > 0, "＋ 新增班級", "家教一對一也可以，填學生名字就好。"],
-    ["lib", "準備教材（生詞、語法、課文、簡報）", Object.keys(S.plat.lessons || {}).length > 0, "到教材", "上面的綠色方塊可以一鍵加入現成教材；也可以自己新增課次。"],
+    ["lib", "準備教材（生詞、語法、課文、簡報）", Object.keys(S.plat.lessons || {}).length > 0, "到教材", "新增自己的課次，貼上生詞、做簡報和練習題。"],
     ["sched", "把上課時間排進課表", Object.keys(schedMap()).length > 0, "新增排課", "選班級、日期和時間，首頁月課表就會出現。"],
     ["link", "把學生連結傳給學生", !!m.linkShared, "到班級拿連結", "到班級頁複製連結，貼到 LINE 給學生。"]
   ];
@@ -7500,17 +7484,9 @@ function onboardHtml(){
   return html + '<div class="panel"><div style="display:flex;align-items:center;gap:8px;"><h3 style="margin:0;flex:1;">🚀 開始使用（' + n + '／' + steps.length + '）</h3><button class="btn sm ghost" data-ob="done">我會了，不用再顯示</button></div>' +
     steps.map(function(x, i){ return '<div class="slot"><div class="slot-time" style="min-width:34px;font-size:19px;">' + (x[2] ? '✅' : (i + 1) + '.') + '</div><div class="slot-main"' + (x[2] ? ' style="opacity:.6;"' : '') + '><b>' + x[1] + '</b>' + (x[2] || !x[4] ? '' : '<div class="note">' + x[4] + '</div>') + '</div>' + (x[2] ? '' : '<div class="slot-act"><button class="btn sm primary" data-ob="' + x[0] + '">' + x[3] + '</button></div>') + '</div>'; }).join("") + '</div>';
 }
-async function runPackAdd(){
-  PROG.show("正在加入現成教材", "準備中…請不要關閉這個視窗");
-  S.packMsg = ""; S.packManual = true;
-  try{ await syncLessonIndex(); S.packManual = false; }
-  catch(e){ S.packManual = false; console.warn("packadd", e); PROG.fail("加入教材時發生錯誤（" + ((e && e.message) || "網路或權限問題") + "）。你的資料沒有被刪除，可以再試一次。", runPackAdd); return; }
-  PROG.set(1, 1, "完成了"); setTimeout(function(){ PROG.hide(); toast(S.packMsg || "教材加入完成！到「教材」就能看到"); render(); }, 500);
-}
 async function onboardAct(a){
   var base = "teacherPlatform/" + S.teacher.id + "/meta/";
   S.plat.meta = S.plat.meta || {};
-  if(a === "packyes" || a === "packno"){ S.plat.meta.packsOptIn = a === "packyes"; await fbSet(base + "packsOptIn", a === "packyes"); S.packOffer = 0; if(a === "packyes"){ await runPackAdd(); return; } render(); return; }
   if(a === "tour"){ goHomeForTour(); return; }
   if(a === "tournot"){ S.plat.meta.tourDone = true; await fbSet(base + "tourDone", true); render(); return; }
   if(a === "help"){ openHelp(); return; }

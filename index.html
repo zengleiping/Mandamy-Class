@@ -2316,6 +2316,7 @@ function readCloudVocabCache(){
     if(new URLSearchParams(location.search).get('embed')){
       var eb = sessionStorage.getItem('mm_embed_bank');
       if(eb){ var ep = JSON.parse(eb); if(Array.isArray(ep) && ep.length) return ep; }
+      return [];   // 沒有教材就是空的：不拿內建教材，也不拿這台電腦上別的帳號留下的快取
     }
   }catch(e){}
   try{
@@ -7246,7 +7247,7 @@ window.mmTA = (function(){
   });
 
   var cmImpBtn = document.getElementById("cmImportBuiltinBtn");
-  if(cmImpBtn && cmManage && cmBook === "b1" && typeof courseData !== "undefined" && Array.isArray(courseData) && courseData.length){
+  if(cmImpBtn && cmManage && new URLSearchParams(location.search).get("own") === "1" && cmBook === "b1" && typeof courseData !== "undefined" && Array.isArray(courseData) && courseData.length){
     cmImpBtn.style.display = "flex";
     cmImpBtn.addEventListener("click", function(){
       var missing = courseData.filter(function(l){ return !cmLibrary.some(function(x){ return cmInBook(x) && Number(x.lesson) === Number(l.lesson); }); });
