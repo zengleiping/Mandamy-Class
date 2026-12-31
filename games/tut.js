@@ -87,6 +87,23 @@
     ];
   };
 
+  // ---------- 大富翁 ----------
+  S.rich = function(){
+    var n = 0, b = { nm: ["你", "小安", "大明"], n: 3, bt: {}, aw: {}, w: [], ph: "roll", cur: 0, wh: 0, cash: [1500, 1500, 1500], pos: [0, 0, 0], al: [1, 1, 1], jl: [0, 0, 0], jf: [0, 0, 0], own: {}, h: {}, mg: {}, dc: null, dbl: 0, au: null, tr: null, tc: 0, ac: 1, dq: null, lg: [] };
+    function s(o, t){ o.t = Object.assign({}, b, t); o.t.k = "x" + (++n); o.t.w = o.need ? [0] : []; o.me = { p: 0 }; return o; }
+    var all = { 1: 0, 3: 0, 6: 1, 11: 2 };
+    return [
+      s({ say: ["每個人有 1500 元，在臺灣繞圈圈，買地、蓋房子、收過路費。最後最有錢的人贏。點格子可以看價錢。", "Everyone starts with 1500. Travel around Taiwan, buy land, build and collect rent. The richest player wins. Tap a square to see its price."], hi: ".rb" }, { cur: 1, wh: 1 }),
+      s({ say: ["輪到你，擲骰子！", "Your turn. Roll the dice!"], flow: [['[data-b="roll"]', null, "按「擲骰子」 Tap Roll"]], need: function(v){ return v.k === "roll"; }, oops: ["先擲骰子", "Roll the dice first"] }),
+      s({ say: ["走到馬祖，還沒有人買。買下來，別人停在這裡就要付你錢！如果不買，就會拿去拍賣。", "You are on Matsu, and nobody owns it. Buy it, and others will pay you when they stop here! If you say no, it goes to auction."], flow: [['[data-b="buy"]', null, "按「買」 Tap Buy"]], need: function(v){ return v.k === "buy"; }, oops: ["這次先買下來", "Buy it this time"] }, { ph: "buy", pos: [3, 0, 0], dc: [1, 2], lg: [{ n: 1, k: "roll", a: 0, d: [1, 2] }, { n: 2, k: "mv", a: 0, f: 0, t: 3 }] }),
+      s({ say: ["買到了！有顏色的框就是主人的顏色。好了就結束回合。", "It is yours! The coloured frame shows the owner. Now end your turn."], flow: [['[data-b="end"]', null, "按「結束回合」 Tap End turn"]], need: function(v){ return v.k === "end"; }, oops: ["按「結束回合」", "Tap End turn"] }, { ph: "end", cash: [1440, 1500, 1500], pos: [3, 0, 0], own: { 3: 0 }, dc: [1, 2], lg: [{ n: 3, k: "buy", a: 0, p: 3, m: 60 }] }),
+      s({ say: ["小安停在你的地，付你過路費！你走到別人的地，也要付錢。", "小安 stopped on your land and paid you rent! You must pay too when you stop on theirs."], hi: ".ri-e" }, { cur: 1, wh: 1, cash: [1444, 1496, 1500], pos: [3, 3, 0], own: { 3: 0 }, dc: [2, 1], lg: [{ n: 3, k: "buy", a: 0, p: 3, m: 60 }, { n: 4, k: "paid", a: 1, t: 0, m: 4, w: "rent" }] }),
+      s({ say: ["過了一會兒，你有蘭嶼和馬祖，同一個顏色都是你的，可以蓋房子了！房子越多，過路費越高。", "Later you own both Lanyu and Matsu, the full colour set. Now you can build! More houses mean higher rent."], flow: [['[data-b="own"]', '.ri-m', "按「蓋房子・抵押」 Tap Build"], ['[data-do="build"][data-p="3"]', null, "在馬祖蓋一間 Build on Matsu"]], need: function(v){ return v.k === "build"; }, oops: ["先蓋一間房子", "Build a house first"] }, { ph: "end", cash: [900, 1100, 1200], pos: [12, 14, 22], own: Object.assign({ 12: 0, 14: 1 }, all), dc: [4, 5] }),
+      s({ say: ["差一塊就能湊成一組的時候，可以跟別人「交換」地或錢。別人也會來問你要不要換。", "If you need one more piece for a set, offer a trade. Others may ask you to trade too."], hi: '[data-b="trade"]' }, { ph: "end", wh: 0, cash: [850, 1100, 1200], pos: [12, 14, 22], own: Object.assign({ 12: 0, 14: 1 }, all), h: { 3: 1 }, dc: [4, 5] }),
+      s({ say: ["錢不夠的時候，可以賣房子或「抵押」地。真的付不出來，就破產出局。時間到了，就比誰的財產多。不知道怎麼辦，就按「幫我想」。", "Short of money? Sell houses or mortgage land. If you still cannot pay, you are bankrupt. When time runs out, the richest player wins. If you are stuck, tap Hint."], hi: ".ri-st" }, { cur: 1, wh: 1, cash: [850, 1100, 1200], pos: [12, 14, 22], own: Object.assign({ 12: 0, 14: 1 }, all), h: { 3: 1 }, dc: [4, 5] })
+    ];
+  };
+
   // ---------- 播放 ----------
   T.has = function(id){ return !!S[id]; };
   function key(id){ return "mm_tut_" + id; }
