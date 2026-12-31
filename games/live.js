@@ -443,7 +443,7 @@
     }
     app.innerHTML = '<div class="lv-wait"><div class="brand-line" style="justify-content:center;"><img src="../icons/logo.svg" alt="">曼米中文・房間 ' + SL.code + '</div><div class="note">你好！ Hi!</div><div class="me">' + MG.esc(SL.name) + '</div>' + (gname ? '<div class="note" style="font-size:16px;">你在 Your team：<b>' + MG.esc(gname) + '</b></div>' : '') +
       (c.game === "joker" ? "" : MG.boardCover(c.game)) + (c.game === "joker" ? '<div class="jk-vsimg"><img src="joker/vs.jpg" alt=""></div>' : '') + '<div class="mg-panel" style="margin-top:14px;"><b>' + MG.esc(MG.gameTitle(c.game)) + '</b><div class="note">' + MG.esc(c.game === "quiz" || c.game === "order" || c.game === "cards" || c.game === "find" || c.game === "joker" || c.game === "avalon" || MG.isTable(c.game) || c.game === "whack" ? MG.gameSummary(c.game, c[c.game], c.phon) : c.game === "match" ? (c.match.mode === "timed" ? "限時 " + c.match.seconds + " 秒，配越多越好" : "比速度，全部配完") + "・" + MG.ph(MG.MATCH_PAIRS[c.match.pair], c.phon) : (c.blast.input === "type" ? "看詞語，打拼音（數字標調）" : MG.ph(MG.BLAST_Q[c.blast.q], c.phon)) + (c.blast.lives ? "・" + c.blast.lives + " 條命" : "")) + '</div><p style="margin:10px 0 0;font-weight:700;color:var(--seal);">等老師開始… Waiting for the teacher to start…</p></div>' +
-      '<div class="note">已經有 ' + ps.length + ' 人加入 · ' + ps.length + ' joined</div><div class="lv-pl">' + ps.map(function(p){ return '<span' + (p.uid === SL.uid ? ' class="me"' : '') + '>' + MG.esc(p.name) + '</span>'; }).join("") + '</div></div>'; MG.boardLobby(c.game, app.firstChild);
+      '<div class="note">已經有 ' + ps.length + ' 人加入 · ' + ps.length + ' joined</div><div class="lv-pl">' + ps.map(function(p){ return '<span' + (p.uid === SL.uid ? ' class="me"' : '') + '>' + MG.esc(p.name) + '</span>'; }).join("") + '</div>' + (MG.Tut && MG.Tut.has(c.game) ? '<div style="margin-top:14px;">' + MG.Tut.btn(c.game, "big") + '</div>' : '') + '</div>'; MG.boardLobby(c.game, app.firstChild); if(MG.Tut) MG.Tut.cfg = function(g){ return c[g]; };
     // 還沒點過畫面（例如上課中自動加入）：先點一下把聲音打開，遊戲開始時才有音樂和音效
     if(!MG.audioReady()){
       MG.audioCtx();   // 先試著開聲音：有些瀏覽器不用點就可以，就不必顯示按鈕
@@ -463,6 +463,7 @@
     var init = prev && prev.r === st.round ? prev : null;
     if(init && init.done){ waitEnd(init); return; }
     var round = st.round;
+    if(MG.Tut) MG.Tut.close();
     var go = function(){
       if(!SL || !SL.state || SL.state.round !== round || SL.state.phase !== "play") return;
       var now = MG.fb.now(), timed = st.timed;

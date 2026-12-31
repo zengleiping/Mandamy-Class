@@ -159,7 +159,7 @@
     var pk = w.querySelector(".mg-pick"), sh = document.createElement("details"); sh.className = "mg-panel mg-fold bs-sh"; sh.dataset.ui = "shelf"; if((G.ui || {}).shelf) sh.open = true;
     sh.innerHTML = '<summary><h3>換別的遊戲</h3></summary>'; sh.appendChild(pk);
     var main = el("bs-m"), side = el("bs-s"), st = w.querySelector(".mg-start"), lr = w.querySelector("#lv-resume");
-    side.appendChild(head); side.appendChild(st);
+    side.appendChild(head); side.appendChild(st); if(MG.Tut && MG.Tut.has(c.game)){ var tb = el("bs-tut", MG.Tut.btn(c.game, "big")); st.insertBefore(tb, st.children[2] || null); } MG.Tut.cfg = function(g){ return G.cfg && G.cfg[g]; };
     MG.$$(".mg-panel", w).forEach(function(p){ if(p !== sh) main.appendChild(p); }); main.appendChild(sh);
     if(pn) main.insertBefore(pn, main.firstChild);
     w.appendChild(lr); w.appendChild(side); w.appendChild(main);
@@ -297,7 +297,7 @@
     app.onclick = function(e){
       var t;
       if((t = e.target.closest("[data-game]"))){ G.cfg.game = t.dataset.game; saveCfg(); window.scrollTo(0, 0); viewSetup(); return; }
-      if((t = e.target.closest("[data-seg] button"))){ var seg = t.closest("[data-seg]").dataset.seg, v = t.dataset.v; setPath(seg, /^\d+$/.test(v) ? Number(v) : v); if(seg === "phon" && (v === "zy" || v === "both")) G.cfg.blast.input = "tap"; saveCfg(); viewSetup(); return; }
+      if((t = e.target.closest("[data-seg] button"))){ var seg = t.closest("[data-seg]").dataset.seg, v = t.dataset.v; setPath(seg, /^\d*\.?\d+$/.test(v) ? Number(v) : v); if(seg === "phon" && (v === "zy" || v === "both")) G.cfg.blast.input = "tap"; saveCfg(); viewSetup(); return; }
       if((t = e.target.closest("[data-theme]"))){ var gc = G.cfg[G.cfg.game], th = MG.THEMES[t.dataset.theme]; gc.theme = t.dataset.theme; if(gc.music && th && th.music) gc.music = th.music; saveCfg(); viewSetup(); return; }
       if(e.target.id === "sc-preset"){ presetFrom(MG.$("#sc-rec").value); saveCfg(); viewSetup(); return; }
       if(e.target.id === "sc-custom"){ customEditor(); return; }
