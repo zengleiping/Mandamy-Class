@@ -71,7 +71,7 @@
   // =====================================================================
   function host(box, api){
     var fb = api.fb || MG.fb, now = fb.now, C = conf(api.cfg().avalon), st0 = api.state(), g = st0.round || 1, base = api.base + "/avalon";
-    var T = {}, S = {}, W = {}, stopped = false, tmr = null, last = "";   // T 公開、S 祕密 { roles, seats:[[uid]], act:{位子:值}, bot }、W uid→桌.位子
+    var T = {}, S = {}, W = {}, stopped = false, tmr = null, last = "", off = MG.Stage.on("avalon");   // T 公開、S 祕密 { roles, seats:[[uid]], act:{位子:值}, bot }、W uid→桌.位子
     function here(){ var ps = api.players(); return Object.keys(ps).filter(function(u){ return ps[u] && !ps[u].kicked && ps[u].name; }).sort(function(a, b){ return (ps[a].at || 0) - (ps[b].at || 0) || (a < b ? -1 : 1); }); }
     function nameOf(us){ var ps = api.players(); return us.map(function(u){ return (ps[u] || {}).name || "?"; }).join("＋"); }
     function hist(){ return JSON.stringify({ g: g, T: T, S: S, W: W }); }
@@ -218,7 +218,7 @@
         var fake = {}; here().forEach(function(u){ var a = (W[u] || "").split("."), t = T[a[0]], r = t && t.ph === "end" ? S[a[0]].roles[Number(a[1].slice(1))] : "", w = r && (R[r].s ? "good" : "evil") === t.win; fake[u] = { r: g, s: w ? 100 : 0, c: 0, w: 0, n: 0, j: r ? R[r].n + "・" + (w ? "贏" : "輸") : "" }; });
         var B = compute(players, fake, Object.assign({}, st0, { groupsOn: false }), scoring); B.ind.forEach(function(x){ if((fake[x.uid] || {}).j) x.j = fake[x.uid].j; }); return B;
       },
-      stop: function(){ stopped = true; clearInterval(tmr); box.onclick = null; }
+      stop: function(){ stopped = true; off(); clearInterval(tmr); box.onclick = null; }
     };
   }
 
@@ -262,9 +262,15 @@
   // =====================================================================
   // 學生
   // =====================================================================
+  // 換階段的橫幅和音效
+  function stageFx(t, lead, on){
+    var S = MG.Stage, w; if(t.ph === "qres"){ w = (t.qr[t.qr.length - 1] || {}).w; S.banner(w ? "任務成功" : "任務失敗", w ? "Quest succeeded" : "Quest failed", w ? "" : "bad"); S.fx(w ? "heal" : "dead"); }
+    else if(t.ph === "team" && lead){ S.banner("你是隊長", "You are the leader", "mine"); S.fx("drum"); } else if(t.ph === "quest"){ if(on) S.banner("出任務", "You are on the quest", "mine"); S.fx("drum"); }
+    else if(t.ph === "kill"){ S.banner("刺客出手", "The Assassin strikes", "bad"); S.fx("thunder"); } else if(t.ph === "end") S.fx("gong"); else if(t.ph === "vres") S.fx(t.ok ? "magic" : "hurt"); else S.fx("card");
+  }
   function student(root, api){
     var fb = api.fb || MG.fb, now = fb.now, C = conf(api.cfg.avalon), g = api.round, base = api.base + "/avalon", uid = api.uid;
-    var t = null, me = null, tid = "", A = null, pick = [], pc = -1, unsub = [], offT = null, stopped = false, tmr = null, sayOpen = null, dr = null, saw = false;
+    var t = null, me = null, tid = "", A = null, pick = [], pc = -1, unsub = [], offT = null, stopped = false, tmr = null, sayOpen = null, dr = null, saw = false, off = MG.Stage.on("avalon");
     root.innerHTML = '<div class="av-stu"><div class="av-c"><div class="mg-loading">準備中… Getting ready…</div></div><div class="av-hold" hidden></div></div>';
     var el = root.querySelector(".av-c"), hold = root.querySelector(".av-hold"); window.scrollTo(0, 0);
     if(api.init && api.init.a) A = api.init.a;
@@ -286,7 +292,7 @@
       if(stopped) return;
       if(!t || !me || t.g !== g || me.g !== g){ return; }
       var my = me.p, d = did(), h = "", n = SIZE[t.n][t.q], lead = t.ld === my, on = t.tm.indexOf(my) >= 0, r = "";
-      if(pc !== t.pc){ if(pc >= 0) MG.beep(t.ph === "qres" ? ((t.qr[t.qr.length - 1] || {}).w ? "ok" : "bad") : t.ph === "end" ? "end" : "pop"); pc = t.pc; pick = t.ph === "team" && lead && d && Array.isArray(d.v) ? d.v.slice() : []; sayOpen = null; }
+      if(pc !== t.pc){ if(pc >= 0) stageFx(t, lead, on); pc = t.pc; pick = t.ph === "team" && lead && d && Array.isArray(d.v) ? d.v.slice() : []; sayOpen = null; }
       if(t.ph === "role"){
         el.innerHTML = '<div class="av-top"><span></span><span class="cd" id="av-cd"></span></div>' + msg(t) + '<p class="note av-ct">不要給別人看你的螢幕！ Don\'t show your screen to anyone!</p>' + (saw || d ? '' : '<div class="av-big" data-hold="1">👆<b>按住這裡看身分</b><span>Press and hold to see your role</span></div>') +
           (saw || d ? '<div class="av-big sm" data-hold="1"><b>按住再看一次</b><span>Hold to look again</span></div>' : '') + '<button type="button" class="mg-btn big primary av-w" data-a="ok"' + (d || !saw ? " disabled" : "") + '>' + (d ? "等大家看完… Waiting for everyone…" : "我記住了 Got it") + '</button>' + ring(t, { my: my });
@@ -338,7 +344,7 @@
     tmr = setInterval(clock, 250);
     return {
       players: function(){},
-      stop: function(){ if(stopped) return; stopped = true; clearInterval(tmr); clearTimeout(dr); if(offT) try{ offT(); }catch(e){} unsub.forEach(function(u){ try{ u(); }catch(e){} }); root.onclick = null; root.removeEventListener("touchstart", down); root.removeEventListener("mousedown", down); root.removeEventListener("contextmenu", noMenu); ["touchend", "touchcancel", "mouseup", "blur"].forEach(function(k){ window.removeEventListener(k, up); }); },
+      stop: function(){ if(stopped) return; stopped = true; off(); clearInterval(tmr); clearTimeout(dr); if(offT) try{ offT(); }catch(e){} unsub.forEach(function(u){ try{ u(); }catch(e){} }); root.onclick = null; root.removeEventListener("touchstart", down); root.removeEventListener("mousedown", down); root.removeEventListener("contextmenu", noMenu); ["touchend", "touchcancel", "mouseup", "blur"].forEach(function(k){ window.removeEventListener(k, up); }); },
       finish: function(){ this.stop(); }
     };
   }

@@ -91,7 +91,7 @@
     function sorted(h){ var v = !!D[0].k; return h.slice().sort(function(a, c){ a = D[a]; c = D[c]; if(a.j || c.j) return (a.j ? 1 : 0) - (c.j ? 1 : 0); if(v) return sort % 2 ? 0 : "wpti".indexOf(a.k) - "wpti".indexOf(c.k); return sort % 2 ? a.n - c.n || a.c - c.c : a.c - c.c || a.n - c.n; }); }
     function changed(){ return hand().length < x.me.h.length; }
     function render(){
-      var t = x.t; D = deck(x.P, t.sd, t.n); var key = t.k + JSON.stringify(t.bd), my = x.my(), nd = t.need && !t.op[x.me.p]; if(key !== kb || !b){ kb = key; b = t.bd.map(function(s){ return s.slice(); }); sel = []; wrong = 0; badSet = -1; }
+      var t = x.t; D = deck(x.P, t.sd, t.n); var key = t.k + JSON.stringify(t.bd), my = x.my(), nd = t.need && !t.op[x.me.p]; if(key !== kb || !b){ if(b) MG.Stage.fx("tile"); kb = key; b = t.bd.map(function(s){ return s.slice(); }); sel = []; wrong = 0; badSet = -1; }
       var h = sorted(hand()), mn = mineNew(), turn = t.w.indexOf(x.me.p) >= 0, chg = changed(), pts = 0;
       if(nd) b.forEach(function(s){ if(s.every(function(i){ return mn[i]; })) pts += check(D, s).pts; });
       var ob = x.el.querySelector(".rm-tb"), top = ob ? ob.scrollTop : 0, end = !turn && t.nw.length; x.el.innerHTML = MG.Table.seatsHtml(t, x.me.p, sub(t)) + '<div class="rm-msg' + (turn ? " me" : "") + '">' + (turn ? '<b>換你了！ Your turn!</b>' + (nd ? '　第一次出牌要滿 ' + t.need + ' 分' + (pts ? '，現在 <b>' + pts + '</b> 分' : '') + '<span class="en">First play must total ' + t.need + '+</span>' : '') : said(t) || (t.w.length ? '等 ' + esc(t.nm[t.w[0]]) + '…' : '準備開始… Get ready…')) + '<span class="pl">牌堆 Pile ' + t.pile + '</span></div>' +
