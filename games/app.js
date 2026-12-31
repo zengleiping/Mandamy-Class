@@ -464,12 +464,13 @@
       countdown(3, function(){
         // 學生換了主題：音樂也換成搭配的（老師有開音樂才會播）
         var musOv = theme !== gcfg.theme && gcfg.music && MG.THEMES[theme] ? { music: MG.THEMES[theme].music } : {};
-        var g = MG.playGame(app, set.game, words, { lang: lang, phon: set.phon, match: Object.assign({}, set.match, musOv), blast: Object.assign({}, set.blast, musOv), whack: Object.assign({}, set.whack, musOv), quiz: set.quiz, order: set.order, joker: set.joker, theme: theme, rummi: set.rummi, sgs: set.sgs, mj: set.mj, seed: seed, title: set.title,
+        var to = {}; if(MG.isTable(set.game)) to[set.game] = set[set.game];
+        var g = MG.playGame(app, set.game, words, Object.assign(to, { lang: lang, phon: set.phon, match: Object.assign({}, set.match, musOv), blast: Object.assign({}, set.blast, musOv), whack: Object.assign({}, set.whack, musOv), quiz: set.quiz, order: set.order, joker: set.joker, theme: theme, seed: seed, title: set.title,
           onQuit: function(){ g.stop(); form(); },
           onEnd: function(r){
             MG.fb.set("teacherPlatform/" + t + "/gameResults/" + id + "/" + MG.fb.newId(), { name: name.slice(0, 20), s: r.s, c: r.c, w: r.w, rt: r.rt, n: r.n, time: Math.round(r.time), done: !!r.done, lang: lang, at: Date.now() }).catch(function(){});
             setTimeout(function(){ app.innerHTML = '<div class="gm-res">' + MG.resultHtml(set.game, r, set.game === "match" ? null : "遊戲結束 Game over") + '<p class="note">成績已經記下來了，可以再玩一次挑戰更高分。<br>Your score is saved. Play again to beat it!</p><div class="mg-row" style="justify-content:center;margin-top:14px;"><button class="mg-btn big primary" id="again">再玩一次 Play again</button><button class="mg-btn big" id="back">換設定 Settings</button></div></div>'; MG.$("#again").onclick = function(){ form(); start(); }; MG.$("#back").onclick = form; }, 700);
-          } });
+          } }));
       });
     }
     form();
@@ -495,7 +496,7 @@
       presetFrom(base, function(k){ return ctx.taught ? ctx.taught.indexOf(k) >= 0 : bookOf(k) === bookOf(base); });
     }
     // 一個生詞都沒有：有原版的遊戲直接開原版
-    if(!keys.length){ if(G.cfg.joker) G.cfg.joker.ver = "poker"; ["rummi", "mj"].forEach(function(g){ if(G.cfg[g]) G.cfg[g].ver = "num"; }); if(G.cfg.sgs) G.cfg.sgs.ver = "std"; }
+    if(!keys.length){ if(G.cfg.joker) G.cfg.joker.ver = "poker"; ["rummi", "mj"].forEach(function(g){ if(G.cfg[g]) G.cfg[g].ver = "num"; }); if(G.cfg.sgs) G.cfg.sgs.ver = "std"; Object.keys(MG.TG).forEach(function(g){ if(MG.TG[g].std && G.cfg[g]) G.cfg[g].ver = MG.TG[g].std; }); }
     if(ctx.t){ G.trStore = await MG.fb.get("teacherPlatform/" + ctx.t + "/gameTr").catch(function(){ return null; }) || {}; }
     viewSetup();
   }

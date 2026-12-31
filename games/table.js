@@ -44,16 +44,17 @@
       while(guard++ < 40){
         var o = M.over(t.st); if(o){ t.res = o; t.k = "end"; t.w = []; t.end = 0; t.at = n; if(api.onScores) setTimeout(function(){ if(!stopped) api.onScores(); }, 0); return true; }
         var w = M.wait(t.st, C), moved = false; if(w.k !== t.k){ t.k = w.k; t.at = n; t.end = w.sec ? n + w.sec * 1000 : 0; t.bots = {}; ch = true; } if(w.seats.join() !== t.w.join()){ t.w = w.seats; ch = true; }
-        t.seats.forEach(function(us, i){ us.forEach(function(u){
-          var v = sc[u], a = v && v.r === g && v.a; if(moved || !a || !a.at || t.seen[u] === a.at) return;   // 一次只處理一個，其他人的下一圈再看
-          if(a.p !== t.k && a.p !== "back") return; t.seen[u] = a.at; t.to[i] = 0; if(t.aw[i]){ delete t.aw[i]; ch = true; } if(a.p === "back" || t.w.indexOf(i) < 0) return;
+        var line = []; t.seats.forEach(function(us, i){ us.forEach(function(u){ line.push([i, u, ((sc[u] || {}).a || {}).at || 0]); }); }); if(M.race) line.sort(function(a, b){ return a[2] - b[2]; });   // 搶快的遊戲：照按下去的時間，不是照位子
+        line.forEach(function(e){
+          var i = e[0], u = e[1], v = sc[u], a = v && v.r === g && v.a; if(moved || !a || !a.at || t.seen[u] === a.at) return;   // 一次只處理一個，其他人的下一圈再看
+          if(a.p !== t.k && a.p !== "back" && !M.race) return; t.seen[u] = a.at; t.to[i] = 0; if(t.aw[i]){ delete t.aw[i]; ch = true; } if(a.p === "back" || t.w.indexOf(i) < 0) return;
           if(M.act(P, C, t.st, i, parse(a.v, {}))) moved = true;
-        }); });
+        });
         if(!moved) t.w.some(function(i){
-          if(!t.bt[i] && !t.aw[i]) return false; if(!t.bots[i]) t.bots[i] = n + (t.aw[i] ? 2500 : (w.fast ? 700 : 1400) + Math.random() * (w.fast ? 900 : 1800)) * (C.pace || 1) * (t.al && !t.al.some(function(a, j){ return a && !t.bt[j]; }) ? 0.35 : 1); /* 真人都倒下了，剩下的電腦打快一點 */ if(n < t.bots[i]) return false;
+          if(!t.bt[i] && !t.aw[i]) return false; if(!t.bots[i]) t.bots[i] = n + (M.think && !t.aw[i] ? M.think(C, t.st, i, Object.keys(t.bt).length) : t.aw[i] ? 2500 : (w.fast ? 700 : 1400) + Math.random() * (w.fast ? 900 : 1800)) * (C.pace || 1) * (t.al && !t.al.some(function(a, j){ return a && !t.bt[j]; }) ? 0.35 : 1); /* 真人都倒下了，剩下的電腦打快一點 */ if(n < t.bots[i]) return false;
           var a = M.bot(P, C, t.st, i); t.bots[i] = 0; if(!a || !M.act(P, C, t.st, i, a)) M.late(P, C, t.st, i); moved = true; return true;
         });
-        if(!moved && (force || (t.end && n > t.end + 900))){ force = false; t.w.slice().forEach(function(i){ if(!t.bt[i] && !t.aw[i]){ t.to[i] = (t.to[i] || 0) + 1; if(t.to[i] >= (M.away || 2) && !api.solo) t.aw[i] = 1; } M.late(P, C, t.st, i); }); moved = true; }
+        if(!moved && (force || (t.end && n > t.end + 900))){ force = false; t.w.slice().forEach(function(i){ if(!t.bt[i] && !t.aw[i] && !w.soft){ t.to[i] = (t.to[i] || 0) + 1; if(t.to[i] >= (M.away || 2) && !api.solo) t.aw[i] = 1; } M.late(P, C, t.st, i); }); moved = true; }
         if(!moved) break; ch = true;
       }
       return ch;
@@ -70,7 +71,7 @@
     function draw(){
       if(api.solo) return; var ids = Object.keys(T), all = ids.length && ids.every(function(id){ return T[id].res; });
       var html = '<div class="tg-host' + (ids.length > 1 ? " many" : "") + '">' + (all ? '<div class="av-all"><b>全部結束了！</b><button type="button" class="mg-btn big primary" data-av="fin">結束這一局</button></div>' : '') + (ids.length ? '<div class="av-tbs">' + ids.map(function(id, k){
-        var t = pub(id); return '<section class="av-tb"><div class="av-th"><h3>' + (ids.length > 1 ? '第 ' + (k + 1) + ' 桌 Table ' + (k + 1) : '') + '</h3><span class="cd" data-cd="' + id + '"></span>' + (t.res ? '' : '<button type="button" class="mg-btn sm" data-av="more" data-t="' + id + '">＋30 秒</button><button type="button" class="mg-btn sm" data-av="skip" data-t="' + id + '" title="這個人這一步用預設的動作，換下一個人">跳過這個人</button>') + '</div>' + (t.res ? result(t) : '') + M.host(P, C, t) + '</section>'; }).join("") + '</div>' : '<p class="note" style="text-align:center;">等學生加入…</p>') + '</div>';
+        var t = pub(id); return '<section class="av-tb"><div class="av-th"><h3>' + (ids.length > 1 ? '第 ' + (k + 1) + ' 桌 Table ' + (k + 1) : '') + '</h3><span class="cd" data-cd="' + id + '"></span>' + (t.res || M.race ? '' : '<button type="button" class="mg-btn sm" data-av="more" data-t="' + id + '">＋30 秒</button><button type="button" class="mg-btn sm" data-av="skip" data-t="' + id + '" title="這個人這一步用預設的動作，換下一個人">跳過這個人</button>') + '</div>' + (t.res ? result(t) : '') + M.host(P, C, t) + '</section>'; }).join("") + '</div>' : '<p class="note" style="text-align:center;">等學生加入…</p>') + '</div>';
       if(html !== last){ last = html; box.innerHTML = html; if(M.fit) M.fit(box); if(M.stage) Array.prototype.forEach.call(box.querySelectorAll(".av-tb"), function(e, k){ var q = snaps[ids[k]]; if(q) e.__gm = q; M.stage(e, pub(ids[k]), -1); snaps[ids[k]] = e.__gm; }); }
       ids.forEach(function(id){ var e = box.querySelector('[data-cd="' + id + '"]'); if(e) e.textContent = left(T[id], now()); });
     }
@@ -107,12 +108,13 @@
     var fb = api.fb || MG.fb, C = M.conf(api.cfg[M.id]), P = M.prep(api.cfg), g = api.round, base = api.base + "/tg", tid = "", offT = null, unsub = [], stopped = false, tmr = null, rt = null, ui = null, k0 = "", lastTick = 0, off = MG.Stage.on(M.id);
     root.innerHTML = '<div class="tg-stu ' + M.id + '"><div class="tg-top"><span id="tg-n"></span>' + (api.onQuit ? '<button type="button" class="mg-btn sm" data-tg="quit">離開 Quit</button>' : '') + '<span class="cd" id="tg-cd" style="visibility:hidden"></span></div><div class="tg-aw" hidden><button type="button" class="mg-btn big primary" data-tg="back">我回來了 I\'m back</button><span>電腦正在幫你玩 The computer is playing for you</span></div><div class="tg-c"><div class="mg-loading">準備中… Getting ready…</div></div></div>'; window.scrollTo(0, 0);
     var x = { P: P, C: C, el: root.querySelector(".tg-c"), t: null, me: null, sent: false, solo: !!api.onQuit, now: fb.now, my: function(){ return x.t && x.t.w.indexOf(x.me.p) >= 0 && !x.sent; },
-      act: function(v){ if(!x.my()) return false; x.sent = true; send(x.t.k, v); return true; } };
+      act: function(v){ if(!x.my()) return false; x.sent = true; send(x.t.k, v); return true; },
+      send: function(v){ if(x.t) send(x.t.k, v); } };   // 搶快的遊戲用：不用等下一步，可以一直送
     function send(p, v){ api.writeScore({ s: 0, c: 0, w: 0, rt: 0, n: 0, a: { p: p, v: JSON.stringify(v), at: fb.now() + Math.random() } }); }
     function later(){ clearTimeout(rt); rt = setTimeout(render, 15); }
     function render(){
       var t = x.t; if(stopped || !t || !x.me || t.g !== g || x.me.g !== g) return; if(!ui) ui = M.ui(x); var nk = t.k !== k0;
-      if(nk){ k0 = t.k; x.sent = false; if(x.my() && !t.res){ if(M.id === "rummi"){ MG.Stage.banner("換你了", "Your turn", "mine"); MG.Stage.fx("drum"); } else MG.beep("pop"); } if(t.res) MG.beep(t.res[x.me.p].s === Math.max.apply(null, t.res.map(function(r){ return r.s; })) ? "win" : "end"); }
+      if(nk){ k0 = t.k; x.sent = false; if(x.my() && !t.res){ if(M.id === "rummi"){ MG.Stage.banner("換你了", "Your turn", "mine"); MG.Stage.fx("drum"); } else if(!M.race) MG.beep("pop"); } if(t.res) MG.beep(t.res[x.me.p].s === Math.max.apply(null, t.res.map(function(r){ return r.s; })) ? "win" : "end"); }
       root.querySelector("#tg-n").innerHTML = typeof t.tb === "number" && t.tb > 1 ? '<b>第 ' + t.id.slice(1) + ' 桌 Table ' + t.id.slice(1) + '</b>' : ''; root.querySelector(".tg-aw").hidden = !t.aw[x.me.p] || !!t.res;
       if(t.res) x.el.innerHTML = '<div class="tg-end"><h2>這一局結束了<span class="en">Game over</span></h2>' + result(t, x.me.p) + (api.next ? '<button type="button" class="mg-btn big primary" data-tg="next">看結果 See results</button>' : '<p class="note">請等老師結束這一局 Please wait for the teacher</p>') + (M.endView ? M.endView(x) : '') + '</div>';
       else ui.render(nk); if(t.res && M.fit) M.fit(x.el); clock();
@@ -142,7 +144,15 @@
   function resultHtml(r){ return '<h2>' + esc(r.tx || "結束了 Game over") + '</h2><div class="note">分數 Score</div><div class="big">' + r.s + '</div>'; }
   // 生詞牌至少要 3 種（詞語、讀音、翻譯、圖片）才湊得成一組；這種詞不到 5 個就改玩原版
   function enough(ws, lang){ var n = ws.filter(function(w){ return ["w", "p", "t", "i"].filter(function(k){ return k === "t" ? MG.trOf(w, lang) : MG.sideText(w, k, lang); }).length >= 3; }).length; if(n < 5) MG.toast("有翻譯或圖片的生詞不到 5 個，先玩原版 Not enough words, so we will play the classic version", 5000); return n >= 5; }
-  MG.Table = { enough: enough, plan: plan, host: host, student: student, create: create, resultHtml: resultHtml, seatsHtml: seatsHtml };
+  // 名次分數（同分同名次）；low：越少越好
+  var RS = [100, 70, 50, 40, 30, 20, 10, 0];
+  function rank(v, low){ return v.map(function(a){ var r = v.filter(function(b){ return low ? b < a : b > a; }).length; return { r: r + 1, s: RS[Math.min(r, 7)] }; }); }
+  // 設定頁共用的幾列：每次幾秒、最多幾分鐘、電腦程度、一個人玩時幾個電腦
+  function optRows(id, c, seg, o){
+    return (o.sec ? '<label>每次幾秒</label>' + seg(id + ".sec", c.sec, o.sec.map(function(v){ return [v, v ? v + " 秒" : "不限時"]; })) : '') + (o.min ? '<label>一局最多</label>' + seg(id + ".min", c.min, o.min.map(function(v){ return [v, v ? v + " 分鐘" : "不限"]; })) : '') +
+      '<label>電腦玩家</label><div>' + seg(id + ".lv", c.lv, [["easy", "簡單"], ["mid", "普通"], ["hard", "厲害"]]) + '</div><label>一個人玩時</label>' + seg(id + ".bots", c.bots, o.bots.map(function(v){ return [v, v + " 個電腦"]; }));
+  }
+  MG.Table = { rank: rank, optRows: optRows, enough: enough, plan: plan, host: host, student: student, create: create, resultHtml: resultHtml, seatsHtml: seatsHtml };
   // 即時多人用的裁判／學生畫面
   MG.refMod = function(game){ if(game === "joker") return MG.Joker; if(game === "avalon") return MG.Avalon; var M = MG.TG[game]; return M ? { host: function(b, a){ return host(M, b, a); }, student: function(r, a){ return student(M, r, a); } } : null; };
 })();
