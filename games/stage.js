@@ -1,7 +1,7 @@
 /* 曼米中文 · 遊戲舞台：開始玩的時候把整個畫面換成牌桌場景（stage.css），加上飛牌、受傷、回合橫幅和音效。
    背景圖：放 games/{遊戲}/bg.jpg 再把代號加進 BG；音效：放 games/sfx/{名稱}.mp3 再把名稱加進 SFX，沒有檔案就用合成的聲音。 */
 (function(){
-  var MG = window.MG, root = document.documentElement, layer = null, stack = [], BG = {}, SFX = {};
+  var MG = window.MG, root = document.documentElement, layer = null, stack = [], BG = { sgs: 1, mj: 1, rummi: 1 }, SFX = {};
   function on(id){
     stack.push(id); paint(); return function(){ var i = stack.lastIndexOf(id); if(i >= 0) stack.splice(i, 1); paint(); };
   }
