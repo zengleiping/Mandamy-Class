@@ -7,7 +7,7 @@
   var MG = window.MG, esc = MG.esc, KN = { w: "詞", p: "音", t: "譯", i: "圖" }, SH = ["●", "◆", "▲", "■"], cache = {}, cN = 0;
   function conf(c){ c = c || {}; return { ver: c.ver === "num" ? "num" : "vocab", hand: Number(c.hand) || 11, open: c.open == null ? 30 : Number(c.open), sec: c.sec == null ? 90 : Number(c.sec), min: c.min == null ? 15 : Number(c.min), bots: Number(c.bots) || 2, lv: c.lv || "mid", tables: Number(c.tables) || 0 }; }
   function summary(c){ c = conf(c); return "拉密 Rummi・" + (c.ver === "num" ? "原版 Numbers" : "生詞版 Vocabulary") + "・手牌 " + c.hand + " 張 tiles・" + (c.sec ? "每次 " + c.sec + " 秒 sec" : "不限時 No time limit") + (c.min ? "・最多 " + c.min + " 分鐘 min" : ""); }
-  function prep(cfg){ var c = conf(cfg.rummi); if(c.ver !== "num" && !MG.Table.enough(cfg.words || [], cfg.lang)) c.ver = "num"; return { ver: c.ver, lang: cfg.lang, id: ++cN, words: c.ver === "num" ? [] : MG.withPhon(cfg.words || [], cfg.phon) }; }
+  function prep(cfg){ var c = conf(cfg.rummi); if(c.ver !== "num" && !MG.Table.enough(MG.Stage.noEmoji(cfg.words), cfg.lang)) c.ver = "num"; return { ver: c.ver, lang: cfg.lang, id: ++cN, words: c.ver === "num" ? [] : MG.withPhon(MG.Stage.noEmoji(cfg.words), cfg.phon) }; }
   function norm(s){ return String(s || "").toLowerCase().replace(/\s+/g, ""); }
   function deck(P, sd, n){
     var key = P.id + "|" + sd + "|" + n, d = [], i, c, k; if(cache[key]) return cache[key];

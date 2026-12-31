@@ -15,16 +15,16 @@
   // 角色圖由老師提供：放 games/avalon/{代號}.jpg，再把代號加進 ART；沒有圖的用表情符號
   var ART = { merlin: 1, percival: 1, good: 1, assassin: 1, morgana: 1, mordred: 1, oberon: 1, minion: 1 };
   var R = {
-    merlin:   { s: 1, n: "梅林", e: "Merlin", p: "🧙", d: "你知道誰是壞人。幫助好人，可是不要被刺客發現！", x: "You know who is evil. Help the good side, but don't let the Assassin find you!" },
-    percival: { s: 1, n: "派西維爾", e: "Percival", p: "🛡️", d: "你看得到兩個人：一個是梅林，一個是莫甘娜。保護真的梅林！", x: "You see two people: one is Merlin, one is Morgana. Protect the real Merlin!" },
-    good:     { s: 1, n: "好人", e: "Loyal knight", p: "⚔️", d: "你不知道誰是壞人。聽大家說話，找出壞人！", x: "You don't know who is evil. Listen carefully and find them!" },
-    assassin: { s: 0, n: "刺客", e: "Assassin", p: "🗡️", d: "讓任務失敗。要是好人贏了三次，你可以猜誰是梅林，猜對就贏！", x: "Make quests fail. If the good side wins three, guess who Merlin is to win!" },
-    morgana:  { s: 0, n: "莫甘娜", e: "Morgana", p: "🔮", d: "你假裝是梅林，騙派西維爾。", x: "You pretend to be Merlin to trick Percival." },
-    mordred:  { s: 0, n: "莫德雷德", e: "Mordred", p: "👑", d: "你是壞人，梅林看不到你。", x: "You are evil, and Merlin can't see you." },
-    oberon:   { s: 0, n: "奧伯倫", e: "Oberon", p: "🌫️", d: "你是壞人，可是你和其他壞人互相不認識。", x: "You are evil, but you and the other evil players don't know each other." },
-    minion:   { s: 0, n: "壞人", e: "Minion", p: "😈", d: "假裝是好人，讓任務失敗！", x: "Pretend to be good and make quests fail!" }
+    merlin:   { s: 1, n: "梅林", e: "Merlin", d: "你知道誰是壞人。幫助好人，可是不要被刺客發現！", x: "You know who is evil. Help the good side, but don't let the Assassin find you!" },
+    percival: { s: 1, n: "派西維爾", e: "Percival", d: "你看得到兩個人：一個是梅林，一個是莫甘娜。保護真的梅林！", x: "You see two people: one is Merlin, one is Morgana. Protect the real Merlin!" },
+    good:     { s: 1, n: "好人", e: "Loyal knight", d: "你不知道誰是壞人。聽大家說話，找出壞人！", x: "You don't know who is evil. Listen carefully and find them!" },
+    assassin: { s: 0, n: "刺客", e: "Assassin", d: "讓任務失敗。要是好人贏了三次，你可以猜誰是梅林，猜對就贏！", x: "Make quests fail. If the good side wins three, guess who Merlin is to win!" },
+    morgana:  { s: 0, n: "莫甘娜", e: "Morgana", d: "你假裝是梅林，騙派西維爾。", x: "You pretend to be Merlin to trick Percival." },
+    mordred:  { s: 0, n: "莫德雷德", e: "Mordred", d: "你是壞人，梅林看不到你。", x: "You are evil, and Merlin can't see you." },
+    oberon:   { s: 0, n: "奧伯倫", e: "Oberon", d: "你是壞人，可是你和其他壞人互相不認識。", x: "You are evil, but you and the other evil players don't know each other." },
+    minion:   { s: 0, n: "壞人", e: "Minion", d: "假裝是好人，讓任務失敗！", x: "Pretend to be good and make quests fail!" }
   };
-  function face(id, i){ return ART[id] ? '<img src="avalon/' + id + (id === "good" && i % 2 ? "2" : "") + '.jpg" alt="" draggable="false">' : '<i>' + R[id].p + '</i>'; }
+  function face(id, i){ return ART[id] ? '<img src="avalon/' + id + (id === "good" && i % 2 ? "2" : "") + '.jpg" alt="" draggable="false">' : ''; }
   // 討論用的句子 [詞語, 拼音, 英文]；＿ 是要自己填的地方
   var SAY = {
     1: [["我是好人。", "wǒ shì hǎo rén", "I am good."], ["我覺得＿是壞人。", "wǒ jué de ＿ shì huài rén", "I think ___ is evil."], ["我相信＿。", "wǒ xiāng xìn ＿", "I trust ___."], ["我不相信＿。", "wǒ bù xiāng xìn ＿", "I don't trust ___."], ["你為什麼選＿？", "nǐ wèi shén me xuǎn ＿", "Why did you choose ___?"], ["請選我！", "qǐng xuǎn wǒ", "Please choose me!"], ["我同意。", "wǒ tóng yì", "I agree."], ["我不同意。", "wǒ bù tóng yì", "I disagree."]],
@@ -251,7 +251,7 @@
     return '<div class="av-st">' + t.nm.map(function(x, i){
       var on = (tap ? o.pick : t.tm).indexOf(i) >= 0 && (tap || (t.ph !== "end" && t.ph !== "kill")), v = t.ph === "vres" ? at(t.vt, i) : null, r = at(t.rl, i), tag = tap ? "button" : "div";
       return '<' + tag + (tap ? ' type="button" data-p="' + i + '"' + (o.no && o.no[i] ? " disabled" : "") : "") + ' class="av-p' + (on ? " on" : "") + (i === o.my ? " me" : "") + (v === 1 ? " yes" : v === 0 ? " nay" : "") + (r ? (R[r].s ? " gd" : " ev") : "") + '">' + (i === t.ld && t.ph !== "end" && t.ph !== "kill" ? '<em>' + MG.Stage.ic("crown") + '隊長</em>' : '') + (r && t.ph === "end" ? '<span class="fc">' + face(r, i) + '</span>' : '') + '<b>' + (at(t.bt, i) ? MG.Stage.ic("bot") : "") + esc(x) + '</b>' +
-        '<small>' + (r ? (t.ph === "end" ? R[r].n + " " + R[r].e : "壞人 Evil") : v != null ? (v ? MG.Stage.ic("yes") + "同意 Yes" : MG.Stage.ic("no") + "反對 No") : done && at(t.dn, i) ? "✓ 好了" : on ? MG.Stage.ic("team") + "出任務 On the team" : i === o.my ? "你 You" : "&nbsp;") + '</small></' + tag + '>';
+        '<small>' + (r ? (t.ph === "end" ? R[r].n + " " + R[r].e : "壞人 Evil") : v != null ? (v ? MG.Stage.ic("yes") + "同意 Yes" : MG.Stage.ic("no") + "反對 No") : done && at(t.dn, i) ? "好了" : on ? MG.Stage.ic("team") + "出任務 On the team" : i === o.my ? "你 You" : "&nbsp;") + '</small></' + tag + '>';
     }).join("") + '</div>';
   }
   function log(t){
@@ -265,7 +265,7 @@
   // 換階段的橫幅和音效
   function stageFx(t, lead, on){
     var S = MG.Stage, w; if(t.ph === "qres"){ w = (t.qr[t.qr.length - 1] || {}).w; S.banner(w ? "任務成功" : "任務失敗", w ? "Quest succeeded" : "Quest failed", w ? "" : "bad"); S.fx(w ? "heal" : "dead"); }
-    else if(t.ph === "team" && lead){ S.banner("你是隊長", "You are the leader", "mine"); S.fx("drum"); } else if(t.ph === "quest"){ if(on) S.banner("出任務", "You are on the quest", "mine"); S.fx("drum"); }
+    else if(t.ph === "team" && lead){ S.banner("你是隊長", "You are the leader", "mine"); S.fx("drum"); } else if(t.ph === "quest"){ if(on) S.banner("出任務", "You are on the quest", "mine"); S.fx("war"); }
     else if(t.ph === "kill"){ S.banner("刺客出手", "The Assassin strikes", "bad"); S.fx("thunder"); } else if(t.ph === "end") S.fx("gong"); else if(t.ph === "vres") S.fx(t.ok ? "magic" : "hurt"); else S.fx("card");
   }
   function student(root, api){
@@ -284,7 +284,7 @@
     }
     function sayHtml(){
       if(!C.say || !t || t.ph === "end" || t.ph === "role") return ""; var l = (C.say & 1 ? SAY[1] : []).concat(C.say & 2 ? SAY[2] : []), ph = api.cfg.phon || "zy";
-      return '<details class="av-say" data-k="say"' + (sayOpen === null ? (t.ph === "team" || t.ph === "kill" ? " open" : "") : sayOpen ? " open" : "") + '><summary>💬 可以這樣說 You can say…</summary><div>' + l.map(function(x, i){
+      return '<details class="av-say" data-k="say"' + (sayOpen === null ? (t.ph === "team" || t.ph === "kill" ? " open" : "") : sayOpen ? " open" : "") + '><summary>可以這樣說 You can say…</summary><div>' + l.map(function(x, i){
         var py = x[1].split("＿").map(function(s){ s = s.trim(); var z = s ? MG.zyFromPy(s) : ""; z = z.split(" ").map(function(y){ return "<s>" + y + "</s>"; }).join(" "); return !s ? "" : ph === "py" ? s : ph === "both" ? z + "　" + s : z; }).join(" ＿＿ ");
         return '<button type="button" data-say="' + i + '"><b>' + x[0].replace(/＿/g, "＿＿") + '</b><i>' + py + '</i><small>' + x[2] + '</small></button>'; }).join("") + '</div></details>';
     }
@@ -309,9 +309,9 @@
         if(me.r === "assassin"){ var no = {}; t.nm.forEach(function(_, i){ if(at(t.rl, i)) no[i] = 1; }); r = ask("你是刺客！誰是梅林？", "You are the Assassin! Who is Merlin?") + ring(t, { my: my, pick: pick, no: no }) + '<button type="button" class="mg-btn big danger av-w" data-a="kill"' + (pick.length === 1 && !d ? "" : " disabled") + '>就是這個人！ This is Merlin!</button>'; }
         else r = ask(good() ? "不要讓刺客知道誰是梅林！" : "跟刺客一起討論！", good() ? "Don't let the Assassin find Merlin!" : "Help the Assassin decide!") + ring(t, { my: my });
       } else if(t.ph === "end"){
-        var w = (good() ? "good" : "evil") === t.win; r = '<div class="av-fin ' + (w ? "win" : "") + '">' + (w ? "🎉 你贏了！ You win!" : "這次輸了，下次加油！ You lost. Try again next time!") + '</div>' + ring(t, { my: my });
+        var w = (good() ? "good" : "evil") === t.win; r = '<div class="av-fin ' + (w ? "win" : "") + '">' + (w ? "你贏了！ You win!" : "這次輸了，下次加油！ You lost. Try again next time!") + '</div>' + ring(t, { my: my });
       } else r = ring(t, { my: my });
-      h = '<div class="av-top">' + (t.tb > 1 ? '<b>第 ' + t.id.slice(1) + ' 桌 Table ' + t.id.slice(1) + '</b>' : '<span></span>') + '<span class="cd" id="av-cd"></span></div>' + track(t) + '<div class="av-msg">' + msg(t) + '</div>' + r + (t.ph === "end" ? '' : '<button type="button" class="av-peek" data-hold="1">👁 按住看身分 Hold to see your role</button>') + sayHtml() + log(t);
+      h = '<div class="av-top">' + (t.tb > 1 ? '<b>第 ' + t.id.slice(1) + ' 桌 Table ' + t.id.slice(1) + '</b>' : '<span></span>') + '<span class="cd" id="av-cd"></span></div>' + track(t) + '<div class="av-msg">' + msg(t) + '</div>' + r + (t.ph === "end" ? '' : '<button type="button" class="av-peek" data-hold="1">按住看身分 Hold to see your role</button>') + sayHtml() + log(t);
       var op = el.querySelector('[data-k^="log"][open]'); el.innerHTML = h; if(op){ var l = el.querySelector('[data-k^="log"]'); if(l) l.open = true; }
       clock();
     }
