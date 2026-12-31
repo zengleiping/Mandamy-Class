@@ -67,7 +67,7 @@
       (o.onQuit ? '<button class="mg-btn sm od-quit">結束 Quit</button>' : '') + '</div>' +
       '<div class="qz-bar"><i></i></div>' +
       '<div class="od-stage"><div class="od-banner"></div>' +
-      '<div class="od-top"><button class="mg-btn big primary od-play">🔊 聽 Listen</button><span class="od-plays note"></span><span class="od-wave"><i></i><i></i><i></i><i></i><i></i></span></div>' +
+      '<div class="od-top"><button class="mg-btn big primary od-play"><img class="bt-ic" src="../icons/act-sound.png" alt="">聽 Listen</button><span class="od-plays note"></span><span class="od-wave"><i></i><i></i><i></i><i></i><i></i></span></div>' +
       '<div class="od-slots"></div><div class="od-bank"></div>' +
       '<div class="od-ctl"><button class="mg-btn od-reset">重排 Reset</button><button class="mg-btn big primary od-submit">確定 Submit</button></div>' +
       '<div class="od-msg"></div><div class="od-ans"></div></div></div>';

@@ -42,11 +42,11 @@
     G.cfg.lessons = L;
   }
 
-  // ---------- 自己輸入的生詞：當作一課「✏️ 自己輸入的生詞」放進出題範圍，跟其他課次一樣勾選、設定抽幾成 ----------
+  // ---------- 自己輸入的生詞：當作一課「自己輸入的生詞」放進出題範圍，跟其他課次一樣勾選、設定抽幾成 ----------
   function syncCustom(){
     G.ctx.lessons = G.ctx.lessons.filter(function(l){ return l.key !== "_custom"; });
     var cu = (G.cfg.custom || []).filter(function(x){ return x && x.w; });
-    if(cu.length) G.ctx.lessons.push({ key: "_custom", title: "✏️ 自己輸入的生詞", short: "自訂", words: cu.map(function(x, i){ return { id: "c" + i, w: x.w, p: x.p || "", zy: "", tr: Object.assign({}, x.tr || {}), e: x.e || "", pic: "" }; }) });
+    if(cu.length) G.ctx.lessons.push({ key: "_custom", title: "自己輸入的生詞", short: "自訂", words: cu.map(function(x, i){ return { id: "c" + i, w: x.w, p: x.p || "", zy: "", tr: Object.assign({}, x.tr || {}), e: x.e || "", pic: "" }; }) });
   }
   function autoPy(w){ try{ return window.pinyinPro ? window.pinyinPro.pinyin(w) : ""; }catch(e){ return ""; } }
   // 貼上的文字拆成詞語：一行一個，詞語後面可以接空格／逗號再寫翻譯（例如「冬天 winter」）
@@ -61,7 +61,7 @@
   }
   function customEditor(){
     var lang = G.cfg.lang, rows = (G.cfg.custom || []).map(function(x){ return { w: x.w, p: x.p || "", tr: Object.assign({}, x.tr || {}), e: x.e || "" }; });
-    var d = MG.dialog('<h3>自己輸入生詞</h3><p class="note">不一定要用教材的生詞：想考哪些詞，就自己打。存好以後，它會變成出題範圍裡的一課「✏️ 自己輸入的生詞」，跟其他課一樣勾選、設定抽幾成；配對和 Blast 都可以用。</p>' +
+    var d = MG.dialog('<h3>自己輸入生詞</h3><p class="note">不一定要用教材的生詞：想考哪些詞，就自己打。存好以後，它會變成出題範圍裡的一課「自己輸入的生詞」，跟其他課一樣勾選、設定抽幾成；配對和 Blast 都可以用。</p>' +
       '<label class="note">快速貼上（一行一個詞語，詞語後面可以接空格或逗號再寫翻譯）</label><textarea id="cu-paste" class="mg-in" rows="4" placeholder="例如：&#10;冬天 winter&#10;圍巾，scarf&#10;火鍋"></textarea>' +
       '<div class="mg-row" style="margin:6px 0;"><button type="button" class="mg-btn sm" id="cu-add">加入下面的表格</button><button type="button" class="mg-btn sm" id="cu-row">＋ 加一列</button><span class="note">拼音會自動補（可以修改，數字標調也可以，例如 ni3 hao3）</span></div>' +
       '<div class="tr-wrap"><table class="tr-table"><thead><tr><th>詞語</th><th>拼音</th><th>' + MG.esc(MG.langShort(lang)) + '</th><th>圖片（Emoji）</th><th></th></tr></thead><tbody id="cu-body"></tbody></table></div>' +
@@ -110,13 +110,13 @@
 
   // ---------- 老師：設定頁 ----------
   var SETUP_GAMES = [
-    { id: "quiz", e: "🎯", t: "快問快答", d: "一題一題四選一，越快分數越高" },
+    { id: "quiz", img: "../icons/act-quiz.png", t: "快問快答", d: "一題一題四選一，越快分數越高" },
     { id: "blast", img: "../icons/act-blast.png", t: "Blast", d: "答案從畫面掉下來，點對的那個" },
-    { id: "whack", e: "🔨", t: "打貓咪", d: "地洞冒出舉著答案的貓或地鼠，打對的那隻" },
+    { id: "whack", img: "../icons/act-whack.png", t: "打貓咪", d: "地洞冒出舉著答案的貓或地鼠，打對的那隻" },
     { id: "match", img: "../icons/act-match.png", t: "配對", d: "詞語和讀音、翻譯或圖片配成一對" },
-    { id: "order", e: "👂", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，每輪多一個詞" },
-    { id: "cards", e: "🃏", t: "翻卡選題", d: "輪流選一張蓋著的卡，翻開生詞答題，幫小組得分" },
-    { id: "find", e: "🔍", t: "找東西", d: "操控的人看不到目標，照同學說的上下左右前後走" },
+    { id: "order", img: "../icons/act-listenorder.png", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，每輪多一個詞" },
+    { id: "cards", img: "../icons/act-cards.png", t: "翻卡選題", d: "輪流選一張蓋著的卡，翻開生詞答題，幫小組得分" },
+    { id: "find", img: "../icons/act-find.png", t: "找東西", d: "操控的人看不到目標，照同學說的上下左右前後走" },
     { id: "joker", img: "joker/menu.png", t: "小丑牌對戰", d: "湊牌型過關、賺金幣買小丑；可以一個人玩，或跟同學、別組比" },
     { id: "avalon", img: "avalon/menu.jpg", t: "阿瓦隆", d: "每人一個祕密身分，討論、投票，找出誰是壞人；練口說" }
   ].concat(Object.keys(MG.TG).map(function(k){ return Object.assign({ id: k }, MG.TG[k].info); }));
@@ -224,7 +224,7 @@
       (MG.noWords(c) ? '' : '<details class="mg-panel mg-fold" data-ui="scope"' + open("scope", !sum) + '><summary><h3>出題範圍</h3><span class="mg-sumtx">' + (sum ? used.join("、") + '　<b>共 ' + sum + ' 個生詞</b>' : '<b>還沒選，請勾選課次</b>') + '</span><span class="mg-chg">' + (sum ? '改課次' : '選課次') + '</span></summary>' +
       (rows ? '<div class="sc-list"><div class="sc-row head"><span></span><span>課次</span><span class="n">生詞</span><span>抽幾成</span><span></span></div>' + rows + '</div>' : '<p class="note">教材裡還沒有生詞。這個遊戲要用生詞玩，可以按下面的「自己輸入生詞」，貼上想練習的詞語就能開始。</p>') +
       (hasSupp ? '<label class="mg-row" style="margin-top:10px;cursor:pointer;"><input type="checkbox" data-supp="1"' + (c.supp ? ' checked' : '') + '><b>加入補充生詞</b></label>' : '') +
-      '<div class="mg-row" style="margin-top:10px;"><button class="mg-btn sm" id="sc-custom" title="不用教材的生詞，自己輸入想考的詞語">✏️ 自己輸入生詞</button><button class="mg-btn sm ghost" id="sc-clear">全部不勾</button></div>' +
+      '<div class="mg-row" style="margin-top:10px;"><button class="mg-btn sm" id="sc-custom" title="不用教材的生詞，自己輸入想考的詞語"><img class="bt-ic" src="../icons/act-pencil.png" alt="">自己輸入生詞</button><button class="mg-btn sm ghost" id="sc-clear">全部不勾</button></div>' +
       '<div class="mg-row" style="margin-top:10px;"><span class="note">複習用：從</span><select class="mg-sel" id="sc-rec" style="max-width:260px;">' + recOpts + '</select><span class="note">往前五課，越舊抽越少（100%、80%…20%）</span><button class="mg-btn sm" id="sc-preset">套用</button></div>' +
       '<div class="mg-opt" style="margin-top:12px;"><label>一局最多</label><div>' + seg("cap", c.cap, [[10, "10 個"], [20, "20 個"], [30, "30 個"], [50, "50 個"], [0, "不限"]]) + '</div><label>怎麼抽</label><div>' + seg("sample", c.sample, [["fixed", "照課本順序"], ["random", "隨機（每次不一樣）"]]) + '</div></div></details>') +
       '<div class="mg-panel"><h3>設定</h3>' + gameOpts +
