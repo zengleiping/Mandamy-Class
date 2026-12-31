@@ -118,7 +118,7 @@
     { id: "cards", e: "🃏", t: "翻卡選題", d: "輪流選一張蓋著的卡，翻開生詞答題，幫小組得分" },
     { id: "find", e: "🔍", t: "找東西", d: "操控的人看不到目標，照同學說的上下左右前後走" },
     { id: "joker", img: "joker/menu.png", t: "小丑牌對戰", d: "湊牌型過關、賺金幣買小丑；可以一個人玩，或跟同學、別組比" },
-    { id: "avalon", e: "🏰", t: "阿瓦隆", d: "每人一個祕密身分，討論、投票，找出誰是壞人；練口說" }
+    { id: "avalon", img: "avalon/menu.jpg", t: "阿瓦隆", d: "每人一個祕密身分，討論、投票，找出誰是壞人；練口說" }
   ].concat(Object.keys(MG.TG).map(function(k){ return Object.assign({ id: k }, MG.TG[k].info); }));
   function viewSetup(){
     var c = G.cfg, ctx = G.ctx, m = c.match, b = c.blast, qz = c.quiz, od = c.order;

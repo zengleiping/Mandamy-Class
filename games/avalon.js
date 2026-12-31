@@ -230,7 +230,7 @@
   function at(o, i){ return o ? o[i] : undefined; }   // 資料庫會把 {0:…,1:…} 變成陣列，兩種都能讀
   function nm(t, i){ return '<b>' + esc(t.nm[i] || "") + '</b>'; }
   function track(t){
-    return '<div class="av-tr">' + SIZE[t.n].map(function(k, q){ var r = t.qr[q]; return '<div class="q' + (r ? (r.w ? " ok" : " no") : q === t.q && t.ph !== "end" ? " cur" : "") + '"><i>' + (r ? (r.w ? "✓" : "✗") : k) + '</i><small>' + (r ? (r.f ? r.f + " 張失敗 fail" : "成功 Success") : k + " 人" + (need(t.n, q) > 1 ? "・要 2 張失敗" : "")) + '</small></div>'; }).join("") + '</div>' +
+    return '<div class="av-tr">' + SIZE[t.n].map(function(k, q){ var r = t.qr[q]; return '<div class="q' + (r ? (r.w ? " ok" : " no") : q === t.q && t.ph !== "end" ? " cur" : "") + '"><i>' + (r ? "" : k) + '</i><small>' + (r ? (r.f ? r.f + " 張失敗 fail" : "成功 Success") : k + " 人" + (need(t.n, q) > 1 ? "・要 2 張失敗" : "")) + '</small></div>'; }).join("") + '</div>' +
       (t.rj && t.ph !== "end" ? '<div class="av-rj">連續 ' + t.rj + ' 次沒通過，5 次壞人就贏了 ' + t.rj + '/5 teams rejected</div>' : '');
   }
   function msg(t){
@@ -250,8 +250,8 @@
     var tap = !!o.pick, done = t.ph === "role" || t.ph === "vote" || t.ph === "quest";
     return '<div class="av-st">' + t.nm.map(function(x, i){
       var on = (tap ? o.pick : t.tm).indexOf(i) >= 0 && (tap || (t.ph !== "end" && t.ph !== "kill")), v = t.ph === "vres" ? at(t.vt, i) : null, r = at(t.rl, i), tag = tap ? "button" : "div";
-      return '<' + tag + (tap ? ' type="button" data-p="' + i + '"' + (o.no && o.no[i] ? " disabled" : "") : "") + ' class="av-p' + (on ? " on" : "") + (i === o.my ? " me" : "") + (v === 1 ? " yes" : v === 0 ? " nay" : "") + (r ? (R[r].s ? " gd" : " ev") : "") + '">' + (i === t.ld && t.ph !== "end" && t.ph !== "kill" ? '<em>👑 隊長</em>' : '') + (r && t.ph === "end" ? '<span class="fc">' + face(r, i) + '</span>' : '') + '<b>' + (at(t.bt, i) ? "🤖 " : "") + esc(x) + '</b>' +
-        '<small>' + (r ? (t.ph === "end" ? R[r].n + " " + R[r].e : "壞人 Evil") : v != null ? (v ? "同意 Yes" : "反對 No") : done && at(t.dn, i) ? "✓ 好了" : on ? "出任務 On the team" : i === o.my ? "你 You" : "&nbsp;") + '</small></' + tag + '>';
+      return '<' + tag + (tap ? ' type="button" data-p="' + i + '"' + (o.no && o.no[i] ? " disabled" : "") : "") + ' class="av-p' + (on ? " on" : "") + (i === o.my ? " me" : "") + (v === 1 ? " yes" : v === 0 ? " nay" : "") + (r ? (R[r].s ? " gd" : " ev") : "") + '">' + (i === t.ld && t.ph !== "end" && t.ph !== "kill" ? '<em>' + MG.Stage.ic("crown") + '隊長</em>' : '') + (r && t.ph === "end" ? '<span class="fc">' + face(r, i) + '</span>' : '') + '<b>' + (at(t.bt, i) ? MG.Stage.ic("bot") : "") + esc(x) + '</b>' +
+        '<small>' + (r ? (t.ph === "end" ? R[r].n + " " + R[r].e : "壞人 Evil") : v != null ? (v ? MG.Stage.ic("yes") + "同意 Yes" : MG.Stage.ic("no") + "反對 No") : done && at(t.dn, i) ? "✓ 好了" : on ? MG.Stage.ic("team") + "出任務 On the team" : i === o.my ? "你 You" : "&nbsp;") + '</small></' + tag + '>';
     }).join("") + '</div>';
   }
   function log(t){
@@ -294,7 +294,7 @@
       var my = me.p, d = did(), h = "", n = SIZE[t.n][t.q], lead = t.ld === my, on = t.tm.indexOf(my) >= 0, r = "";
       if(pc !== t.pc){ if(pc >= 0) stageFx(t, lead, on); pc = t.pc; pick = t.ph === "team" && lead && d && Array.isArray(d.v) ? d.v.slice() : []; sayOpen = null; }
       if(t.ph === "role"){
-        el.innerHTML = '<div class="av-top"><span></span><span class="cd" id="av-cd"></span></div>' + msg(t) + '<p class="note av-ct">不要給別人看你的螢幕！ Don\'t show your screen to anyone!</p>' + (saw || d ? '' : '<div class="av-big" data-hold="1">👆<b>按住這裡看身分</b><span>Press and hold to see your role</span></div>') +
+        el.innerHTML = '<div class="av-top"><span></span><span class="cd" id="av-cd"></span></div>' + msg(t) + '<p class="note av-ct">不要給別人看你的螢幕！ Don\'t show your screen to anyone!</p>' + (saw || d ? '' : '<div class="av-big" data-hold="1"><b>按住這裡看身分</b><span>Press and hold to see your role</span></div>') +
           (saw || d ? '<div class="av-big sm" data-hold="1"><b>按住再看一次</b><span>Hold to look again</span></div>' : '') + '<button type="button" class="mg-btn big primary av-w" data-a="ok"' + (d || !saw ? " disabled" : "") + '>' + (d ? "等大家看完… Waiting for everyone…" : "我記住了 Got it") + '</button>' + ring(t, { my: my });
         clock(); return;
       }
@@ -302,9 +302,9 @@
         if(lead) r = ask("你是隊長！選 " + n + " 個人", "You are the leader! Choose " + n + " people. You can choose yourself.") + ring(t, { my: my, pick: pick }) + '<button type="button" class="mg-btn big primary av-w" data-a="go"' + (pick.length === n && !(d && d.k === "go") ? "" : " disabled") + '>' + (d && d.k === "go" ? "送出了… Sent…" : "決定了，開始投票 Start the vote（" + pick.length + "/" + n + "）") + '</button>';
         else r = ask(t.tm.length ? "隊長正在選：" + t.tm.map(function(i){ return esc(t.nm[i]); }).join("、") : "跟隊長說你的想法！", t.tm.length ? "The leader is choosing — say what you think!" : "Tell the leader what you think!") + ring(t, { my: my });
       } else if(t.ph === "vote"){
-        r = ring(t, { my: my }) + '<div class="av-2"><button type="button" class="yes' + (d && d.v ? " on" : "") + '" data-a="yes">👍<b>同意</b><span>Yes</span></button><button type="button" class="nay' + (d && !d.v ? " on" : "") + '" data-a="nay">👎<b>反對</b><span>No</span></button></div>' + (d ? '<p class="note av-ct">投好了，等大家… 還可以改 You can still change your vote</p>' : '');
+        r = ring(t, { my: my }) + '<div class="av-2"><button type="button" class="yes' + (d && d.v ? " on" : "") + '" data-a="yes">' + MG.Stage.ic("yes") + '<b>同意</b><span>Yes</span></button><button type="button" class="nay' + (d && !d.v ? " on" : "") + '" data-a="nay">' + MG.Stage.ic("no") + '<b>反對</b><span>No</span></button></div>' + (d ? '<p class="note av-ct">投好了，等大家… 還可以改 You can still change your vote</p>' : '');
       } else if(t.ph === "quest"){
-        r = on ? ask("你在任務裡！偷偷選一張", "You're on the quest! Choose a card in secret.") + '<div class="av-2"><button type="button" class="yes' + (d && d.v ? " on" : "") + '" data-a="suc">✓<b>成功</b><span>Success</span></button><button type="button" class="nay' + (d && !d.v ? " on" : "") + '" data-a="fail">✗<b>失敗</b><span>Fail</span></button></div>' + '<p class="note av-ct">' + (d ? "選好了，等其他人… Waiting for the others…" : "好人只能選「成功」 Good players can only choose Success") + '</p>' : ring(t, { my: my }) + '<p class="note av-ct">等他們完成任務… Waiting for the team…</p>';
+        r = on ? ask("你在任務裡！偷偷選一張", "You're on the quest! Choose a card in secret.") + '<div class="av-2"><button type="button" class="yes' + (d && d.v ? " on" : "") + '" data-a="suc">' + MG.Stage.ic("success") + '<b>成功</b><span>Success</span></button><button type="button" class="nay' + (d && !d.v ? " on" : "") + '" data-a="fail">' + MG.Stage.ic("fail") + '<b>失敗</b><span>Fail</span></button></div>' + '<p class="note av-ct">' + (d ? "選好了，等其他人… Waiting for the others…" : "好人只能選「成功」 Good players can only choose Success") + '</p>' : ring(t, { my: my }) + '<p class="note av-ct">等他們完成任務… Waiting for the team…</p>';
       } else if(t.ph === "kill"){
         if(me.r === "assassin"){ var no = {}; t.nm.forEach(function(_, i){ if(at(t.rl, i)) no[i] = 1; }); r = ask("你是刺客！誰是梅林？", "You are the Assassin! Who is Merlin?") + ring(t, { my: my, pick: pick, no: no }) + '<button type="button" class="mg-btn big danger av-w" data-a="kill"' + (pick.length === 1 && !d ? "" : " disabled") + '>就是這個人！ This is Merlin!</button>'; }
         else r = ask(good() ? "不要讓刺客知道誰是梅林！" : "跟刺客一起討論！", good() ? "Don't let the Assassin find Merlin!" : "Help the Assassin decide!") + ring(t, { my: my });

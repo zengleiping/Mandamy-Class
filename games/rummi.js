@@ -131,7 +131,7 @@
       '<li>你可以拆開桌上的牌，重新組合。最後每一組都要對。<br><small>You can take sets on the table apart and rearrange them. Every set must be valid at the end.</small></li><li>小丑可以代替任何牌。<br><small>A joker can be any tile.</small></li><li>不能出牌就抽一張。先出完的人贏！<br><small>Can\'t play? Draw a tile. The first to use all tiles wins!</small></li></ul><div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>');
   }
   MG.TG.rummi = {
-    id: "rummi", title: "拉密 Rummi", need: 6, info: { e: "🀱", t: "拉密", d: "湊牌組、重新組合桌上的牌，先出完的贏；有生詞版和原版" }, defaults: { ver: "vocab", hand: 11, open: 30, sec: 90, min: 15, bots: 2, lv: "mid", tables: 0, music: "relax" }, words: function(c){ return conf(c).ver !== "num"; },
+    id: "rummi", title: "拉密 Rummi", need: 6, info: { e: "🀱", img: "rummi/menu.jpg", t: "拉密", d: "湊牌組、重新組合桌上的牌，先出完的贏；有生詞版和原版" }, defaults: { ver: "vocab", hand: 11, open: 30, sec: 90, min: 15, bots: 2, lv: "mid", tables: 0, music: "relax" }, words: function(c){ return conf(c).ver !== "num"; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>版本</label><div>' + seg("rummi.ver", c.ver, [["vocab", "生詞版"], ["num", "原版（數字）"]]) + '<div class="note" style="margin-top:4px;">' + (c.ver === "num" ? '1～13、四種顏色。同數字不同顏色，或同顏色連號，3 張以上一組。' : '每個生詞有詞語、讀音、翻譯、圖片牌，同一個生詞 2～4 張一組。出題範圍最好有 8 個以上的詞。') + '</div></div>' +
         '<label>手牌</label>' + seg("rummi.hand", c.hand, [[8, "8 張（快）"], [11, "11 張"], [14, "14 張（標準）"]]) + (c.ver === "num" ? '<label>第一次出牌</label>' + seg("rummi.open", c.open, [[30, "要滿 30 分（標準）"], [15, "15 分"], [0, "不限"]]) : '') +
