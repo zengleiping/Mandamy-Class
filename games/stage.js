@@ -64,5 +64,9 @@
     if(down) n.al.forEach(function(a, j){ if(!a && S.al[j]) banner((t.nm[j] || "").replace(/[<>&]/g, "") + " 倒下", "Defeated", "bad"); });
     if(hand && n.h && S.h){ var nw = 0; Array.prototype.forEach.call(hand.querySelectorAll("[data-c]"), function(x){ if(S.h.indexOf(x.getAttribute("data-c")) < 0){ x.style.animationDelay = x.style.webkitAnimationDelay = nw++ * 70 + "ms"; x.classList.add("gm-deal"); } }); if(nw) fx("deal"); }
   }
-  MG.Stage = { on: on, fly: fly, hit: hit, heal: heal, banner: banner, pop: pop, fan: fan, fx: fx, sgs: sgs, BG: BG, SFX: SFX };
+  // 老師做的小圖示：games/ui/{代號}.png
+  function ic(n){ return '<img class="ic ic-' + n + '" src="ui/' + n + '.png" alt="" draggable="false">'; }
+  // 身分徽章：主公、忠臣、反賊、內奸有圖；兩隊對戰用顏色
+  function role(r, R, en){ var k = { Z: "lord", C: "loyal", F: "rebel", N: "spy" }[r]; return r ? '<span class="sg-r' + (k ? " ro" : "") + '" style="background:' + R[r].c + '">' + (k ? ic(k) : "") + R[r].n + '<u> ' + en + '</u></span>' : '<span class="sg-r un" title="？">' + ic("unknown") + '</span>'; }
+  MG.Stage = { ic: ic, role: role, on: on, fly: fly, hit: hit, heal: heal, banner: banner, pop: pop, fan: fan, fx: fx, sgs: sgs, BG: BG, SFX: SFX };
 })();

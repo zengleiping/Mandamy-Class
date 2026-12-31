@@ -186,10 +186,10 @@
   // ---------- 畫面 ----------
   function pic(id, e, cls){ return ART[id] ? '<img class="' + (cls || "") + '" src="' + ART[id] + '" alt="" draggable="false">' : '<span class="em ' + (cls || "") + '">' + e + '</span>'; }
   function card(c, attr, cls){ var x = DECK[c], k = K[x.k]; return '<button type="button" class="sg-c ' + (x.r ? "r" : "b") + (k.q ? " q" : "") + ' ' + (cls || "") + '" ' + (attr || 'tabindex="-1"') + '><i>' + (x.r ? "♥" : "♠") + '</i>' + pic(x.k, k.e) + '<b class="n' + k.n.length + '">' + k.n + '</b><small>' + k.en + '</small></button>'; }
-  function badge(r){ return r ? '<span class="sg-r" style="background:' + R[r].c + '">' + R[r].n + '<u> ' + R[r].en.split(" ")[0] + '</u></span>' : '<span class="sg-r un">？</span>'; }
+  function badge(r){ return MG.Stage.role(r, R, r ? R[r].en.split(" ")[0] : ""); }
   function seat(t, i, my, cls){
     var h = H[t.hr[i]], hp = t.hp[i] || 0, mx = t.mx[i] || 0, hs = ""; for(var k = 0; k < mx; k++) hs += '<i class="' + (k < hp ? "on" : "") + '">♥</i>'; var wait = t.w.indexOf(i) >= 0;
-    return '<button type="button" class="sg-p' + (t.al[i] ? "" : " dead") + (wait ? " on" : "") + (i === t.cur && t.ph !== "pick" ? " cur" : "") + (i === my ? " me" : "") + ' ' + (cls || "") + '" data-seat="' + i + '"><span class="pt">' + (h ? pic(t.hr[i], h.e) : '<span class="em">❔</span>') + '</span><span class="nm">' + (t.bt[i] ? "🤖 " : t.aw[i] ? "💤 " : "") + esc(t.nm[i]) + '</span><span class="hn">' + (h ? h.n + ' ' + h.en : "選武將中 Choosing") + '</span>' + badge(i === my && t.myr ? t.myr : t.rl[i]) + '<span class="hp">' + hs + '</span><span class="ct">🂠 ' + (t.hn[i] || 0) + ["w", "a"].map(function(q){ return t.eq[i] && t.eq[i][q] != null ? ' <em>' + pic("", K[DECK[t.eq[i][q]].k].e) + K[DECK[t.eq[i][q]].k].n + '</em>' : ''; }).join("") + (t.le[i] >= 0 ? ' <em class="lz">🛋️ 樂</em>' : '') + '</span>' + (t.al[i] ? '' : '<span class="x">倒下 Out</span>') + '</button>';
+    return '<button type="button" class="sg-p' + (t.al[i] ? "" : " dead") + (wait ? " on" : "") + (i === t.cur && t.ph !== "pick" ? " cur" : "") + (i === my ? " me" : "") + ' ' + (cls || "") + '" data-seat="' + i + '"><span class="pt">' + (h ? pic(t.hr[i], h.e) : MG.Stage.ic("unknown")) + '</span><span class="nm">' + (t.bt[i] ? MG.Stage.ic("bot") : t.aw[i] ? MG.Stage.ic("sleep") : "") + esc(t.nm[i]) + '</span><span class="hn">' + (h ? h.n + ' ' + h.en : "選武將中 Choosing") + '</span>' + badge(i === my && t.myr ? t.myr : t.rl[i]) + '<span class="hp">' + hs + '</span><span class="ct">' + MG.Stage.ic("cards") + (t.hn[i] || 0) + ["w", "a"].map(function(q){ return t.eq[i] && t.eq[i][q] != null ? ' <em>' + pic(DECK[t.eq[i][q]].k, K[DECK[t.eq[i][q]].k].e) + K[DECK[t.eq[i][q]].k].n + '</em>' : ''; }).join("") + (t.le[i] >= 0 ? ' <em class="lz">' + pic("le", "") + '樂</em>' : '') + '</span>' + (t.al[i] ? '' : '<span class="x">倒下 Out</span>') + '</button>';
   }
   function line(t, l){
     var A = '<b>' + esc(t.nm[l.a]) + '</b>', B = l.b >= 0 ? '<b>' + esc(t.nm[l.b]) + '</b>' : "", k = l.k ? K[l.k] : l.c != null && DECK[l.c] ? K[DECK[l.c].k] : null, h = H[t.hr[l.a]] || {};
@@ -199,7 +199,7 @@
   }
   function mid(t, big){
     var l = t.lg, c = null, n = big ? 6 : 4; for(var i = l.length - 1; i >= 0 && l[i].t !== "turn"; i--) if(l[i].t === "use" || l[i].t === "resp"){ c = l[i]; break; }
-    return '<div class="sg-m">' + (t.stop ? '<div class="sg-f">⚔️ 決戰！每個人回合開始扣 1 血 Final battle: lose 1 HP at the start of your turn</div>' : '') + '<div class="sg-mc">' + (c ? card(c.c, "", "big") : '<div class="sg-dk">🂠<small>' + t.pile + '</small></div>') + '</div><ul>' + l.slice(-n).map(function(x, q, a){ return '<li class="' + (q === a.length - 1 ? "new " : "") + x.t + '">' + line(t, x) + '</li>'; }).join("") + '</ul></div>';
+    return '<div class="sg-m">' + (t.stop ? '<div class="sg-f">⚔️ 決戰！每個人回合開始扣 1 血 Final battle: lose 1 HP at the start of your turn</div>' : '') + '<div class="sg-mc">' + (c ? card(c.c, "", "big") : '<div class="sg-dk"><small>' + t.pile + '</small></div>') + '</div><ul>' + l.slice(-n).map(function(x, q, a){ return '<li class="' + (q === a.length - 1 ? "new " : "") + x.t + '">' + line(t, x) + '</li>'; }).join("") + '</ul></div>';
   }
   function waitText(t, my){
     var a = t.ask, me = t.w.indexOf(my) >= 0, S = a && a.src >= 0 ? '<b>' + esc(t.nm[a.src]) + '</b>' : ""; if(t.ph === "pick") return me ? '選一個武將 Choose your hero' : '等其他人選武將… Waiting for others…';
@@ -247,7 +247,7 @@
   }
   function host(P, C, t){ return t.ph === "pick" ? MG.Table.seatsHtml(t, -1, function(i){ return t.hr[i] ? H[t.hr[i]].n : "選武將中 Choosing"; }) : '<div class="sg-tb host n' + t.n + '">' + t.nm.map(function(_, i){ return seat(t, i, -1); }).join("") + '</div>' + mid(t, true) + (t.res ? '' : '<div class="sg-msg">' + waitText(t, -1) + '</div>'); }
   MG.TG.sgs = {
-    id: "sgs", title: "三國殺 Three Kingdoms", need: 0, info: { e: "⚔️", t: "三國殺", d: "選武將出牌對戰，猜誰是主公的敵人；有桌遊原版和簡化版" }, defaults: { ver: "std", mode: "role", size: 5, quiz: true, sec: 60, min: 15, lv: "mid", music: "adventure" }, words: words, away: 3,
+    id: "sgs", title: "三國殺 Three Kingdoms", need: 0, info: { e: "⚔️", img: "sgs/menu.jpg", t: "三國殺", d: "選武將出牌對戰，猜誰是主公的敵人；有桌遊原版和簡化版" }, defaults: { ver: "std", mode: "role", size: 5, quiz: true, sec: 60, min: 15, lv: "mid", music: "adventure" }, words: words, away: 3,
     size: function(C){ return { min: C.mode === "team" ? 2 : 3, max: C.size, fill: 4, even: C.mode === "team" }; },
     setup: function(c, seg){ c = conf(c);
       var ver = '<div class="mg-opt"><label>版本</label><div>' + seg("sgs.ver", c.ver, [["std", "原版（桌遊標準版）"], ["easy", "簡化版（課堂用）"]]) + '<div class="note" style="margin-top:4px;">' + (c.ver === "std" ? '照桌遊標準版的規則：108 張牌、25 位武將，有距離、無懈可擊、判定。規則比較多，適合玩過或有時間慢慢玩的班。' : '沒有距離和無懈可擊，每位武將一個技能，可以加生詞題。第一次玩適合從這個開始。') + '</div></div>';

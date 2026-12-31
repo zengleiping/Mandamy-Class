@@ -96,11 +96,11 @@
   function left(t, n){ return t.end ? String(Math.max(0, Math.ceil((t.end - n) / 1000))) : ""; }
   function result(t, my){
     var l = t.nm.map(function(x, i){ return { i: i, n: x, s: t.res[i].s, j: t.res[i].j }; }).sort(function(a, b){ return b.s - a.s; }), top = l[0].s;
-    return '<div class="tg-res">' + l.map(function(x){ return '<div class="' + (x.i === my ? "me" : "") + '"><i>' + (x.s === top ? "🏆" : "") + '</i><b>' + (t.bt[x.i] ? "🤖 " : "") + esc(x.n) + '</b><span>' + esc(x.j) + '</span><u>' + x.s + '</u></div>'; }).join("") + '</div>';
+    return '<div class="tg-res">' + l.map(function(x){ return '<div class="' + (x.i === my ? "me" : "") + '"><i>' + (x.s === top ? '<img class="ic" src="joker/trophy.png" alt="🏆">' : "") + '</i><b>' + (t.bt[x.i] ? MG.Stage.ic("bot") : "") + esc(x.n) + '</b><span>' + esc(x.j) + '</span><u>' + x.s + '</u></div>'; }).join("") + '</div>';
   }
   // 一桌的人：誰在動作、剩幾張（sub(i) 給每個遊戲自己填）
   function seatsHtml(t, my, sub, cls){
-    return '<div class="tg-st">' + t.nm.map(function(x, i){ return '<div class="tg-p' + (t.w.indexOf(i) >= 0 ? " on" : "") + (i === my ? " me" : "") + (cls ? " " + (cls(i) || "") : "") + '" data-seat="' + i + '"><b>' + (t.bt[i] ? "🤖 " : t.aw[i] ? "💤 " : "") + esc(x) + '</b><small>' + sub(i) + '</small></div>'; }).join("") + '</div>';
+    return '<div class="tg-st">' + t.nm.map(function(x, i){ return '<div class="tg-p' + (t.w.indexOf(i) >= 0 ? " on" : "") + (i === my ? " me" : "") + (cls ? " " + (cls(i) || "") : "") + '" data-seat="' + i + '"><b>' + (t.bt[i] ? MG.Stage.ic("bot") : t.aw[i] ? MG.Stage.ic("sleep") : "") + esc(x) + '</b><small>' + sub(i) + '</small></div>'; }).join("") + '</div>';
   }
 
   function student(M, root, api){
