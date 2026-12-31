@@ -248,7 +248,7 @@ $("g-copy").onclick=function(){var s="使用環節\t使用工具（版本）\t�
 $("g-clear").onclick=function(){if(confirm("清空紀錄？")){LOG=[];saveLog()}};
 
 /* ③ 教材等級盤點 */
-function lessons(){return typeof courseData!=="undefined"?courseData:[]}
+function lessons(){try{if(parent!==window&&parent.mmMyLessons)return parent.mmMyLessons()}catch(e){}return[]}
 function doInv(){load().then(function(){
   var t=+$("i-lv").value,L=lessons(),h="",cnt={},unk=[],rows=[["課","生詞","TOCFL等級","TBCL（參考）"]],all=0;
   h+='<table><tr><th>課</th><th>生詞數</th><th>未收錄</th><th>高於第 '+t+' 級</th><th>課文超綱</th></tr>';
