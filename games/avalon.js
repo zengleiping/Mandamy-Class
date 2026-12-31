@@ -13,7 +13,7 @@
   var SIZE = { 5: [2, 3, 2, 3, 3], 6: [2, 3, 4, 3, 4], 7: [2, 3, 3, 4, 4], 8: [3, 4, 4, 5, 5], 9: [3, 4, 4, 5, 5], 10: [3, 4, 4, 5, 5] }, EVIL = { 5: 2, 6: 2, 7: 3, 8: 3, 9: 3, 10: 4 };
   var ROLE_S = 30, VOTE_S = 30, VRES_S = 8, QUEST_S = 25, QRES_S = 9, KILL_S = 90;
   // 角色圖由老師提供：放 games/avalon/{代號}.jpg，再把代號加進 ART；沒有圖的用表情符號
-  var ART = {};
+  var ART = { merlin: 1, percival: 1, good: 1, assassin: 1, morgana: 1, mordred: 1, oberon: 1, minion: 1 };
   var R = {
     merlin:   { s: 1, n: "梅林", e: "Merlin", p: "🧙", d: "你知道誰是壞人。幫助好人，可是不要被刺客發現！", x: "You know who is evil. Help the good side, but don't let the Assassin find you!" },
     percival: { s: 1, n: "派西維爾", e: "Percival", p: "🛡️", d: "你看得到兩個人：一個是梅林，一個是莫甘娜。保護真的梅林！", x: "You see two people: one is Merlin, one is Morgana. Protect the real Merlin!" },
@@ -24,7 +24,7 @@
     oberon:   { s: 0, n: "奧伯倫", e: "Oberon", p: "🌫️", d: "你是壞人，可是你和其他壞人互相不認識。", x: "You are evil, but you and the other evil players don't know each other." },
     minion:   { s: 0, n: "壞人", e: "Minion", p: "😈", d: "假裝是好人，讓任務失敗！", x: "Pretend to be good and make quests fail!" }
   };
-  function face(id){ return ART[id] ? '<img src="avalon/' + id + '.jpg" alt="" draggable="false">' : '<i>' + R[id].p + '</i>'; }
+  function face(id, i){ return ART[id] ? '<img src="avalon/' + id + (id === "good" && i % 2 ? "2" : "") + '.jpg" alt="" draggable="false">' : '<i>' + R[id].p + '</i>'; }
   // 討論用的句子 [詞語, 拼音, 英文]；＿ 是要自己填的地方
   var SAY = {
     1: [["我是好人。", "wǒ shì hǎo rén", "I am good."], ["我覺得＿是壞人。", "wǒ jué de ＿ shì huài rén", "I think ___ is evil."], ["我相信＿。", "wǒ xiāng xìn ＿", "I trust ___."], ["我不相信＿。", "wǒ bù xiāng xìn ＿", "I don't trust ___."], ["你為什麼選＿？", "nǐ wèi shén me xuǎn ＿", "Why did you choose ___?"], ["請選我！", "qǐng xuǎn wǒ", "Please choose me!"], ["我同意。", "wǒ tóng yì", "I agree."], ["我不同意。", "wǒ bù tóng yì", "I disagree."]],
@@ -250,7 +250,7 @@
     var tap = !!o.pick, done = t.ph === "role" || t.ph === "vote" || t.ph === "quest";
     return '<div class="av-st">' + t.nm.map(function(x, i){
       var on = (tap ? o.pick : t.tm).indexOf(i) >= 0 && (tap || (t.ph !== "end" && t.ph !== "kill")), v = t.ph === "vres" ? at(t.vt, i) : null, r = at(t.rl, i), tag = tap ? "button" : "div";
-      return '<' + tag + (tap ? ' type="button" data-p="' + i + '"' + (o.no && o.no[i] ? " disabled" : "") : "") + ' class="av-p' + (on ? " on" : "") + (i === o.my ? " me" : "") + (v === 1 ? " yes" : v === 0 ? " nay" : "") + (r ? (R[r].s ? " gd" : " ev") : "") + '">' + (i === t.ld && t.ph !== "end" && t.ph !== "kill" ? '<em>👑 隊長</em>' : '') + (r && t.ph === "end" ? '<span class="fc">' + face(r) + '</span>' : '') + '<b>' + (at(t.bt, i) ? "🤖 " : "") + esc(x) + '</b>' +
+      return '<' + tag + (tap ? ' type="button" data-p="' + i + '"' + (o.no && o.no[i] ? " disabled" : "") : "") + ' class="av-p' + (on ? " on" : "") + (i === o.my ? " me" : "") + (v === 1 ? " yes" : v === 0 ? " nay" : "") + (r ? (R[r].s ? " gd" : " ev") : "") + '">' + (i === t.ld && t.ph !== "end" && t.ph !== "kill" ? '<em>👑 隊長</em>' : '') + (r && t.ph === "end" ? '<span class="fc">' + face(r, i) + '</span>' : '') + '<b>' + (at(t.bt, i) ? "🤖 " : "") + esc(x) + '</b>' +
         '<small>' + (r ? (t.ph === "end" ? R[r].n + " " + R[r].e : "壞人 Evil") : v != null ? (v ? "同意 Yes" : "反對 No") : done && at(t.dn, i) ? "✓ 好了" : on ? "出任務 On the team" : i === o.my ? "你 You" : "&nbsp;") + '</small></' + tag + '>';
     }).join("") + '</div>';
   }
@@ -280,7 +280,7 @@
     function ask(h2, en){ return '<div class="av-ask"><b>' + h2 + '</b><span>' + en + '</span></div>'; }
     function roleHtml(){
       var r = R[me.r], ks = Object.keys(me.see || {}).filter(function(i){ return me.see[i]; }), mates = ks.map(function(i){ return '<span>' + esc(t.nm[i]) + '</span>'; }).join("");
-      return '<div class="av-role ' + (r.s ? "gd" : "ev") + '"><span class="fc">' + face(me.r) + '</span><h2>' + r.n + '<span class="en">' + r.e + '</span></h2><div class="sd">' + (r.s ? "你是好人 You are GOOD" : "你是壞人 You are EVIL") + '</div><p>' + r.d + '<span class="en">' + r.x + '</span></p>' + (mates ? '<div class="see"><small>' + (me.r === "merlin" ? "這些人是壞人 These people are evil" : me.r === "percival" ? "梅林是其中一個 One of them is Merlin" : "你的同伴 Your evil teammates") + '</small>' + mates + '</div>' : '') + '</div>';
+      return '<div class="av-role ' + (r.s ? "gd" : "ev") + '"><span class="fc">' + face(me.r, me.p) + '</span><h2>' + r.n + '<span class="en">' + r.e + '</span></h2><div class="sd">' + (r.s ? "你是好人 You are GOOD" : "你是壞人 You are EVIL") + '</div><p>' + r.d + '<span class="en">' + r.x + '</span></p>' + (mates ? '<div class="see"><small>' + (me.r === "merlin" ? "這些人是壞人 These people are evil" : me.r === "percival" ? "梅林是其中一個 One of them is Merlin" : "你的同伴 Your evil teammates") + '</small>' + mates + '</div>' : '') + '</div>';
     }
     function sayHtml(){
       if(!C.say || !t || t.ph === "end" || t.ph === "role") return ""; var l = (C.say & 1 ? SAY[1] : []).concat(C.say & 2 ? SAY[2] : []), ph = api.cfg.phon || "zy";
