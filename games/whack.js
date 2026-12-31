@@ -99,7 +99,7 @@
       clearTimers(); clearMoles(); roundNo++;
       var w = nextWord(); if(!w){ finish(); return; }
       round = { w: w, t0: now(), done: false };
-      if(audioQ){ qEl.className = "fit"; qEl.innerHTML = '<button type="button" class="mg-btn wk-play">🔊 再聽一次 Play again</button>'; later(function(){ if(!ended && round && !round.done) say(w); }, 150); }
+      if(audioQ){ qEl.className = "fit"; qEl.innerHTML = '<button type="button" class="mg-btn wk-play"><img class="bt-ic" src="../icons/act-sound.png" alt="">再聽一次 Play again</button>'; later(function(){ if(!ended && round && !round.done) say(w); }, 150); }
       else if(picPrompt){ qEl.className = "fit picq"; qEl.innerHTML = MG.picHtml(MG.picOf(w)); }
       else { qEl.className = "fit" + (q === "t2w" || (q === "p2w" && !zyM) ? "" : " zh"); qEl.textContent = promptOf(w); requestAnimationFrame(function(){ MG.fit(qEl); }); }
       var opts = options(w), holes = MG.shuffle(cellEls.map(function(_, i){ return i; }), rnd).slice(0, opts.length), maxEnd = 0, okEnd = 0;

@@ -83,7 +83,7 @@
       if(Q.type === "p2w") return { html: '<span class="fit' + (o.phon === "zy" ? " zh" : "") + '" data-fmax="' + big(44, 1.9) + '" data-fmin="16">' + MG.esc(w.p) + '</span>', lab: "找出這個讀音的詞語 Find the word" };
       if(Q.type === "t2w") return { html: '<span class="fit" data-fmax="' + big(38, 1.9) + '" data-fmin="14">' + MG.esc(MG.trOf(w, lang)) + '</span>', lab: "找出這個意思的詞語 Find the word" };
       if(Q.type === "i2w") return { html: MG.picHtml(MG.picOf(w)), lab: "找出圖片的詞語 Find the word", pic: 1 };
-      if(Q.type === "a2w" || Q.type === "a2t") return { html: '<button class="mg-btn big qz-play">🔊 再聽一次 Play again</button>', lab: Q.type === "a2w" ? "聽聲音，選出詞語 Listen, pick the word" : "聽聲音，選出意思 Listen, pick the meaning", audio: 1 };
+      if(Q.type === "a2w" || Q.type === "a2t") return { html: '<button class="mg-btn big qz-play"><img class="bt-ic" src="../icons/act-sound.png" alt="">再聽一次 Play again</button>', lab: Q.type === "a2w" ? "聽聲音，選出詞語 Listen, pick the word" : "聽聲音，選出意思 Listen, pick the meaning", audio: 1 };
       return { html: '<span class="fit zh" data-fmax="' + big(52, 1.9) + '" data-fmin="18">' + MG.esc(w.w) + '</span>', lab: Q.kind === "p" ? MG.ph("找出拼音 Find the pinyin", o.phon) : Q.kind === "i" ? "找出圖片 Find the picture" : "找出意思 Find the meaning" };
     }
     function enter(i, start){
