@@ -1,4 +1,4 @@
-/* 曼米中文 · 新手教學：用真的遊戲畫面，一步一步帶著玩（三國殺、情書、卡卡頌、矮人礦坑）
+/* 曼米中文 · 新手教學：用真的遊戲畫面，一步一步帶著玩（三國殺、情書、卡卡頌、矮人礦坑、大富翁、說書人）
    一步是 { say:[中文, English], t:公開的牌局, me:自己的牌, hi:"要圈起來的東西", flow:[[要按的東西, 按好之後會出現的東西, 提示]…], need:function(動作){ 對不對 }, oops }
    有 need 的步驟要自己動手做對才會往下走；沒有的按「下一步」。牌局都是寫死的，跟真的房間、分數完全沒有關係。 */
 (function(){
@@ -101,6 +101,22 @@
       s({ say: ["過了一會兒，你有蘭嶼和馬祖，同一個顏色都是你的，可以蓋房子了！房子越多，過路費越高。", "Later you own both Lanyu and Matsu, the full colour set. Now you can build! More houses mean higher rent."], flow: [['[data-b="own"]', '.ri-m', "按「蓋房子・抵押」 Tap Build"], ['[data-do="build"][data-p="3"]', null, "在馬祖蓋一間 Build on Matsu"]], need: function(v){ return v.k === "build"; }, oops: ["先蓋一間房子", "Build a house first"] }, { ph: "end", cash: [900, 1100, 1200], pos: [12, 14, 22], own: Object.assign({ 12: 0, 14: 1 }, all), dc: [4, 5] }),
       s({ say: ["差一塊就能湊成一組的時候，可以跟別人「交換」地或錢。別人也會來問你要不要換。", "If you need one more piece for a set, offer a trade. Others may ask you to trade too."], hi: '[data-b="trade"]' }, { ph: "end", wh: 0, cash: [850, 1100, 1200], pos: [12, 14, 22], own: Object.assign({ 12: 0, 14: 1 }, all), h: { 3: 1 }, dc: [4, 5] }),
       s({ say: ["錢不夠的時候，可以賣房子或「抵押」地。真的付不出來，就破產出局。時間到了，就比誰的財產多。不知道怎麼辦，就按「幫我想」。", "Short of money? Sell houses or mortgage land. If you still cannot pay, you are bankrupt. When time runs out, the richest player wins. If you are stuck, tap Hint."], hi: ".ri-st" }, { cur: 1, wh: 1, cash: [850, 1100, 1200], pos: [12, 14, 22], own: Object.assign({ 12: 0, 14: 1 }, all), h: { 3: 1 }, dc: [4, 5] })
+    ];
+  };
+
+  // ---------- 說書人 ----------
+  S.tale = function(){
+    var L = MG.TG.tale.LIST, n = 0, u = {}; function c(w){ for(var i = 0; i < L.length; i++) if(!u[i] && L[i].w.indexOf(w) >= 0){ u[i] = 1; return i; } return 0; }
+    var fr = c("朋友"), h = [c("愛"), c("火"), c("動物"), fr, c("累"), c("國王")], a = c("朋友"), d1 = c("音樂"), d2 = c("旅行"), h2 = h.filter(function(q){ return q !== fr; }).concat([c("夜晚")]);
+    var b = { nm: ["你", "小安", "大明", "小美"], n: 4, bt: {}, aw: {}, w: [], rd: 1, ph: "clue", st: 1, clue: "", sc: [0, 0, 0, 0], tb: [], need: 1, goal: 30, dc: 60, dn: [], got: null, vt: [], all: 0, ow: null };
+    function s(o, t, me){ o.t = Object.assign({}, b, t); o.t.k = "x" + (++n); o.t.w = o.need || (t && t.ph === "show") ? [0] : []; o.me = Object.assign({ p: 0, h: h, pk: [], v: -1 }, me); return o; }
+    return [
+      s({ say: ["每個人有 6 張圖，別人看不到。每一輪有一個人當「說書人」，這次是小安。", "Everyone has 6 secret pictures. Each round one player is the storyteller. This time it is 小安."], hi: ".ta-p.st" }),
+      s({ say: ["小安選了一張圖，說：「朋友」。你也要選一張像「朋友」的圖，讓別人以為是小安的！", "小安 chose a picture and said “Friends”. Pick one of yours that fits too, so others think it is 小安’s!"], flow: [['.ta-h [data-h="3"]', '.ta-h .on[data-h="3"]', "選這張 Tap this one"], ['[data-b="go"]', null, "按紅色的按鈕 Tap the red button"]], need: function(v){ return v.p && v.p[0] === 3; }, oops: ["選像「朋友」的那一張", "Pick the one that looks like friends"] }, { ph: "pick", clue: "朋友 Friends", dn: [2, 3] }),
+      s({ say: ["四張圖混在一起了。猜猜看，哪一張是小安的？不能選自己的。", "The four pictures are mixed. Which one is 小安’s? You cannot pick your own."], flow: [['.ta-t [data-v="2"]', '.ta-t .on[data-v="2"]', "選第 3 張 Tap number 3"], ['[data-b="vote"]', null, "按「就是這張」 Tap This one"]], need: function(v){ return v.v === 2; }, oops: ["第 3 張比較像「朋友」", "Number 3 looks more like friends"] }, { ph: "vote", clue: "朋友 Friends", tb: [d1, fr, a, d2], dn: [2] }, { h: h2, pk: [fr] }),
+      s({ say: ["猜對了！你和小安都得 3 分。大明以為你的圖是小安的，所以你再多 1 分。", "Right! You and 小安 score 3 each. 大明 thought your picture was the answer, so you get 1 more."], hi: ".ta-k.ans, .ta-p.me" }, { ph: "show", clue: "朋友 Friends", tb: [d1, fr, a, d2], ow: [2, 0, 1, 3], vt: [2, -1, 1, 2], got: [4, 3, 0, 3], sc: [4, 3, 0, 3] }, { h: h2, pk: [fr], v: 2 }),
+      s({ say: ["如果每個人都猜對，或沒有人猜對，說書人就是 0 分，其他人 2 分。所以說的話不能太簡單，也不能太難。", "If everyone or no one finds it, the storyteller gets 0 and the others 2. So the clue should be not too easy and not too hard."], hi: ".ta-st" }, { ph: "show", clue: "朋友 Friends", tb: [d1, fr, a, d2], ow: [2, 0, 1, 3], vt: [2, -1, 1, 2], got: [4, 3, 0, 3], sc: [4, 3, 0, 3] }, { h: h2, pk: [fr], v: 2 }),
+      s({ say: ["換你當說書人！選一張圖，打一句話，或是按「我用嘴巴說」講給大家聽。想不到就按「幫我想」。先到 30 分就結束。", "Now you are the storyteller! Pick a picture and type a clue, or tap Say it aloud. No ideas? Tap Hint. The game ends at 30 points."], hi: ".ta-f, .ta-h" }, { st: 0, sc: [4, 3, 0, 3] }, { h: h2 })
     ];
   };
 
