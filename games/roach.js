@@ -4,7 +4,7 @@
    動物圖：放 games/roach/{0～7}.jpg 再把數字加進 ART；背景 bg.jpg 加進 stage.js 的 BG */
 (function(){
   var MG = window.MG, esc = MG.esc; MG.TG = MG.TG || {};
-  var ART = {}, AN = [["蟑螂", "zhāngláng", "cockroach"], ["蝙蝠", "biānfú", "bat"], ["蒼蠅", "cāngyíng", "fly"], ["蟾蜍", "chánchú", "toad"], ["老鼠", "lǎoshǔ", "rat"], ["蠍子", "xiēzi", "scorpion"], ["蜘蛛", "zhīzhū", "spider"], ["椿象", "chūnxiàng", "stink bug"]].map(function(a, i){ return { w: a[0], p: a[1], e2: a[2], i: i }; });
+  var ART = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1 }, AN = [["蟑螂", "zhāngláng", "cockroach"], ["蝙蝠", "biānfú", "bat"], ["蒼蠅", "cāngyíng", "fly"], ["蟾蜍", "chánchú", "toad"], ["老鼠", "lǎoshǔ", "rat"], ["蠍子", "xiēzi", "scorpion"], ["蜘蛛", "zhīzhū", "spider"], ["椿象", "chūnxiàng", "stink bug"]].map(function(a, i){ return { w: a[0], p: a[1], e2: a[2], i: i }; });
   function conf(c){ c = c || {}; return { ver: c.ver === "vocab" ? "vocab" : "std", sec: c.sec == null ? 45 : Number(c.sec), min: c.min == null ? 15 : Number(c.min), bots: Number(c.bots) || 3, lv: c.lv || "mid", tables: Number(c.tables) || 0 }; }
   function summary(c){ c = conf(c); return "德國蟑螂 Cockroach Poker・" + (c.ver === "vocab" ? "生詞版 Vocabulary" : "原版 Animals") + (c.sec ? "・每次 " + c.sec + " 秒 sec" : "") + (c.min ? "・最多 " + c.min + " 分鐘 min" : ""); }
   function prep(cfg){
@@ -53,8 +53,9 @@
   }
 
   // ---------- 畫面 ----------
-  function face(k, i){ return '<span class="rc-f f' + i + '">' + (k.im ? MG.picHtml(k.im) : '<em>' + esc(k.w) + '</em>') + '</span>'; }
-  function card(k, i, attr, cls, n){ return '<' + (attr ? 'button type="button" ' + attr : 'div') + ' class="rc-c f' + i + ' ' + (cls || "") + '">' + (k.im ? '<span class="pc">' + MG.picHtml(k.im) + '</span>' : '') + '<b class="jf">' + esc(k.w) + '</b><s>' + esc(k.p) + '</s><small>' + esc(k.e) + '</small>' + (n > 1 ? '<u>×' + n + '</u>' : '') + '</' + (attr ? 'button' : 'div') + '>'; }
+  function pic(v){ return /^roach\//.test(v) ? '<img class="pic" src="' + v + '" alt="" draggable="false">' : MG.picHtml(v); }
+  function face(k, i){ return '<span class="rc-f f' + i + '">' + (k.im ? pic(k.im) : '<em>' + esc(k.w) + '</em>') + '</span>'; }
+  function card(k, i, attr, cls, n){ return '<' + (attr ? 'button type="button" ' + attr : 'div') + ' class="rc-c f' + i + ' ' + (cls || "") + '">' + (k.im ? '<span class="pc">' + pic(k.im) + '</span>' : '') + '<b class="jf">' + esc(k.w) + '</b><s>' + esc(k.p) + '</s><small>' + esc(k.e) + '</small>' + (n > 1 ? '<u>×' + n + '</u>' : '') + '</' + (attr ? 'button' : 'div') + '>'; }
   function back(){ return '<div class="rc-c bk"><b>？</b></div>'; }
   function fit(el){ MG.$$(".rc-c .jf, .rc-c > s, .rc-f em", el).forEach(function(b){ var p = b.parentNode, w = p.clientWidth - 6, z = parseFloat(getComputedStyle(b).fontSize); while(z > 8 && b.scrollWidth > w + 1){ z -= 1; b.style.fontSize = z + "px"; } }); }
   function seats(t, K, my, pick, tg){
@@ -95,7 +96,7 @@
   }
 
   MG.TG.roach = {
-    id: "roach", title: "德國蟑螂 Cockroach Poker", need: 8, std: "std", info: { e: "", img: "ui/spy.png", t: "德國蟑螂", d: "蓋一張牌說「這是蟑螂」，猜對方是不是騙人；有原版和生詞版" }, defaults: { ver: "std", sec: 45, min: 15, bots: 3, lv: "mid", tables: 0, music: "happy" }, words: function(c){ return conf(c).ver === "vocab"; },
+    id: "roach", title: "德國蟑螂 Cockroach Poker", need: 8, std: "std", info: { e: "", img: "roach/0.jpg", t: "德國蟑螂", d: "蓋一張牌說「這是蟑螂」，猜對方是不是騙人；有原版和生詞版" }, defaults: { ver: "std", sec: 45, min: 15, bots: 3, lv: "mid", tables: 0, music: "happy" }, words: function(c){ return conf(c).ver === "vocab"; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>版本</label><div>' + seg("roach.ver", c.ver, [["std", "原版（動物）"], ["vocab", "生詞版"]]) + '<div class="note" style="margin-top:4px;">' + (c.ver === "std" ? '八種討厭的動物，各 8 張。' : '從出題範圍隨機挑 8 個生詞代替動物，各 8 張。練「這是＿＿。」「真的嗎？」') + '</div></div>' + MG.Table.optRows("roach", c, seg, { sec: [30, 45, 60, 90, 0], min: [10, 15, 20, 30, 0], bots: [1, 2, 3, 4, 5] }) +
         '<div class="note" style="margin-top:6px;">一桌 2～6 人，人多會自動分桌；不到 3 人時用電腦補。只有一個人輸：同一種收到 4 張（兩個人玩是 5 張），或輪到時沒有手牌。時間到就看誰同一種收最多。贏的人 100 分。老師的畫面看不到手牌，要一直開著。</div></div>';

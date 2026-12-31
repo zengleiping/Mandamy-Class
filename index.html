@@ -2,6 +2,7 @@
 <html lang="zh-Hant" data-theme="light">
 <head>
 <script src="storage-safe.js"></script>
+<script src="emo.js?v=20261231q"></script>
 <script src="firebase-config.js"></script>
 <script src="fb-boot.js?v=1"></script>
 <script defer src="vendor/firebase.js?v=12.18.0"></script>
@@ -238,7 +239,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
   }
   .search input:focus{border-color:var(--brand);}
   .search::before{
-    content:"🔍"; position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:15.5px; opacity:.6;
+    content:""; width:18px; height:18px; background:url(icons/act-find.png) center/contain no-repeat; position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:15.5px; opacity:.6;
   }
   select{
     padding:11px 14px; border-radius:14px; border:1px solid var(--border);
@@ -1296,7 +1297,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
     <button class="bell-close" id="qaEditCloseBtn">✕</button>
     <div class="qa-edit-title">✏️ 編輯回答問題題庫</div>
     <div class="qa-edit-controls">
-      <input type="text" id="qaEditSearch" placeholder="🔍 搜尋生詞…">
+      <input type="text" id="qaEditSearch" placeholder="搜尋生詞…">
       <select id="qaEditLessonFilter"></select>
     </div>
     <div class="qa-edit-list" id="qaEditList"></div>
@@ -1327,7 +1328,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
     <button class="bell-close" id="bingoWordPickCloseBtn">✕</button>
     <div class="qa-edit-title">📝 手動挑選賓果生詞</div>
     <div class="bingo-word-pick-controls">
-      <input type="text" id="bingoWordPickSearch" placeholder="🔍 搜尋生詞…">
+      <input type="text" id="bingoWordPickSearch" placeholder="搜尋生詞…">
       <select id="bingoWordPickLessonFilter"></select>
     </div>
     <div class="bingo-word-pick-summary">
@@ -2613,35 +2614,35 @@ document.addEventListener('click', e=>{
 
 
 const ORDER_FOOD_ITEMS = [
-    {value:'包子', label:'一個包子', price:20, emoji:'🥟', zy:[['一','ㄧ'],['個','ㄍㄜ˙'],['包','ㄅㄠ'],['子','ㄗ˙']]},
-    {value:'饅頭', label:'饅頭', price:15, emoji:'🥯', zy:[['饅','ㄇㄢˊ'],['頭','ㄊㄡ˙']]},
-    {value:'熱狗', label:'熱狗', price:25, emoji:'🌭', zy:[['熱','ㄖㄜˋ'],['狗','ㄍㄡˇ']]},
-    {value:'飯糰', label:'飯糰', price:25, emoji:'🍙', zy:[['飯','ㄈㄢˋ'],['糰','ㄊㄨㄢˊ']]},
-    {value:'蛋餅', label:'蛋餅', price:30, emoji:'🥞', zy:[['蛋','ㄉㄢˋ'],['餅','ㄅㄧㄥˇ']]},
-    {value:'起司蛋餅', label:'起司蛋餅', price:35, emoji:'🧀', zy:[['起','ㄑㄧˇ'],['司','ㄙ'],['蛋','ㄉㄢˋ'],['餅','ㄅㄧㄥˇ']]},
-    {value:'三明治', label:'三明治', price:30, emoji:'🥪', zy:[['三','ㄙㄢ'],['明','ㄇㄧㄥˊ'],['治','ㄓˋ']]},
-    {value:'蘿蔔糕', label:'蘿蔔糕', price:30, emoji:'🍘', zy:[['蘿','ㄌㄨㄛˊ'],['蔔','ㄅㄛ˙'],['糕','ㄍㄠ']]},
-    {value:'吐司', label:'吐司', price:20, emoji:'🍞', zy:[['吐','ㄊㄨˇ'],['司','ㄙ']]},
-    {value:'漢堡', label:'漢堡', price:40, emoji:'🍔', zy:[['漢','ㄏㄢˋ'],['堡','ㄅㄠˇ']]},
-    {value:'拉麵', label:'拉麵', price:60, emoji:'🍜', zy:[['拉','ㄌㄚ'],['麵','ㄇㄧㄢˋ']]},
-    {value:'飯', label:'飯', price:30, emoji:'🍚', zy:[['飯','ㄈㄢˋ']]}
+    {value:'包子', label:'一個包子', price:20, emoji:'<img class="mm-emo" src="icons/e/baozi.png" alt="">', zy:[['一','ㄧ'],['個','ㄍㄜ˙'],['包','ㄅㄠ'],['子','ㄗ˙']]},
+    {value:'饅頭', label:'饅頭', price:15, emoji:'<img class="mm-emo" src="icons/e/mantou.png" alt="">', zy:[['饅','ㄇㄢˊ'],['頭','ㄊㄡ˙']]},
+    {value:'熱狗', label:'熱狗', price:25, emoji:'<img class="mm-emo" src="icons/e/hotdog.png" alt="">', zy:[['熱','ㄖㄜˋ'],['狗','ㄍㄡˇ']]},
+    {value:'飯糰', label:'飯糰', price:25, emoji:'<img class="mm-emo" src="icons/e/riceball.png" alt="">', zy:[['飯','ㄈㄢˋ'],['糰','ㄊㄨㄢˊ']]},
+    {value:'蛋餅', label:'蛋餅', price:30, emoji:'<img class="mm-emo" src="icons/e/danbing.png" alt="">', zy:[['蛋','ㄉㄢˋ'],['餅','ㄅㄧㄥˇ']]},
+    {value:'起司蛋餅', label:'起司蛋餅', price:35, emoji:'<img class="mm-emo" src="icons/e/cheesedanbing.png" alt="">', zy:[['起','ㄑㄧˇ'],['司','ㄙ'],['蛋','ㄉㄢˋ'],['餅','ㄅㄧㄥˇ']]},
+    {value:'三明治', label:'三明治', price:30, emoji:'<img class="mm-emo" src="icons/e/sandwich.png" alt="">', zy:[['三','ㄙㄢ'],['明','ㄇㄧㄥˊ'],['治','ㄓˋ']]},
+    {value:'蘿蔔糕', label:'蘿蔔糕', price:30, emoji:'<img class="mm-emo" src="icons/e/radishcake.png" alt="">', zy:[['蘿','ㄌㄨㄛˊ'],['蔔','ㄅㄛ˙'],['糕','ㄍㄠ']]},
+    {value:'吐司', label:'吐司', price:20, emoji:'<img class="mm-emo" src="icons/e/toast.png" alt="">', zy:[['吐','ㄊㄨˇ'],['司','ㄙ']]},
+    {value:'漢堡', label:'漢堡', price:40, emoji:'<img class="mm-emo" src="icons/e/burger.png" alt="">', zy:[['漢','ㄏㄢˋ'],['堡','ㄅㄠˇ']]},
+    {value:'拉麵', label:'拉麵', price:60, emoji:'<img class="mm-emo" src="icons/e/ramen.png" alt="">', zy:[['拉','ㄌㄚ'],['麵','ㄇㄧㄢˋ']]},
+    {value:'飯', label:'飯', price:30, emoji:'<img class="mm-emo" src="icons/e/rice.png" alt="">', zy:[['飯','ㄈㄢˋ']]}
   ];
 const ORDER_DRINK_ITEMS = [
-    {value:'豆漿', label:'一杯豆漿', price:15, emoji:'🥛', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['豆','ㄉㄡˋ'],['漿','ㄐㄧㄤ']]},
-    {value:'奶綠', label:'一杯奶綠', price:30, emoji:'🧋', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['奶','ㄋㄞˇ'],['綠','ㄌㄩˋ']]},
-    {value:'巧克力牛奶', label:'一杯巧克力牛奶', price:35, emoji:'🍫', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['巧','ㄑㄧㄠˇ'],['克','ㄎㄜˋ'],['力','ㄌㄧˋ'],['牛','ㄋㄧㄡˊ'],['奶','ㄋㄞˇ']]},
-    {value:'蘋果汁', label:'一杯蘋果汁', price:30, emoji:'🍎', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['蘋','ㄆㄧㄥˊ'],['果','ㄍㄨㄛˇ'],['汁','ㄓ']]},
-    {value:'米漿', label:'一杯米漿', price:20, emoji:'🥛', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['米','ㄇㄧˇ'],['漿','ㄐㄧㄤ']]},
-    {value:'咖啡', label:'一杯咖啡', price:35, emoji:'☕', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['咖','ㄎㄚ'],['啡','ㄈㄟ']]},
-    {value:'紅茶', label:'一杯紅茶', price:20, emoji:'🍵', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['紅','ㄏㄨㄥˊ'],['茶','ㄔㄚˊ']]},
-    {value:'綠茶', label:'一杯綠茶', price:20, emoji:'🍵', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['綠','ㄌㄩˋ'],['茶','ㄔㄚˊ']]},
-    {value:'烏龍茶', label:'一杯烏龍茶', price:20, emoji:'🍵', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['烏','ㄨ'],['龍','ㄌㄨㄥˊ'],['茶','ㄔㄚˊ']]},
-    {value:'奶茶', label:'一杯奶茶', price:25, emoji:'🧋', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['奶','ㄋㄞˇ'],['茶','ㄔㄚˊ']]},
-    {value:'珍珠奶茶', label:'一杯珍珠奶茶', price:45, emoji:'🧋', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['珍','ㄓㄣ'],['珠','ㄓㄨ'],['奶','ㄋㄞˇ'],['茶','ㄔㄚˊ']]},
-    {value:'汽水', label:'一杯汽水', price:20, emoji:'🥤', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['汽','ㄑㄧˋ'],['水','ㄕㄨㄟˇ']]},
-    {value:'牛奶', label:'一杯牛奶', price:25, emoji:'🥛', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['牛','ㄋㄧㄡˊ'],['奶','ㄋㄞˇ']]},
-    {value:'果汁', label:'一杯果汁', price:25, emoji:'🧃', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['果','ㄍㄨㄛˇ'],['汁','ㄓ']]},
-    {value:'茶', label:'一杯茶', price:15, emoji:'🍵', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['茶','ㄔㄚˊ']]}
+    {value:'豆漿', label:'一杯豆漿', price:15, emoji:'<img class="mm-emo" src="icons/e/soymilk.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['豆','ㄉㄡˋ'],['漿','ㄐㄧㄤ']]},
+    {value:'奶綠', label:'一杯奶綠', price:30, emoji:'<img class="mm-emo" src="icons/e/greenmilktea.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['奶','ㄋㄞˇ'],['綠','ㄌㄩˋ']]},
+    {value:'巧克力牛奶', label:'一杯巧克力牛奶', price:35, emoji:'<img class="mm-emo" src="icons/e/chocomilk.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['巧','ㄑㄧㄠˇ'],['克','ㄎㄜˋ'],['力','ㄌㄧˋ'],['牛','ㄋㄧㄡˊ'],['奶','ㄋㄞˇ']]},
+    {value:'蘋果汁', label:'一杯蘋果汁', price:30, emoji:'<img class="mm-emo" src="icons/e/applejuice.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['蘋','ㄆㄧㄥˊ'],['果','ㄍㄨㄛˇ'],['汁','ㄓ']]},
+    {value:'米漿', label:'一杯米漿', price:20, emoji:'<img class="mm-emo" src="icons/e/ricemilk.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['米','ㄇㄧˇ'],['漿','ㄐㄧㄤ']]},
+    {value:'咖啡', label:'一杯咖啡', price:35, emoji:'<img class="mm-emo" src="icons/e/coffee.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['咖','ㄎㄚ'],['啡','ㄈㄟ']]},
+    {value:'紅茶', label:'一杯紅茶', price:20, emoji:'<img class="mm-emo" src="icons/e/blacktea.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['紅','ㄏㄨㄥˊ'],['茶','ㄔㄚˊ']]},
+    {value:'綠茶', label:'一杯綠茶', price:20, emoji:'<img class="mm-emo" src="icons/e/greentea.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['綠','ㄌㄩˋ'],['茶','ㄔㄚˊ']]},
+    {value:'烏龍茶', label:'一杯烏龍茶', price:20, emoji:'<img class="mm-emo" src="icons/e/oolong.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['烏','ㄨ'],['龍','ㄌㄨㄥˊ'],['茶','ㄔㄚˊ']]},
+    {value:'奶茶', label:'一杯奶茶', price:25, emoji:'<img class="mm-emo" src="icons/e/milktea.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['奶','ㄋㄞˇ'],['茶','ㄔㄚˊ']]},
+    {value:'珍珠奶茶', label:'一杯珍珠奶茶', price:45, emoji:'<img class="mm-emo" src="icons/e/bubbletea.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['珍','ㄓㄣ'],['珠','ㄓㄨ'],['奶','ㄋㄞˇ'],['茶','ㄔㄚˊ']]},
+    {value:'汽水', label:'一杯汽水', price:20, emoji:'<img class="mm-emo" src="icons/e/cola.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['汽','ㄑㄧˋ'],['水','ㄕㄨㄟˇ']]},
+    {value:'牛奶', label:'一杯牛奶', price:25, emoji:'<img class="mm-emo" src="icons/e/milk.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['牛','ㄋㄧㄡˊ'],['奶','ㄋㄞˇ']]},
+    {value:'果汁', label:'一杯果汁', price:25, emoji:'<img class="mm-emo" src="icons/e/orangejuice.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['果','ㄍㄨㄛˇ'],['汁','ㄓ']]},
+    {value:'茶', label:'一杯茶', price:15, emoji:'<img class="mm-emo" src="icons/e/tea.png" alt="">', zy:[['一','ㄧ'],['杯','ㄅㄟ'],['茶','ㄔㄚˊ']]}
   ];
 const ORDER_ALL_ITEMS = ORDER_FOOD_ITEMS.concat(ORDER_DRINK_ITEMS);
 

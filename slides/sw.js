@@ -8,7 +8,7 @@
  *
  * 更新這個檔案或 vendor/ 內容時，把 CACHE_VERSION 加一號，舊快取會在新版啟用時自動清掉。
  */
-var CACHE_VERSION = "v7";
+var CACHE_VERSION = "v8";
 var PRECACHE = "mandamy-precache-" + CACHE_VERSION;
 var RUNTIME = "mandamy-runtime-" + CACHE_VERSION;
 
@@ -17,6 +17,7 @@ var PRECACHE_URLS = [
   "../vendor/firebase.js?v=12.18.0",
   "../fb-boot.js?v=1",
   "../storage-safe.js",
+  "../emo.js?v=20261231q",
   "../firebase-config.js",
   "../tts-config.js",
   "manifest.webmanifest",

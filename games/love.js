@@ -3,7 +3,7 @@
    角色圖：放 games/love/{0～9}.jpg 再把數字加進 ART；背景 bg.jpg 加進 stage.js 的 BG */
 (function(){
   var MG = window.MG, esc = MG.esc; MG.TG = MG.TG || {};
-  var ART = {}, N = [2, 6, 2, 2, 2, 2, 2, 1, 1, 1], GOAL = { 2: 6, 3: 5, 4: 4, 5: 3, 6: 3 };
+  var ART = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1 }, N = [2, 6, 2, 2, 2, 2, 2, 1, 1, 1], GOAL = { 2: 6, 3: 5, 4: 4, 5: 3, 6: 3 };
   var K = [["間諜", "jiàndié", "Spy", "這一輪結束時，還在場的人只有你打過間諜，就多拿 1 顆愛心。", "If only you played a Spy this round and you are still in, gain 1 heart."],
     ["守衛", "shǒuwèi", "Guard", "選一個人，猜他手上是什麼牌（不能猜守衛）。猜對他就出局。", "Guess a player's card (not Guard). If right, they are out."],
     ["神父", "shénfù", "Priest", "選一個人，偷看他的牌。", "Look at another player's card."],
@@ -144,7 +144,7 @@
   }
 
   MG.TG.love = {
-    id: "love", title: "情書 Love Letter", need: 0, info: { e: "", img: "joker/heart1.png", t: "情書", d: "手上只有一張牌，猜別人是誰、把他請出局，把情書送給公主" }, defaults: { ver: "new", goal: 0, sec: 60, min: 20, bots: 3, lv: "mid", tables: 0, music: "relax" }, words: function(){ return false; },
+    id: "love", title: "情書 Love Letter", need: 0, info: { e: "", img: "love/menu.jpg", t: "情書", d: "手上只有一張牌，猜別人是誰、把他請出局，把情書送給公主" }, defaults: { ver: "new", goal: 0, sec: 60, min: 20, bots: 3, lv: "mid", tables: 0, music: "relax" }, words: function(){ return false; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>版本</label><div>' + seg("love.ver", c.ver, [["new", "2019 年版（2～6 人）"], ["old", "經典版（2～4 人）"]]) + '<div class="note" style="margin-top:4px;">' + (c.ver === "new" ? '21 張牌，十種角色，有間諜和大臣。' : '16 張牌，八種角色，比較簡單。') + '</div></div>' +
         '<label>幾顆愛心贏</label>' + seg("love.goal", c.goal, [[0, "標準（看人數）"], [1, "1 顆（很快）"], [2, "2 顆"], [3, "3 顆"]]) + MG.Table.optRows("love", c, seg, { sec: [30, 60, 90, 0], min: [10, 20, 30, 0], bots: c.ver === "new" ? [1, 2, 3, 4, 5] : [1, 2, 3] }) +

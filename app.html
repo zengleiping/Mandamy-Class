@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <script src="storage-safe.js"></script>
+<script src="emo.js?v=20261231q"></script>
 <script src="firebase-config.js"></script>
 <script src="fb-boot.js?v=1"></script>
 <script defer src="vendor/firebase.js?v=12.18.0"></script>
@@ -842,7 +843,7 @@ function viewLogin(msg){
 // ---------- 中文翻譯機（老師專用，懸浮視窗：上課中聽到的詞語，一鍵翻成英／泰／日文並記錄）----------
 // 內嵌頁面（簡報頁、教材頁）網址加上版本參數：每 10 分鐘換一次，平台更新後不會一直卡在瀏覽器快取的舊版
 // 版本號：每次更新由 tools/bump-version.sh 一起改這裡和 version.json。分頁開著時會定期比對，有新版就跳出「按此更新」的提示
-var MM_BUILD = "20261231-1643";
+var MM_BUILD = "20261231-1747";
 var MM_V = MM_BUILD;   // 內嵌頁面網址帶版本號：只有真的更新才換新網址，沒更新時沿用快取（比較快）
 (function(){
   var chip = null, bar = null, busy = false;
@@ -3117,7 +3118,7 @@ function libLessonHtml(key){
   var h = '<div class="les-head"><h2>' + esc(short) + '</h2>' + (l.unit ? '' : '<button class="les-ren" data-lesren="' + esc(key) + '" title="改這一課的名稱">✏️</button><span style="flex:1;"></span>' + mnuHtml("這一課 ▾", "課次編號、匯出、刪除", [
     ['data-lesren="' + esc(key) + '"', '改名稱'], ['data-lesnum="' + esc(key) + '"', '改課次編號', '換成第幾課，內容和班級進度一起搬'], ['data-lesnonum="' + esc(key) + '"', l.noNum ? '顯示「第幾課」' : '不顯示「第幾課」', l.noNum ? '' : '複習卷、考卷用：只顯示名稱'], "-",
     ['data-lesexp="' + esc(key) + '"', '⬇ 匯出這一課', '打包成檔案，可以傳給別的老師'], "-", ['data-lesdel="' + esc(key) + '"', '🗑 刪除這一課', '沒有內容的課才能刪', 1]])) + '</div>';
-  h += '<div class="panel"><div class="sec-h"><h3>📖 生詞・語法・課文</h3><span class="chip">生詞 ' + c.vocab + '</span><span class="chip">語法 ' + c.grammar + '</span><span class="chip">課文 ' + c.text + '</span><span class="sp"></span>' + (l.unit ? '' : '<button class="btn sm" data-vcards="1" title="用上課時看到的卡片樣子瀏覽生詞・語法・課文，可以直接按 ✏️ 修改、換圖片">🗂 卡片檢視</button><button class="btn sm" data-vtool="1" title="把這一課的生詞整理成生詞表：自動補拼音／注音、英文、TOCFL／HSK 級別，加例句、挖空練習，匯出 Word、PPT、字卡">生詞表製作</button><button class="btn sm primary" data-bank="1" title="編輯生詞・語法・課文">編輯</button>') + '</div>' +
+  h += '<div class="panel"><div class="sec-h"><h3>📖 生詞・語法・課文</h3><span class="chip">生詞 ' + c.vocab + '</span><span class="chip">語法 ' + c.grammar + '</span><span class="chip">課文 ' + c.text + '</span><span class="sp"></span>' + (l.unit ? '' : '<button class="btn sm" data-vcards="1" title="用上課時看到的卡片樣子瀏覽生詞・語法・課文，可以直接按 修改、換圖片">🗂 卡片檢視</button><button class="btn sm" data-vtool="1" title="把這一課的生詞整理成生詞表：自動補拼音／注音、英文、TOCFL／HSK 級別，加例句、挖空練習，匯出 Word、PPT、字卡">生詞表製作</button><button class="btn sm primary" data-bank="1" title="編輯生詞・語法・課文">編輯</button>') + '</div>' +
     (l.unit ? '<p class="note" style="margin:8px 0 0;">複習單元的生詞・語法・課文是 ' + esc(memberRange(l.members)) + ' 的合計，請到各課編輯。</p>' : (c.vocab + c.grammar + c.text ? '' : '<p class="note" style="margin:8px 0 0;">這一課還沒有生詞・語法・課文。按「編輯」開始，或用 Excel 匯入。</p>')) + (l.unit ? '' : '<div style="margin-top:10px;">' + stdSelectHtml() + '</div>' + ((S.plat.lessonEdit || {})[key] ? '<div class="note" style="margin-top:8px;">🕘 修改 ' + esc(whenTxt(S.plat.lessonEdit[key])) + '</div>' : '')) + '</div>';
   h += '<div class="panel"><div class="sec-h" style="margin-bottom:6px;"><h3>🖥️ 簡報與練習</h3><span class="sp"></span><button class="btn sm" data-pnewvt="' + esc(key) + '" title="選好這一課，自動做出一份生詞投影片">📚 自動做生詞簡報</button><button class="btn sm" data-pnew="' + esc(key) + '">＋ 新增</button></div>' +
     (pids.length ? pids.map(function(pid){ return libProjRow(pid, ps[pid], key, dup[pid]); }).join("") : '<p class="note" style="margin:6px 0 0;">這一課還沒有簡報或練習題。按「＋ 新增」開始。</p>') + '</div>';
@@ -4873,7 +4874,7 @@ function recEnhance(){
   var top = document.createElement("div");
   top.innerHTML = (S.rec.autoInfo && S.rec.autoInfo.length ? '<div class="panel" style="background:#E7F2EC;border-color:#BFDCCB;padding:10px 14px;"><b>✨ 已自動帶入：</b>' + S.rec.autoInfo.map(esc).join("、") + '。請看一下，沒問題就按「儲存」。</div>' : '') +
     '<div class="panel" style="padding:10px 14px;"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><b style="flex:1;min-width:200px;">🎙️ 用說的寫整份記錄</b><button class="btn sm" data-q="dictall">' + (S.rec.dict ? '收起' : '開始口述') + '</button></div>' +
-    (S.rec.dict ? '<p class="note" style="margin:6px 0;">像跟同事聊天一樣說就好，例如：「今天上到第六課的生詞和課文。小明很專心，發音進步很多。小美今天有點分心，聲調要多練習。」說完按「整理成正式記錄」，系統會分到教材進度、各學生評語和備註，你確認後再套用。</p><textarea id="rq-raw" rows="4" placeholder="按 🎙️ 開始說話，或直接貼上／打字">' + esc(S.rec.dictRaw || "") + '</textarea><div class="tools" style="margin-top:6px;"><button class="btn sm mic" data-q="micraw">🎙️</button><button class="btn sm primary" data-q="route">✨ 整理成正式記錄</button></div><div id="rq-prev"></div>' : '') + '</div>' +
+    (S.rec.dict ? '<p class="note" style="margin:6px 0;">像跟同事聊天一樣說就好，例如：「今天上到第六課的生詞和課文。小明很專心，發音進步很多。小美今天有點分心，聲調要多練習。」說完按「整理成正式記錄」，系統會分到教材進度、各學生評語和備註，你確認後再套用。</p><textarea id="rq-raw" rows="4" placeholder="按 開始說話，或直接貼上／打字">' + esc(S.rec.dictRaw || "") + '</textarea><div class="tools" style="margin-top:6px;"><button class="btn sm mic" data-q="micraw">🎙️</button><button class="btn sm primary" data-q="route">✨ 整理成正式記錄</button></div><div id="rq-prev"></div>' : '') + '</div>' +
     (d.isAbsence || d.students.length < 2 ? '' : '<div class="tools" style="margin:0 0 10px;"><span class="note">全班一鍵打分（只填還沒打分的人）：</span>' + REC_LV.map(function(l){ return '<button class="btn sm" data-q="lvall" data-lv="' + l[0] + '">' + l[1] + '</button>'; }).join("") + '<button class="btn sm ghost" data-q="presets">設定各等級分數</button></div>');
   if(firstLabel) firstLabel.parentNode.insertBefore(top, firstLabel); else main.appendChild(top);
   if(S.rec.dict && S.rec.segs) recDrawPreview();
@@ -7062,7 +7063,7 @@ function examQselHtml(st, ex){
 // 題號區塊改了之後只更新數字和勾選狀態，不重畫整個視窗：重畫會把剛點到的標題欄、按鈕換掉，第一下就像沒反應
 function qselRefresh(root, st, ex){
   var box = root.querySelector("#ed-qbox"); if(!box) return;
-  var tmp = document.createElement("div"); tmp.innerHTML = examQselHtml(st, ex);
+  var tmp = document.createElement("div"); tmp.innerHTML = examQselHtml(st, ex); if(window.MMEmo) MMEmo.run(tmp);
   var a = box.querySelectorAll("*"), b = tmp.querySelectorAll("*"), same = a.length === b.length;
   for(var i = 0; same && i < a.length; i++) if(a[i].tagName !== b[i].tagName) same = false;
   if(!same){ box.innerHTML = tmp.innerHTML; return; }
@@ -8282,9 +8283,9 @@ var ACTS = [
   { id: "rummi", e: "", img: "games/rummi/menu.jpg", t: "拉密", d: "湊牌組、重新組合桌上的牌，先出完的贏；有生詞版和原版", et: "Rummi", en: "Make sets, rearrange the table and use all your tiles first", need: "lesson", game: true },
   { id: "sgs", e: "", img: "games/sgs/menu.jpg", t: "三國殺", d: "選武將出牌對戰，猜誰是主公的敵人；有桌遊原版和簡化版", et: "Three Kingdoms", en: "Pick a hero, play cards and beat the other side", need: "lesson", game: true },
   { id: "mj", e: "", img: "games/mj/menu.jpg", t: "麻將", d: "湊滿幾組加一對就胡；有生詞版和萬筒條原版", et: "Mahjong", en: "Collect sets and a pair to win", need: "lesson", game: true },
-  { id: "dobble", e: "", img: "games/dobble/20.png", t: "嗒寶", d: "兩張牌一定有一個一樣的圖案，最快找到的人贏；有原版和生詞版", et: "Dobble", en: "Any two cards share one picture. Be the first to spot it", need: "lesson", game: true },
-  { id: "love", e: "", img: "games/joker/heart1.png", t: "情書", d: "手上只有一張牌，猜別人是誰、把他請出局，把情書送給公主；練問句", et: "Love Letter", en: "Hold one card, guess who the others are and win hearts", need: "lesson", game: true },
-  { id: "roach", e: "", img: "games/ui/spy.png", t: "德國蟑螂", d: "蓋一張牌說「這是蟑螂」，猜對方是不是騙人；有原版和生詞版", et: "Cockroach Poker", en: "Pass a hidden card and bluff about what it is", need: "lesson", game: true },
+  { id: "dobble", e: "", img: "games/dobble/menu.jpg", t: "嗒寶", d: "兩張牌一定有一個一樣的圖案，最快找到的人贏；有原版和生詞版", et: "Dobble", en: "Any two cards share one picture. Be the first to spot it", need: "lesson", game: true },
+  { id: "love", e: "", img: "games/love/menu.jpg", t: "情書", d: "手上只有一張牌，猜別人是誰、把他請出局，把情書送給公主；練問句", et: "Love Letter", en: "Hold one card, guess who the others are and win hearts", need: "lesson", game: true },
+  { id: "roach", e: "", img: "games/roach/0.jpg", t: "德國蟑螂", d: "蓋一張牌說「這是蟑螂」，猜對方是不是騙人；有原版和生詞版", et: "Cockroach Poker", en: "Pass a hidden card and bluff about what it is", need: "lesson", game: true },
   { id: "quiz", e: "", t: "快問快答 Quiz", d: "一題一題四選一，越快分數越高", et: "Quiz", en: "Answer fast to score more, one question at a time", need: "lesson", game: true },
   { id: "listenorder", e: "", t: "聽音排序", d: "聽一串詞語，拖成聽到的順序，越來越長", et: "Listen & Order", en: "Listen, then drag the words into the order you heard", need: "lesson", game: true },
   { id: "flashcard", e: "", t: "字卡練習", d: "生詞字卡，翻面看注音和意思", et: "Flashcards", en: "Flip a card to see zhuyin and meaning", need: "lesson" },
@@ -8300,7 +8301,7 @@ var ACTS = [
   { id: "capsule", e: "", t: "時空膠囊", d: "學生寫給未來的自己", et: "Time Capsule", en: "Write a letter to your future self", need: "classOnly" }
 ];
 // 選單上的大圖示：[圖示或圖片, 底色, 短名稱]
-var ACT_ICON = { match: ["", "#E3ECF7", "配對"], blast: ["", "#E8E3F5", "Blast"], whack: ["icons/act-whack.png", "#DDF0DC", "打貓咪"], cards: ["icons/act-cards.png", "#FBE3D8", "翻卡選題"], find: ["icons/act-find.png", "#E0F0F5", "找東西"], joker: ["", "#F3E4F5", "小丑牌"], avalon: ["games/avalon/menu.jpg", "#E4E1D3", "阿瓦隆"], rummi: ["games/rummi/menu.jpg", "#DCEBE4", "拉密"], sgs: ["games/sgs/menu.jpg", "#F0DAD2", "三國殺"], mj: ["games/mj/menu.jpg", "#DDEBD9", "麻將"], dobble: ["games/dobble/20.png", "#E8E3F5", "嗒寶"], love: ["games/joker/heart1.png", "#FBDFE0", "情書"], roach: ["games/ui/spy.png", "#E6EBCF", "德國蟑螂"], quiz: ["icons/act-quiz.png", "#FBDFE0", "快問快答"], listenorder: ["icons/act-listenorder.png", "#FBEBC8", "聽音排序"], flashcard: ["icons/act-flashcard.png", "#FBE3D8", "字卡練習"], flip: ["", "#E3ECF7", "翻牌記憶"], bingo: ["", "#FBEBC8", "賓果卡"], pbingo: ["", "#DCEEE6", "線上賓果", "icons/act-phone.png"], qa: ["icons/act-qa.png", "#E3ECF7", "回答問題"], kinship: ["icons/act-kinship.png", "#FBE3D8", "親屬稱謂"], order: ["icons/act-order.png", "#FBEBC8", "點餐"], dtq: ["icons/act-dtq.png", "#E0F0F5", "日期時間"], petgame: ["icons/act-petgame.png", "#FBE3D8", "寵物遊戲"], petpark: ["icons/act-petpark.png", "#DDF0DC", "寵物園"], capsule: ["icons/act-capsule.png", "#E8E3F5", "時空膠囊"] };
+var ACT_ICON = { match: ["", "#E3ECF7", "配對"], blast: ["", "#E8E3F5", "Blast"], whack: ["icons/act-whack.png", "#DDF0DC", "打貓咪"], cards: ["icons/act-cards.png", "#FBE3D8", "翻卡選題"], find: ["icons/act-find.png", "#E0F0F5", "找東西"], joker: ["", "#F3E4F5", "小丑牌"], avalon: ["games/avalon/menu.jpg", "#E4E1D3", "阿瓦隆"], rummi: ["games/rummi/menu.jpg", "#DCEBE4", "拉密"], sgs: ["games/sgs/menu.jpg", "#F0DAD2", "三國殺"], mj: ["games/mj/menu.jpg", "#DDEBD9", "麻將"], dobble: ["games/dobble/menu.jpg", "#E8E3F5", "嗒寶"], love: ["games/love/menu.jpg", "#FBDFE0", "情書"], roach: ["games/roach/0.jpg", "#E6EBCF", "德國蟑螂"], quiz: ["icons/act-quiz.png", "#FBDFE0", "快問快答"], listenorder: ["icons/act-listenorder.png", "#FBEBC8", "聽音排序"], flashcard: ["icons/act-flashcard.png", "#FBE3D8", "字卡練習"], flip: ["", "#E3ECF7", "翻牌記憶"], bingo: ["", "#FBEBC8", "賓果卡"], pbingo: ["", "#DCEEE6", "線上賓果", "icons/act-phone.png"], qa: ["icons/act-qa.png", "#E3ECF7", "回答問題"], kinship: ["icons/act-kinship.png", "#FBE3D8", "親屬稱謂"], order: ["icons/act-order.png", "#FBEBC8", "點餐"], dtq: ["icons/act-dtq.png", "#E0F0F5", "日期時間"], petgame: ["icons/act-petgame.png", "#FBE3D8", "寵物遊戲"], petpark: ["icons/act-petpark.png", "#DDF0DC", "寵物園"], capsule: ["icons/act-capsule.png", "#E8E3F5", "時空膠囊"] };
 function actTile(a){ var c = ACT_ICON[a.id] || ["icons/act-quiz.png", "#F1E6DA", a.t], im = a.img || (/\.(png|jpg)$/.test(c[0]) ? c[0] : ""); return '<span class="act-ic" style="background:' + c[1] + ';">' + (im ? '<img src="' + im + '" alt="">' : c[0]) + (c[3] ? '<i><img src="' + c[3] + '" alt=""></i>' : '') + '</span>'; }
 function actShort(a){ return (ACT_ICON[a.id] || [])[2] || a.t; }
 var ACT_FIXED = { kinship: 1, dtq: 1, order: 1 };   // 題目固定，跟課次的生詞無關
