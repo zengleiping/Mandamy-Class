@@ -1,4 +1,4 @@
-/* 曼米中文 · 新手教學：用真的遊戲畫面，一步一步帶著玩（三國殺、情書）
+/* 曼米中文 · 新手教學：用真的遊戲畫面，一步一步帶著玩（三國殺、情書、卡卡頌、矮人礦坑）
    一步是 { say:[中文, English], t:公開的牌局, me:自己的牌, hi:"要圈起來的東西", flow:[[要按的東西, 按好之後會出現的東西, 提示]…], need:function(動作){ 對不對 }, oops }
    有 need 的步驟要自己動手做對才會往下走；沒有的按「下一步」。牌局都是寫死的，跟真的房間、分數完全沒有關係。 */
 (function(){
@@ -52,6 +52,41 @@
     ].filter(Boolean);
   };
 
+  // ---------- 卡卡頌 ----------
+  S.cc = function(){
+    var n = 0, b = { nm: ["你", "小安", "大明"], n: 3, bt: {}, aw: {}, w: [], cur: 0, tl: 4, dn: 70, men: [7, 7, 7], pt: [0, 0, 0], farm: 0, lg: [], bd: [[0, 0, 3, 0, -1, -1]] };
+    function s(o, t){ o.t = Object.assign({}, b, t); o.t.k = "x" + (++n); o.t.w = o.need ? [0] : []; o.me = { p: 0 }; return o; }
+    var B1 = b.bd.concat([[0, -1, 4, 2, -1, -1]]), B2 = B1.concat([[1, 0, 20, 1, 0, 0]]);
+    return [
+      s({ say: ["大家一起拼一張地圖。橘色是城市，白色是路，綠色是草地。輪到你，就會拿到一塊新的。", "Together you build one map. Orange is city, white is road, green is field. On your turn you get one new tile."], hi: ".cc-sc" }, { cur: 1 }),
+      s({ say: ["把這一塊接上去：城市要接城市、路要接路、草地要接草地。黃色的格子都可以放。放在上面，把城市圍起來！", "Join your tile: city to city, road to road, field to field. Yellow squares are allowed. Put it on top to close the city!"],
+        flow: [['.cs[data-s="0,-1"]', '.ct.new', "點上面的黃色格子 Tap the top yellow square"], ['.cc-o [data-m="0"]', '.cc-o .on[data-m="0"]', "派一個人去城市 Send a follower to the city"], ['[data-b="ok"]', null, "按「放好了」 Tap Done"]], need: function(v){ return v.x === 0 && v.y === -1 && v.m === 0; }, oops: ["放在上面的格子，再派人去城市", "Put it on top and send a follower to the city"] }),
+      s({ say: ["城市圍起來了！2 塊 × 2 分＝4 分，你的人也回來了。城市一塊 2 分，有盾牌再多 2 分。", "The city is closed! 2 tiles × 2 = 4 points, and your follower comes back. A shield adds 2 more."], hi: ".cc-p.me" }, { cur: 1, bd: B1, pt: [4, 0, 0], lg: [{ n: 1, k: "put", a: 0, f: "c" }, { n: 2, k: "score", w: [0], p: 4, f: "c", z: 2 }] }),
+      s({ say: ["又輪到你，這次是一條路。派一個人去占路。", "Your turn again. This time it is a road. Send a follower to it."],
+        flow: [['.cs[data-s="1,0"]', '.ct.new', "點右邊的黃色格子 Tap the square on the right"], ['.cc-o [data-m="0"]', '.cc-o .on[data-m="0"]', "派一個人去路 Send a follower to the road"], ['[data-b="ok"]', null, "按「放好了」 Tap Done"]], need: function(v){ return v.x === 1 && v.y === 0 && v.m === 0; }, oops: ["放在右邊，再派人去路", "Put it on the right and send a follower to the road"] }, { tl: 20, bd: B1, pt: [4, 0, 0], dn: 67 }),
+      s({ say: ["路還沒有到底，所以你的人要留在那裡等。每個人只有 7 個人，不要一次全部派出去！路完成時，一塊 1 分。", "The road is not finished, so your follower waits there. You only have 7 followers. Do not send them all at once! A road scores 1 per tile."], hi: ".ct .at, .cc-p.me" }, { cur: 1, bd: B2, pt: [4, 0, 0], men: [6, 7, 7], lg: [{ n: 3, k: "put", a: 0, f: "r" }] }),
+      s({ say: ["已經有人的路或城市，別人就不能再派人進去。但是如果兩邊後來接在一起，人比較多的人得分，一樣多就都得分。", "If someone is already on a road or city, you cannot join it. But if two parts are linked later, the player with more followers scores. If tied, both do."], hi: ".cc-r .gl, .ct .at" }, { cur: 1, bd: B2, pt: [4, 0, 0], men: [6, 7, 7], lg: [{ n: 3, k: "put", a: 0, f: "r" }] }),
+      s({ say: ["修道院旁邊八格都放滿，就有 9 分。板塊全部放完，遊戲就結束。不知道放哪裡，就按「幫我想」。", "An abbey scores 9 when all 8 squares around it are filled. The game ends when the tiles run out. If you are stuck, tap Hint."], hi: ".cc-now" }, { tl: 1, cur: 0, w: [0], bd: B2, pt: [4, 0, 0], men: [6, 7, 7] })
+    ];
+  };
+
+  // ---------- 矮人礦坑 ----------
+  S.mine = function(){
+    var n = 0, G = [{ o: 0 }, { o: 0 }, { o: 0 }], b = { nm: ["你", "小安", "大明", "小美"], n: 4, bt: {}, aw: {}, w: [], rd: 1, rds: 3, ph: "play", cur: 0, bd: [[0, 0, 0, 0]], gl: G, br: A(4, function(){ return [0, 0, 0]; }), hn: [6, 6, 6, 6], au: [0, 0, 0, 0], dn: 43, ro: null, got: [], won: -1, np: 0, lg: [] };
+    function s(o, t, me){ o.t = Object.assign({}, b, t); o.t.k = "x" + (++n); o.t.w = o.need || (t && t.ph === "show") ? [0] : []; o.me = Object.assign({ p: 0, r: 0, kn: {}, h: [0, 4, 30, 21, 41, 3] }, me); return o; }
+    var d1 = [[0, 0, 0, 0], [1, 0, 0, 0]], d2 = d1.concat([[2, 0, 4, 0], [3, 0, 7, 0]]), d3 = d1.concat([[2, 0, 4, 0], [3, 0, 1, 0], [4, 0, 4, 0], [5, 0, 0, 0], [6, 0, 4, 0]]), R = [[1, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    return [
+      s({ say: ["每個人有一個祕密身分。你是「好矮人」，要跟大家一起挖到黃金。可是有人是「壞矮人」，會偷偷搞破壞！", "Everyone has a secret role. You are a Miner: dig to the gold together. But someone is a Saboteur!"], hi: ".mi-ro" }, { cur: 1 }),
+      s({ say: ["左邊的梯子是起點，右邊三張「？」只有一張是黃金。路要從梯子一直接到黃金。", "Start at the ladder. Only one of the three “?” cards is gold. Build a tunnel from the ladder to the gold."], hi: ".mc.hid" }, { cur: 1 }),
+      s({ say: ["輪到你，每次做一件事。先放一張路吧！", "On your turn you do one thing. Place a path card first!"], flow: [['.mh[data-c="0"]', '.mh.on[data-c="0"]', "點第一張路 Tap the first path"], ['[data-s="1,0"]', '.mc.new', "放在梯子的右邊 Put it to the right of the ladder"], ['[data-b="go"]', null, "按「放好了」 Tap Done"]], need: function(v){ return v.k === "path" && v.x === 1; }, oops: ["把第一張放在梯子的右邊", "Put the first card to the right of the ladder"] }),
+      s({ say: ["糟糕！有人弄壞了你的十字鎬。工具壞了就不能放路，要先用「修理」。", "Oh no! Someone broke your pickaxe. With a broken tool you cannot build. Use a Repair card."], flow: [['.mh[data-c="2"]', '.mh.on[data-c="2"]', "點「修理」 Tap Repair"], ['.lv-ts [data-t="0"]', '.lv-ts .on[data-t="0"]', "選自己 Choose yourself"], ['[data-b="go"]', null, "按「修好」 Tap Repair"]], need: function(v){ return v.k === "fix" && v.t === 0; }, oops: ["用綠色的「修理」，選自己", "Use the green Repair card on yourself"] }, { bd: d1, br: R, lg: [{ n: 1, k: "break", a: 2, t: 0, w: 0 }] }, { h: [1, 4, 30, 21, 41, 3] }),
+      s({ say: ["是大明弄壞的，他又放了一條死路，好可疑！弄壞他的燈，讓他不能放路。", "大明 did it, and then placed a dead end. Very suspicious! Break his lamp so he cannot build."], flow: [['.mh[data-c="2"]', '.mh.on[data-c="2"]', "點「燈・弄壞」 Tap Break"], ['.lv-ts [data-t="2"]', '.lv-ts .on[data-t="2"]', "選大明 Choose 大明"], ['[data-b="go"]', null, "按「弄壞」 Tap Break"]], need: function(v){ return v.k === "break" && v.t === 2; }, oops: ["用紅色的「弄壞」，選大明", "Use the red Break card on 大明"] }, { bd: d2, np: 1, lg: [{ n: 2, k: "fix", a: 0, t: 0, w: 0 }, { n: 3, k: "path", a: 2, x: 3, y: 0, c: 7 }] }, { h: [1, 4, 21, 41, 3, 5] }),
+      s({ say: ["用「地圖」可以偷看一張終點，只有你知道。看看中間那張！", "A Map lets you look at one goal in secret. Check the middle one!"], flow: [['.mh[data-c="2"]', '.mh.on[data-c="2"]', "點「地圖」 Tap Map"], ['[data-g="1"]', '.sel[data-g="1"]', "點中間的「？」 Tap the middle card"], ['[data-b="go"]', null, "按「偷看」 Tap Look"]], need: function(v){ return v.k === "map" && v.t === 1; }, oops: ["選中間那張", "Choose the middle one"] }, { bd: d3, br: [[0, 0, 0], [0, 0, 0], [0, 1, 0], [0, 0, 0]] }, { h: [1, 4, 41, 3, 5] }),
+      s({ say: ["中間就是黃金！只差一張路了，接過去！", "The middle one is the gold! You need just one more path. Go!"], flow: [['.mh[data-c="1"]', '.mh.on[data-c="1"]', "點橫的路 Tap the straight path"], ['[data-s="7,0"]', '.mc.new', "放在黃金旁邊 Put it next to the gold"], ['[data-b="go"]', null, "按「放好了」 Tap Done"]], need: function(v){ return v.k === "path" && v.x === 7; }, oops: ["放在中間終點的旁邊", "Put it next to the middle goal"] }, { bd: d3, br: [[0, 0, 0], [0, 0, 0], [0, 1, 0], [0, 0, 0]] }, { h: [1, 4, 3, 5], kn: { 1: 0 } }),
+      s({ say: ["挖到黃金，好矮人分金塊！如果所有的牌都用完還沒挖到，就是壞矮人贏。玩三輪，每輪重新發身分，金塊最多的人贏。", "Gold! The Miners share it. If the cards run out first, the Saboteurs win. Play three rounds with new roles each time. Most gold wins."], hi: ".mi-st" }, { ph: "show", bd: d3.concat([[7, 0, 4, 0]]), gl: [{ t: 5, r: 0, o: 1 }, { t: 0, r: 0, o: 1 }, { t: 6, r: 0, o: 1 }], ro: [0, 0, 1, 0], got: [3, 1, 0, 2], au: [3, 1, 0, 2], won: 0, lg: [{ n: 9, k: "goal", a: 0, t: 1, g: 1 }, { n: 10, k: "end", b: 0 }] })
+    ];
+  };
+
   // ---------- 播放 ----------
   T.has = function(id){ return !!S[id]; };
   function key(id){ return "mm_tut_" + id; }
@@ -72,7 +107,7 @@
       d.querySelector(".tut-n span").textContent = (i + 1) + "／" + L.length; d.querySelector(".z").innerHTML = s.say[0]; d.querySelector(".e").innerHTML = s.say[1]; d.querySelector(".go").textContent = q ? "→ " + q[2] : ""; var b = d.querySelector('[data-x="next"]'); b.style.display = s.need ? "none" : ""; b.textContent = i === L.length - 1 ? "開始玩 Let's play" : "下一步 Next";
       if(l[0]){ var sc = d.querySelector(".tut-s"), r = l[0].getBoundingClientRect(), z = sc.getBoundingClientRect(); if(r.bottom > z.bottom - 8 || r.top < z.top) sc.scrollTop += r.top - z.top - Math.max(10, (z.height - r.height) / 2); }
     }
-    d.onclick = function(e){ var b = e.target.closest("[data-x]"); e.stopPropagation(); if(lock) return; if(b){ if(b.dataset.x === "skip") end(); else { MG.beep("pop"); go(i + 1); } return; } if(L[i].need && el.contains(e.target)){ if(e.target.closest("[data-inf],[data-hint],[data-rule],[data-l=help],[data-l=hint]")) return; ui.click(e); if(cur === end && !x.sent) paint(); } };
+    d.onclick = function(e){ var b = e.target.closest("[data-x]"); e.stopPropagation(); if(lock) return; if(b){ if(b.dataset.x === "skip") end(); else { MG.beep("pop"); go(i + 1); } return; } if(L[i].need && el.contains(e.target)){ if(e.target.closest("[data-inf],[data-hint],[data-rule],[data-l=help],[data-l=hint],[data-b=help],[data-b=hint],[data-b=pass]")) return; ui.click(e); if(cur === end && !x.sent) paint(); } };
     go(0); return end;
   };
   // 第一次一個人玩：先問要不要看教學
