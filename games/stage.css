@@ -92,3 +92,10 @@ html.gm-avalon{ --surface:rgba(24,24,54,.84); --surface-2:rgba(38,38,78,.84); --
 @media (min-width:760px) and (max-height:820px){ .gm-sgs .sg-hero, .gm-sgs .sg-pk.std .sg-hero{ flex-basis:270px; padding-top:162px; } .gm-sgs .sg-hero .pt, .gm-sgs .sg-pk.std .sg-hero .pt{ height:156px; } .gm-sgs .sg-hero .pt .em, .gm-sgs .sg-pk.std .sg-hero .pt .em{ font-size:96px; top:26px; } }
 .gm-sgs .sg-hero .in{ display:block; width:100%; }
 @media (max-width:759px){ .gm-sgs .sg-tb.n4 .sg-p .hp i, .gm-sgs .sg-tb.std.n4 .sg-p .hp i{ width:11px; height:11px; margin:0 .5px; } }
+.gm-sgs .sg-dk{ background:#6E2219 url(sgs/back.jpg) center/100% 100% no-repeat; } .gm-sgs .sg-dk small{ display:inline-block; background:rgba(20,8,5,.78); border-radius:99px; line-height:26px; padding:0 8px; margin-top:25px; }
+/* 有桌面照片的遊戲：牌區直接用照片的絨布，不再疊一張桌子 */
+.gm-mj .mj-rv, .gm-rummi .rm-tb{ background:rgba(0,0,0,.16); border:1.5px solid rgba(226,184,104,.45); box-shadow:inset 0 2px 16px rgba(0,0,0,.35); }
+.gm-mj .mj-no{ display:table; margin:0 auto 6px; background:rgba(8,20,15,.78); color:#F8ECD2; border-radius:99px; padding:1px 14px; } .gm-mj .mj-mh, .gm-rummi .rm-hh{ text-shadow:0 1px 4px #000; }
+.gm-rummi .rm-em{ color:#DCE9F8; }
+@media (orientation:landscape){ html.gm-mj body::before{ background-size:cover, 165vw auto, cover; } html.gm-rummi body::before{ background-size:cover, 122vw auto, cover; } }
+@media (min-width:760px){ .gm-mj .tg-stu.mj .mj-no{ justify-self:center; } }

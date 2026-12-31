@@ -5,7 +5,7 @@
    牌用編號代表（DECK）。流程：st.q 是還沒處理的效果，st.ask 是正在等誰回應，run() 一直處理到需要有人決定為止。 */
 (function(){
   var MG = window.MG, esc = MG.esc, ART = {};   // 圖放 games/sgs/{代號}.jpg，再把代號加進下面這一行；沒有圖的用表情符號
-  "simayi xuchu guojia zhenji machao ganning lvmeng daqiao luxun sunshang gu wuxie jie dian cixiong hanbing qinglong zhangba guanshi fangtian qilin ma1 ma0".split(" ").forEach(function(k){ ART[k] = "sgs/" + k + ".jpg"; });
+  "simayi xuchu guojia zhenji machao ganning lvmeng daqiao luxun sunshang gu wuxie jie dian cixiong hanbing qinglong zhangba guanshi fangtian qilin ma1 ma0 liubei guanyu zhangfei zhaoyun zhuge huangyue caocao xiahou zhangliao sunquan zhouyu huanggai diaochan huatuo lubu sha shan tao wu chai shun juedou nan jian yuan le nu qinggang bagua renwang".split(" ").forEach(function(k){ ART[k] = "sgs/" + k + ".jpg"; }); ART.jianw = ART.qinggang; ART.dun = ART.renwang;
   var K = {   // t：要選對象
     sha: { n: "殺", en: "Slash", e: "⚔️", t: 1, d: "選一個人。他沒有出「閃」就扣 1 血。一回合只能出 1 張。", de: "Choose a player. They lose 1 HP unless they play a Dodge. One per turn." },
     shan: { n: "閃", en: "Dodge", e: "💨", d: "別人對你出「殺」的時候用。", de: "Use it when someone plays a Slash on you." },
