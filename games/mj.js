@@ -7,7 +7,7 @@
   var MG = window.MG, esc = MG.esc, NUM = "一二三四五六七八九", HON = "東南西北中發白", HE = ["East", "South", "West", "North", "Red", "Green", "White"], SU = [["萬", "wan"], ["筒", "dots"], ["條", "bamboo"]], KN = { w: "詞", p: "音", t: "譯", i: "圖" }, KS = "wpti", cache = {}, cN = 0;
   function conf(c){ c = c || {}; return { ver: c.ver === "num" ? "num" : "vocab", hand: Number(c.hand) || 10, hands: Number(c.hands) || 2, sec: c.sec == null ? 30 : Number(c.sec), min: c.min == null ? 20 : Number(c.min), lv: c.lv || "mid", hint: c.hint === undefined ? true : !!c.hint && c.hint !== "0", bots: 3 }; }
   function summary(c){ c = conf(c); return "麻將 Mahjong・" + (c.ver === "num" ? "原版 Classic" : "生詞版 Vocabulary") + "・手牌 " + c.hand + " 張 tiles・打 " + c.hands + " 盤 hands"; }
-  function prep(cfg){ var c = conf(cfg.mj); if(c.ver !== "num" && !MG.Table.enough(cfg.words || [], cfg.lang)) c.ver = "num"; return { ver: c.ver, id: ++cN, lang: cfg.lang, words: c.ver === "num" ? [] : MG.withPhon(cfg.words || [], cfg.phon) }; }
+  function prep(cfg){ var c = conf(cfg.mj); if(c.ver !== "num" && !MG.Table.enough(MG.Stage.noEmoji(cfg.words), cfg.lang)) c.ver = "num"; return { ver: c.ver, id: ++cN, lang: cfg.lang, words: c.ver === "num" ? [] : MG.withPhon(MG.Stage.noEmoji(cfg.words), cfg.phon) }; }
   function norm(s){ return String(s || "").toLowerCase().replace(/\s+/g, ""); }
   function deck(P, sd, hand){
     var key = P.id + "|" + sd + "|" + hand, d = [], i, k; if(cache[key]) return cache[key];
@@ -111,7 +111,7 @@
   function river(D, t){ return '<div class="mj-rv">' + (t.rv.length ? t.rv.map(function(r, q){ return tile(D, r.i, "", q === t.rv.length - 1 ? "last" : ""); }).join("") : '<span class="em">丟掉的牌會放在這裡 Discarded tiles go here</span>') + '</div>'; }
   function result(D, t, my){
     var r = t.re, w = r.s, h; if(w < 0) return '<div class="mj-re"><h2>流局 No winner</h2><p>牌都抽完了，沒有人胡。 The tiles ran out.</p>' + pts(t) + '</div>'; h = groups(D, t.ah[w], !!t.V);
-    return '<div class="mj-re"><h2>' + (w === my ? "🎉 你胡了！ You win!" : "🎉 " + esc(t.nm[w]) + " 胡了！ wins!") + '</h2><p>' + (r.f < 0 ? '自摸：自己抽到最後一張 Self-draw' : '最後一張是 ' + esc(t.nm[r.f]) + ' 丟的 Won on a discard') + '</p><div class="mj-wh">' + melds(D, t.md[w]) + h.map(function(g){ return '<span class="mj-md">' + g.map(function(i){ return tile(D, i, "", i === r.x ? "last" : ""); }).join("") + '</span>'; }).join("") + '</div><p class="ta">底 Base 3' + r.r.map(function(x){ return '＋' + x[0] + ' ' + x[1]; }).join("") + ' ＝ <b>' + r.p + ' 點 points</b></p>' + pts(t) + '</div>';
+    return '<div class="mj-re"><h2>' + (w === my ? "你胡了！ You win!" : esc(t.nm[w]) + " 胡了！ wins!") + '</h2><p>' + (r.f < 0 ? '自摸：自己抽到最後一張 Self-draw' : '最後一張是 ' + esc(t.nm[r.f]) + ' 丟的 Won on a discard') + '</p><div class="mj-wh">' + melds(D, t.md[w]) + h.map(function(g){ return '<span class="mj-md">' + g.map(function(i){ return tile(D, i, "", i === r.x ? "last" : ""); }).join("") + '</span>'; }).join("") + '</div><p class="ta">底 Base 3' + r.r.map(function(x){ return '＋' + x[0] + ' ' + x[1]; }).join("") + ' ＝ <b>' + r.p + ' 點 points</b></p>' + pts(t) + '</div>';
   }
   function pts(t){ return '<div class="tg-st">' + t.nm.map(function(n, i){ return '<div class="tg-p' + (i === t.re.s ? " on" : "") + '"><b>' + esc(n) + '</b><small>' + (t.pt[i] > 0 ? "+" : "") + t.pt[i] + ' 點 points</small></div>'; }).join("") + '</div>'; }
   function ui(x){

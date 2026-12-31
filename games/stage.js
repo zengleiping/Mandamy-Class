@@ -1,9 +1,9 @@
 /* 曼米中文 · 遊戲舞台：開始玩的時候把整個畫面換成牌桌場景（stage.css），加上飛牌、受傷、回合橫幅和音效。
    背景圖：放 games/{遊戲}/bg.jpg 再把代號加進 BG；音效：放 games/sfx/{名稱}.mp3 再把名稱加進 SFX，沒有檔案就用合成的聲音。 */
 (function(){
-  var MG = window.MG, root = document.documentElement, layer = null, stack = [], BG = { sgs: 1, mj: 1, rummi: 1, avalon: 1 }, SFX = {};
+  var MG = window.MG, root = document.documentElement, layer = null, stack = [], BG = { sgs: 1, mj: 1, rummi: 1, avalon: 1 }, SFX = { card: 1, deal: 1, slash: 1, hurt: 1, heal: 1, drum: 1, gong: 1, magic: 1, thunder: 1, tile: 1, dead: 1, war: 1 };
   function on(id){
-    stack.push(id); paint(); return function(){ var i = stack.lastIndexOf(id); if(i >= 0) stack.splice(i, 1); paint(); };
+    stack.push(id); paint(); Object.keys(SFX).forEach(load); return function(){ var i = stack.lastIndexOf(id); if(i >= 0) stack.splice(i, 1); paint(); };
   }
   function paint(){
     ["sgs", "mj", "rummi", "avalon"].forEach(function(g){ root.classList.toggle("gm-" + g, stack[stack.length - 1] === g); }); root.classList.toggle("gm", stack.length > 0);
@@ -41,12 +41,19 @@
     slash: function(c, t){ hiss(c, t, .2, .4, 900, 6500, "bandpass", 2.5); tone(c, t + .03, 2400, 1500, .35, .05, "triangle"); }, hurt: function(c, t){ tone(c, t, 150, 45, .28, .5); hiss(c, t, .12, .3, 700, 200, "lowpass"); },
     heal: function(c, t){ [523, 659, 784, 1047].forEach(function(f, i){ tone(c, t + i * .07, f, f, .4, .09, "triangle"); }); }, drum: function(c, t){ tone(c, t, 130, 50, .35, .5); tone(c, t + .18, 150, 55, .4, .5); },
     gong: function(c, t){ [196, 293, 417, 540].forEach(function(f, i){ tone(c, t, f, f * .985, 1.6 - i * .25, .11 / (i + 1), "sine"); }); }, magic: function(c, t){ [880, 1175, 1568].forEach(function(f, i){ tone(c, t + i * .05, f, f * 1.02, .5, .05, "sine"); }); hiss(c, t, .4, .06, 2000, 7000); },
-    thunder: function(c, t){ hiss(c, t, .12, .5, 5000, 900, "highpass"); hiss(c, t + .08, 1.1, .5, 400, 60, "lowpass"); }, tile: function(c, t){ tone(c, t, 1900, 1300, .045, .22, "triangle"); hiss(c, t, .035, .25, 3500, 1800); }, dead: function(c, t){ tone(c, t, 220, 50, 1, .3, "sawtooth"); tone(c, t, 110, 35, 1.1, .4); }
+    thunder: function(c, t){ hiss(c, t, .12, .5, 5000, 900, "highpass"); hiss(c, t + .08, 1.1, .5, 400, 60, "lowpass"); }, tile: function(c, t){ tone(c, t, 1900, 1300, .045, .22, "triangle"); hiss(c, t, .035, .25, 3500, 1800); }, war: function(c, t){ SY.drum(c, t); SY.gong(c, t + .3); }, dead: function(c, t){ tone(c, t, 220, 50, 1, .3, "sawtooth"); tone(c, t, 110, 35, 1.1, .4); }
   };
+  // 進遊戲時先把音效載好，第一聲才不會是合成的
+  function load(k){
+    if(!SFX[k] || buf[k]) return; try{
+      var c = ctx(); if(!c || !window.fetch) return; buf[k] = 1;
+      fetch("sfx/" + k + ".mp3").then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(function(b){ c.decodeAudioData(b, function(d){ buf[k] = d; }, function(){}); }).catch(function(){ buf[k] = 0; });
+    }catch(e){}
+  }
   function fx(k){
     if(!MG.sound.on) return; try{
       var c = ctx(); if(!c) return MG.beep("pop"); if(c.state === "suspended" && c.resume) c.resume();
-      if(SFX[k]){ if(buf[k] && buf[k] !== 1){ var s = c.createBufferSource(); s.buffer = buf[k]; s.connect(c.destination); s.start(); return; } if(!buf[k]){ buf[k] = 1; fetch("sfx/" + k + ".mp3").then(function(r){ return r.arrayBuffer(); }).then(function(b){ c.decodeAudioData(b, function(d){ buf[k] = d; }, function(){}); }).catch(function(){}); } }
+      if(SFX[k]){ if(buf[k] && buf[k] !== 1){ var s = c.createBufferSource(); s.buffer = buf[k]; s.connect(c.destination); s.start(); return; } load(k); }
       if(SY[k]) SY[k](c, c.currentTime + .005); else MG.beep(k);
     }catch(e){}
   }
@@ -54,7 +61,7 @@
   function sgs(el, t, my){
     var S = el.__gm, seat = function(j){ return el.querySelector('[data-seat="' + j + '"]'); }, n = { k: t.k, hp: (t.hp || []).slice(), al: (t.al || []).slice(), cur: t.cur, ph: t.ph, lg: t.lg.length ? t.lg[t.lg.length - 1].n : 0, tb: Array.isArray(t.tb) ? t.tb.slice() : [], h: null }, cards = el.querySelectorAll(".sg-mt .sg-c, .sg-mc .sg-c"), l0 = S ? S.lg : 0, news, i, s;
     var hand = el.querySelector(".sg-h:not(.show)"); fan(hand); if(my >= 0 && hand) n.h = Array.prototype.map.call(hand.querySelectorAll("[data-c]"), function(x){ return x.getAttribute("data-c"); }); el.__gm = n; if(!S || t.ph === "pick") return;
-    if(S.ph === "pick" && t.ph !== "pick"){ fx("gong"); banner("開戰", "Battle begins"); }
+    if(S.ph === "pick" && t.ph !== "pick"){ fx("war"); banner("開戰", "Battle begins"); }
     news = t.lg.filter(function(l){ return l.n > l0; }); s = news.map(function(l){ return l.m || (l.t + (l.k || "")); }).join("\n");
     if(t.cur !== S.cur && t.cur === my && my >= 0 && S.ph !== "pick"){ banner("換你了", "Your turn", "mine"); fx("drum"); }
     if(news.length && cards.length && (n.tb.length ? n.tb.join() !== S.tb.join() : /use|resp/.test(s))){ var m = /#(\d)/.exec(news[news.length - 1].m || ""), who = m ? Number(m[1]) : news[news.length - 1].a; if(news[0].m) news.forEach(function(l){ var y = /^(?:⚔️|🃏)?\D*#(\d)/.exec(l.m); if(y && /用|出/.test(l.m)) who = Number(y[1]); }); for(i = 0; i < cards.length; i++) if(n.tb.length ? S.tb.indexOf(n.tb[i]) < 0 : true) fly(seat(who), cards[i], i * 40); }
@@ -66,7 +73,15 @@
   }
   // 老師做的小圖示：games/ui/{代號}.png
   function ic(n){ return '<img class="ic ic-' + n + '" src="ui/' + n + '.png" alt="" draggable="false">'; }
+  // 遊戲紀錄開頭的記號換成老師的圖；沒有對應的圖就拿掉（畫面上不放表情符號）
+  var MARK = { "⚔": "sha", "💨": "shan", "🍑": "tao", "🎁": "wu", "🔨": "chai", "🐑": "shun", "🥊": "juedou", "🐘": "nan", "🌸": "yuan", "🌾": "gu", "🚫": "wuxie", "🛋": "le", "⚡": "dian", "☯": "bagua", "🛡": "renwang", "🪓": "guanshi", "❄": "hanbing", "🏹": "qilin", "💥": "#hp0", "☠": "#dead", "👑": "#lord", "🎴": "#cards" };
+  function mark(h){
+    var m = /^((?:[\uD83C-\uD83E][\uDC00-\uDFFF]|[\u25B6\u2600-\u265F\u2667-\u27BF])\uFE0F?)\s*/.exec(h), k; if(!m) return h; k = MARK[m[1].replace("\uFE0F", "")] || ""; h = h.slice(m[0].length);
+    if(k.charAt(0) === "#") return ic(k.slice(1)) + h; k = k && MG.TG && MG.TG.sgs && MG.TG.sgs.ART ? MG.TG.sgs.ART[k] : ""; return (k ? '<img class="ic ic-art" src="' + k + '" alt="" draggable="false">' : "") + h;
+  }
+  // 遊戲裡的「圖」牌只用真的圖片，不用表情符號
+  function noEmoji(ws){ return (ws || []).map(function(w){ var p = MG.picOf(w); return !p || MG.isUrl(p) ? w : Object.assign({}, w, { img: "-" }); }); }
   // 身分徽章：主公、忠臣、反賊、內奸有圖；兩隊對戰用顏色
   function role(r, R, en){ var k = { Z: "lord", C: "loyal", F: "rebel", N: "spy" }[r]; return r ? '<span class="sg-r' + (k ? " ro" : "") + '" style="background:' + R[r].c + '">' + (k ? ic(k) : "") + R[r].n + '<u> ' + en + '</u></span>' : '<span class="sg-r un" title="？">' + ic("unknown") + '</span>'; }
-  MG.Stage = { ic: ic, role: role, on: on, fly: fly, hit: hit, heal: heal, banner: banner, pop: pop, fan: fan, fx: fx, sgs: sgs, BG: BG, SFX: SFX };
+  MG.Stage = { ic: ic, mark: mark, noEmoji: noEmoji, role: role, on: on, fly: fly, hit: hit, heal: heal, banner: banner, pop: pop, fan: fan, fx: fx, sgs: sgs, BG: BG, SFX: SFX };
 })();

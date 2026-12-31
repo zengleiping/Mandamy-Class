@@ -22,7 +22,7 @@
   };
   var ORDER_V = ["four", "full", "trips", "two", "pair", "single"], ORDER_P = ["sf", "four", "full", "flush", "straight", "trips", "two", "pair", "single"];
   var KINDS = { w: ["詞", "Word"], p: ["音", "Sound"], t: ["譯", "Meaning"], i: ["圖", "Picture"] };
-  var SUITS = [["♠", "黑桃", "b"], ["♥", "紅心", "r"], ["♣", "梅花", "b"], ["♦", "方塊", "r"]];
+  var SUITS = [["♠︎", "黑桃", "b"], ["♥︎", "紅心", "r"], ["♣︎", "梅花", "b"], ["♦︎", "方塊", "r"]];
   function rankTx(n){ return n === 14 ? "A" : n === 13 ? "K" : n === 12 ? "Q" : n === 11 ? "J" : String(n); }
 
   // ---------- 小丑：$ 價錢；v 哪個版本才有（空白＝都有）；f 改 x.c 籌碼、x.m 倍率 ----------
@@ -46,15 +46,15 @@
     trans:  { $: 5, n: "翻譯官", d: "出的每張翻譯牌：倍率 +3", e: "Each meaning card: Mult +3", p: "🌏", c: "#5B9BD5", v: "vocab", f: function(x, k){ x.m += 3 * count(k, function(c){ return c.k === "t"; }); } },
     brush:  { $: 5, n: "書法家", d: "出的每張詞語牌：籌碼 +30", e: "Each word card: Chips +30", p: "🖌️", c: "#574C44", v: "vocab", f: function(x, k){ x.c += 30 * count(k, function(c){ return c.k === "w"; }); } },
     streak: { $: 7, n: "連續答對", d: "上一次也出對了：倍率 ×2", e: "Last hand was correct too: Mult ×2", p: "🔥", c: "#C4452D", v: "vocab", f: function(x, k){ if(k.prev) x.m *= 2; } },
-    heart:  { $: 5, n: "愛心小丑", d: "計分的每張 ♥：倍率 +3", e: "Each scoring ♥: Mult +3", p: "♥️", c: "#C8453F", v: "poker", f: function(x, k){ x.m += 3 * count(k, function(c){ return c.s === 1; }); } },
-    spade:  { $: 5, n: "黑桃小丑", d: "計分的每張 ♠：籌碼 +25", e: "Each scoring ♠: Chips +25", p: "♠️", c: "#3B3B4F", v: "poker", f: function(x, k){ x.c += 25 * count(k, function(c){ return c.s === 0; }); } },
+    heart:  { $: 5, n: "愛心小丑", d: "計分的每張 ♥︎：倍率 +3", e: "Each scoring ♥︎: Mult +3", p: "♥️", c: "#C8453F", v: "poker", f: function(x, k){ x.m += 3 * count(k, function(c){ return c.s === 1; }); } },
+    spade:  { $: 5, n: "黑桃小丑", d: "計分的每張 ♠︎：籌碼 +25", e: "Each scoring ♠︎: Chips +25", p: "♠️", c: "#3B3B4F", v: "poker", f: function(x, k){ x.c += 25 * count(k, function(c){ return c.s === 0; }); } },
     flushy: { $: 6, n: "同一國", d: "同花、同花順：倍率 ×2", e: "Flush: Mult ×2", p: "🌊", c: "#3F7FA8", v: "poker", f: function(x, k){ if(has(k.type, ["flush", "sf"])) x.m *= 2; } },
     ladder: { $: 6, n: "爬樓梯", d: "順子、同花順：倍率 ×2", e: "Straight: Mult ×2", p: "🧗", c: "#B47A2A", v: "poker", f: function(x, k){ if(has(k.type, ["straight", "sf"])) x.m *= 2; } },
     royal:  { $: 5, n: "皇家小丑", d: "計分的每張 J、Q、K：籌碼 +30", e: "Each scoring J, Q, K: Chips +30", p: "👑", c: "#7A62B0", v: "poker", f: function(x, k){ x.c += 30 * count(k, function(c){ return c.n >= 11 && c.n <= 13; }); } }
   };
 
   // ---------- 發牌 ----------
-  function prep(cfg){ return { ver: (cfg.joker || {}).ver === "poker" ? "poker" : "vocab", lang: cfg.lang, words: MG.withPhon(cfg.words || [], cfg.phon) }; }
+  function prep(cfg){ return { ver: (cfg.joker || {}).ver === "poker" ? "poker" : "vocab", lang: cfg.lang, words: MG.withPhon(MG.Stage.noEmoji(cfg.words), cfg.phon) }; }
   function norm(s){ return String(s || "").toLowerCase().replace(/\s+/g, ""); }
   function deckOf(P, seed){
     var d = [], i, s;
@@ -385,7 +385,7 @@
     function opp(){
       var e = el.querySelector("#jk-op"), v = L && L[2] === M.r && L[3] === g ? L : null, x; if(!e) return; e.textContent = v ? v[0] : 0;
       x = el.querySelector("#jk-oh"); if(x) x.textContent = v ? (v[0] >= M.tg ? "過關了！ Goal reached!" : "剩 " + v[1] + " 次出牌 " + v[1] + " left") : "";
-      x = el.querySelector("#jk-ol"); if(x) x.innerHTML = v && v[4] ? "剛出 Played：" + (v[4] === "x" ? "✗ 0" : "<b>" + TYPES[v[4]][0] + "</b> " + (v[6] ? "<s>" + esc(v[6]) + "</s> " : "") + "+" + v[5]) : "";
+      x = el.querySelector("#jk-ol"); if(x) x.innerHTML = v && v[4] ? "剛出 Played：" + (v[4] === "x" ? "0" : "<b>" + TYPES[v[4]][0] + "</b> " + (v[6] ? "<s>" + esc(v[6]) + "</s> " : "") + "+" + v[5]) : "";
     }
     function top(co){
       return '<div class="jk-top"><span class="rd">第 <b>' + M.r + '/' + M.R + '</b> 關 Round</span>' + (api.onQuit ? '<button type="button" class="mg-btn sm" data-a="quit">離開 Quit</button>' : '') + '<span class="tm"><span id="jk-coin">' + coin(co) + '</span><span id="jk-tm">' + ic("glass") + '<span class="cd" id="jk-cd"></span></span></span></div>';
@@ -457,7 +457,7 @@
       if(!l) return '<div class="em">' + (P.ver === "poker" ? '選牌，再按「出牌」 Choose cards, then tap Play' : '找出同一個生詞的牌 Find cards of the same word') + '</div>';
       var mini = '<div class="mc">' + l.cs.map(function(c){ return cardHtml(P, c, 'tabindex="-1"', l.k === "p" && !l.r ? "bad" : ""); }).join("") + '</div>', w = by ? '<small class="by">' + esc(by) + '：</small>' : '';
       if(l.k === "d") return '<div class="rs">' + w + '換了 ' + l.cs.length + ' 張 Swapped ' + l.cs.length + '</div>' + mini;
-      if(!l.r) return '<div class="rs bad">' + w + '✗ 不是同一個生詞，0 分 Not a match — 0 points</div>' + mini + '<div class="an">' + names(l.cs) + '</div>';
+      if(!l.r) return '<div class="rs bad">' + w + '不是同一個生詞，0 分 Not a match — 0 points</div>' + mini + '<div class="an">' + names(l.cs) + '</div>';
       var t = TYPES[l.r.type]; return '<div class="rs ok" id="jk-ok">' + w + t[0] + ' ' + t[1] + '<span class="fm"><i>' + l.r.c + '</i>×<u>' + l.r.m + '</u>＝<b>' + l.r.pts + '</b></span></div>' + mini + (P.ver === "poker" ? '' : '<div class="an">' + names(l.cs) + '</div>');
     }
     function rPlay(s){

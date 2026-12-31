@@ -102,7 +102,7 @@ snow: {
 三國殺、麻將、拉密、阿瓦隆開始玩的時候，`MG.Stage.on(代號)` 會在 `<html>` 加上 `gm gm-{代號}`，畫面換成牌桌場景；結束時呼叫它回傳的函式就恢復。
 
 - 背景圖：放 `games/{代號}/bg.jpg`，再把代號加進 stage.js 的 `BG`（例如 `BG = { sgs: 1 }`）。
-- 音效：放 `games/sfx/{名稱}.mp3`，再把名稱加進 `SFX`。沒有檔案就用合成的聲音。名稱：card deal slash hurt heal drum gong magic thunder tile dead。
+- 音效：放 `games/sfx/{名稱}.mp3`，再把名稱加進 `SFX`。沒有檔案就用合成的聲音。名稱：card deal slash hurt heal drum gong magic thunder tile dead war（開戰、出任務）。
 - 三國殺的插圖放 `games/sgs/{代號}.jpg`（正方形），再加進 sgs.js 的 `ART`。
 
 老師做的介面圖放在 `games/ui/`（按鈕 btn-*、武將框 hero-frame、名牌 plate、卡牌框 card-frame、玉珠 hp、身分徽章、阿瓦隆 av-* 與 q-*、麻將牌 mj-*、拉密牌 rm-tile、牌架 rack、莊家牌 dealer）。小圖示用 `MG.Stage.ic(代號)`。活動選單的封面是 `games/{代號}/menu.jpg`。
