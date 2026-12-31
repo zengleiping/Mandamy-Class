@@ -1,0 +1,157 @@
+/* 曼米中文 · 情書（牌桌遊戲，底層在 table.js）：2～6 人，手上一張、抽一張、打一張，靠推理把別人請出局，把情書送到公主手上
+   規則照 2019 年版的桌遊（21 張、2～6 人）；經典版拿掉 1 張守衛、2 張大臣、2 張間諜（16 張、2～4 人），其他一樣。
+   角色圖：放 games/love/{0～9}.jpg 再把數字加進 ART；背景 bg.jpg 加進 stage.js 的 BG */
+(function(){
+  var MG = window.MG, esc = MG.esc; MG.TG = MG.TG || {};
+  var ART = {}, N = [2, 6, 2, 2, 2, 2, 2, 1, 1, 1], GOAL = { 2: 6, 3: 5, 4: 4, 5: 3, 6: 3 };
+  var K = [["間諜", "jiàndié", "Spy", "這一輪結束時，還在場的人只有你打過間諜，就多拿 1 顆愛心。", "If only you played a Spy this round and you are still in, gain 1 heart."],
+    ["守衛", "shǒuwèi", "Guard", "選一個人，猜他手上是什麼牌（不能猜守衛）。猜對他就出局。", "Guess a player's card (not Guard). If right, they are out."],
+    ["神父", "shénfù", "Priest", "選一個人，偷看他的牌。", "Look at another player's card."],
+    ["男爵", "nánjué", "Baron", "選一個人，兩個人偷偷比牌，數字小的出局。", "Compare cards with a player. The lower one is out."],
+    ["侍女", "shìnǚ", "Handmaid", "到你下一次輪到之前，別人不能選你。", "No one can choose you until your next turn."],
+    ["王子", "wángzǐ", "Prince", "選一個人（可以選自己），把手上的牌丟掉，再抽一張。", "Choose anyone, even yourself: discard the hand and draw a new card."],
+    ["大臣", "dàchén", "Chancellor", "抽兩張，留一張，另外兩張放回牌堆最下面。", "Draw 2 cards, keep 1, put 2 back under the deck."],
+    ["國王", "guówáng", "King", "選一個人，跟他交換手上的牌。", "Trade hands with another player."],
+    ["女伯爵", "nǚ bójué", "Countess", "沒有效果。但手上另一張是國王或王子時，一定要打出女伯爵。", "No effect. You must play her if you also hold the King or a Prince."],
+    ["公主", "gōngzhǔ", "Princess", "打出或丟掉公主，你就出局。", "If you play or discard her, you are out."]];
+  function conf(c){ c = c || {}; return { ver: c.ver === "old" ? "old" : "new", goal: Number(c.goal) || 0, sec: c.sec == null ? 60 : Number(c.sec), min: c.min == null ? 20 : Number(c.min), bots: Number(c.bots) || 3, lv: c.lv || "mid", tables: Number(c.tables) || 0 }; }
+  function summary(c){ c = conf(c); return "情書 Love Letter・" + (c.ver === "old" ? "經典版 Classic" : "2019 年版 2019 edition") + (c.goal ? "・先拿到 " + c.goal + " 顆愛心 hearts" : "") + (c.sec ? "・每次 " + c.sec + " 秒 sec" : "") + (c.min ? "・最多 " + c.min + " 分鐘 min" : ""); }
+  function prep(cfg){ var ph = MG.withPhon(K.map(function(k){ return { w: k[0], p: k[1] }; }), cfg.phon); return { ph: ph.map(function(w){ return w.p || ""; }) }; }
+  function counts(old){ var n = N.slice(); if(old){ n[0] = 0; n[1] = 5; n[6] = 0; } return n; }
+  function fill(n, v){ var a = []; while(a.length < n) a.push(typeof v === "function" ? v() : v); return a; }
+
+  // ---------- 規則 ----------
+  function init(P, C, n){ var st = { n: n, old: C.ver === "old", lv: C.lv, goal: C.goal || GOAL[n], tk: fill(n, 0), rd: 0, tn: 0, lg: [], ln: 0, fin: false }; round(st, Math.floor(Math.random() * n)); return st; }
+  function round(st, first){
+    var d = [], i; counts(st.old).forEach(function(q, c){ for(var j = 0; j < q; j++) d.push(c); }); d = MG.shuffle(d); st.rd++;
+    st.aside = d.shift(); st.up = st.n === 2 ? d.splice(0, 3) : []; st.h = fill(st.n, function(){ return [d.shift()]; }); st.dk = d; st.dp = fill(st.n, function(){ return []; }); st.al = fill(st.n, 1); st.pr = fill(st.n, 0); st.kn = fill(st.n, function(){ return {}; }); st.pv = fill(st.n, null); st.rv = null; st.ok = [];
+    log(st, { k: "round", a: first }); turn(st, first);
+  }
+  function log(st, e){ e.n = ++st.ln; st.lg.push(e); if(st.lg.length > 12) st.lg.shift(); return e; }
+  function alive(st){ return st.al.map(function(a, i){ return a ? i : -1; }).filter(function(i){ return i >= 0; }); }
+  function turn(st, i){ st.cur = i; st.pr[i] = 0; st.h[i].push(st.dk.shift()); st.ph = "play"; st.tn++; }
+  function forget(st, j){ st.kn.forEach(function(k){ delete k[j]; }); }
+  function out(st, j){ st.al[j] = 0; st.h[j].forEach(function(c){ st.dp[j].push(c); }); st.h[j] = []; forget(st, j); }
+  function targets(st, i, c){ var l = alive(st).filter(function(j){ return j !== i && !st.pr[j]; }); if(c === 5) l.push(i); return c === 1 || c === 2 || c === 3 || c === 5 || c === 7 ? l : []; }
+  function legal(st, i, c){ var h = st.h[i]; return h.indexOf(c) >= 0 && (c === 8 || h.indexOf(8) < 0 || (h.indexOf(5) < 0 && h.indexOf(7) < 0)); }
+  function act(P, C, st, i, v){
+    if(!v || st.fin) return false; if(st.ph === "show"){ if(st.ok.indexOf(i) >= 0) return false; st.ok.push(i); if(st.ok.length >= st.n) next(st); return true; } if(i !== st.cur) return false;
+    if(st.ph === "keep"){
+      var h = st.h[i].slice(), p = h.indexOf(v.c); if(p < 0) return false; h.splice(p, 1); if(Array.isArray(v.o) && v.o.length === h.length && v.o.slice().sort().join() === h.slice().sort().join()) h = v.o.slice(); st.h[i] = [v.c]; st.dk = st.dk.concat(h); forget(st, i); return done(st);
+    }
+    var c = v.c, t = v.t, g = v.g, ts, e, x; if(!legal(st, i, c)) return false; ts = targets(st, i, c); if(!ts.length) t = -1; else if(ts.indexOf(t) < 0) return false;
+    if(c === 1 && t >= 0 && !(g >= 0 && g <= 9 && g !== 1 && counts(st.old)[g])) return false;
+    st.h[i].splice(st.h[i].indexOf(c), 1); st.dp[i].push(c); forget1(st, i, c); st.pv[i] = null; e = log(st, { k: "play", a: i, c: c, t: t }); x = st.h[i][0];
+    if(c === 9) { out(st, i); e.o = i; }
+    else if(c === 4) st.pr[i] = 1;
+    else if(c === 6){ var q = st.dk.splice(0, 2); e.q = q.length; if(q.length){ st.h[i] = st.h[i].concat(q); st.ph = "keep"; st.tn++; return true; } }
+    else if(t >= 0){
+      var y = st.h[t][0]; if(c === 1){ e.g = g; if(y === g){ e.o = t; out(st, t); } }
+      else if(c === 2){ st.kn[i][t] = y; st.pv[i] = { k: 2, t: t, c: y }; }
+      else if(c === 3){ st.pv[i] = { k: 3, t: t, c: y, m: x }; st.pv[t] = { k: 3, t: i, c: x, m: y }; if(x === y){ e.tie = 1; st.kn[i][t] = y; st.kn[t][i] = x; } else { e.o = x < y ? i : t; out(st, e.o); } }
+      else if(c === 5){ st.h[t] = []; st.dp[t].push(y); e.d = y; forget(st, t); if(y === 9){ e.o = t; out(st, t); } else st.h[t].push(st.dk.length ? st.dk.shift() : st.aside); }
+      else if(c === 7){ st.h[i] = [y]; st.h[t] = [x]; forget(st, i); forget(st, t); st.kn[i][t] = x; st.kn[t][i] = y; st.pv[t] = { k: 7, t: i, c: y, m: x }; st.pv[i] = { k: 7, t: t, c: x, m: y }; }
+    }
+    return done(st);
+  }
+  function forget1(st, i, c){ st.kn.forEach(function(k){ if(k[i] === c) delete k[i]; }); }   // 別人知道的那張打掉了
+  function done(st){
+    var l = alive(st), i, best, w, sp; if(l.length > 1 && st.dk.length){ i = st.cur; do i = (i + 1) % st.n; while(!st.al[i]); turn(st, i); return true; }
+    best = Math.max.apply(null, l.map(function(j){ return st.h[j][0]; })); w = l.filter(function(j){ return st.h[j][0] === best; }); sp = l.filter(function(j){ return st.dp[j].indexOf(0) >= 0; });
+    w.forEach(function(j){ st.tk[j]++; }); if(sp.length === 1) st.tk[sp[0]]++; st.rv = st.h.map(function(h){ return h.length ? h[0] : -1; }); st.wn = w; st.sp = sp.length === 1 ? sp[0] : -1; st.one = l.length === 1; st.ph = "show"; st.tn++; st.ok = []; log(st, { k: "end" }); return true;
+  }
+  function next(st){ if(st.tk.some(function(t){ return t >= st.goal; })) st.fin = true; else round(st, st.wn[Math.floor(Math.random() * st.wn.length)]); }
+  function late(P, C, st, i){
+    if(st.ph === "show") return act(P, C, st, i, {}); if(st.ph === "keep") return act(P, C, st, i, { c: Math.max.apply(null, st.h[i]) }); var h = st.h[i].slice().sort(function(a, b){ return a - b; }), c = h.filter(function(q){ return legal(st, i, q); })[0], ts = targets(st, i, c), oth = ts.filter(function(j){ return j !== i; });
+    act(P, C, st, i, { c: c, t: oth.length ? oth[Math.floor(Math.random() * oth.length)] : ts[0], g: 9 });
+  }
+  function over(st){ if(!st.fin && !st.stop) return null; return MG.Table.rank(st.tk).map(function(r, i){ return { s: r.s, j: "第 " + r.r + " 名・" + st.tk[i] + " 顆愛心 hearts" }; }); }
+
+  // ---------- 電腦：只用自己看得到的（打出的牌、自己的手牌、偷看過的） ----------
+  function unseen(st, i){ var n = counts(st.old); st.dp.forEach(function(d){ d.forEach(function(c){ n[c]--; }); }); st.up.concat(st.h[i]).forEach(function(c){ n[c]--; }); Object.keys(st.kn[i]).forEach(function(j){ n[st.kn[i][j]]--; }); return n; }
+  function bot(P, C, st, i){
+    if(st.ph === "show") return {}; var h = st.h[i], nz = { easy: 60, mid: 14, hard: 3 }[C.lv] || 14; if(st.ph === "keep"){ var s = h.slice().sort(function(a, b){ return b - a; }), z = s[0] === 9 && st.dk.length > 4 && s[1] >= 6 ? 1 : 0; return { c: s[z] }; }
+    var u = unseen(st, i), tot = u.reduce(function(a, b){ return a + b; }, 0) || 1, best = null;
+    h.forEach(function(c, p){
+      if(!legal(st, i, c)) return; var o = h[1 - p], ts = targets(st, i, c);
+      (ts.length ? ts : [-1]).forEach(function(t){
+        var k = st.kn[i][t], v = 0, g; if(c === 9) v = -300; else if(c === 0) v = 16; else if(c === 4) v = 26 + o * 2; else if(c === 6) v = 24; else if(c === 8) v = 4; else if(t < 0) v = 6;
+        else if(c === 1){ if(k != null && k !== 1){ g = k; v = 120; } else { var m = 0; for(var q = 0; q < 10; q++) if(q !== 1 && u[q] > 0 && (u[q] > m || (u[q] === m && Math.random() < .5))){ m = u[q]; g = q; } if(g == null) g = 9; v = 70 * m / tot; } }
+        else if(c === 2) v = k == null ? 22 : 3;
+        else if(c === 3){ if(k != null) v = k < o ? 110 : k > o ? -200 : 0; else { var lo = 0, hi = 0; u.forEach(function(a, q){ if(q < o) lo += a; else if(q > o) hi += a; }); v = 70 * (lo - hi) / tot; } }
+        else if(c === 5) v = t === i ? (o === 9 ? -300 : 4 - o * 3) : k === 9 ? 130 : 14 + (k != null ? k : 0);
+        else if(c === 7) v = k != null ? (k - o) * 5 : 18 - o * 5;
+        v += st.tk[t] ? st.tk[t] : 0; v -= c * 1.2; v += Math.random() * nz; if(!best || v > best.v) best = { v: v, a: { c: c, t: t, g: g } };
+      });
+    });
+    return best && best.a;
+  }
+
+  // ---------- 畫面 ----------
+  function card(P, c, attr, cls){
+    var k = K[c]; return '<' + (attr ? 'button type="button" ' + attr : 'div') + ' class="lv-c v' + c + ' ' + (cls || "") + '"><i>' + c + '</i><span class="art">' + (ART[c] ? '<img src="love/' + c + '.jpg" alt="" draggable="false">' : '<em>' + k[0] + '</em>') + '</span><b>' + k[0] + '</b><s>' + esc(P.ph[c]) + '</s><small>' + k[2] + '</small><p>' + k[3] + '<u>' + k[4] + '</u></p></' + (attr ? 'button' : 'div') + '>';
+  }
+  function mini(c, cls){ return '<span class="lv-m v' + c + ' ' + (cls || "") + '" title="' + K[c][0] + ' ' + K[c][2] + '"><i>' + c + '</i>' + K[c][0] + '</span>'; }
+  function heart(n){ return '<span class="hh"><img src="joker/heart1.png" alt="愛心"> ' + n + '</span>'; }
+  function seats(t, my, ts){
+    return '<div class="lv-st">' + t.nm.map(function(x, i){
+      var sel = ts && ts.indexOf(i) >= 0; return '<' + (sel ? 'button type="button" data-t="' + i + '"' : 'div') + ' data-seat="' + i + '" class="lv-p' + (t.cur === i && t.ph !== "show" ? " on" : "") + (i === my ? " me" : "") + (t.al[i] ? "" : " out") + (sel ? " pick" : "") + (sel && ts.on === i ? " sel" : "") + '"><b>' + (t.bt[i] ? MG.Stage.ic("bot") : t.aw[i] ? MG.Stage.ic("sleep") : "") + esc(x) + '</b>' + heart(t.tk[i] + "／" + t.goal) +
+        (t.al[i] ? t.pr[i] ? '<em class="pr">侍女保護中 Safe</em>' : '' : '<em class="ou">出局 Out</em>') + (t.rv && t.rv[i] >= 0 ? '<span class="rv">' + mini(t.rv[i], "big") + '</span>' : '') + '<span class="dp">' + t.dp[i].map(function(c){ return mini(c); }).join("") + '</span></' + (sel ? 'button' : 'div') + '>'; }).join("") + '</div>';
+  }
+  function who(t, i, my){ return '<b>' + (i === my ? '你' : esc(t.nm[i])) + '</b>'; }
+  function line(t, e, my){
+    if(e.k === "round") return '第 ' + t.rd + ' 輪開始，' + who(t, e.a, my) + ' 先 Round ' + t.rd; if(e.k !== "play") return ""; var A = who(t, e.a, my), T = e.t >= 0 ? who(t, e.t, my) : "", c = e.c, s = A + ' 打出 ' + mini(c);
+    if(c === 9) return s + '，出局了！ is out'; if(c === 0 || c === 8) return s; if(c === 4) return s + '，下次輪到之前不能選 ' + A; if(c === 6) return s + (e.q ? '，抽牌挑一張' : '，沒有牌可以抽'); if(e.t < 0) return s + '，沒有人可以選 no effect';
+    if(c === 1) return s + '：' + T + ' 是 ' + mini(e.g) + ' 嗎？' + (e.o != null ? '<b class="hit">猜對了！' + T + ' 出局</b> Right!' : '<b class="mis">不是</b> No');
+    if(c === 2) return s + '，看了 ' + T + ' 的牌'; if(c === 3) return s + '，跟 ' + T + ' 比牌：' + (e.tie ? '一樣大 a tie' : '<b class="hit">' + who(t, e.o, my) + ' 出局</b> is out');
+    if(c === 5) return s + '，' + T + ' 丟掉 ' + mini(e.d) + (e.o != null ? '<b class="hit">，出局了！</b>' : '，重抽一張'); return s + '，跟 ' + T + ' 換牌 traded hands';
+  }
+  function logs(t, my, n){ var l = t.lg.filter(function(e){ return e.k !== "end"; }).slice(-n); return '<div class="lv-lg">' + l.map(function(e, i){ return '<div class="' + (i === l.length - 1 ? "nw" : "") + '">' + line(t, e, my) + '</div>'; }).join("") + '</div>'; }
+  function deckInfo(t){ return '<div class="lv-dk"><span class="lv-bk"><b>' + t.dk + '</b></span><span>牌堆 Deck</span>' + (t.up.length ? '<span class="up">拿掉的牌 Removed ' + t.up.map(function(c){ return mini(c); }).join("") + '</span>' : '') + '</div>'; }
+  function endMsg(t, my){ return '<div class="lv-end"><h3>' + t.wn.map(function(i){ return who(t, i, my); }).join("、") + ' 把情書送到了！</h3><div>' + (t.one ? '其他人都出局了 The last one left' : '牌堆沒了，手上的牌最大 Highest card wins') + (t.sp >= 0 ? '<br>' + mini(0) + ' ' + who(t, t.sp, my) + ' 多拿 1 顆愛心 +1 heart' : '') + '</div></div>'; }
+  function guesses(t){ var o = []; counts(t.old).forEach(function(q, c){ if(q && c !== 1) o.push(c); }); return o; }
+
+  function ui(x){
+    var sel = -1, tg = -1, gs = -1, k0 = "", ln = -1;
+    function hd(){ return x.me.h; }
+    function ok(c){ return legal({ h: [hd()] }, 0, c); }
+    function ts(){ var t = x.t, my = x.me.p, l; if(sel < 0) return []; l = targets({ al: t.al, pr: t.pr }, my, hd()[sel]); return l; }
+    function note(){ var p = x.me.pv, t = x.t; if(!p || t.ph === "show") return ""; return '<div class="lv-pv">只有你知道 Only you know：' + (p.k === 2 ? who(t, p.t) + ' 的牌是 ' + mini(p.c) : p.k === 3 ? who(t, p.t) + ' 的牌是 ' + mini(p.c) + '，你的是 ' + mini(p.m) : '你拿到 ' + mini(p.m) + '，' + who(t, p.t) + ' 拿到 ' + mini(p.c)) + '</div>'; }
+    function render(){
+      var t = x.t, my = x.me.p, h = hd(), mine = x.my() && t.cur === my && t.ph !== "show", T, c, need, rdy; if(t.k !== k0){ k0 = t.k; sel = tg = gs = -1; if(mine && t.ph === "play" && h.length === 2 && !ok(h[0]) !== !ok(h[1])) sel = ok(h[0]) ? 0 : 1; }
+      if(!mine) sel = -1; T = mine && t.ph === "play" ? ts() : []; c = sel >= 0 ? h[sel] : -1; need = T.length > 0; if(T.length === 1) tg = T[0]; T.on = tg; rdy = c >= 0 && (!need || tg >= 0) && (c !== 1 || !need || gs >= 0);
+      x.el.innerHTML = '<div class="lv">' + seats(t, my, T.length ? T : null) + (t.ph === "show" ? endMsg(t, my) : '<div class="lv-mid">' + deckInfo(t) + logs(t, my, 3) + '</div>') + note() +
+        (t.ph === "show" ? '<div class="lv-bt"><button type="button" class="mg-btn big primary" data-l="ok"' + (x.my() ? '' : ' disabled') + '>' + (x.my() ? (t.tk.some(function(v){ return v >= t.goal; }) ? '看結果 Results' : '下一輪 Next round') : '等其他人… Waiting…') + '</button></div>' :
+        '<div class="lv-tip">' + (!t.al[my] ? '<b>你出局了</b>，等下一輪 You are out until the next round' : !mine ? (t.cur === my ? '…' : '等 ' + who(t, t.cur, my) + '… Waiting') : t.ph === "keep" ? '<b>留一張</b>，另外兩張放回牌堆下面 Keep one card' : sel < 0 ? '<b>換你了！</b>選一張打出去 Your turn: choose a card to play' : need && tg < 0 ? '選一個人（點上面的名字） Choose a player above' : c === 1 && need && gs < 0 ? '猜 ' + who(t, tg, my) + ' 的牌 Guess the card' : '按「出牌」 Tap Play') + '</div>' +
+        (mine && c === 1 && need && tg >= 0 ? '<div class="lv-gs">' + guesses(t).map(function(g){ return '<button type="button" data-g="' + g + '" class="v' + g + (gs === g ? " on" : "") + '"><i>' + g + '</i>' + K[g][0] + '<small>' + K[g][2] + '</small></button>'; }).join("") + '</div>' : '') +
+        '<div class="lv-h">' + h.map(function(q, p){ return card(x.P, q, 'data-c="' + p + '"' + (mine && (t.ph === "keep" || ok(q)) ? '' : ' disabled'), (p === sel ? "on" : "") + (mine && t.ph === "play" && !ok(q) ? " no" : "")); }).join("") + '</div>' +
+        (mine ? '<div class="lv-bt"><button type="button" class="mg-btn big primary" data-l="go"' + ((t.ph === "keep" ? sel >= 0 : rdy) ? '' : ' disabled') + '>' + (t.ph === "keep" ? '留這張 Keep' : '出牌 Play') + '</button></div>' : '')) + '<div class="lv-ft"><button type="button" class="mg-btn sm" data-l="help">規則和所有的牌 Rules &amp; cards</button></div></div>';
+      var l = t.lg.length ? t.lg[t.lg.length - 1] : null; if(l && l.n !== ln){ if(ln >= 0){
+        t.lg.forEach(function(e){ if(e.n <= ln) return; if(e.k === "end"){ MG.Stage.fx(t.wn.indexOf(my) >= 0 ? "heal" : "gong"); return; } if(e.k !== "play") return; MG.Stage.fx("card"); if(e.o != null){ setTimeout(function(){ MG.Stage.fx(e.o === my ? "dead" : "slash"); }, 250); if(e.o === my) MG.Stage.banner("你出局了", "You are out", "bad"); else { var q = x.el.querySelector('[data-seat="' + e.o + '"]'); if(q) q.classList.add("gm-hit"); } } else if(e.c === 4 || e.c === 2) MG.Stage.fx("magic"); });
+      } ln = l.n; } if(mine && t.ph === "play" && x.__k !== t.k){ x.__k = t.k; MG.Stage.fx("drum"); var n = x.el.querySelectorAll(".lv-h .lv-c"); if(n[1]) n[1].classList.add("gm-deal"); }
+    }
+    function click(e){
+      var b = e.target.closest("[data-l]"), t = x.t, v; if(b && b.dataset.l === "help") return help(x); if(b && b.dataset.l === "ok"){ x.act({ k: "ok" }); render(); return; } if(!x.my() || t.ph === "show") return;
+      if(b && !b.disabled){ v = { c: hd()[sel] }; if(t.ph === "play"){ v.t = tg; v.g = gs; } x.act(v); render(); return; }
+      if((b = e.target.closest("[data-c]"))){ if(b.disabled) return; v = Number(b.dataset.c); sel = sel === v ? -1 : v; tg = gs = -1; }
+      else if((b = e.target.closest("[data-t]"))) tg = Number(b.dataset.t); else if((b = e.target.closest("[data-g]"))) gs = Number(b.dataset.g); else return; MG.beep("pop"); render();
+    }
+    return { render: render, click: click };
+  }
+  function help(x){
+    MG.dialog('<h3>情書怎麼玩 How to play</h3><ul class="rm-hp"><li>手上一張牌。輪到你就抽一張，再從兩張裡打出一張，照牌上寫的做。<br><small>You hold 1 card. On your turn draw 1, then play 1 of the 2 and do what it says.</small></li><li>其他人都出局，或牌堆沒了的時候手上數字最大，就拿 1 顆愛心。<br><small>Be the last one left, or hold the highest card when the deck runs out, to win a heart.</small></li><li>先拿到 ' + x.t.goal + ' 顆愛心的人贏。<br><small>First to ' + x.t.goal + ' hearts wins.</small></li></ul><div class="lv-all">' +
+      counts(x.t.old).map(function(n, c){ return n ? '<div class="v' + c + '"><i>' + c + '</i><span><b>' + K[c][0] + ' ' + K[c][2] + '</b> ×' + n + '<br>' + K[c][3] + '<br><small>' + K[c][4] + '</small></span></div>' : ''; }).join("") + '</div><div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>', { wide: true });
+  }
+
+  MG.TG.love = {
+    id: "love", title: "情書 Love Letter", need: 0, info: { e: "", img: "joker/heart1.png", t: "情書", d: "手上只有一張牌，猜別人是誰、把他請出局，把情書送給公主" }, defaults: { ver: "new", goal: 0, sec: 60, min: 20, bots: 3, lv: "mid", tables: 0, music: "relax" }, words: function(){ return false; },
+    setup: function(c, seg){
+      c = conf(c); return '<div class="mg-opt"><label>版本</label><div>' + seg("love.ver", c.ver, [["new", "2019 年版（2～6 人）"], ["old", "經典版（2～4 人）"]]) + '<div class="note" style="margin-top:4px;">' + (c.ver === "new" ? '21 張牌，十種角色，有間諜和大臣。' : '16 張牌，八種角色，比較簡單。') + '</div></div>' +
+        '<label>幾顆愛心贏</label>' + seg("love.goal", c.goal, [[0, "標準（看人數）"], [1, "1 顆（很快）"], [2, "2 顆"], [3, "3 顆"]]) + MG.Table.optRows("love", c, seg, { sec: [30, 60, 90, 0], min: [10, 20, 30, 0], bots: c.ver === "new" ? [1, 2, 3, 4, 5] : [1, 2, 3] }) +
+        '<div class="note" style="margin-top:6px;">標準：2 人 6 顆、3 人 5 顆、4 人 4 顆、5～6 人 3 顆。人多會自動分桌；不到 3 人時用電腦補。不用生詞，可以練「你是公主嗎？」「我選…」。名次分數：100、70、50、40、30、20。老師的畫面看不到手牌，要一直開著。</div></div>';
+    }, min: 2, max: 6, fill: 3, size: function(C){ return { max: C.ver === "old" ? 4 : 6 }; }, conf: conf, summary: summary, prep: prep, init: init, act: act, bot: bot, late: late, over: over, ui: ui, counts: counts, targets: targets, legal: legal,
+    wait: function(st, C){ return st.ph === "show" ? { k: "s" + st.tn, seats: st.al.map(function(_, i){ return i; }).filter(function(i){ return st.ok.indexOf(i) < 0; }), sec: 25, soft: true, fast: true } : { k: "t" + st.tn, seats: [st.cur], sec: C.sec }; },
+    pub: function(st){ return { rd: st.rd, ph: st.ph, cur: st.cur, al: st.al, pr: st.pr, tk: st.tk, goal: st.goal, dp: st.dp, dk: st.dk.length, up: st.up, old: st.old, lg: st.lg.slice(-5), rv: st.rv, wn: st.wn || [], sp: st.sp, one: st.one }; }, priv: function(st, i){ return { h: st.h[i], pv: st.pv[i] }; },
+    host: function(P, C, t){ return seats(t, -1) + (t.ph === "show" ? endMsg(t, -1) : '<div class="lv-mid">' + deckInfo(t) + logs(t, -1, 4) + '</div>'); }
+  };
+})();
