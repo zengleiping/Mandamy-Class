@@ -222,7 +222,7 @@
       '<div class="mg-pick" role="group" aria-label="換遊戲">' + SETUP_GAMES.map(function(g){ return '<button class="mg-pk' + (g.id === c.game ? " on" : "") + '" data-game="' + g.id + '">' + (g.img ? '<img src="' + g.img + '" alt="">' : '<span>' + g.e + '</span>') + g.t + '</button>'; }).join("") + '</div>' +
       '<div class="mg-head"><h2>' + MG.esc(info.t) + '</h2><span class="note">' + info.d + '</span></div>' +
       (MG.noWords(c) ? '' : '<details class="mg-panel mg-fold" data-ui="scope"' + open("scope", !sum) + '><summary><h3>出題範圍</h3><span class="mg-sumtx">' + (sum ? used.join("、") + '　<b>共 ' + sum + ' 個生詞</b>' : '<b>還沒選，請勾選課次</b>') + '</span><span class="mg-chg">' + (sum ? '改課次' : '選課次') + '</span></summary>' +
-      (rows ? '<div class="sc-list"><div class="sc-row head"><span></span><span>課次</span><span class="n">生詞</span><span>抽幾成</span><span></span></div>' + rows + '</div>' : '<p class="note">這個班的教材還沒有生詞。</p>') +
+      (rows ? '<div class="sc-list"><div class="sc-row head"><span></span><span>課次</span><span class="n">生詞</span><span>抽幾成</span><span></span></div>' + rows + '</div>' : '<p class="note">教材裡還沒有生詞。這個遊戲要用生詞玩，可以按下面的「自己輸入生詞」，貼上想練習的詞語就能開始。</p>') +
       (hasSupp ? '<label class="mg-row" style="margin-top:10px;cursor:pointer;"><input type="checkbox" data-supp="1"' + (c.supp ? ' checked' : '') + '><b>加入補充生詞</b></label>' : '') +
       '<div class="mg-row" style="margin-top:10px;"><button class="mg-btn sm" id="sc-custom" title="不用教材的生詞，自己輸入想考的詞語">✏️ 自己輸入生詞</button><button class="mg-btn sm ghost" id="sc-clear">全部不勾</button></div>' +
       '<div class="mg-row" style="margin-top:10px;"><span class="note">複習用：從</span><select class="mg-sel" id="sc-rec" style="max-width:260px;">' + recOpts + '</select><span class="note">往前五課，越舊抽越少（100%、80%…20%）</span><button class="mg-btn sm" id="sc-preset">套用</button></div>' +
@@ -494,6 +494,8 @@
       var bookOf = function(k){ k = String(k); return k.indexOf("~") < 0 ? "" : k.split("~")[0]; }, base = ctx.recent && keys.indexOf(ctx.recent) >= 0 ? ctx.recent : keys[keys.length - 1];
       presetFrom(base, function(k){ return ctx.taught ? ctx.taught.indexOf(k) >= 0 : bookOf(k) === bookOf(base); });
     }
+    // 一個生詞都沒有：有原版的遊戲直接開原版
+    if(!keys.length){ if(G.cfg.joker) G.cfg.joker.ver = "poker"; ["rummi", "mj"].forEach(function(g){ if(G.cfg[g]) G.cfg[g].ver = "num"; }); if(G.cfg.sgs) G.cfg.sgs.ver = "std"; }
     if(ctx.t){ G.trStore = await MG.fb.get("teacherPlatform/" + ctx.t + "/gameTr").catch(function(){ return null; }) || {}; }
     viewSetup();
   }
