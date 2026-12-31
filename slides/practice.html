@@ -2,6 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <script src="../storage-safe.js"></script>
+<script src="../emo.js?v=20261231q"></script>
 <script src="../firebase-config.js"></script>
 <script src="../fb-boot.js?v=1"></script>
 <script defer src="../vendor/firebase.js?v=12.18.0"></script>
@@ -2369,7 +2370,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     <div class="breadcrumb-bar" id="breadcrumb-bar"></div>
     <!-- 2026-10-01 課程清單：搜尋（名稱／標籤／說明）、標籤篩選、最近開啟 -->
     <div class="lobby-tools" id="lobby-tools">
-      <input type="search" id="lobby-search" placeholder="🔍 搜尋課程名稱、標籤、說明… Search" autocomplete="off">
+      <input type="search" id="lobby-search" placeholder="搜尋課程名稱、標籤、說明… Search" autocomplete="off">
       <div class="lobby-tag-chips" id="lobby-tag-chips"></div>
     </div>
     <div class="recent-strip" id="recent-strip" style="display:none;"></div>
@@ -2429,7 +2430,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
       <!-- 線上課畫面縮放調節控制器 -->
       <div class="zoom-floating-widget" id="zoom-widget">
         <button type="button" class="zoom-floating-btn" id="btn-zoom-out" title="整頁投影縮放：縮小 Whole-page zoom (for projecting to a screen) — Zoom Out">−</button>
-        <span class="zoom-floating-value" id="zoom-percent-text" title="🖥️ 整頁投影縮放：調整的是整個網頁畫面大小（給投影機／大螢幕用），點擊重置為 100% Whole-page zoom — for projecting to a screen. Click to reset to 100%">🖥️ 100%</span>
+        <span class="zoom-floating-value" id="zoom-percent-text" title="整頁投影縮放：調整的是整個網頁畫面大小（給投影機／大螢幕用），點擊重置為 100% Whole-page zoom — for projecting to a screen. Click to reset to 100%">🖥️ 100%</span>
         <button type="button" class="zoom-floating-btn" id="btn-zoom-in" title="整頁投影縮放：放大 Whole-page zoom (for projecting to a screen) — Zoom In">+</button>
       </div>
     </main>
@@ -5545,7 +5546,7 @@ window.mmTA = (function(){
     if(isStudent || !inRoom() || currentClassMode !== "exam") return "";
     var list = examStudentList();
     return '<select id="exam-view-sel" title="正式考試：每位學生的作答互相看不到，請選一位來查看" style="margin-left:8px;font-size:13.5px;padding:2px 6px;border-radius:8px;border:1px solid var(--grid-line);">' +
-      '<option value="">👁 查看學生作答…</option>' + list.map(function(x){ return '<option value="' + escapeHtml(x.id) + '"' + (x.id === examViewId ? " selected" : "") + '>' + escapeHtml(x.name) + (x.online ? "" : "（離線）") + '</option>'; }).join("") + '</select>';
+      '<option value="">查看學生作答…</option>' + list.map(function(x){ return '<option value="' + escapeHtml(x.id) + '"' + (x.id === examViewId ? " selected" : "") + '>' + escapeHtml(x.name) + (x.online ? "" : "（離線）") + '</option>'; }).join("") + '</select>';
   }
   // 小白板只做局部刷新（不重畫整個畫面），學生陸續進來時，選單的名單要另外更新
   function refreshExamPicker(){
@@ -20526,7 +20527,7 @@ window.mmTA = (function(){
     var zoomCtrl = document.createElement("div"); zoomCtrl.className = "canvas-zoom-ctrl";
     zoomCtrl.innerHTML = `
       <button type="button" id="btn-canvas-zoom-out" title="縮小：看到白色畫布外面的工作區，可以把文字、圖片、畫記先放在外面（放映時只顯示白色畫布）— Zoom out">－</button>
-      <span id="canvas-zoom-pct" title="🎨 縮放：只放大這塊畫布本身（方便看清底圖細節、搭配移動工具拖曳），點擊回到 100% Zoom — zooms only this board/canvas. Click to reset zoom &amp; pan">🎨 100%</span>
+      <span id="canvas-zoom-pct" title="縮放：只放大這塊畫布本身（方便看清底圖細節、搭配移動工具拖曳），點擊回到 100% Zoom — zooms only this board/canvas. Click to reset zoom &amp; pan">🎨 100%</span>
       <button type="button" id="btn-canvas-zoom-in" title="縮放：放大 Zoom (zoom into the board/image) — Zoom in">＋</button>
     `;
     stageArea.appendChild(zoomCtrl);

@@ -1,11 +1,10 @@
 /* 曼米中文 · 嗒寶（牌桌遊戲，底層在 table.js）：2～8 人同時搶，任兩張牌剛好有一個一樣的圖案，最快找到的人得手
    規則照桌遊的五種玩法：tower 收集塔、well 深井、potato 燙手山芋、gift 毒禮物、triplet 三張一樣
    原版 57 個圖案、55 張牌、一張 8 個；生詞版把圖案換成生詞（詞語、讀音、翻譯、圖片意思一樣就算同一個），詞少就用小一點的牌組
-   圖案：games/dobble/0～56.png（老師的圖），名字在 SY，順序要一樣 */
+   圖案：老師生成的 icons/e/*.png，SY 裡寫「中文 檔名」，要剛好 57 個 */
 (function(){
   var MG = window.MG, esc = MG.esc, cache = {}, cN = 0; MG.TG = MG.TG || {};
-  var SY = "炸彈 bomb|紙牌 card|日曆 calendar|放大鏡 magnifying glass|字卡 flashcard|家人 family|耳朵 ear|荷包蛋 fried egg|鉛筆 pencil|腳印 paw print|狗屋 doghouse|手機 phone|對話 chat|飛鏢 darts|大聲公 megaphone|槌子 hammer|賓果 bingo|沙漏 hourglass|鬧鐘 alarm clock|轉盤 wheel|星星 star|銅像 bronze head|皇冠 crown|頭盔 helmet|紅盤子 red plate|綠球 green orb|石頭 stone|金盾牌 gold shield|手套 glove|紅寶石 ruby|藍寶石 sapphire|雙刀 two swords|月亮 moon|面具 mask|劍 sword|黑衣人 hooded man|麻將牌 mahjong tile|一疊牌 deck of cards|籌碼 chip|愛心 heart|心碎 broken heart|獎盃 trophy|王子 prince|國王 king|王后 queen|機器人 robot|小丑 clown|小豬 piggy bank|調色盤 palette|梯子 ladder|黑桃 spade|金幣 coin|地球 globe|麥克風 microphone|禮物 gift|火球 fireball|魔術 magic cards".split("|").map(function(x){ var i = x.indexOf(" "); return { z: x.slice(0, i), e: x.slice(i + 1) }; });
-  SY.forEach(function(x, i){ x.img = "dobble/" + i + ".png"; });
+  var SY = "蘋果 apple|香蕉 banana|葡萄 grapes|西瓜 watermelon|草莓 strawberry|橘子 orange|鳳梨 pineapple|芒果 mango|桃子 peach|櫻桃 cherry|檸檬 lemon|奇異果 kiwi|梨子 pear|椰子 coconut|番茄 tomato|酪梨 avocado|小狗 dog|小貓 cat|兔子 rabbit|熊 bear|熊貓 panda|狐狸 fox|老虎 tiger|獅子 lion|牛 cow|豬 pig|青蛙 frog|猴子 monkey|雞 chicken|企鵝 penguin|大象 elephant|長頸鹿 giraffe|馬 horse|羊 sheep|烏龜 turtle|魚 fish|海豚 dolphin|蝴蝶 butterfly|蜜蜂 bee|鴨子 duck|老鼠 mouse|貓頭鷹 owl|蛇 snake|斑馬 zebra|鱷魚 crocodile|熱狗 hotdog|飯糰 riceball|三明治 sandwich|吐司 toast|漢堡 burger|拉麵 ramen|珍珠奶茶 bubbletea|鈴鐺 bell|鬧鐘 alarm|鑰匙 key|剪刀 scissors|雲 cloud".split("|").map(function(x){ var i = x.indexOf(" "); var f = x.slice(i + 1); return { z: x.slice(0, i), e: { hotdog: "hot dog", riceball: "rice ball", bubbletea: "bubble tea", alarm: "alarm clock" }[f] || f, img: "../icons/e/" + f + ".png" }; });
   var MD = { tower: ["收集塔", "The Tower", "中間的牌和自己的牌找一樣的，找到就把中間那張拿走。拿最多張的人贏。", "Match the middle card with your card to take it. Most cards wins."],
     well: ["深井", "The Well", "自己的牌和中間的牌找一樣的，找到就把自己的牌丟到中間。先丟完的人贏。", "Match your card with the middle card to throw yours away. First to run out wins."],
     potato: ["燙手山芋", "Hot Potato", "自己的牌和別人的牌找一樣的，找到就把手上的牌全部丟給他。五輪後拿到最少張的人贏。", "Match your card with someone's card, then give them all your cards. After 5 rounds, fewest cards wins."],
@@ -144,7 +143,7 @@
   function help(x){ var m = MD[x.t.m]; MG.dialog('<h3>' + m[0] + ' ' + m[1] + '</h3><ul class="rm-hp"><li>任兩張牌一定有一個、也只有一個一樣的' + (x.t.vo ? '詞（字、讀音、翻譯、圖片都算同一個詞）' : '圖案，大小和方向可能不同') + '。<br><small>Any two cards share exactly one ' + (x.t.vo ? 'word. The word, its sound, meaning and picture all count as the same.' : 'picture. Size and direction may differ.') + '</small></li><li>' + m[2] + '<br><small>' + m[3] + '</small></li><li>大家同時玩，不用等。點錯要停 2 秒。<br><small>Everyone plays at the same time. A wrong tap stops you for 2 seconds.</small></li></ul><div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>'); }
 
   MG.TG.dobble = {
-    id: "dobble", title: "嗒寶 Dobble", need: 6, std: "pic", race: true, info: { e: "", img: "dobble/20.png", t: "嗒寶", d: "兩張牌找一樣的圖案，最快的人贏；有原版和生詞版" }, defaults: { ver: "pic", mode: "tower", len: "full", min: 10, bots: 3, lv: "mid", tables: 0, music: "happy" }, words: function(c){ return conf(c).ver === "vocab"; },
+    id: "dobble", title: "嗒寶 Dobble", need: 6, std: "pic", race: true, info: { e: "", img: "dobble/menu.jpg", t: "嗒寶", d: "兩張牌找一樣的圖案，最快的人贏；有原版和生詞版" }, defaults: { ver: "pic", mode: "tower", len: "full", min: 10, bots: 3, lv: "mid", tables: 0, music: "happy" }, words: function(c){ return conf(c).ver === "vocab"; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>版本</label><div>' + seg("dobble.ver", c.ver, [["pic", "原版（圖案）"], ["vocab", "生詞版"]]) + '<div class="note" style="margin-top:4px;">' + (c.ver === "pic" ? '55 張牌，一張 8 個圖案，任兩張剛好有一個一樣。' : '圖案換成生詞：一張寫「蘋果」、另一張是讀音、翻譯或圖片，也算一樣。16 個詞以上一張牌 6 個，比較少就一張 4 個。') + '</div></div>' +
         '<label>玩法</label><div>' + seg("dobble.mode", c.mode, Object.keys(MD).map(function(k){ return [k, MD[k][0]]; })) + '<div class="note" style="margin-top:4px;">' + MD[c.mode][2] + '</div></div><label>長度</label>' + seg("dobble.len", c.len, [["full", "整副牌（標準）"], ["short", "短局"]]) + MG.Table.optRows("dobble", c, seg, { min: [5, 10, 15, 0], bots: [1, 2, 3, 5, 7] }) +

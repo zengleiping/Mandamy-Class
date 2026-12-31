@@ -95,3 +95,8 @@ html.gm-roach body::before{ background-image:radial-gradient(ellipse 90% 80% at 
   .tg-host:not(.many) .rc-op p{ font-size:26px; margin-left:20px; }
   .tg-host:not(.many) .rc-op .r{ font-size:38px; }
 }
+/* 有老師的圖以後：人像、動物露出整張臉 */
+.lv-c{ display:-webkit-flex; display:flex; -webkit-flex-direction:column; flex-direction:column; -webkit-justify-content:flex-start; justify-content:flex-start; -webkit-align-items:stretch; align-items:stretch; } .lv-c > *{ -webkit-flex:none; flex:none; }
+.lv-c .art{ height:142px; } .lv-c .art img{ display:block; object-position:50% 14%; } .rc-c .pc{ height:84px; margin:-8px 1px 3px; } .rc-c .pc img{ display:block; object-position:50% 45%; }
+@media (max-width:480px){ .lv-c .art{ height:118px; } .rc-h .rc-c .pc{ height:66px; margin:-4px 2px 2px; } }
+@media (max-width:480px) and (max-height:700px){ .lv-c .art{ height:88px; } .lv-c{ min-height:0; } }
