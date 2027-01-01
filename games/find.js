@@ -199,7 +199,7 @@
   function student(root, api){
     var c = api.cfg, round = api.round, f = c.find || {}, show = f.show || "zhzy", base = api.base, uid = api.uid, pts = Number(f.pts) || 10, bonus = f.bonus == null ? 20 : Number(f.bonus);
     var S = { t: null, res: {}, sc: MG.newScore(api.init), la: (api.init && api.init.la) || 0, lk: (api.init && api.init.lk) || -1 }, stopped = false, unsub = [], lay = null, layK = -1, tmr = null, sent = -1;
-    root.innerHTML = '<div class="gm"><div class="gm-hud"><span class="gm-title">' + MG.esc(MG.gameTitle("find")) + '</span><span class="grow"></span><div class="gm-stat score"><small>我的分數 Score</small><b id="fd-sc">0</b></div></div><div class="fd-stu" id="fd-body"></div></div>';
+    root.innerHTML = '<div class="vg"><div class="gm-hud"><span class="gm-title">' + MG.esc(MG.gameTitle("find")) + '</span><span class="grow"></span><div class="gm-stat score"><small>我的分數 Score</small><b id="fd-sc">0</b></div></div><div class="fd-stu" id="fd-body"></div></div>';
     var body = root.querySelector("#fd-body");
     function mine(){ return S.t && S.t.uid === uid && S.t.phase === "say"; }
     function ctl(){ return f.ctrl === "student" && S.t && S.t.cuid === uid; }   // 一對一：我是操控的人

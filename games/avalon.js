@@ -271,7 +271,7 @@
   function student(root, api){
     var fb = api.fb || MG.fb, now = fb.now, C = conf(api.cfg.avalon), g = api.round, base = api.base + "/avalon", uid = api.uid;
     var t = null, me = null, tid = "", A = null, pick = [], pc = -1, unsub = [], offT = null, stopped = false, tmr = null, sayOpen = null, dr = null, saw = false, off = MG.Stage.on("avalon");
-    root.innerHTML = '<div class="av-stu"><div class="av-c"><div class="mg-loading">準備中… Getting ready…</div></div><div class="av-hold" hidden></div></div>';
+    root.innerHTML = '<div class="av-stu">' + MG.Guide.strip("avalon") + '<div class="av-c"><div class="mg-loading">準備中… Getting ready…</div></div><div class="av-hold" hidden></div></div>';
     var el = root.querySelector(".av-c"), hold = root.querySelector(".av-hold"); window.scrollTo(0, 0);
     if(api.init && api.init.a) A = api.init.a;
     function act(k, v){ A = { p: t.pc, k: k, v: v === undefined ? 1 : v, at: now() }; api.writeScore({ s: 0, c: 0, w: 0, rt: 0, n: 0, a: A }); }

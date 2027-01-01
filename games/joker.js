@@ -416,7 +416,7 @@
     function rPick(s){
       var Q = myQ(), h1 = HANDS, ow = Q.own, ms = team ? mates() : [], n = Q.n, can = !Q.done; Q.own.forEach(function(id){ h1 += JK[id].hands || 0; });
       if(seenN >= 0 && n > seenN) MG.beep({ b: "buy", s: "coin", r: "shuffle", x: "go" }[Q.last]); seenN = n; sel = []; hist = null; dealt = null;
-      el.innerHTML = top(Q.co) + '<div class="jk-gl sh"><div class="g1"><span>' + (api.onQuit ? '' : esc(M.nm[s] || "") + ' ') + hearts((M.st[s] || [])[0], C.lives) + '</span><span class="tg">這一關的目標 Goal <b>' + M.tg + '</b></span></div><div class="nd">可以出牌 ' + h1 + ' 次，每次大約要 <b>' + Math.ceil(M.tg / h1) + '</b> 分<span class="en">' + h1 + ' hands: about ' + Math.ceil(M.tg / h1) + ' points each</span></div></div>' +
+      el.innerHTML = top(Q.co) + '<div class="jk-gl sh"><div class="g1"><span>' + (api.onQuit ? '' : esc(M.nm[s] || "") + ' ') + hearts((M.st[s] || [])[0], C.lives) + '</span><span class="tg">這一關的目標 Goal <b>' + M.tg + '</b></span></div><div class="nd">可以出牌 ' + h1 + ' 次，每次大約要 <b>' + Math.ceil(M.tg / h1) + '</b> 分<span class="en">' + h1 + ' hands: about ' + Math.ceil(M.tg / h1) + ' points each</span></div></div>' + MG.Guide.strip("joker", { ver: P.ver }) +
         '<h2 class="jk-h">小丑商店<span class="en">Joker shop</span></h2>' + (team ? '<div class="jk-tn" id="jk-tn"></div>' : '<p class="jk-n">小丑買了就一直幫你加分 Jokers help you for the whole game</p>') +
         '<div class="jk-of">' + Q.items.map(function(id, i){
           if(!id) return '<div><div class="jk-sold">買到了！<small>Bought</small></div></div>'; var p = JK[id].$, no = !can || Q.co < p || ow.length >= SLOTS;

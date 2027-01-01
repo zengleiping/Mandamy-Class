@@ -137,7 +137,7 @@
   function boardSetup(c, info){
     var w = MG.$(".mg-setup"), M = MG.TG[c.game], el = function(cls, html){ var d = document.createElement("div"); d.className = cls; d.innerHTML = html || ""; return d; };
     w.classList.add("bs"); boardLook(c.game);
-    var head = w.querySelector(".mg-head"), n = M && M.min ? M.min + "～" + M.max : c.game === "sgs" ? "4～8" : c.game === "avalon" ? "5～10" : "";
+    var head = w.querySelector(".mg-head"), n = M && M.min ? (M.min === M.max ? M.min : M.min + "～" + M.max) : c.game === "sgs" ? "4～8" : c.game === "avalon" ? "5～10" : "";
     head.innerHTML = '<img class="bs-cv" src="' + (info.img || "") + '" alt=""><div class="bs-ti"><h2>' + MG.esc(info.t) + '</h2><p>' + info.d + '</p>' + (n ? '<span class="bs-n"><img src="ui/team.png" alt="">一桌 ' + n + ' 人</span>' : '') + '</div>';
     // 一排一排的選項改成一格一格的規則卡
     MG.$$(".mg-opt", w).forEach(function(o){
@@ -427,7 +427,8 @@
   function gameOpts(cfg){ var o = { lang: cfg.lang, phon: cfg.phon, match: cfg.match, blast: cfg.blast, whack: cfg.whack, quiz: cfg.quiz, order: cfg.order, joker: cfg.joker }; if(MG.isTable(cfg.game)) o[cfg.game] = cfg[cfg.game]; return o; }
 
   function full(on){ if(EMBED && window.parent !== window) window.parent.postMessage({ mmGame: "full", on: !!on }, "*"); }
-  function teacherSolo(){
+  function teacherSolo(){ MG.Guide.first(G.cfg.game, G.cfg[G.cfg.game], teacherSolo1); }
+  function teacherSolo1(){
     full(true);
     window.scrollTo(0, 0);
     var seed = MG.newSeed(), words = poolFor(seed), cfg = G.cfg;
@@ -509,7 +510,7 @@
         var miss = words.filter(function(w){ return !MG.trOf(w, lang); }).length;
         if(miss){ MG.$("#st").textContent = "準備" + MG.langShort(lang) + "翻譯中…"; MG.$("#start").disabled = true; await MG.translateMissing(words, lang); MG.$("#start").disabled = false; MG.$("#st").textContent = ""; }
       }
-      countdown(3, function(){
+      MG.Guide.first(set.game, set[set.game], function(){ countdown(3, function(){
         // 學生換了主題：音樂也換成搭配的（老師有開音樂才會播）
         var musOv = theme !== gcfg.theme && gcfg.music && MG.THEMES[theme] ? { music: MG.THEMES[theme].music } : {};
         var to = {}; if(MG.isTable(set.game)) to[set.game] = set[set.game];
@@ -519,7 +520,7 @@
             MG.fb.set("teacherPlatform/" + t + "/gameResults/" + id + "/" + MG.fb.newId(), { name: name.slice(0, 20), s: r.s, c: r.c, w: r.w, rt: r.rt, n: r.n, time: Math.round(r.time), done: !!r.done, lang: lang, at: Date.now() }).catch(function(){});
             var ms = resLook(set.game); setTimeout(function(){ app.innerHTML = '<div class="gm-res">' + MG.resultHtml(set.game, r, set.game === "match" ? null : "遊戲結束 Game over") + '<p class="note">成績已經記下來了，可以再玩一次挑戰更高分。<br>Your score is saved. Play again to beat it!</p><div class="mg-row" style="justify-content:center;margin-top:14px;"><button class="mg-btn big primary" id="again">再玩一次 Play again</button><button class="mg-btn big" id="back">換設定 Settings</button></div></div>'; resLook(set.game); MG.$("#again").onclick = function(){ form(); start(); }; MG.$("#back").onclick = form; }, ms);
           } }));
-      });
+      }); });
     }
     form();
   }

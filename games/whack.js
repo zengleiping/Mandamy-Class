@@ -63,7 +63,7 @@
     var queue = [], round = null, ended = false, timers = [], tick = 0, streak = 0, missed = {}, roundNo = 0;
 
     var cells = ""; for(var i = 0; i < HOLES; i++) cells += '<div class="wk-cell" data-i="' + i + '"><div class="wk-hole"></div><div class="wk-mole"></div><div class="wk-front"></div></div>';
-    root.innerHTML = '<div class="gm wk">' +
+    root.innerHTML = '<div class="vg wk">' +
       '<div class="gm-hud"><span class="gm-title">' + MG.esc(o.title || (asCat ? "打貓咪 Whack-a-Cat" : "打地鼠 Whack-a-Mole")) + '</span><span class="note">' + MG.esc(MG.ph(Q_NAME[q], o.phon)) + '</span><span class="gm-sp"></span>' +
       (maxLives ? '<div class="gm-stat"><small>生命 Lives</small><span class="bl-lives"></span></div>' : '') +
       '<div class="gm-stat time"><small>' + (endAt ? "剩下 Left" : "時間 Time") + '</small><b class="wk-time">0:00</b></div>' +

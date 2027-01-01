@@ -142,7 +142,7 @@
   function student(root, api){
     var c = api.cfg, round = api.round, cc = c.cards || {}, cards = layout(c, round), oral = cc.ans === "oral", base = api.base, uid = api.uid;
     var S = { t: null, done: {}, sc: MG.newScore(api.init), la: (api.init && api.init.la) || 0 }, stopped = false, unsub = [], qNow = null, qKey = "", tmr = null;
-    root.innerHTML = '<div class="gm"><div class="gm-hud"><span class="gm-title">' + MG.esc(MG.gameTitle("cards")) + '</span><span class="grow"></span><div class="gm-stat score"><small>我的分數 Score</small><b id="cp-sc">0</b></div></div><div class="cp-stu" id="cp-body"></div></div>';
+    root.innerHTML = '<div class="vg"><div class="gm-hud"><span class="gm-title">' + MG.esc(MG.gameTitle("cards")) + '</span><span class="grow"></span><div class="gm-stat score"><small>我的分數 Score</small><b id="cp-sc">0</b></div></div><div class="cp-stu" id="cp-body"></div></div>';
     var body = root.querySelector("#cp-body");
     function mine(){ return S.t && S.t.uid === uid; }
     function act(k, v){ MG.fb.update(base + "/players/" + uid, { act: { n: S.t.n, k: k, v: v, at: MG.fb.now() } }).catch(function(){}); }
