@@ -164,7 +164,7 @@
     if(pn) main.insertBefore(pn, main.firstChild);
     w.appendChild(lr); w.appendChild(side); w.appendChild(main);
   }
-  function viewSetup(){
+  function viewSetup(){ full(false);
     if(!isBoard(G.cfg.game)) boardLook(null);
     var c = G.cfg, ctx = G.ctx, m = c.match, b = c.blast, qz = c.quiz, od = c.order;
     var pctOpts = function(v){ var s = ""; for(var p = 0; p <= 100; p += 10) s += '<option value="' + p + '"' + (p === v ? " selected" : "") + '>' + (p ? p + "%" : "不用") + '</option>'; return s; };
@@ -426,7 +426,9 @@
   };
   function gameOpts(cfg){ var o = { lang: cfg.lang, phon: cfg.phon, match: cfg.match, blast: cfg.blast, whack: cfg.whack, quiz: cfg.quiz, order: cfg.order, joker: cfg.joker }; if(MG.isTable(cfg.game)) o[cfg.game] = cfg[cfg.game]; return o; }
 
+  function full(on){ if(EMBED && window.parent !== window) window.parent.postMessage({ mmGame: "full", on: !!on }, "*"); }
   function teacherSolo(){
+    full(true);
     window.scrollTo(0, 0);
     var seed = MG.newSeed(), words = poolFor(seed), cfg = G.cfg;
     var run = function(){
