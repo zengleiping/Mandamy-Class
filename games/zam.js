@@ -138,7 +138,7 @@
     }
     return { render: render, click: click };
   }
-  function fit(el){ MG.$$(".zm-c > b, .zm-c > s, .zm-c .wh", el).forEach(function(b){ var w = b.parentNode.clientWidth - 4, z = parseFloat(getComputedStyle(b).fontSize); while(z > 9 && b.scrollWidth > w + 1){ z -= 1; b.style.fontSize = z + "px"; } }); }
+  function fit(el){ MG.$$(".zm-c > b, .zm-c > s, .zm-c .wh", el).forEach(function(b){ var w = b.parentNode.clientWidth - 4, z = parseFloat(getComputedStyle(b).fontSize); while(z > 9 && b.scrollWidth > Math.max(w, b.clientWidth) + 1){ z -= 1; b.style.fontSize = z + "px"; } }); }
   function help(x){
     MG.dialog('<h3>召喚黑貓怎麼玩 How to play</h3><ul class="rm-hp"><li>每個人有 1 到 8 八張牌。你看不到自己的牌，別人看得到。<br><small>Everyone has cards 1 to 8. You cannot see your own cards, but the others can.</small></li><li>每一輪每個人出一張，照牌上的咒語做。<br><small>Each round everyone plays one card and does its spell.</small></li><li>數字最大的人收走全部的牌；一樣大，後出的贏。有人出 8 的話，1 贏。<br><small>The highest number takes all the cards. If tied, the later card wins. A 1 beats an 8.</small></li><li>有人的牌出完就結束，分數牌最多的人贏。分數牌蓋著，不能數，要自己記。<br><small>The game ends when someone runs out of cards. Most cards wins. You may not count the piles.</small></li></ul><div class="zm-all">' +
       S.slice(1).map(function(k, i){ return '<div><i>' + (i + 1) + '</i><span><b>' + k[0] + ' ' + k[2] + '</b><br>' + k[3] + '<br><small>' + k[4] + '</small></span></div>'; }).join("") + '</div><p class="note">黑貓牌有 1、2、3、6、7、8，各兩張。 Cat cards: two each of 1, 2, 3, 6, 7 and 8.</p><div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>', { wide: true });

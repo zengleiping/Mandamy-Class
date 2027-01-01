@@ -73,7 +73,7 @@
   // ---------- 三國殺：比較前後兩個畫面，決定要演什麼（原版、簡化版、老師投影共用） ----------
   function sgs(el, t, my){
     var S = el.__gm, seat = function(j){ return el.querySelector('[data-seat="' + j + '"]'); }, n = { k: t.k, hp: (t.hp || []).slice(), al: (t.al || []).slice(), cur: t.cur, ph: t.ph, lg: t.lg.length ? t.lg[t.lg.length - 1].n : 0, tb: Array.isArray(t.tb) ? t.tb.slice() : [], h: null }, cards = el.querySelectorAll(".sg-mt .sg-c, .sg-mc .sg-c"), l0 = S ? S.lg : 0, news, i, s;
-    var hand = el.querySelector(".sg-h:not(.show)"); fan(hand); if(my >= 0 && hand) n.h = Array.prototype.map.call(hand.querySelectorAll("[data-c]"), function(x){ return x.getAttribute("data-c"); }); el.__gm = n; if(!S || t.ph === "pick") return;
+    var hand = el.querySelector(".sg-h:not(.show)"); if(!MG.Feel) fan(hand); if(my >= 0 && hand) n.h = Array.prototype.map.call(hand.querySelectorAll("[data-c]"), function(x){ return x.getAttribute("data-c"); }); el.__gm = n; if(!S || t.ph === "pick") return;
     if(S.ph === "pick" && t.ph !== "pick"){ fx("war"); banner("開戰", "Battle begins"); }
     news = t.lg.filter(function(l){ return l.n > l0; }); s = news.map(function(l){ return l.m || (l.t + (l.k || "")); }).join("\n");
     if(t.cur !== S.cur && t.cur === my && my >= 0 && S.ph !== "pick"){ banner("換你了", "Your turn", "mine"); fx("turn"); }
