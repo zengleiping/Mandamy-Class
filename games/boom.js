@@ -3,10 +3,10 @@
    每人 1 張拆彈＋7 張；爆炸貓放「人數－1」張，剩下的拆彈放回牌堆（2～3 人只放 2 張）。輪到你：想出幾張就出幾張，最後抽一張結束。
    兩張一樣：從一個人那裡隨便抽一張；三張一樣：指定要一種牌；五張不一樣：從棄牌堆拿一張。
    「不行」可以擋所有的動作（爆炸貓和拆彈不行），也可以擋別人的「不行」：每次有人出牌，大家都有幾秒可以決定。所有人都會看到按鈕，所以看不出誰有「不行」。
-   圖：放 games/boom/{ek,df,at,sk,fv,sh,se,no,c0～c4,back}.jpg 再加進 ART；背景 bg.jpg 加進 stage.js 的 BG */
+   圖：games/boom/{ek,df,at,sk,fv,sh,se,no,c0～c4}.jpg（現在是用老師的貼圖排的，之後有新的圖直接換掉同名的檔案） */
 (function(){
   var MG = window.MG, esc = MG.esc; MG.TG = MG.TG || {};
-  var ART = {}, ORD = ["df", "no", "at", "sk", "fv", "sh", "se", "c0", "c1", "c2", "c3", "c4"], K = {   // [張數, 中文, 拼音, 英文, 說明, English, 顏色]
+  var ORD = ["df", "no", "at", "sk", "fv", "sh", "se", "c0", "c1", "c2", "c3", "c4"], K = {   // [張數, 中文, 拼音, 英文, 說明, English, 顏色]
     ek: [4, "爆炸貓", "bàozhàmāo", "Exploding Kitten", "沒有拆彈就出局。", "You are out unless you have a Defuse.", "#23202E"],
     df: [6, "拆彈", "chāidàn", "Defuse", "抽到爆炸貓的時候救你一命，再把爆炸貓放回牌堆。", "Saves you from an Exploding Kitten. Put the kitten back anywhere.", "#3F8246"],
     at: [4, "攻擊", "gōngjí", "Attack", "不用抽牌，下一個人要連續玩兩次。", "End your turn without drawing. The next player takes 2 turns.", "#B4472F"],
@@ -98,16 +98,11 @@
   }
 
   // ---------- 畫面 ----------
-  function art(k){ return ART[k] ? '<img src="boom/' + k + '.jpg" alt="" draggable="false">' : ''; }
-  function card(P, c, attr, cls){ var k = K[c]; return '<' + (attr ? 'button type="button" ' + attr : 'div') + ' class="bm-c ' + (cls || "") + '" style="--o:' + k[6] + '"><span class="art">' + (art(c) || '<em>' + k[1].charAt(0) + '</em>') + '</span><b>' + k[1] + '</b><s>' + P.ph[c].split(/\s+/).map(function(x){ return '<i>' + esc(x) + '</i>'; }).join("") + '</s><small>' + k[3] + '</small></' + (attr ? 'button' : 'div') + '>'; }
-  function back(n){ return '<span class="bk">' + art("back") + '<em>' + n + '</em></span>'; }
+  function card(P, c, attr, cls, more){ var k = K[c]; return MG.Stage.kd({ a: attr || null, o: k[6], pic: "boom/" + c + ".jpg", b: k[1], s: P.ph[c], e: k[3], cls: "b-" + c + " " + (cls || ""), more: more }); }
   function name(t, i, my){ return '<b>' + (i === my ? '你' : esc(t.nm[i])) + '</b>'; }
   function sp(c){ return '<b class="sp">' + K[c][1] + '</b>'; }
-  function seats(t, my, pk){
-    var cs = t.nm.map(function(_, i){ return i; }); if(my >= 0) cs = cs.map(function(i){ return (my + i) % t.n; });
-    return '<div class="fj-st bm-st n' + t.n + '">' + cs.map(function(i){
-      var ok = pk && pk.indexOf(i) >= 0, on = t.cur === i && t.al[i]; return '<' + (ok ? 'button type="button" data-t="' + i + '"' : 'div') + ' data-seat="' + i + '" class="fj-p' + (on ? " on" : "") + (i === my ? " me" : "") + (ok ? " pick" : "") + (t.al[i] ? "" : " out") + '"><b class="nm">' + (t.bt[i] ? MG.Stage.ic("bot") : t.aw[i] ? MG.Stage.ic("sleep") : "") + esc(t.nm[i]) + '</b><small>' + (t.al[i] ? '手牌 Hand <b>' + t.hn[i] + '</b>' : '爆炸了 Out') + '</small>' + (on && t.need > 1 ? '<i class="nd">還要玩 ' + t.need + ' 次 turns</i>' : '') + '</' + (ok ? 'button' : 'div') + '>'; }).join("") + '</div>';
-  }
+  function sit(t, i, pk){ var ok = pk && pk.indexOf(i) >= 0, on = t.cur === i && t.al[i]; return { on: on, out: !t.al[i], pick: ok, hc: t.al[i] ? t.hn[i] : null, sub: !t.al[i] ? '<em class="ou">爆炸了 Out</em>' : on && t.need > 1 ? '<em class="nd">還要 ' + t.need + ' 次</em>' : '' }; }
+  function seats(t, my, pk){ return MG.Stage.seats(t, my, function(i){ return sit(t, i, pk); }); }
   function line(t, e, my){
     var A = name(t, e.a, my), T = e.t >= 0 ? name(t, e.t, my) : "";
     switch(e.k){
@@ -118,9 +113,10 @@
     return A + (e.m === "one" ? ' 出' + sp(e.l[0]) + (T ? '，請 ' + T + ' 給一張' : '') : e.m === "five" ? ' 出五張不一樣的牌 five different cards' : ' 出' + (e.m === "two" ? '兩' : '三') + '張' + sp(e.l[0]) + (e.m === "two" ? '，要抽 ' + T + ' 的牌 steals from' : '，跟 ' + T + ' 要' + sp(e.c) + ' asks for'));
   }
   function table(P, t, my, tap){
-    var l = t.lg.slice(-3), d = t.top; return '<div class="bm-tb"><div class="ps"><' + (tap ? 'button type="button" data-b="draw"' : 'div') + ' class="bm-c back' + (tap ? " tap" : "") + '" data-pile>' + back(t.dk) + '</' + (tap ? 'button' : 'div') + '><div class="dc">' + (d.length ? d.map(function(c){ return card(P, c, ''); }).join("") : '<div class="bm-c no"></div>') + '</div></div><small class="ct">牌堆 ' + t.dk + ' 張，裡面有 <b>' + t.ek + '</b> 張爆炸貓 ' + t.ek + ' kitten' + (t.ek > 1 ? 's' : '') + ' in the pile</small><div class="lg">' + l.map(function(e, i){ return '<div class="' + (i === l.length - 1 ? "nw" : "") + '">' + line(t, e, my) + '</div>'; }).join("") + '</div></div>';
+    var l = t.lg.slice(-2), d = t.top; return '<div class="pt-t bm-tb"><div class="ps">' + MG.Stage.bk(t.dk, "pile" + (tap ? " pulse" : ""), tap ? 'data-b="draw" data-pile' : null).replace('class="kd', tap ? 'class="kd' : 'data-pile class="kd') + '<div class="dc">' + (d.length ? d.map(function(c){ return card(P, c, ''); }).join("") : '<div class="slot"></div>') + '</div></div><div class="ptn">牌堆裡有 <b>' + t.ek + '</b> 張爆炸貓 ' + t.ek + ' kitten' + (t.ek > 1 ? 's' : '') + ' in the pile</div><div class="lgs">' + l.map(function(e, i){ return '<div class="' + (i === l.length - 1 ? "nw" : "") + '">' + line(t, e, my) + '</div>'; }).join("") + '</div></div>';
   }
 
+  function list(l, n){ return '<div class="bm-ask">' + l.map(function(c){ return '<button type="button" data-n="' + c + '" style="--o:' + K[c][6] + '"><img src="boom/' + c + '.jpg" alt=""><b>' + K[c][1] + '</b>' + (n ? '<i>×' + n[c] + '</i>' : '') + '</button>'; }).join("") + '</div>'; }   // 一排一排的小牌，選一種
   function ui(x){
     var sel = [], ask = "", k0 = "", ln = -1, pos = 0;
     function render(){
@@ -134,17 +130,17 @@
       }
       else if(t.ph === "give"){ pick = act; tip = act ? '<b>' + name(t, t.cur, my) + ' 請你幫忙：</b>選一張牌給他 Choose a card to give' : '等 ' + name(t, t.a.t, my) + ' 給一張牌… Waiting for a card'; }
       else if(t.ph === "bomb"){
-        tip = act ? '' : t.cur === my ? '…' : name(t, t.cur, my) + ' 正在把爆炸貓放回去… hiding the kitten'; if(act) mid = '<div class="bm-hide"><b>你抽到爆炸貓，用拆彈救了自己！</b><p>把爆炸貓放回牌堆，別人看不到你放在哪裡。<br><small>Hide the kitten in the pile. Nobody can see where.</small></p><div class="sl"><button type="button" class="mg-btn sm" data-pos="0">最上面 Top</button><input type="range" min="0" max="' + t.dk + '" value="' + pos + '" aria-label="放在第幾張"><button type="button" class="mg-btn sm" data-pos="' + t.dk + '">最下面 Bottom</button></div><p class="wh"></p><button type="button" class="mg-btn big primary" data-b="hide">放回去 Put it back</button></div>';
+        tip = act ? '別人看不到你放在哪裡 Nobody can see where' : t.cur === my ? MG.Stage.wait : name(t, t.cur, my) + ' 正在把爆炸貓放回去… hiding the kitten'; if(act) mid = '<div class="bm-hide"><h4>拆彈成功！把爆炸貓藏回牌堆 <small>Hide the kitten</small></h4><div class="sl"><button type="button" class="mg-btn sm" data-pos="0">最上面 Top</button><input type="range" min="0" max="' + t.dk + '" value="' + pos + '" aria-label="放在第幾張"><button type="button" class="mg-btn sm" data-pos="' + t.dk + '">最下面 Bottom</button></div><p class="wh"></p></div>', bt = '<button type="button" class="mg-btn big primary" data-b="hide">放回去 Put it back</button>';
       }
-      else if(t.ph === "take"){ tip = act ? '<b>從棄牌堆選一張牌</b> Choose a card from the discard pile' : t.cur === my ? '…' : '等 ' + name(t, t.cur, my) + ' 選牌… Waiting'; if(act) mid = '<div class="bm-ask">' + ORD.filter(function(c){ return t.dc[c]; }).map(function(c){ return '<button type="button" data-n="' + c + '" style="--o:' + K[c][6] + '">' + K[c][1] + ' <small>×' + t.dc[c] + '</small></button>'; }).join("") + '</div>'; }
-      else if(!mine) tip = t.cur === my ? '…' : '等 ' + name(t, t.cur, my) + '… Waiting';
+      else if(t.ph === "take"){ tip = act ? '從棄牌堆選一張牌 Choose a card from the discard pile' : t.cur === my ? MG.Stage.wait : '等 ' + name(t, t.cur, my) + ' 選牌… Waiting'; if(act) mid = '<h4>你要哪一張？ <small>Take one card</small></h4>' + list(ORD.filter(function(c){ return t.dc[c]; }), t.dc); }
+      else if(!mine) tip = t.cur === my ? MG.Stage.wait : '等 ' + name(t, t.cur, my) + '… Waiting';
       else {
-        tip = !l.length ? '<b>換你了！</b>想出牌就先選牌；不想出，就抽一張 Play cards, or draw to end your turn' : pk ? '<b>點上面的一個人</b> Tap a player' + (m === "two" ? '，抽他一張牌 to steal a card' : m === "three" ? '，跟他要' + K[ask][1] : '，請他給你一張牌 to ask for a card') : m === "three" ? '<b>三張一樣：</b>你要什麼牌？ Name a card' : m === "five" ? '<b>五張不一樣：</b>可以從棄牌堆拿一張 Take a card from the discard pile' : m ? '<b>' + K[l[0]][1] + '</b>：' + K[l[0]][4] + ' ' + K[l[0]][5] : l.length === 1 ? '<b>' + K[l[0]][1] + '</b>：' + (K[l[0]][4] || CAT[0]) + ' ' + (K[l[0]][5] || CAT[1]) : '這樣不能出。要兩張、三張一樣，或是五張不一樣 Choose 2 or 3 of a kind, or 5 different';
-        if(m === "three" && !ask) mid = '<div class="bm-ask">' + ORD.map(function(c){ return '<button type="button" data-n="' + c + '" style="--o:' + K[c][6] + '">' + K[c][1] + '</button>'; }).join("") + '</div>';
+        tip = !l.length ? '<b>換你了！</b>可以先出牌，最後抽一張牌 Play cards if you like, then draw' : pk ? (m === "two" ? '<b>兩張一樣：</b>從他手上抽一張，看不到是什麼 Take a random card from one player' : m === "three" ? '<b>三張一樣：</b>他有「' + K[ask][1] + '」的話就要給你 If they have it, they must give it to you' : '<b>幫忙：</b>他會選一張牌給你 They choose a card to give you') : m === "three" ? '<b>三張一樣：</b>你要什麼牌？ Name a card' : m === "five" ? '<b>五張不一樣：</b>可以從棄牌堆拿一張 Take a card from the discard pile' : m ? '<b>' + K[l[0]][1] + '</b>：' + K[l[0]][4] + ' ' + K[l[0]][5] : l.length === 1 ? '<b>' + K[l[0]][1] + '</b>：' + (K[l[0]][4] || CAT[0]) + ' ' + (K[l[0]][5] || CAT[1]) : '這樣不能出。要兩張、三張一樣，或是五張不一樣 Choose 2 or 3 of a kind, or 5 different';
+        if(m === "three" && !ask) mid = '<h4>你要什麼牌？ <small>Name a card</small></h4>' + list(ORD); else if(pk) mid = '<h4>' + (m === "two" ? '抽誰的牌？ <small>Steal from whom?</small>' : m === "three" ? '跟誰要「' + K[ask][1] + '」？ <small>Ask whom?</small>' : '請誰幫忙？ <small>Ask whom?</small>') + '</h4>' + MG.Stage.picks(t, pk, -1, my);
         bt = (l.length && !aims(m, l) ? '<button type="button" class="mg-btn big primary" data-b="play"' + (m ? '' : ' disabled') + '>出牌 Play</button>' : '') + '<button type="button" class="mg-btn big' + (l.length ? '' : ' primary') + '" data-b="draw">抽一張，結束 Draw</button>';
       }
-      if(x.me.fu && t.ph === "turn") mid = '<div class="bm-fu"><b>牌堆最上面 Top of the pile</b><div>' + x.me.fu.map(function(c, k){ return card(P, c, '', c === "ek" ? "ek" : "").replace('<span class="art">', '<i class="od">' + (k + 1) + '</i><span class="art">'); }).join("") + '</div></div>' + mid;
-      x.el.innerHTML = '<div class="fj bm">' + seats(t, my, pk) + table(P, t, my, mine && !l.length) + (tip ? '<div class="fj-tip">' + tip + '</div>' : '') + mid + (bt ? '<div class="zm-bt">' + bt + '</div>' : '') + '<div class="bm-h">' + h.map(function(c, k){ return card(P, c, 'data-c="' + k + '"' + (mine || pick ? '' : ' disabled'), sel.indexOf(k) >= 0 ? "on" : ""); }).join("") + '</div><div class="lv-ft"><button type="button" class="mg-btn sm" data-b="help">規則和牌 Rules &amp; cards</button></div></div>'; fit(x.el); where();
+      if(x.me.fu && t.ph === "turn" && !mid) mid = '<h4>牌堆最上面三張 <small>Top of the pile</small></h4><div class="bm-fu">' + x.me.fu.map(function(c, k){ return card(P, c, '', c === "ek" ? "ek" : "", '<i class="kx">' + (k + 1) + '</i>'); }).join("") + '</div>';
+      x.el.innerHTML = '<div class="pt-w bm">' + seats(t, my, pk) + (mid ? '<div class="pt-t ask">' + mid + '</div>' : table(P, t, my, mine && !l.length)) + MG.Stage.bar(t, my, sit(t, my), '<div class="fj-tip">' + tip + '</div>') + '<div class="pt-a">' + bt + '</div><div class="pt-h bm-h">' + h.map(function(c, k){ return card(P, c, 'data-c="' + k + '"' + (mine || pick ? '' : ' disabled'), sel.indexOf(k) >= 0 ? "on" : ""); }).join("") + '</div><div class="lv-ft"><button type="button" class="mg-btn sm" data-b="help">規則和牌 Rules &amp; cards</button></div></div>'; fit(x.el); where();
       var last = t.lg[t.lg.length - 1]; if(last && last.n !== ln){ if(ln >= 0) t.lg.forEach(function(e){ if(e.n <= ln) return; sound(e, t, my); }); ln = last.n; } if(mine && x.__k !== t.cur + "." + t.need + "." + t.dk){ x.__k = t.cur + "." + t.need + "." + t.dk; MG.Stage.fx("turn"); }
     }
     function where(){ var r = x.el.querySelector(".bm-hide input"); if(!r) return; function p(){ pos = Number(r.value); x.el.querySelector(".bm-hide .wh").innerHTML = pos === 0 ? '最上面，下一個人馬上抽到！ On top: the next draw gets it' : pos === x.t.dk ? '最下面 At the bottom' : '從上面數第 <b>' + (pos + 1) + '</b> 張 Card ' + (pos + 1) + ' from the top'; } r.oninput = r.onchange = p; p(); }
@@ -160,7 +156,7 @@
     }
     return { render: render, click: click };
   }
-  function fit(el){ MG.$$(".bm-c > b", el).forEach(function(b){ var w = b.parentNode.clientWidth - 4, z = parseFloat(getComputedStyle(b).fontSize); while(z > 9 && b.scrollWidth > Math.max(w, b.clientWidth) + 1){ z -= 1; b.style.fontSize = z + "px"; } }); }
+  function fit(el){ MG.Stage.fitK(el); }
   function help(){
     MG.dialog('<h3>爆炸貓怎麼玩 How to play</h3><ul class="rm-hp"><li>輪到你的時候，可以出牌，幾張都可以，也可以不出。最後一定要抽一張牌。<br><small>On your turn play as many cards as you like, or none. Then draw a card to end your turn.</small></li><li>抽到爆炸貓，又沒有拆彈，就出局。留到最後的人贏！<br><small>Draw an Exploding Kitten without a Defuse and you are out. The last player left wins.</small></li><li>兩張一樣：抽別人一張牌。三張一樣：跟一個人要一種牌。五張不一樣：從棄牌堆拿一張。<br><small>Pair: steal a random card. Three of a kind: name a card to take. Five different: take one from the discard pile.</small></li><li>別人出牌的時候，你可以用「不行」擋掉他。<br><small>Play a Nope to stop another player.</small></li></ul><div class="zm-all">' + ["ek"].concat(ORD.slice(0, 7)).map(function(c){ var k = K[c]; return '<div><i style="background:' + k[6] + '">' + k[0] + '</i><span><b>' + k[1] + ' ' + k[3] + '</b><br>' + k[4] + '<br><small>' + k[5] + '</small></span></div>'; }).join("") + '</div><p class="note">圓圈裡是張數。五種貓各 4 張：珍奶貓、包子貓、西瓜貓、拉麵貓、飯糰貓，單獨一張沒有用。 The circle shows how many. There are 4 of each cat.</p><div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>', { wide: true });
   }

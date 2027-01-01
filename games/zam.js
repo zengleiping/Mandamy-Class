@@ -2,7 +2,7 @@
    規則照桌遊（Zing-a-Zam）：每人 1～8 各一張，開始前翻一張給自己看；黑貓牌 12 張（沒有 4 和 5，其他各兩張），抽到的牌面朝自己。
    一樣大時後出的贏；有人出 8，1 就贏。有人手牌出完就結束，分數堆一張一分，同分比 8 的張數，再比 7…
    翻給自己看的牌，別人就看不到了；分數堆是蓋著的，不能數（畫面也不顯示幾張）。
-   圖：放 games/zam/{1～8}.jpg（咒語）、a0～a4.jpg（五個魔法師）、cat.jpg（黑貓）、back.jpg（牌背），再加進 ART；背景 bg.jpg 加進 stage.js 的 BG */
+   圖：咒語的圖在 PIC（現在是老師的貼圖，之後老師做好 games/zam/{1～8}.jpg 就把編號加進 ART）；cat.png 是黑貓 */
 (function(){
   var MG = window.MG, esc = MG.esc; MG.TG = MG.TG || {};
   var ART = {}, S = [null,
@@ -90,21 +90,17 @@
   }
 
   // ---------- 畫面 ----------
-  function art(k){ return ART[k] ? '<img src="zam/' + k + '.jpg" alt="" draggable="false">' : ''; }
-  function tag(e, attr, cls, html){ return '<' + e + (e === "button" ? ' type="button"' : '') + (attr ? ' ' + attr : '') + ' class="' + cls + '">' + html + '</' + e + '>'; }
-  function card(P, c, a, attr, cls, who){   // a＝誰的牌（決定顏色），-1＝黑貓牌；c＝0 牌背
-    var k = S[c], h = c ? (ART[c] ? '<i>' + c + '</i>' : '') + '<span class="art">' + (art(c) || '<em>' + c + '</em>') + '</span><b>' + k[0] + '</b><s>' + esc(P.ph[c]) + '</s><small>' + k[2] + '</small>' : '<span class="bk">' + art("back") + '<em>？</em></span>';
-    return tag(attr ? "button" : "div", attr, 'zm-c zo' + (a < 0 ? 'c' : a) + ' ' + (c ? '' : 'back ') + (cls || ""), h + (a < 0 && c ? '<u class="ct">黑貓 Cat</u>' : '') + (who || ''));
+  var PIC = [null, "eye", "fox", "refresh", "zam/cat.png", "monkey", "find/c-hand.png", "penguin", "box"];
+  function card(P, c, a, attr, cls){   // a＝誰的牌（決定顏色），-1＝黑貓牌；c＝0 牌背
+    if(!c) return MG.Stage.bk("？", cls, attr || null); var k = S[c]; return MG.Stage.kd({ a: attr || null, n: c, b: k[0], s: P.ph[c], e: k[2], pic: ART[c] ? "zam/" + c + ".jpg" : "", stk: PIC[c], cls: "zo" + (a < 0 ? "c" : a) + " " + (cls || ""), more: a < 0 ? '<img class="zm-ct" src="zam/cat.png" alt="黑貓牌">' : '' });
   }
   function mini(c, a){ return '<i class="zm-m zo' + (a < 0 ? 'c' : a) + (c ? '' : ' x') + '">' + (c || '') + '</i>'; }
   function name(t, i, my){ return '<b>' + (i === my ? '你' : esc(t.nm[i])) + '</b>'; }
-  function seats(t, my, hs, pk){
-    return '<div class="zm-st n' + t.n + '">' + t.nm.map(function(x, i){
-      var ok = pk && pk.indexOf(i) >= 0, h = i === my ? null : hs ? hs[i] : null, on = t.ph !== "show" && t.ph !== "mid" && t.cur === i;
-      return tag(ok ? "button" : "div", (ok ? 'data-t="' + i + '" ' : '') + 'data-seat="' + i + '"', 'zm-p zo' + i + (on ? " on" : "") + (i === my ? " me" : "") + (ok ? " pick" : "") + (t.ph === "show" && t.wn === i ? " win" : ""), '<b>' + (t.bt[i] ? MG.Stage.ic("bot") : t.aw[i] ? MG.Stage.ic("sleep") : "") + esc(x) + '</b>' + (ART["a" + i] ? '<span class="av">' + art("a" + i) + '</span>' : '') +
-        '<span class="hs">' + (i === my ? '' : t.hf[i].map(function(f, k){ var y = h && h[k]; return mini(y ? y.c : 0, y ? y.a : i); }).join("")) + '</span><small class="' + (t.sp[i] ? "has" : "") + '">' + (t.gms > 1 && t.gm > 1 ? '前面 ' + t.pre[i] + ' 分・' : '') + (t.sp[i] ? '<span class="pl"></span>有分數牌 Has points' : '還沒有分數 No points') + '</small>');
-    }).join("") + '</div>';
+  function sit(t, i, hs, pk){   // 別人的手牌我看得到，放在他前面；分數牌蓋著，只知道有沒有
+    var h = hs ? hs[i] : null; return { on: t.ph !== "show" && t.ph !== "mid" && t.cur === i, pick: pk && pk.indexOf(i) >= 0, cls: t.ph === "show" && t.wn === i ? "win" : "", sub: (t.gms > 1 && t.gm > 1 ? t.pre[i] + ' 分・' : '') + (t.sp[i] ? '<span class="pl"></span>分數 Points' : '<span class="nop">還沒有分數</span>'),
+      tail: hs === false ? '' : t.hf[i].map(function(f, k){ var y = h && h[k]; return mini(y ? y.c : 0, y ? y.a : i); }).join("") };
   }
+  function seats(t, my, hs, pk){ return MG.Stage.seats(t, my, function(i){ return sit(t, i, hs, pk); }); }
   function line(t, e, my){
     var A = name(t, e.a, my), T = e.t != null ? name(t, e.t, my) : "", c = e.c, k = c ? '<b class="sp">' + c + ' ' + S[c][0] + '</b>' : "";
     if(e.k === "round") return '第 ' + e.r + ' 輪，' + A + ' 先出 Round ' + e.r; if(e.k === "play") return A + ' 出 ' + k + (e.fd ? '（被指定的 chosen）' : ''); if(e.k === "none") return A + ' 的' + k + '沒有效果 No effect'; if(e.k === "copy") return A + ' 學 ' + k + ' copies it';
@@ -112,22 +108,22 @@
     if(e.k === "point") return A + ' 幫 ' + T + ' 選了一張牌 chose a card for'; if(e.k === "ice") return T + ' 被 ' + A + ' 冰凍了，不能出牌 is frozen'; return A + ' 贏了這一輪，收走 ' + e.m + ' 張牌 wins the round';
   }
   function table(P, t, my, cp){
-    var l = t.lg.filter(function(e){ return e.r === t.rd; }).slice(-3);
-    return '<div class="zm-tb">' + (t.tb.length ? '<div class="cs">' + t.tb.map(function(x, k){ var ok = cp && cp.indexOf(x.c) >= 0; return card(P, x.c, x.a, ok ? 'data-cp="' + x.c + '"' : '', (ok ? "pick " : "") + (t.ph === "show" ? (x.p === t.wn ? "win" : "lose") : ""), '<span class="wh">' + (x.p === my ? '你 You' : esc(t.nm[x.p])) + '</span>'); }).join("") + '</div>' : '') + '<div class="lg">' + l.map(function(e, i){ return '<div class="' + (i === l.length - 1 ? "nw" : "") + '">' + line(t, e, my) + '</div>'; }).join("") + '</div></div>';
+    var l = t.lg.filter(function(e){ return e.r === t.rd; }).slice(-2);
+    return '<div class="pt-t zm-tb">' + (t.tb.length ? '<div class="cs n' + t.tb.length + '">' + t.tb.map(function(x){ var ok = cp && cp.indexOf(x.c) >= 0; return '<div class="pc">' + card(P, x.c, x.a, ok ? 'data-cp="' + x.c + '"' : '', (ok ? "pick " : "") + (t.ph === "show" ? (x.p === t.wn ? "win" : "lose") : "")) + '<span class="sk' + x.p + '">' + (x.p === my ? '你 You' : esc(t.nm[x.p])) + '</span></div>'; }).join("") + '</div>' : '') + '<div class="lgs">' + l.map(function(e, i){ return '<div class="' + (i === l.length - 1 ? "nw" : "") + '">' + line(t, e, my) + '</div>'; }).join("") + '</div></div>';
   }
-  function scores(t, my){ return '<div class="zm-mid"><h3>第 ' + t.gm + ' 局結束了 End of game ' + t.gm + '</h3>' + t.nm.map(function(x, i){ return { i: i, s: t.tot[i], x: t.tot[i] - t.pre[i] }; }).sort(function(a, b){ return b.s - a.s; }).map(function(r){ return '<p>' + name(t, r.i, my) + '　這一局 ' + r.x + ' 張，一共 <b>' + r.s + '</b> 張</p>'; }).join("") + '<small>總分最少的人，下一局可以多看一張牌 The lowest score sees one more card next game</small></div>'; }
+  function scores(t, my){ var l = t.nm.map(function(x, i){ return { i: i, b: t.tot[i], a: "＋" + (t.tot[i] - t.pre[i]) }; }).sort(function(a, b){ return b.b - a.b; }); return '<div class="pt-t zm-mid"><h3>第 ' + t.gm + ' 局結束了 <small>End of game ' + t.gm + '</small></h3>' + MG.Stage.board(t, l, my, ['這一局<small>This game</small>', '一共<small>Total</small>']) + '<div class="ptn">一張牌 1 分。分數最少的人，下一局可以多看一張牌<br>1 point per card. The lowest score sees one more card next game</div></div>'; }
 
   function ui(x){
     var sel = -1, k0 = "", ln = -1;
     function render(){
       var t = x.t, my = x.me.p, h = x.me.h, all = t.ph === "show" || t.ph === "mid", mine = x.my() && !all && t.cur === my, ph = mine ? t.ph : "", pk = ph === "steal" ? t.sp.map(function(s, i){ return s && i !== my ? i : -1; }).filter(function(i){ return i >= 0; }) : ph === "give" ? t.sp.map(function(_, i){ return i; }).filter(function(i){ return i !== my; }) : null, nx = t.q[0], tip, c;
       if(t.k !== k0){ k0 = t.k; sel = -1; } if(ph !== "play") sel = -1; c = sel >= 0 ? h[sel] : null;
-      tip = t.ph === "show" ? '' : all ? '' : !mine ? (t.cur === my ? '…' : '等 ' + name(t, t.cur, my) + '… Waiting') : ph === "play" ? (sel < 0 ? '<b>換你了！</b>選一張牌，蓋著的也可以 Your turn: choose any card' : c.c ? '<b>' + c.c + ' ' + S[c.c][0] + '</b>：' + S[c.c][3] + ' ' + S[c.c][4] : '你看不到這張牌是什麼 You cannot see this card') : ph === "steal" ? '<b>偷牌：</b>點一個人 Tap a player to steal from' : ph === "give" ? '<b>送禮：</b>點一個人，送他一張分數 Tap a player to give a card' : ph === "flip" ? '<b>翻牌：</b>點一張蓋著的手牌，翻過來看 Tap a hidden card to turn it' : ph === "copy" ? '<b>魔鏡：</b>點桌上的一張牌，學它的咒語 Tap a card on the table to copy' : '<b>操控：</b>幫 ' + name(t, nx, my) + ' 選一張牌 Choose a card for them';
-      x.el.innerHTML = '<div class="zm">' + seats(t, my, x.me.o, pk) + (t.ph === "mid" ? scores(t, my) : table(x.P, t, my, ph === "copy" ? t.cp : null)) +
-        (all ? '<div class="zm-bt"><button type="button" class="mg-btn big primary" data-z="ok"' + (x.my() ? '' : ' disabled') + '>' + (!x.my() ? '等其他人… Waiting…' : t.ph === "mid" ? '下一局 Next game' : t.last ? '看結果 Results' : '下一輪 Next round') + '</button></div>' : '<div class="zm-tip">' + tip + '</div>') +
-        (ph === "point" ? '<div class="zm-h pt">' + t.hf[nx].map(function(f, k){ var y = x.me.o[nx][k]; return card(x.P, y ? y.c : 0, y ? y.a : nx, 'data-k="' + k + '"', "pick"); }).join("") + '</div>' : '') +
-        '<div class="zm-h">' + h.map(function(y, k){ var ok = ph === "play" || (ph === "flip" && !y.c); return card(x.P, y.c, y.c ? y.a : my, 'data-c="' + k + '"' + (ok ? '' : ' disabled'), (sel === k ? "on" : "") + (ph === "flip" && ok ? " pick" : "")); }).join("") + '</div>' +
-        (ph === "play" ? '<div class="zm-bt"><button type="button" class="mg-btn big primary" data-z="go"' + (sel >= 0 ? '' : ' disabled') + '>出牌 Play</button></div>' : '') + '<div class="lv-ft"><button type="button" class="mg-btn sm" data-z="help">規則和咒語 Rules &amp; spells</button></div></div>'; fit(x.el);
+      tip = t.ph === "show" ? name(t, t.wn, my) + ' 收走桌上的牌 takes the cards' : all ? (x.my() ? '準備好了，就按紅色的按鈕 Tap the red button when you are ready' : '等其他人… Waiting for the others') : !mine ? (t.cur === my ? MG.Stage.wait : '等 ' + name(t, t.cur, my) + '… Waiting') : ph === "play" ? (sel < 0 ? '<b>換你了！</b>選一張牌，蓋著的也可以 Your turn: choose any card' : c.c ? '<b>' + c.c + ' ' + S[c.c][0] + '</b>：' + S[c.c][3] + ' ' + S[c.c][4] : '你看不到這張牌是什麼 You cannot see this card') : ph === "steal" ? '<b>偷牌：</b>點一個人 Tap a player to steal from' : ph === "give" ? '<b>送禮：</b>點一個人，送他一張分數 Tap a player to give a card' : ph === "flip" ? '<b>翻牌：</b>點一張蓋著的手牌，翻過來看 Tap a hidden card to turn it' : ph === "copy" ? '<b>魔鏡：</b>點桌上的一張牌，學它的咒語 Tap a card on the table to copy' : '<b>操控：</b>幫 ' + name(t, nx, my) + ' 選一張牌 Choose a card for them';
+      var mid = ph === "steal" || ph === "give" ? '<div class="pt-t ask"><h4>' + (ph === "steal" ? '偷誰的牌？ <small>Steal from whom?</small>' : '送給誰？ <small>Give to whom?</small>') + '</h4>' + MG.Stage.picks(t, pk, -1, my) + '</div>' :
+        ph === "point" ? '<div class="pt-t ask"><h4>幫 ' + name(t, nx, my) + ' 選一張牌 <small>Choose their card</small></h4><div class="zm-h2">' + t.hf[nx].map(function(f, k){ var y = x.me.o[nx][k]; return card(x.P, y ? y.c : 0, y ? y.a : nx, 'data-k="' + k + '"', "pick"); }).join("") + '</div></div>' : "";
+      x.el.innerHTML = '<div class="pt-w zm">' + seats(t, my, x.me.o, pk) + (t.ph === "mid" ? scores(t, my) : mid || table(x.P, t, my, ph === "copy" ? t.cp : null)) + MG.Stage.bar(t, my, sit(t, my, false), '<div class="zm-tip">' + tip + '</div>') +
+        '<div class="pt-a">' + (all ? '<button type="button" class="mg-btn big primary" data-z="ok"' + (x.my() ? '' : ' disabled') + '>' + (!x.my() ? '等其他人… Waiting…' : t.ph === "mid" ? '下一局 Next game' : t.last ? '看結果 Results' : '下一輪 Next round') + '</button>' : ph === "play" ? '<button type="button" class="mg-btn big primary" data-z="go"' + (sel >= 0 ? '' : ' disabled') + '>出牌 Play</button>' : '') + '</div>' +
+        '<div class="pt-h zm-h">' + h.map(function(y, k){ var ok = ph === "play" || (ph === "flip" && !y.c); return card(x.P, y.c, y.c ? y.a : my, 'data-c="' + k + '"' + (ok ? '' : ' disabled'), (sel === k ? "on" : "") + (ph === "flip" && ok ? " pick" : "")); }).join("") + '</div><div class="lv-ft"><button type="button" class="mg-btn sm" data-z="help">規則和咒語 Rules &amp; spells</button></div></div>'; fit(x.el);
       var l = t.lg[t.lg.length - 1]; if(l && l.n !== ln){ if(ln >= 0) t.lg.forEach(function(e){ if(e.n <= ln) return; var f = { play: "card", steal: "slash", give: "deal", flip: "card", cat: "magic", copy: "magic", ice: "magic", point: "magic", win: e.a === my ? "heal" : "gong" }[e.k]; if(f) setTimeout(function(){ MG.Stage.fx(f); }, e.k === "play" ? 0 : 260); if(e.k === "ice" && e.t === my) MG.Stage.banner("你被冰凍了", "You are frozen", "bad"); if(e.k === "point" && e.t === my) MG.Stage.banner("別人幫你選了牌", "Your card was chosen", "bad"); if(e.k === "win" && e.a === my) MG.Stage.banner("你贏了這一輪", "You win the round", "mine"); if(e.k === "steal" && e.t === my) MG.Stage.banner("你被偷了一張", "A card was stolen", "bad"); }); ln = l.n; }
       if(mine && x.__k !== t.k){ x.__k = t.k; if(ph === "play") MG.Stage.fx("turn"); }
     }
@@ -138,7 +134,7 @@
     }
     return { render: render, click: click };
   }
-  function fit(el){ MG.$$(".zm-c > b, .zm-c > s, .zm-c .wh", el).forEach(function(b){ var w = b.parentNode.clientWidth - 4, z = parseFloat(getComputedStyle(b).fontSize); while(z > 9 && b.scrollWidth > Math.max(w, b.clientWidth) + 1){ z -= 1; b.style.fontSize = z + "px"; } }); }
+  function fit(el){ MG.Stage.fitK(el); }
   function help(x){
     MG.dialog('<h3>召喚黑貓怎麼玩 How to play</h3><ul class="rm-hp"><li>每個人有 1 到 8 八張牌。你看不到自己的牌，別人看得到。<br><small>Everyone has cards 1 to 8. You cannot see your own cards, but the others can.</small></li><li>每一輪每個人出一張，照牌上的咒語做。<br><small>Each round everyone plays one card and does its spell.</small></li><li>數字最大的人收走全部的牌；一樣大，後出的贏。有人出 8 的話，1 贏。<br><small>The highest number takes all the cards. If tied, the later card wins. A 1 beats an 8.</small></li><li>有人的牌出完就結束，分數牌最多的人贏。分數牌蓋著，不能數，要自己記。<br><small>The game ends when someone runs out of cards. Most cards wins. You may not count the piles.</small></li></ul><div class="zm-all">' +
       S.slice(1).map(function(k, i){ return '<div><i>' + (i + 1) + '</i><span><b>' + k[0] + ' ' + k[2] + '</b><br>' + k[3] + '<br><small>' + k[4] + '</small></span></div>'; }).join("") + '</div><p class="note">黑貓牌有 1、2、3、6、7、8，各兩張。 Cat cards: two each of 1, 2, 3, 6, 7 and 8.</p><div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>', { wide: true });

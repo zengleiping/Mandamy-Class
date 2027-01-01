@@ -101,33 +101,46 @@
       return '<button type="button" class="db-s' + (x.w ? " tx" : "") + (sel === s ? " on" : "") + '" ' + (attr || "") + ' data-s="' + s + '" style="left:' + (L[k][0] - z / 2).toFixed(1) + '%;top:' + (L[k][1] - z / 2).toFixed(1) + '%;width:' + z.toFixed(1) + '%;height:' + z.toFixed(1) + '%;-webkit-transform:rotate(' + a.toFixed(0) + 'deg);transform:rotate(' + a.toFixed(0) + 'deg)"' + (attr ? '' : ' tabindex="-1"') + '>' + h + '</button>'; }).join("") + '</div></div>';
   }
   function fit(el){ MG.$$(".db-s .jf", el).forEach(function(x){ var b = x.parentNode, w = b.clientWidth, z = w * .4; if(!w || x.__w === w) return; x.__w = w; for(x.style.fontSize = z + "px"; z > 6 && (x.scrollWidth > w + 1 || x.offsetWidth > w + 1 || x.offsetHeight > b.clientHeight + 1); ){ z *= .92; x.style.fontSize = z + "px"; } }); }
-  function sub(t){ return function(i){ return t.m === "potato" ? (t.top[i] >= 0 ? t.h[i] + " 張" : "安全 Safe") + "・共 " + t.cn[i] : t.cn[i] + " 張" + (t.m === "well" ? " left" : ""); }; }
+  function sit(t){ return function(i){ var out = t.m === "potato" && t.top[i] < 0; return { pt: t.cn[i], sub: t.m === "potato" ? (out ? '安全 Safe' : '手上 ' + t.h[i] + ' 張') : t.m === "well" ? '還有 left' : '贏的牌 won', out: out, on: false }; }; }
   function name(D, s){ var x = D.sy[s]; return '<b class="sy">' + esc(x.z) + '</b>' + (x.e ? ' ' + esc(x.e) : ''); }
   function said(D, t, my){
-    var l = t.lg, n; if(!l) return '任兩張牌一定有一個一樣的' + (t.vo ? '詞' : '圖案') + ' Find the match!'; n = l.s === my ? '你 You' : esc(t.nm[l.s]);
-    return '<b>' + n + '</b> 找到 found ' + name(D, l.y) + (l.t >= 0 ? '，給 → <b>' + (l.t === my ? '你 you' : esc(t.nm[l.t])) + '</b>' : '');
+    var l = t.lg, n; if(!l) return '任兩張牌一定有一個一樣的' + (t.vo ? '詞' : '圖案') + '<small>Find the match!</small>'; n = l.s === my ? '你' : esc(t.nm[l.s]); var x = D.sy[l.y];
+    return '<b>' + n + '</b> 找到<b class="sy">' + esc(x.z) + '</b>' + (l.t >= 0 ? '，給 <b>' + (l.t === my ? '你' : esc(t.nm[l.t])) + '</b>' : '') + '<small>' + (l.s === my ? 'You found ' : 'found ') + esc(x.e || x.z) + (l.t === my ? ', gives you the cards' : '') + '</small>';
   }
-  function left(t){ return t.m === "potato" ? '第 ' + t.rd + '／' + t.rds + ' 輪 Round' : t.m === "well" ? '' : '還有 ' + (t.pile + (t.m === "triplet" || t.c < 0 ? 0 : 1)) + ' 張 left'; }
+  function left(t){ return t.m === "potato" ? '第 ' + t.rd + '／' + t.rds + ' 輪 Round' : t.m === "well" ? '' : '牌堆還有 ' + (t.pile + (t.m === "triplet" || t.c < 0 ? 0 : 1)) + ' 張 left'; }
 
+  // 贏的牌飛到贏家那裡
+  function toss(e, r, to){ var q = to && to.getBoundingClientRect(), L = document.querySelector(".gm-fx"), c; if(!e || !r.width || !q || !q.width || !L || window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches) return; c = e.cloneNode(true); c.className = "db-c ts"; c.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px"; L.appendChild(c); c.offsetWidth; var k = Math.min(1, q.width / r.width) * .8; c.style.webkitTransform = c.style.transform = "translate(" + (q.left + q.width / 2 - r.left - r.width / 2) + "px," + (q.top + q.height / 2 - r.top - r.height / 2) + "px) scale(" + k + ") rotate(160deg)"; c.style.opacity = .25; setTimeout(function(){ if(c.parentNode) c.parentNode.removeChild(c); }, 460); }
   function ui(x){
     var D, slots = {}, lock = 0, lt = null, sel = null, ln = -1, lr = 0, sent = "";
     function slot(k, html, key){ var e = x.el.querySelector('[data-slot="' + k + '"]'); if(e && slots[k] !== key){ var had = slots[k] != null; slots[k] = key; e.innerHTML = html; fit(e); if(had && e.firstChild) e.firstChild.classList.add("nw"); } }
     function others(t){ var my = x.me.p, o = []; for(var k = 1; k < t.n; k++) o.push((my + k) % t.n); return o; }
     function render(nk){
       var t = x.t, my = x.me.p, m = MD[t.m], o = others(t), grid = t.m === "potato" || t.m === "gift"; D = deck(x.P, t.sd);
-      if(!x.el.querySelector(".db")){ slots = {}; x.el.innerHTML = '<div class="db m-' + t.m + (t.vo ? " vo" : "") + '"><div class="db-st"></div><div class="db-msg"></div><div class="db-tb">' +
+      if(!x.el.querySelector(".db")){ slots = {}; x.el.innerHTML = '<div class="db pt-w m-' + t.m + (t.vo ? " vo" : "") + '"><div class="db-st"></div><div class="db-msg"></div><div class="db-tb pt-t">' +
         (t.m === "triplet" ? '<div class="db-nine">' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function(k){ return '<div data-slot="n' + k + '"></div>'; }).join("") + '</div>' :
         (t.m === "potato" ? '' : '<div class="db-mid"><span class="tg">中間的牌 Middle</span><div data-slot="c"></div></div>') + (grid ? '<div class="db-os n' + (o.length > 4 ? 6 : o.length > 1 ? 4 : 1) + '">' + o.map(function(j){ return '<div class="db-o" data-t="' + j + '"><span class="tg"></span><div data-slot="o' + j + '"></div></div>'; }).join("") + '</div>' : '') +
-        '<div class="db-me"><span class="tg">你的牌 Your card</span><div data-slot="me"></div></div>') + '<div class="db-lock" hidden><b>不一樣喔！</b><span>Not a match. Wait a moment…</span></div></div><div class="db-ft"><b>' + m[0] + ' ' + m[1] + '</b><button type="button" class="mg-btn sm" data-r="help">規則 Rules</button></div></div>'; }
+        '<div class="db-me"><span class="tg">你的牌 Your card</span><div data-slot="me"></div></div>') + '<div class="db-lock" hidden><b>不一樣喔！</b><span>Not a match. Wait a moment…</span></div></div><div class="db-mb"></div><div class="lv-ft"><button type="button" class="mg-btn sm" data-r="help">規則 Rules</button></div></div>'; }
+      var win = t.lg && t.lg.n !== ln && ln >= 0 ? t.lg : null, from = win && x.el.querySelector(t.m === "tower" || t.m === "gift" ? '[data-slot="c"] .db-c' : t.m === "well" && win.s !== my ? null : '[data-slot="me"] .db-c'), fr = from && from.getBoundingClientRect(), keep = from && from.cloneNode(true);
       if(t.m === "triplet"){ if(sel && !sel.a.every(function(id){ return t.tb.indexOf(id) >= 0; })) sel = null; for(var k = 0; k < 9; k++){ var id = t.tb[k] == null ? -1 : t.tb[k], hot = sel && sel.a.indexOf(id) >= 0; slot("n" + k, card(D, id, 'data-w="n"', hot ? sel.s : -1), id + (hot ? "s" + sel.s : "")); } }
       else { if(t.m !== "potato") slot("c", card(D, t.c, 'data-w="c"'), t.c); slot("me", t.top[my] >= 0 ? card(D, t.top[my], 'data-w="m"') : '<div class="db-c none"><b>' + (t.m === "potato" ? '安全了！ Safe!' : '') + '</b></div>', t.top[my]);
-        if(grid) o.forEach(function(j){ slot("o" + j, card(D, t.top[j], 'data-w="o" data-j="' + j + '"'), t.top[j]); var e = x.el.querySelector('.db-o[data-t="' + j + '"] .tg'); e.innerHTML = (t.bt[j] ? MG.Stage.ic("bot") : "") + esc(t.nm[j]) + ' <b>' + (t.m === "potato" ? (t.top[j] >= 0 ? t.h[j] : "安全") : t.cn[j]) + '</b>'; }); }
-      x.el.querySelector(".db-st").innerHTML = MG.Table.seatsHtml(Object.assign({}, t, { w: [] }), my, sub(t)); x.el.querySelector(".db-msg").innerHTML = said(D, t, my) + (left(t) ? '<span class="pl">' + left(t) + '</span>' : '');
+        if(grid) o.forEach(function(j){ slot("o" + j, card(D, t.top[j], 'data-w="o" data-j="' + j + '"'), t.top[j]); var e = x.el.querySelector('.db-o[data-t="' + j + '"] .tg'); e.innerHTML = '<span class="sa sk' + j + '">' + MG.Stage.face({}, j) + '</span>' + esc(t.nm[j]) + ' <b>' + (t.m === "potato" ? (t.top[j] >= 0 ? t.h[j] : "安全") : t.cn[j]) + '</b>'; }); }
+      x.el.querySelector(".db-st").innerHTML = grid ? '' : MG.Stage.plates(t, my, sit(t)); x.el.querySelector(".db-msg").innerHTML = '<span class="sd">' + said(D, t, my) + '</span>' + (left(t) ? '<span class="lf">' + left(t) + '</span>' : ''); x.el.querySelector(".db-mb").innerHTML = MG.Stage.bar(t, my, { pt: (t.m === "potato" ? t.h[my] : t.cn[my]) + '<small>張</small>' }, '<div class="gt-tip"><b>' + m[0] + '</b> ' + m[2] + '<small class="en">' + m[3] + '</small></div>');
+      if(keep) toss(keep, fr, x.el.querySelector(t.m === "tower" ? win.s === my ? ".db-mb .sa" : '[data-seat="' + win.s + '"] .sa' : t.m === "well" ? '[data-slot="c"]' : '[data-t="' + win.t + '"] [data-slot], .db-mb .sa'));
       if(t.lg && t.lg.n !== ln){
         if(ln >= 0 || t.lg.n > 0){ var l = t.lg, mine = l.s === my; if(ln !== -1){ if(mine){ MG.beep("ok"); MG.Stage.fx("card"); MG.Stage.pop(x.el.querySelector(".db-me .db-c, .db-nine"), t.m === "tower" ? "＋1" : t.m === "triplet" ? "＋3" : "−1", "good"); } else if(l.t === my) MG.Stage.fx("hurt"); else MG.Stage.fx("deal"); if(sent && !mine && l.t !== my) sent = ""; } }
         if(t.lo && t.lo.rd !== lr){ lr = t.lo.rd; MG.Stage.banner(esc(t.nm[t.lo.s]) + " 拿到 " + t.lo.n + " 張", "takes " + t.lo.n + " cards", t.lo.s === my ? "bad" : ""); MG.Stage.fx("gong"); } ln = t.lg.n; sent = "";
       } else if(!t.lg) ln = 0;
     }
+    // 牌要多大：看桌子剩下多少地方，全部放得下、越大越好
+    function size(){
+      var w = x.el.querySelector(".db"), b = w && w.querySelector(".db-tb"), t = x.t; if(!b || !t || t.res) return; var ho = window.innerHeight <= 480 && window.innerWidth >= 560, row = ho || window.innerWidth >= 760, L = w.clientHeight, W = w.clientWidth - (ho ? 220 : 0), n = t.n - 1, g = row ? 30 : 24, d, o = 0, c, k, v;
+      if(ho) L -= (w.querySelector(".db-st").offsetHeight || 0) + 6; else [".db-st", ".db-msg", ".db-mb"].forEach(function(q){ L -= w.querySelector(q).offsetHeight; }); L = Math.max(150, L);
+      if(t.m === "triplet"){ for(d = 0, c = 3; c <= 5; c++){ v = Math.floor(Math.min(W / c, L / Math.ceil(9 / c)) - 20); if(v > d){ d = v; w.style.setProperty("--c", c * (v + 20) + 1 + "px"); } } } else if(t.m === "tower" || t.m === "well") d = row ? Math.min(W / 2 - 50, L - g - 18) : Math.min(W * .84, (L - 2 * (g + 19)) / 2);
+      else { for(c = 1; c <= 4; c++){ k = Math.ceil(n / c); v = row ? Math.min(W * .62 / c - 24, L / k - g - 20) : Math.min(W / c - 22, (L - g - 20 - k * (g + 24)) / (k + 1.15)); if(v > o){ o = v; d = row ? Math.min(W * .34 - 30, L - g - 18, v * 1.7) : Math.min(W * .8, v * 1.3, L - g - 20 - k * (v + g + 24)); w.style.setProperty("--c", row ? c * (Math.floor(v) + 24) + "px" : "100%"); } } }
+      w.style.setProperty("--d", Math.max(60, Math.floor(d)) + "px"); w.style.setProperty("--o", Math.max(50, Math.floor(o)) + "px"); fit(x.el);
+    }
+    window.addEventListener("resize", size);
     function wrong(){ lock = Date.now() + 2000; MG.beep("bad"); var e = x.el.querySelector(".db-lock"); e.hidden = false; clearTimeout(lt); lt = setTimeout(function(){ e.hidden = true; }, 2000); }
     function go(v, b){ var key = JSON.stringify(v); if(sent === key) return; sent = key; if(b) b.classList.add("on"); MG.beep("pop"); x.send(v); }
     function click(e){
@@ -138,7 +151,7 @@
       if(t.m === "gift"){ if(has(D, t.c, s)) go({ t: j, c: t.c, m: t.top[j], s: s }, b); else wrong(); return; }
       if(t.top[my] < 0) return; if(has(D, t.top[my], s)) go({ t: j, c: t.top[my], m: t.top[j], s: s }, b); else wrong();
     }
-    return { render: render, click: click, stop: function(){ clearTimeout(lt); } };
+    return { render: function(nk){ render(nk); size(); }, click: click, stop: function(){ clearTimeout(lt); window.removeEventListener("resize", size); } };
   }
   function help(x){ var m = MD[x.t.m]; MG.dialog('<h3>' + m[0] + ' ' + m[1] + '</h3><ul class="rm-hp"><li>任兩張牌一定有一個、也只有一個一樣的' + (x.t.vo ? '詞（字、讀音、翻譯、圖片都算同一個詞）' : '圖案，大小和方向可能不同') + '。<br><small>Any two cards share exactly one ' + (x.t.vo ? 'word. The word, its sound, meaning and picture all count as the same.' : 'picture. Size and direction may differ.') + '</small></li><li>' + m[2] + '<br><small>' + m[3] + '</small></li><li>大家同時玩，不用等。點錯要停 2 秒。<br><small>Everyone plays at the same time. A wrong tap stops you for 2 seconds.</small></li></ul><div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>'); }
 
@@ -152,8 +165,8 @@
     wait: function(st){ var s = []; for(var i = 0; i < st.n; i++) if(st.m !== "potato" || st.top[i] >= 0) s.push(i); return { k: "g" + st.tn, seats: s, sec: 0 }; },
     pub: function(st){ return { sd: st.sd, m: st.m, vo: st.vo, c: st.c, top: st.top, cn: st.cn, h: st.m === "potato" ? st.h : null, tb: st.tb || null, pile: st.pile.length, rd: st.rd, rds: st.rds || 0, lg: st.lg, lo: st.lo || null }; }, priv: function(){ return {}; },
     host: function(P, C, t){
-      var D = deck(P, t.sd); t = Object.assign({}, t, { w: [] }); return MG.Table.seatsHtml(t, -1, sub(t)) + (t.res ? '' : '<div class="db-msg">' + said(D, t, -1) + (left(t) ? '<span class="pl">' + left(t) + '</span>' : '') + '</div><div class="db-tb m-' + t.m + (t.vo ? " vo" : "") + '">' +
-        (t.m === "triplet" ? '<div class="db-nine">' + t.tb.map(function(id){ return card(D, id); }).join("") + '</div>' : (t.m === "potato" ? '' : '<div class="db-mid"><span class="tg">中間的牌 Middle</span>' + card(D, t.c) + '</div>') + '<div class="db-os n' + (t.n > 4 ? 6 : 4) + '">' + t.top.map(function(id, j){ return '<div class="db-o"><span class="tg">' + esc(t.nm[j]) + '</span>' + card(D, id) + '</div>'; }).join("") + '</div>') + '</div>');
+      var D = deck(P, t.sd); return (t.res ? '' : '<div class="db-msg"><span class="sd">' + said(D, t, -1) + '</span>' + (left(t) ? '<span class="lf">' + left(t) + '</span>' : '') + '</div><div class="db-tb m-' + t.m + (t.vo ? " vo" : "") + '">' +
+        (t.m === "triplet" ? MG.Stage.plates(t, -1, sit(t)) + '<div class="db-nine">' + t.tb.map(function(id){ return card(D, id); }).join("") + '</div>' : (t.m === "potato" ? '' : '<div class="db-mid"><span class="tg">中間的牌 Middle</span>' + card(D, t.c) + '</div>') + '<div class="db-os n' + (t.n > 4 ? 6 : 4) + '">' + t.top.map(function(id, j){ return '<div class="db-o" data-seat="' + j + '"><span class="tg"><span class="sa sk' + j + '">' + MG.Stage.face(t, j) + '</span>' + esc(t.nm[j]) + ' <b>' + (t.m === "potato" ? id >= 0 ? t.h[j] : '安全' : t.cn[j]) + '</b></span>' + card(D, id) + '</div>'; }).join("") + '</div>') + '</div>');
     }
   };
 })();

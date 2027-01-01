@@ -431,16 +431,16 @@
 
   function full(on){ if(EMBED && window.parent !== window) window.parent.postMessage({ mmGame: "full", on: !!on }, "*"); }
   function teacherSolo(){ MG.Guide.first(G.cfg.game, G.cfg[G.cfg.game], teacherSolo1); }
-  function teacherSolo1(){
+  function teacherSolo1(rs){ rs = rs && rs.h ? rs : null;
     full(true); if(MG.audioLoud) MG.audioLoud(true);
     window.scrollTo(0, 0);
     var seed = MG.newSeed(), words = poolFor(seed), cfg = G.cfg;
     var run = function(){
-      var g = MG.playGame(app, cfg.game, words, Object.assign(gameOpts(cfg), { seed: seed, title: MG.gameTitle(cfg.game),
+      var g = MG.playGame(app, cfg.game, words, Object.assign(gameOpts(cfg), { seed: seed, title: MG.gameTitle(cfg.game), resume: rs,
         onQuit: function(){ g.stop(); viewSetup(); },
-        onEnd: function(r){ var ms = resLook(cfg.game); setTimeout(function(){ app.innerHTML = '<div class="gm-res">' + MG.resultHtml(cfg.game, r, cfg.game === "match" ? null : "遊戲結束") + '<div class="mg-row" style="justify-content:center;margin-top:14px;"><button class="mg-btn big primary" id="again">再玩一次</button><button class="mg-btn big" id="back">回設定</button></div></div>'; resLook(cfg.game); MG.$("#again").onclick = function(){ seed = MG.newSeed(); if(cfg.sample === "random") words = poolFor(seed); run(); }; MG.$("#back").onclick = viewSetup; }, ms); } }));
+        onEnd: function(r){ var ms = resLook(cfg.game); setTimeout(function(){ app.innerHTML = '<div class="gm-res">' + MG.resultHtml(cfg.game, r, cfg.game === "match" ? null : "遊戲結束") + '<div class="mg-row" style="justify-content:center;margin-top:14px;"><button class="mg-btn big primary" id="again">再玩一次</button><button class="mg-btn big" id="back">回設定</button></div></div>'; resLook(cfg.game); MG.$("#again").onclick = function(){ seed = MG.newSeed(); if(cfg.sample === "random") words = poolFor(seed); run(); }; MG.$("#back").onclick = viewSetup; }, ms); } })); rs = null;
     };
-    countdown(3, run);
+    if(rs) run(); else countdown(3, run);
   }
   function countdown(n, cb, label){
     var d = document.createElement("div"); d.className = "gm-count"; document.body.appendChild(d);
@@ -513,19 +513,20 @@
         var miss = words.filter(function(w){ return !MG.trOf(w, lang); }).length;
         if(miss){ MG.$("#st").textContent = "準備" + MG.langShort(lang) + "翻譯中…"; MG.$("#start").disabled = true; await MG.translateMissing(words, lang); MG.$("#start").disabled = false; MG.$("#st").textContent = ""; }
       }
-      MG.Guide.first(set.game, set[set.game], function(){ countdown(3, function(){
+      MG.Guide.first(set.game, set[set.game], function(){ countdown(3, function(){ play(words, seed); }); });
+    }
+    function play(words, seed, rs){
         // 學生換了主題：音樂也換成搭配的（老師有開音樂才會播）
         var musOv = theme !== gcfg.theme && gcfg.music && MG.THEMES[theme] ? { music: MG.THEMES[theme].music } : {};
         var to = {}; if(MG.isTable(set.game)) to[set.game] = set[set.game];
-        var g = MG.playGame(app, set.game, words, Object.assign(to, { lang: lang, phon: set.phon, match: Object.assign({}, set.match, musOv), blast: Object.assign({}, set.blast, musOv), whack: Object.assign({}, set.whack, musOv), quiz: set.quiz, order: set.order, joker: set.joker, theme: theme, seed: seed, title: set.title,
+        var g = MG.playGame(app, set.game, words, Object.assign(to, { lang: lang, phon: set.phon, match: Object.assign({}, set.match, musOv), blast: Object.assign({}, set.blast, musOv), whack: Object.assign({}, set.whack, musOv), quiz: set.quiz, order: set.order, joker: set.joker, theme: theme, seed: seed, title: set.title, who: id, resume: rs || null,
           onQuit: function(){ g.stop(); form(); },
           onEnd: function(r){
             MG.fb.set("teacherPlatform/" + t + "/gameResults/" + id + "/" + MG.fb.newId(), { name: name.slice(0, 20), s: r.s, c: r.c, w: r.w, rt: r.rt, n: r.n, time: Math.round(r.time), done: !!r.done, lang: lang, at: Date.now() }).catch(function(){});
             var ms = resLook(set.game); setTimeout(function(){ app.innerHTML = '<div class="gm-res">' + MG.resultHtml(set.game, r, set.game === "match" ? null : "遊戲結束 Game over") + '<p class="note">成績已經記下來了，可以再玩一次挑戰更高分。<br>Your score is saved. Play again to beat it!</p><div class="mg-row" style="justify-content:center;margin-top:14px;"><button class="mg-btn big primary" id="again">再玩一次 Play again</button><button class="mg-btn big" id="back">換設定 Settings</button></div></div>'; resLook(set.game); MG.$("#again").onclick = function(){ form(); start(); }; MG.$("#back").onclick = form; }, ms);
           } }));
-      }); });
     }
-    form();
+    form(); if(MG.isTable(set.game)) MG.Table.askResume(set.game, id, function(v){ play(v.cfg.words || [], v.cfg.seed, v); });
   }
 
   // ---------- 啟動 ----------
@@ -550,7 +551,7 @@
     // 一個生詞都沒有：有原版的遊戲直接開原版
     if(!keys.length){ if(G.cfg.joker) G.cfg.joker.ver = "poker"; ["rummi", "mj"].forEach(function(g){ if(G.cfg[g]) G.cfg[g].ver = "num"; }); if(G.cfg.sgs) G.cfg.sgs.ver = "std"; Object.keys(MG.TG).forEach(function(g){ if(MG.TG[g].std && G.cfg[g]) G.cfg[g].ver = MG.TG[g].std; }); }
     if(ctx.t){ G.trStore = await MG.fb.get("teacherPlatform/" + ctx.t + "/gameTr").catch(function(){ return null; }) || {}; }
-    viewSetup();
+    viewSetup(); if(MG.isTable(G.cfg.game)) MG.Table.askResume(G.cfg.game, "", teacherSolo1);
   }
   MG.viewSetup = function(){ viewSetup(); };
   MG.poolFor = poolFor;
