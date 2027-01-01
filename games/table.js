@@ -159,7 +159,34 @@
       '<label>電腦玩家</label><div>' + seg(id + ".lv", c.lv, [["easy", "簡單"], ["mid", "普通"], ["hard", "厲害"]]) + '</div><label>一個人玩時</label>' + seg(id + ".bots", c.bots, o.bots.map(function(v){ return [v, v + " 個電腦"]; })) + (c.pace ? paceRow(id, c, seg) : '');
   }
   function paceRow(id, c, seg){ return '<label>電腦出牌的速度</label>' + seg(id + ".pace", c.pace, [[1.8, "慢（看得清楚）"], [1, "普通"], [.6, "快"]]); }
-  MG.Table = { paceRow: paceRow, rank: rank, optRows: optRows, enough: enough, plan: plan, host: host, student: student, create: create, resultHtml: resultHtml, seatsHtml: seatsHtml };
+  // ---------- 大地圖：拖曳（手指、滑鼠）、上下左右箭頭、放大縮小（按鈕或兩隻手指）。矮人礦坑、卡卡頌、大富翁共用 ----------
+  // redraw：縮放以後重畫。每次重畫：z = pan.zoom(剛好, 最小, 最大)；pan.at = { x, y:左上角是哪一格, zx, zy:一格多大, w, h }；pan.html(內容, 高)；放進畫面後 pan.on(外框, [x, y] 要看到的格子, 換人的記號)
+  function pan(redraw){
+    var P = { k: 1, all: false, at: null }, c = null, f0 = null, mg = [0, 0], sc = null;
+    P.zoom = function(z, lo, hi){ return P.all ? lo : Math.max(lo, Math.min(hi, Math.round(z * P.k))); };
+    P.html = function(s, h){ function b(x, y, n, t){ return '<button type="button" class="pn-a ' + n + '" data-pan="' + x + ',' + y + '" aria-label="' + t + '"><i></i></button>'; } return '<div class="pn"><div class="pn-s"' + (h ? ' style="height:' + h + 'px"' : '') + '>' + s + '</div>' + b(-1, 0, "l", "往左") + b(1, 0, "r", "往右") + b(0, -1, "u", "往上") + b(0, 1, "d", "往下") + '<div class="pn-z"><button type="button" data-zm="1" aria-label="放大">＋</button><button type="button" data-zm="-1" aria-label="縮小">－</button><button type="button" data-zm="0">' + (P.all ? '放大 Zoom' : '全部 All') + '</button></div></div>'; };
+    function keep(){ if(sc && P.at) c = [(sc.scrollLeft - mg[0] + sc.clientWidth / 2) / P.at.zx + P.at.x, (sc.scrollTop - mg[1] + sc.clientHeight / 2) / P.at.zy + P.at.y]; }
+    function arrows(){ if(!sc) return; var w = sc.parentNode, l = sc.scrollLeft, t = sc.scrollTop, X = sc.scrollWidth - sc.clientWidth, Y = sc.scrollHeight - sc.clientHeight; w.classList.toggle("al", l > 3); w.classList.toggle("ar", l < X - 3); w.classList.toggle("au", t > 3); w.classList.toggle("ad", t < Y - 3); w.classList.toggle("mv", X > 3 || Y > 3); }
+    function go(x, y){ var n = 0, l = sc.scrollLeft, t = sc.scrollTop, me = sc, T = setInterval(function(){ n++; if(n > 10 || me !== sc) return clearInterval(T); me.scrollLeft = l + x * n / 10; me.scrollTop = t + y * n / 10; }, 16); }
+    P.on = function(box, f, key){
+      var w = box.querySelector(".pn"), a = P.at, W, H, inn, d = null, two = 0, was = false; sc = w.firstChild; inn = sc.firstChild; W = sc.clientWidth; H = sc.clientHeight; mg = [Math.max(0, (W - a.w) / 2), Math.max(0, (H - a.h) / 2)]; inn.style.margin = mg[1] + "px " + mg[0] + "px";
+      if(!c || P.all) c = [f[0] + .5, f[1] + .5]; else if(key !== f0){ var hx = W / a.zx / 2 - 1, hy = H / a.zy / 2 - 1; if(Math.abs(f[0] + .5 - c[0]) > hx) c[0] = f[0] + .5; if(Math.abs(f[1] + .5 - c[1]) > hy) c[1] = f[1] + .5; } f0 = key;
+      sc.scrollLeft = (c[0] - a.x) * a.zx + mg[0] - W / 2; sc.scrollTop = (c[1] - a.y) * a.zy + mg[1] - H / 2; arrows();
+      sc.addEventListener("scroll", function(){ if(this !== sc) return; keep(); arrows(); });
+      // 滑鼠拖曳（手指用瀏覽器自己的捲動）；拖過就不算點
+      sc.addEventListener("mousedown", function(e){ if(e.button) return; was = false; d = [e.clientX, e.clientY, sc.scrollLeft, sc.scrollTop]; var me = sc; function mv(v){ var x = v.clientX - d[0], y = v.clientY - d[1]; if(!was && Math.abs(x) + Math.abs(y) < 7) return; was = true; me.classList.add("dg"); me.scrollLeft = d[2] - x; me.scrollTop = d[3] - y; v.preventDefault(); } function up(){ window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", up); me.classList.remove("dg"); setTimeout(function(){ was = false; }, 0); } window.addEventListener("mousemove", mv); window.addEventListener("mouseup", up); });
+      function dist(e){ var p = e.touches; return Math.sqrt(Math.pow(p[0].clientX - p[1].clientX, 2) + Math.pow(p[0].clientY - p[1].clientY, 2)); } var r0 = 1;
+      w.addEventListener("touchstart", function(e){ if(e.touches.length === 2) two = dist(e); });
+      w.addEventListener("touchmove", function(e){ if(e.touches.length !== 2 || !two) return; e.preventDefault(); r0 = dist(e) / two; inn.style.webkitTransform = inn.style.transform = "scale(" + r0 + ")"; }, { passive: false });
+      w.addEventListener("touchend", function(){ if(!two) return; two = 0; if(Math.abs(r0 - 1) > .06){ var q = r0; r0 = 1; zoomBy(q); } else inn.style.webkitTransform = inn.style.transform = ""; });
+      w.addEventListener("click", function(e){ if(was){ e.stopPropagation(); e.preventDefault(); return; } var b = e.target.closest("[data-pan],[data-zm]"); if(!b) return; e.stopPropagation(); if(b.dataset.pan){ var v = b.dataset.pan.split(","); go(v[0] * W * .6, v[1] * H * .6); return; } var z = Number(b.dataset.zm); if(z) zoomBy(z > 0 ? 1.3 : .77); else { P.all = !P.all; P.k = P.all ? P.k : 1; redraw(); } }, true);
+    };
+    function zoomBy(q){ if(P.all){ P.all = false; P.k = P.at.zx / (P.z1 || P.at.zx); } var z = P.at.zx; P.k = Math.max(.3, Math.min(3, P.k * q)); redraw(); if(P.at.zx === z && q < 1) P.k = P.k / q; }
+    var zm = P.zoom; P.zoom = function(z, lo, hi){ P.z1 = z; return zm(z, lo, hi); };
+    return P;
+  }
+
+  MG.Table = { pan: pan, paceRow: paceRow, rank: rank, optRows: optRows, enough: enough, plan: plan, host: host, student: student, create: create, resultHtml: resultHtml, seatsHtml: seatsHtml };
   // 即時多人用的裁判／學生畫面
   MG.refMod = function(game){ if(game === "joker") return MG.Joker; if(game === "avalon") return MG.Avalon; var M = MG.TG[game]; return M ? { host: function(b, a){ return host(M, b, a); }, student: function(r, a){ return student(M, r, a); } } : null; };
 })();
