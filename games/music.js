@@ -7,17 +7,29 @@
   var ctx = null;
   MG.audioCtx = function(){
     if(!ctx){ try{ ctx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return null; } }
-    if(ctx.state === "suspended") try{ ctx.resume(); }catch(e){}
+    if(ctx.state !== "running" && ctx.state !== "closed") wake(ctx);   // iPhone 接過電話、切過 App 會變成 interrupted，也要叫醒
     return ctx;
   };
   // 瀏覽器（尤其 iPad／iPhone）要在「點一下」的當下才肯讓網頁出聲：任何一種點擊、按鍵都順便解鎖聲音
   // （在點擊當下建立 AudioContext、播一段無聲的音，iOS 才算解鎖；卡片用的 pointerdown 在 iOS 不算，所以 touchend、click 也要聽）
-  var unlockedOnce = false;
+  function wake(c){ try{ var p = c.resume(); if(p && p["catch"]) p["catch"](function(){}); }catch(e){} }
+  var unlockedOnce = false, dead = false, chk = null;
   function unlock(){
+    if(dead){   // 上次點的時候發現聲音引擎卡住了：趁這次點擊換一個新的
+      var tr = st.track, old = ctx; if(tr) MG.music.stop(); ctx = null; dead = false; unlockedOnce = false; try{ old.close(); }catch(e){}
+      if(tr) setTimeout(function(){ if(!st.track) MG.music.play(tr); }, 60);
+    }
     var c = MG.audioCtx(); if(!c) return;
-    if(c.state !== "running") try{ c.resume(); }catch(e){}
-    if(!unlockedOnce){ try{ var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); unlockedOnce = true; }catch(e){} }
+    if(!unlockedOnce || c.state !== "running"){ try{ var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); unlockedOnce = true; }catch(e){} }
+    if(!chk) chk = setTimeout(function(){ var t0 = c.currentTime; chk = setTimeout(function(){ chk = null; if(c === ctx && !document.hidden && (c.state !== "running" || c.currentTime === t0)) dead = true; }, 400); }, 500);
   }
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden && ctx && ctx.state !== "running") wake(ctx); });
+  // iPhone 側邊的靜音開關會把網頁的音效整個關掉；一個人玩的時候改成跟影片一樣照常出聲。
+  // 學生連線玩的時候不改：同一支手機可能正在開視訊上課，不能搶走它的聲音
+  MG.audioLoud = function(on){
+    var w = [window]; try{ if(window.parent !== window && window.parent.navigator) w.push(window.parent); }catch(e){}
+    w.forEach(function(x){ try{ if(x.navigator.audioSession) x.navigator.audioSession.type = on ? "playback" : "auto"; }catch(e){} });
+  };
   ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach(function(ev){ document.addEventListener(ev, unlock, true); });
   MG.audioReady = function(){ return !!(ctx && ctx.state === "running"); };
   // 遊戲開始時聲音還沒解鎖（例如上課中自動加入、還沒點過畫面）：上方出現小提示，點一下就有聲音

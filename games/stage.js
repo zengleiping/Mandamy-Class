@@ -65,7 +65,7 @@
   }
   function fx(k){
     if(!MG.sound.on) return; try{
-      var c = ctx(); if(!c) return MG.beep("pop"); if(c.state === "suspended" && c.resume) c.resume();
+      var c = ctx(); if(!c) return MG.beep("pop");
       if(SFX[k]){ if(buf[k] && buf[k] !== 1){ var s = c.createBufferSource(); s.buffer = buf[k]; s.connect(c.destination); s.start(); return; } load(k); }
       if(SY[k]) SY[k](c, c.currentTime + .005); else MG.beep(k);
     }catch(e){}
