@@ -1,8 +1,12 @@
 /* 曼米中文 · 遊戲舞台：開始玩的時候把整個畫面換成牌桌場景（stage.css），加上飛牌、受傷、回合橫幅和音效。
    背景圖：放 games/{遊戲}/bg.jpg 再把代號加進 BG；音效：放 games/sfx/{名稱}.mp3 再把名稱加進 SFX，沒有檔案就用合成的聲音。 */
 (function(){
-  var MG = window.MG, root = document.documentElement, layer = null, stack = [], BG = { sgs: 1, mj: 1, rummi: 1, avalon: 1, love: 1, roach: 1 }, SFX = { card: 1, deal: 1, slash: 1, hurt: 1, heal: 1, drum: 1, gong: 1, magic: 1, thunder: 1, tile: 1, dead: 1, war: 1 };
-  function on(id){
+  var MG = window.MG, root = document.documentElement, layer = null, stack = [], BG = { sgs: 1, mj: 1, rummi: 1, avalon: 1, love: 1, roach: 1, boom: 1, zam: 1, fuji: 1, cuke: 1, gem: 1, tale: 1, cc: 1, mine: 1, rich: 1, dobble: 1 }, SFX = { card: 1, deal: 1, slash: 1, hurt: 1, heal: 1, drum: 1, gong: 1, magic: 1, thunder: 1, tile: 1, dead: 1, war: 1 };
+  // 這個遊戲的牌面先在背景載好，發牌的時候才不會先看到空白的牌
+  var HERO = "ui/hero-frame.png ui/card-frame.png ui/hp.png ui/hp0.png ui/dead.png ui/target.png ui/lord.png ui/loyal.png ui/rebel.png ui/spy.png ui/unknown.png ui/cards.png", KEEP = [], warmed = {}, PIC = { love: "love/# 0 1 2 3 4 5 6 7 8 9 ui/bk-wine.jpg", roach: "roach/# 0 1 2 3 4 5 6 7 ui/bk-olive.jpg", boom: "boom/# c0 c1 c2 c3 c4 at fv ek sk se sh no df ui/bk-red.jpg", gem: "gem/# c00 c01 c02 c10 c11 c12 c20 c21 c22 c30 c31 c32 c40 c41 c42 gem/t-w.png gem/t-u.png gem/t-g.png gem/t-r.png gem/t-k.png gem/t-o.png ui/bk-navy.jpg", zam: "zam/cat.png ui/bk-plum.jpg", fuji: "ui/bk-teal.jpg", cuke: "ui/bk-green.jpg", cc: "cc/tiles.jpg", mine: "mine/tiles.jpg ui/bk-amber.jpg ui/bk-brown.jpg", mj: "ui/mj-tile.png ui/mj-back.png ui/rack.png ui/dealer.png ui/plate.png", rummi: "ui/rm-tile.png ui/rack.png",
+    sgs: "sgs/# back sha shan tao jie wuxie juedou nan wu shun chai wuxie gu le yuan zhuge qinggang cixiong hanbing guanshi qinglong zhangba fangtian qilin bagua renwang ma0 ma1 dian jian caocao liubei sunquan guanyu zhangfei zhaoyun machao huangyue simayi xiahou zhangliao xuchu guojia zhenji ganning lvmeng huanggai zhouyu daqiao luxun sunshang huatuo lubu diaochan nu " + HERO };
+  function warm(id){ var l = [], d = "", i = 0; if(!PIC[id] || warmed[id] || !window.Image || (navigator.connection && navigator.connection.saveData)) return; warmed[id] = 1; PIC[id].split(" ").forEach(function(k){ if(k.slice(-1) === "#") d = k.slice(0, -1); else if(k) l.push(k.indexOf("/") < 0 ? d + k + ".jpg" : k); }); function nx(){ if(i >= l.length) return; var m = new Image(); m.onload = m.onerror = nx; KEEP.push(m); m.src = l[i++]; } setTimeout(function(){ nx(); nx(); nx(); }, 700); }
+  function on(id){ warm(id);
     stack.push(id); paint(); Object.keys(SFX).forEach(load); return function(){ var i = stack.lastIndexOf(id); if(i >= 0) stack.splice(i, 1); paint(); };
   }
   function paint(){
@@ -15,19 +19,20 @@
   function put(cls, html, ms, css){ if(!layer) return null; var d = document.createElement("div"); d.className = cls; d.innerHTML = html || ""; if(css) for(var k in css) d.style[k] = css[k]; layer.appendChild(d); setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, ms); return d; }
   function vis(e){ if(!e) return null; var r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < window.innerHeight ? r : null; }
   // 從 a 飛到 b（b 先藏起來，飛到了才出現）
+  function em(e, q){ return Math.round(parseFloat(window.getComputedStyle(e).fontSize) * q.width / (e.offsetWidth || q.width) * 100) / 100; }   // 整張桌子縮小的時候，飛的牌也要一樣大
   function fly(a, b, delay){
-    var p = a && (a.getBoundingClientRect ? vis(a) : a), q = vis(b); if(!p || !q || calm || !layer) return; var c = b.cloneNode(true); c.removeAttribute("data-c"); c.className += " gm-fly"; c.style.cssText = "left:" + q.left + "px;top:" + q.top + "px;width:" + q.width + "px;height:" + q.height + "px;margin:0;";
+    var p = a && (a.getBoundingClientRect ? vis(a) : a), q = vis(b); if(!p || !q || calm || !layer) return; var c = b.cloneNode(true); c.removeAttribute("data-c"); c.className += " gm-fly"; c.style.cssText = "left:" + q.left + "px;top:" + q.top + "px;width:" + q.width + "px;height:" + q.height + "px;margin:0;font-size:" + em(b, q) + "px;";
     var dx = p.left + p.width / 2 - q.left - q.width / 2, dy = p.top + p.height / 2 - q.top - q.height / 2; c.style.transform = c.style.webkitTransform = "translate(" + dx + "px," + dy + "px) scale(.5) rotate(-14deg)"; c.style.opacity = .3; b.style.visibility = "hidden"; layer.appendChild(c);
     setTimeout(function(){ c.style.transform = c.style.webkitTransform = "none"; c.style.opacity = 1; }, 20 + (delay || 0)); setTimeout(function(){ if(c.parentNode) c.parentNode.removeChild(c); b.style.visibility = ""; }, 380 + (delay || 0));
   }
   function anim(e, cls, ms){ if(!e || calm) return; e.classList.add(cls); setTimeout(function(){ e.classList.remove(cls); }, ms || 600); }
-  function pop(e, txt, cls){ var r = vis(e); if(r) put("gm-pop " + (cls || ""), txt, 1100, { left: r.left + r.width / 2 + "px", top: r.top + Math.min(r.height, 150) / 2 + "px" }); }
+  function pop(e, txt, cls, up){ var r = vis(e), h = String(txt).length * 13 + 6, w = window.innerWidth; if(r) put("gm-pop " + (cls || ""), txt, 1100, { left: Math.max(h, Math.min(w - h, r.left + r.width / 2)) + "px", top: up ? r.top - 4 + "px" : r.top + Math.min(r.height, 150) / 2 + "px" }); }
   function hit(e, n){ anim(e, "gm-hit", 550); var r = vis(e); if(r && !calm) put("gm-slash", "", 420, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: Math.min(r.height, 170) + "px" }); pop(e, "−" + n, "bad"); }
   function heal(e, n){ anim(e, "gm-heal", 800); pop(e, "＋" + n, "good"); }
   // 發牌：蓋著從牌堆飛到位子上，翻開、落下；many＝一次發很多張（快一點），gone＝發給別人（不翻開）
   function deal(from, to, delay, many, gone, done){
     var p = vis(from), q = vis(to); if(!p || !q || calm || !layer){ if(!gone) fx("tile"); if(done) done(); return; } var w = gone ? 34 : q.width, h = gone ? 45 : q.height, c = gone ? document.createElement("div") : to.cloneNode(true), x = gone ? q.left + q.width / 2 - w / 2 : q.left, y = gone ? q.top + q.height / 2 - h / 2 : q.top, ms = many ? 260 : 460;
-    c.removeAttribute("data-i"); c.className += " gm-dl dn" + (gone ? " rm-t" : ""); c.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px;margin:0;"; if(!gone) c.style.setProperty("--o", to.style.getPropertyValue("--o")); function tf(v, t){ c.style.webkitTransition = "-webkit-transform " + t + "ms cubic-bezier(.25,.75,.35,1)"; c.style.transition = "transform " + t + "ms cubic-bezier(.25,.75,.35,1), opacity .15s"; c.style.webkitTransform = c.style.transform = v; }
+    c.removeAttribute("data-i"); c.className += " gm-dl dn" + (gone ? " rm-t" : ""); c.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px;margin:0;"; if(!gone){ c.style.setProperty("--o", to.style.getPropertyValue("--o")); c.style.fontSize = em(to, q) + "px"; var jf = c.querySelector(".jf"); if(jf) jf.style.fontSize = parseFloat(jf.style.fontSize) * q.width / (to.offsetWidth || q.width) + "px"; } function tf(v, t){ c.style.webkitTransition = "-webkit-transform " + t + "ms cubic-bezier(.25,.75,.35,1)"; c.style.transition = "transform " + t + "ms cubic-bezier(.25,.75,.35,1), opacity .15s"; c.style.webkitTransform = c.style.transform = v; }
     var dx = p.left + p.width / 2 - x - w / 2, dy = p.top + p.height / 2 - y - h / 2, up = "translate(0,-" + (many ? 10 : 34) + "px) rotate(0deg) scale(" + (many ? 1.05 : 1.35) + ")"; if(!gone) to.style.visibility = "hidden"; c.style.opacity = 0; c.style.webkitTransform = c.style.transform = "translate(" + dx + "px," + dy + "px) rotate(-10deg) scale(.8)"; layer.appendChild(c);
     function at(t, f){ setTimeout(function(){ if(c.parentNode) f(); }, delay + t); }
     at(20, function(){ c.style.opacity = 1; if(!many || delay % 190 < 95) fx("deal"); tf(gone ? "translate(0,0) rotate(6deg) scale(.7)" : up, ms); });
@@ -35,7 +40,11 @@
     at(ms + 30, function(){ tf(up + " scaleX(.04)", 90); }); at(ms + 125, function(){ c.classList.remove("dn"); tf(up, 100); }); at(ms + (many ? 230 : 420), function(){ tf("none", 130); }); at(ms + (many ? 360 : 550), function(){ if(!many) fx("tile"); end(); });
     function end(){ if(c.parentNode) c.parentNode.removeChild(c); if(!gone) to.style.visibility = ""; if(done) done(); }
   }
-  function banner(zh, en, cls){ put("gm-ban " + (cls || ""), '<div><b>' + zh + '</b><i>' + (en || "") + '</i></div>', 1500); }
+  function banner(zh, en, cls){
+    var e = put("gm-ban " + (cls || ""), '<div><b>' + zh + '</b><i>' + (en || "") + '</i></div>', 1500), b = e && e.querySelector && e.querySelector("b"), z, q, w = window.innerWidth - 20; if(!b) return;
+    // 名字很長的時候字縮小，不要斷成兩行
+    z = parseFloat(window.getComputedStyle(b).fontSize) || 38; b.style.whiteSpace = "nowrap"; b.style.display = "inline-block"; q = b.offsetWidth; b.style.display = ""; if(q > w){ b.style.fontSize = Math.max(22, Math.floor(z * w / q)) + "px"; if(z * w / q < 22) b.style.whiteSpace = ""; }
+  }
   // 手牌排成一排：放不下就疊起來，疊太多（看不到字）才換行
   function fan(box){
     if(!box) return; var l = box.children, n = l.length; if(n < 2) return; box.classList.remove("fan"); var i, w = l[0].offsetWidth, W = box.clientWidth - 12, s; for(i = 0; i < n; i++) l[i].style.marginLeft = l[i].style.marginRight = "";
@@ -84,6 +93,36 @@
     if(down) n.al.forEach(function(a, j){ if(!a && S.al[j]) banner((t.nm[j] || "").replace(/[<>&]/g, "") + " 倒下", "Defeated", "bad"); });
     if(hand && n.h && S.h){ var nw = 0; Array.prototype.forEach.call(hand.querySelectorAll("[data-c]"), function(x){ if(S.h.indexOf(x.getAttribute("data-c")) < 0){ x.style.animationDelay = x.style.webkitAnimationDelay = nw++ * 70 + "ms"; x.classList.add("gm-deal"); } }); if(nw) fx("deal"); }
   }
+  // ---------- 座位（每個遊戲共用）：頭像用老師畫的動物或水果，電腦玩家的名字就是頭像的名字 ----------
+  // seats(t, 我的位子, 每個位子要顯示什麼)：別人一排，從下一個輪到的人開始；bar(…)：我自己的頭像加上「現在要做什麼」
+  // 每個位子：{ on:輪到他, out:出局, pick:可以點, sel:點了, hc:手牌張數, sub:名字下面的東西, tail:放在面前的牌, cls }
+  var ZH = { fox: "狐狸", panda: "熊貓", rabbit: "兔子", tiger: "老虎", penguin: "企鵝", owl: "貓頭鷹", bear: "小熊", lion: "獅子", dog: "小狗", dolphin: "海豚", sheep: "綿羊", cat: "小貓", frog: "青蛙", turtle: "烏龜", baozi: "包子", bubbletea: "珍奶", riceball: "飯糰", pineapple: "鳳梨", ramen: "拉麵", toast: "吐司", mango: "芒果", strawberry: "草莓", watermelon: "西瓜", avocado: "酪梨" },
+    POOL = { "": "fox panda rabbit tiger penguin owl bear lion dolphin sheep dog turtle", rich: "cat dog tiger rabbit panda fox penguin frog", fuji: "baozi bubbletea riceball pineapple ramen toast mango strawberry", boom: "fox panda bear penguin owl lion dolphin sheep", zam: "panda rabbit tiger owl bear lion dolphin sheep" };
+  function pet(id, i){ var l = (POOL[id] || POOL[""]).split(" "); return l[i % l.length]; }
+  function petName(id, i){ return ZH[pet(id, i)]; }
+  function face(t, i){ return '<img class="fa" src="../icons/e/' + pet(stack[stack.length - 1], i) + '.png" alt="" draggable="false">' + (t.aw && t.aw[i] ? ic("sleep") : t.bt && t.bt[i] ? ic("bot") : ""); }
+  function seat(t, i, o, mine){
+    var tg = o.pick ? "button" : "div", st = (o.on ? " on" : "") + (o.out ? " out" : "") + (o.pick ? " pick" : "") + (o.sel ? " sel" : "") + (t.aw && t.aw[i] ? " aw" : "") + (o.cls ? " " + o.cls : "");
+    return '<' + tg + (o.pick ? ' type="button" data-t="' + i + '"' : '') + ' data-seat="' + i + '" class="se sk' + i + (mine ? " mine" : "") + st + '"><span class="sa">' + face(t, i) + (o.hc != null ? '<i class="sc">' + o.hc + '</i>' : '') + '</span>' + (o.pt != null ? '<u class="pp">' + o.pt + '</u>' : '') + '<b class="sn">' + MG.esc(t.nm[i]) + '</b>' + (o.sub ? '<span class="sx">' + o.sub + '</span>' : '') + (o.tail ? '<span class="sf">' + o.tail + '</span>' : '') + '</' + tg + '>';
+  }
+  function seats(t, my, f){ var n = t.nm.length, l = [], i; for(i = 0; i < n; i++) if(my < 0) l.push(i); else if(i) l.push((my + i) % n); return '<div class="ses n' + l.length + (my < 0 ? " all" : "") + '">' + l.map(function(j){ return seat(t, j, f(j) || {}); }).join("") + '</div>'; }
+  function plates(t, my, f){ return seats(t, my, f).replace('class="ses', 'class="ses pqs'); }   // 名牌：桌子很大的遊戲用，頭像在左邊、名字在右邊，比較省位子
+  function bar(t, my, o, tip){ o = o || {}; o.hc = null; return '<div class="mb">' + seat(t, my, o, true) + '<div class="mt">' + tip + '</div></div>'; }
+  // 一張紙牌：{ a:按鈕的屬性（沒有就不是按鈕）, o:顏色, pic:滿版的圖, stk:貼圖（icons/e 裡的名字）, n:數字, b:牌名（直的，寫在左邊，疊起來也看得到）, s:讀音, e:英文, cls, more }；bk：牌背
+  function kd(o){
+    var tg = o.a != null ? "button" : "div", z = Math.min(5, (o.b || "").length), n = o.n != null;
+    return '<' + tg + (o.a != null ? ' type="button" ' + o.a : '') + ' class="kd ' + (o.b ? "" : "nu ") + (o.cls || "") + '"' + (o.o ? ' style="--o:' + o.o + '"' : '') + '><span class="ka">' + (o.pic ? '<img src="' + o.pic + '" alt="" draggable="false">' : o.stk ? '<img class="stk" src="' + (/[\/]/.test(o.stk) ? o.stk : '../icons/e/' + o.stk + '.png') + '" alt="" draggable="false">' : '') + '</span>' +
+      (o.b ? '<span class="kl">' + (n ? '<i>' + o.n + '</i>' : '') + '<b class="n' + z + '">' + MG.esc(o.b) + '</b></span>' : n ? '<i>' + o.n + '</i><i class="r">' + o.n + '</i>' : '') + (o.b && (o.s || o.e) ? '<span class="kt"><s>' + MG.esc(o.s || "") + '</s><small>' + MG.esc(o.e || "") + '</small></span>' : '') + (o.more || '') + '</' + tg + '>';
+  }
+  function bk(txt, cls, a){ var tg = a != null ? "button" : "div"; return '<' + tg + (a != null ? ' type="button" ' + a : '') + ' class="kd bk ' + (cls || "") + '">' + (txt == null ? '' : '<em>' + txt + '</em>') + '</' + tg + '>'; }
+  // 牌下面的讀音和英文太長就縮小一點（先全部量完再改，不會卡）
+  function fitK(el){ MG.$$(".kt s, .kt small, .lv-c > s", el).map(function(e){ return [e, e.scrollWidth, e.clientWidth]; }).forEach(function(q){ if(q[1] > q[2] + 1 && q[2]){ var z = parseFloat(window.getComputedStyle(q[0]).fontSize), f = Math.max(Math.min(z, 9.2), Math.floor(z * q[2] / q[1] * 10) / 10), k = Math.min(1, q[2] * z / q[1] / f), y = q[0].style; y.fontSize = f + "px"; if(k < .995){ y.webkitTransformOrigin = y.transformOrigin = "0 50%"; y.webkitTransform = y.transform = "scaleX(" + Math.max(.7, k).toFixed(3) + ")"; } } }); }   // 字再小就看不清楚了，所以最小 9，剩下的用壓扁的
+  // 在桌子中間選人：l＝可以選的位子，on＝已經選的，my＝自己的位子
+  function picks(t, l, on, my){ var n = t.nm.length, from = my < 0 ? 0 : my; function o(j){ return j === my ? n : (j - from + n) % n; } return '<div class="pks n' + l.length + '">' + l.slice().sort(function(p, q){ return o(p) - o(q); }).map(function(j){ return '<button type="button" data-t="' + j + '" class="sk' + j + (on === j ? " on" : "") + '"><span class="sa">' + face(t, j) + '</span><b>' + (j === my ? '自己 Me' : MG.esc(t.nm[j])) + '</b></button>'; }).join("") + '</div>'; }
+  // 一張成績單：l = [{ i:位子, a:前面那個數字, b:後面那個數字（大） }]，已經照名次排好；h 是每一欄的名字
+  function board(t, l, my, h){ return '<table class="bd"><tr><th></th><th></th>' + h.map(function(x){ return '<th>' + x + '</th>'; }).join("") + '</tr>' + l.map(function(r, k){ return '<tr class="' + (r.i === my ? "me" : "") + (r.b === l[0].b ? " top" : "") + '"><td class="sk' + r.i + '"><span class="sa">' + face(t, r.i) + '</span></td><td class="nm">' + (r.i === my ? '你 You' : MG.esc(t.nm[r.i])) + '</td>' + (h.length > 1 ? '<td>' + r.a + '</td>' : '') + '<td class="b">' + r.b + '</td></tr>'; }).join("") + '</table>'; }
+  // 輪到的人，頭像外面一圈跟著秒數變短（sec：一共幾秒，left：還剩幾毫秒）
+  function ring(el, sec, left){ var st = "steps(" + Math.max(24, Math.min(240, Math.round(sec * 6))) + ")"; MG.$$(".se.on > .sa", el).forEach(function(a){ var d = document.createElement("span"); d.className = "rg" + (left < 10000 ? " hot" : ""); d.innerHTML = '<svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20.5" style="-webkit-animation-duration:' + sec + 's;animation-duration:' + sec + 's;-webkit-animation-timing-function:' + st + ';animation-timing-function:' + st + ';-webkit-animation-delay:-' + (sec - left / 1000).toFixed(2) + 's;animation-delay:-' + (sec - left / 1000).toFixed(2) + 's"/></svg>'; a.appendChild(d); }); }
   // 老師做的小圖示：games/ui/{代號}.png
   function ic(n){ return '<img class="ic ic-' + n + '" src="ui/' + n + '.png" alt="" draggable="false">'; }
   // 遊戲紀錄開頭的記號換成老師的圖；沒有對應的圖就拿掉（畫面上不放表情符號）
@@ -96,5 +135,5 @@
   function noEmoji(ws){ return (ws || []).map(function(w){ var p = MG.picOf(w); return !p || MG.isUrl(p) ? w : Object.assign({}, w, { img: "-" }); }); }
   // 身分徽章：主公、忠臣、反賊、內奸有圖；兩隊對戰用顏色
   function role(r, R, en){ var k = { Z: "lord", C: "loyal", F: "rebel", N: "spy" }[r]; return r ? '<span class="sg-r' + (k ? " ro" : "") + '" style="background:' + R[r].c + '">' + (k ? ic(k) : "") + R[r].n + '<u> ' + en + '</u></span>' : '<span class="sg-r un" title="？">' + ic("unknown") + '</span>'; }
-  MG.Stage = { deal: deal, ic: ic, mark: mark, noEmoji: noEmoji, role: role, on: on, fly: fly, hit: hit, heal: heal, banner: banner, pop: pop, fan: fan, fx: fx, sgs: sgs, BG: BG, SFX: SFX };
+  MG.Stage = { wait: '<span class="wt">送出了，等一下…<span class="fe-t">Sending…</span></span>', plates: plates, board: board, picks: picks, kd: kd, bk: bk, fitK: fitK, seat: seat, seats: seats, bar: bar, ring: ring, pet: pet, petName: petName, face: face, deal: deal, ic: ic, mark: mark, noEmoji: noEmoji, role: role, on: on, fly: fly, hit: hit, heal: heal, banner: banner, clean: function(){ if(layer) layer.innerHTML = ""; }, pop: pop, fan: fan, fx: fx, sgs: sgs, BG: BG, SFX: SFX };
 })();

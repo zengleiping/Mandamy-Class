@@ -53,22 +53,23 @@
   }
 
   // ---------- 畫面 ----------
-  function pic(v){ return /^roach\//.test(v) ? '<img class="pic" src="' + v + '" alt="" draggable="false">' : MG.picHtml(v); }
-  function face(k, i){ return '<span class="rc-f f' + i + '">' + (k.im ? pic(k.im) : '<em>' + esc(k.w) + '</em>') + '</span>'; }
-  function card(k, i, attr, cls, n){ return '<' + (attr ? 'button type="button" ' + attr : 'div') + ' class="rc-c f' + i + ' ' + (cls || "") + '">' + (k.im ? '<span class="pc">' + pic(k.im) + '</span>' : '') + '<b class="jf">' + esc(k.w) + '</b><s>' + esc(k.p) + '</s><small>' + esc(k.e) + '</small>' + (n > 1 ? '<u>×' + n + '</u>' : '') + '</' + (attr ? 'button' : 'div') + '>'; }
-  function back(){ return '<div class="rc-c bk"><b>？</b></div>'; }
-  function fit(el){ MG.$$(".rc-c .jf, .rc-c > s, .rc-f em", el).forEach(function(b){ var p = b.parentNode, w = p.clientWidth - 6, z = parseFloat(getComputedStyle(b).fontSize); while(z > 8 && b.scrollWidth > w + 1){ z -= 1; b.style.fontSize = z + "px"; } }); }
-  function seats(t, K, my, pick, tg){
-    return '<div class="rc-st n' + t.n + '">' + t.nm.map(function(x, i){ var ok = pick && pick.indexOf(i) >= 0, mx = Math.max.apply(null, t.fu[i]); return '<' + (ok ? 'button type="button" data-t="' + i + '"' : 'div') + ' data-seat="' + i + '" class="rc-p' + (t.cur === i ? " on" : "") + (i === my ? " me" : "") + (ok ? " pick" : "") + (ok && tg === i ? " sel" : "") + (mx >= t.lim - 1 ? " hot" : "") + '"><b>' + (t.bt[i] ? MG.Stage.ic("bot") : t.aw[i] ? MG.Stage.ic("sleep") : "") + esc(x) + '</b><small>手牌 ' + t.hn[i] + ' 張</small><span class="fu">' + t.fu[i].map(function(n, k){ return n ? '<i class="f' + k + (n >= t.lim - 1 ? " hot" : "") + '">' + esc(K[k].w) + ' <b>' + n + '</b></i>' : ''; }).join("") + '</span></' + (ok ? 'button' : 'div') + '>'; }).join("") + '</div>';
-  }
+  var COL = ["#8A4B22", "#5A4A86", "#2F7D86", "#4E8A3A", "#6A6F78", "#B5392E", "#33353F", "#7A8420"];
+  // 一種牌（有好幾張就寫 ×幾）。有圖就放圖，沒有圖就寫英文；牌名直的寫在左邊，疊起來也看得到
+  function card(k, i, attr, cls, n){ var u = /^roach\/|^(https?:|blob:|data:image)/.test(k.im || ""); return MG.Stage.kd({ a: attr || null, o: COL[i], b: k.w, s: k.p, e: u ? k.e : "", pic: u ? k.im : "", cls: cls, more: (u ? '' : '<span class="kz">' + esc(k.e) + '</span>') + (n > 1 ? '<i class="kx">×' + n + '</i>' : '') }); }
+  function thumb(k, i, n, hot){ var u = /^roach\/|^(https?:|blob:|data:image)/.test(k.im || ""); return '<i class="rf' + (u ? " im" : "") + (hot ? " hot" : "") + '" style="--o:' + COL[i] + '" title="' + esc(k.w) + '">' + (u ? '<img src="' + esc(k.im) + '" alt="' + esc(k.w) + '">' : '<s>' + esc(k.w) + '</s>') + '<b>' + n + '</b></i>'; }
+  function back(){ return MG.Stage.bk("？"); }
+  function fit(el){ MG.Stage.fitK(el); }
+  function open1(t, K, i){ return t.fu[i].map(function(n, k){ return n ? thumb(K[k], k, n, n >= t.lim - 1) : ''; }).join(""); }   // 收下來、打開放在面前的牌
+  function sit(t, K, i, pick, tg){ var ok = pick && pick.indexOf(i) >= 0; return { on: t.cur === i, pick: ok, sel: ok && tg === i, hc: t.hn[i], tail: open1(t, K, i), cls: Math.max.apply(null, t.fu[i]) >= t.lim - 1 ? "hot" : "" }; }
+  function seats(t, K, my, pick, tg){ return MG.Stage.seats(t, my, function(i){ return sit(t, K, i, pick, tg); }); }
   function who(t, i, my){ return '<b>' + (i === my ? '你' : esc(t.nm[i])) + '</b>'; }
   function last(t){ var o = null; t.lg.forEach(function(e){ if(e.k === "open") o = e; }); return o; }
-  function opened(t, K, e, my){ return '<div class="rc-op ' + (e.w ? "ok" : "no") + '">' + card(K[e.c], e.c) + '<div><p>' + who(t, e.f, my) + ' 說「這是' + esc(K[e.q].w) + '」，' + who(t, e.a, my) + ' 說「' + (e.g === "t" ? "真的" : "騙人") + '」</p><p class="r">' + (e.w ? '猜對了！ Right!' : '猜錯了！ Wrong!') + '</p><p>' + who(t, e.l, my) + ' 收下這張牌 takes the card</p></div></div>'; }
+  function opened(t, K, e, my){ return '<div class="pt-t rc-op ' + (e.w ? "ok" : "no") + '">' + card(K[e.c], e.c) + '<div class="tx"><p>' + who(t, e.f, my) + ' 說「這是' + esc(K[e.q].w) + '」</p><p>' + who(t, e.a, my) + ' 說「' + (e.g === "t" ? "真的" : "騙人") + '」<b class="r">' + (e.w ? '猜對了！' : '猜錯了！') + '</b></p><p>' + who(t, e.l, my) + ' 收下這張牌 takes the card</p></div></div>'; }
   function mid(t, K, my, c){
     var e = last(t), l = t.lg[t.lg.length - 1];
-    if(t.ph === "give") return e && l === e ? opened(t, K, e, my) : '<div class="rc-say"><p>' + who(t, t.cur, my) + ' 先開始 goes first</p></div>';
-    if(t.ph === "look") return '<div class="rc-say">' + (c >= 0 ? card(K[c], c) : back()) + '<p>' + who(t, t.cur, my) + ' 看了牌，要傳給下一個人<br><small>looked at the card and will pass it on</small></p></div>';
-    return '<div class="rc-say">' + back() + '<div class="bub"><small>' + who(t, t.fr, my) + ' → ' + who(t, t.cur, my) + '</small><p>「這是<b>' + esc(K[t.q].w) + '</b>。」</p><small>' + esc(K[t.q].p) + '　This is: ' + esc(K[t.q].e) + '</small></div></div>';
+    if(t.ph === "give") return e && l === e ? opened(t, K, e, my) : '<div class="pt-t rc-say">' + back() + '<div class="tx"><p>' + who(t, t.cur, my) + ' 先開始 goes first</p></div></div>';
+    if(t.ph === "look") return '<div class="pt-t rc-say">' + (c >= 0 ? card(K[c], c) : back()) + '<div class="tx"><p>' + who(t, t.cur, my) + ' 看了牌，要傳給下一個人</p><p><small>looked at the card and will pass it on</small></p></div></div>';
+    return '<div class="pt-t rc-say">' + back() + '<div class="bub"><small>' + who(t, t.fr, my) + ' 對 ' + who(t, t.cur, my) + ' 說</small><p>「這是<b>' + esc(K[t.q].w) + '</b>。」</p><small>' + esc(K[t.q].p) + '　This is: ' + esc(K[t.q].e) + '</small></div></div>';
   }
 
   function ui(x){
@@ -76,11 +77,12 @@
     function render(){
       var t = x.t, my = x.me.p, turn = t.cur === my, mine = x.my() && turn, give = mine && t.ph === "give", look = mine && t.ph === "look", h = x.me.h, by = [], pick = null, i, need; if(!K) K = kinds(x.P, t); if(t.k !== k0){ k0 = t.k; c = tg = q = -1; }
       for(i = 0; i < 8; i++) by.push(h.filter(function(y){ return y === i; }).length); if(look) c = x.me.c; if(give && c >= 0) pick = t.nm.map(function(_, j){ return j; }).filter(function(j){ return j !== my; }); if(look) pick = t.op; if(pick && pick.length === 1) tg = pick[0]; need = pick && tg >= 0;
-      x.el.innerHTML = '<div class="rc">' + seats(t, K, my, pick, tg) + mid(t, K, my, x.me.c) +
-        '<div class="rc-tip">' + (!turn ? '等 ' + who(t, t.cur, my) + '… Waiting' : !mine ? '…' : t.ph === "take" ? '<b>你覺得呢？</b> What do you think?' : give && c < 0 ? '<b>換你了！</b>選一張手牌 Your turn: choose a card' : tg < 0 ? '給誰？點上面的名字 Choose a player above' : q < 0 ? '你要說這是什麼？可以說真的，也可以騙人 Say what it is. You may lie!' : '「這是' + esc(K[q].w) + '。」' + (q === c ? '（真的 true）' : '（騙人 a lie）')) + '</div>' +
-        (mine && t.ph === "take" ? '<div class="rc-bt"><button type="button" class="mg-btn big green" data-a="t">真的 True</button><button type="button" class="mg-btn big primary" data-a="f">騙人 Lie</button>' + (t.op.length && t.n > 2 ? '<button type="button" class="mg-btn big" data-a="p">先看牌，再傳給別人 Look &amp; pass</button>' : '') + '</div>' : '') +
-        (need ? '<div class="rc-q">' + K.map(function(k, j){ return '<button type="button" data-q="' + j + '" class="f' + j + (q === j ? " on" : "") + '"><b>' + esc(k.w) + '</b><small>' + esc(k.e) + '</small></button>'; }).join("") + '</div><div class="rc-bt"><button type="button" class="mg-btn big primary" data-a="go"' + (q >= 0 ? '' : ' disabled') + '>送出 Send</button></div>' : '') +
-        '<div class="rc-hh"><b>你的牌 Your cards ' + h.length + '</b><button type="button" class="mg-btn sm" data-a="help">規則 Rules</button></div><div class="rc-h">' + by.map(function(n, j){ return n ? card(K[j], j, 'data-c="' + j + '"' + (give ? '' : ' disabled'), give && c === j ? "on" : "", n) : ''; }).join("") + '</div></div>'; fit(x.el);
+      var say = need && '<div class="pt-t ask"><h4>跟 ' + who(t, tg, my) + ' 說：這是… <small>Say: this is…</small></h4><div class="rc-q">' + K.map(function(k, j){ return '<button type="button" data-q="' + j + '" style="--o:' + COL[j] + '" class="' + (q === j ? "on" : "") + '"><b>' + esc(k.w) + '</b><small>' + esc(k.e) + '</small></button>'; }).join("") + '</div></div>',
+        whom = pick && !need && '<div class="pt-t ask"><h4>給誰？ <small>Give it to whom?</small></h4>' + MG.Stage.picks(t, pick, tg, my) + '</div>', mine0 = sit(t, K, my); mine0.tail = ""; mine0.cls = "";
+      x.el.innerHTML = '<div class="pt-w rc">' + seats(t, K, my, pick, tg) + (say || whom || mid(t, K, my, x.me.c)) +
+        MG.Stage.bar(t, my, mine0, '<div class="rc-tip">' + (!turn ? '等 ' + who(t, t.cur, my) + '… Waiting' : !mine ? MG.Stage.wait : t.ph === "take" ? '<b>你覺得呢？</b>是真的還是騙人？ What do you think?' : give && c < 0 ? '<b>換你了！</b>選一張手牌 Your turn: choose a card' : tg < 0 ? '<b>' + esc(K[c].w) + '</b>：選一個人 Choose a player' : q < 0 ? '牌是<b>' + esc(K[c].w) + '</b>，可以說真的，也可以騙人 Tell the truth, or lie!' : q === c ? '你說<b>真的</b> You tell the truth' : '牌是' + esc(K[c].w) + '，你<b>騙人</b>說是' + esc(K[q].w) + ' You lie') + '</div>' + (t.fu[my].some(function(n){ return n; }) ? '<div class="rc-me"><span>你收下的 Yours</span>' + open1(t, K, my) + '</div>' : '')) +
+        '<div class="pt-a rc-bt">' + (mine && t.ph === "take" ? '<button type="button" class="mg-btn big green" data-a="t">真的 True</button><button type="button" class="mg-btn big primary" data-a="f">騙人 Lie</button>' + (t.op.length && t.n > 2 ? '<button type="button" class="mg-btn" data-a="p">看牌再傳 Look &amp; pass</button>' : '') : need ? '<button type="button" class="mg-btn big primary" data-a="go"' + (q >= 0 ? '' : ' disabled') + '>送出 Send</button>' : '') + '</div>' +
+        '<div class="pt-h rc-h">' + by.map(function(n, j){ return n ? card(K[j], j, 'data-c="' + j + '"' + (give ? '' : ' disabled'), give && c === j ? "on" : "", n) : ''; }).join("") + '</div><div class="lv-ft"><button type="button" class="mg-btn sm" data-a="help">規則 Rules</button></div></div>'; fit(x.el);
       var l = t.lg[t.lg.length - 1]; if(l && l.n !== ln){ if(ln >= 0){ if(l.k === "open"){ MG.Stage.fx(l.l === my ? "hurt" : "slash"); var s = x.el.querySelector('[data-seat="' + l.l + '"]'); if(s) s.classList.add("gm-hit"); if(l.a === my || l.f === my) MG.Stage.banner(l.l === my ? "你收下這張牌" : "成功了！", l.l === my ? "You take the card" : "Nice!", l.l === my ? "bad" : "mine"); } else { MG.Stage.fx(l.k === "peek" ? "magic" : "card"); if(l.t === my) MG.Stage.fx("turn"); } } ln = l.n; }
     }
     function click(e){
@@ -104,6 +106,6 @@
     wait: function(st, C){ return { k: "t" + st.tn, seats: [st.cur], sec: C.sec }; },
     pub: function(st){ return { ki: st.ki, lim: st.lim, fu: st.fu, hn: st.h.map(function(h){ return h.length; }), cur: st.cur, ph: st.ph, fr: st.fr, q: st.q, op: st.ph === "give" ? [] : open(st), lg: st.lg.slice(-4), lo: st.lo }; }, priv: function(st, i){ return { h: st.h[i], c: st.ph === "look" && st.cur === i ? st.c : -1 }; },
     host: function(P, C, t){ var K = kinds(P, t); return seats(t, K, -1) + (t.res ? '' : mid(t, K, -1, -1)); },
-    endView: function(x){ var K = kinds(x.P, x.t), e = last(x.t); return '<div class="rc">' + (e ? opened(x.t, K, e, x.me.p) : '') + seats(Object.assign({}, x.t, { cur: -1 }), K, x.me.p) + '</div>'; }
+    endView: function(x){ var K = kinds(x.P, x.t), e = last(x.t); return '<div class="pt-w rc">' + (e ? opened(x.t, K, e, x.me.p) : '') + seats(Object.assign({}, x.t, { cur: -1 }), K, x.me.p) + '</div>'; }
   };
 })();

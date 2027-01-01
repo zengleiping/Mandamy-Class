@@ -6,66 +6,22 @@
 html.gm{ --zh:"MM Round","PingFang TC","Microsoft JhengHei",sans-serif; --tt:"MM Round","PingFang TC","Microsoft JhengHei",sans-serif; --tw:800; }
 html.gm-sgs, html.gm-love, html.gm-avalon, html.gm-mj, html.gm-gem, html.gm-tale, html.gm-rich{ --tt:"MM Serif","Songti TC","PMingLiU",serif; --tw:900; }
 html.gm body, html.gm button, html.gm input, html.gm select{ font-family:var(--zh); } html.gm body{ font-weight:500; } html.gm h1, html.gm h2, html.gm h3{ font-family:var(--tt); font-weight:var(--tw); letter-spacing:.02em; }
-html.gm .gm-ban b, html.gm .tg-top .cd, html.gm .mg-btn.big, html.gm .mg-btn.primary, html.gm .lv-c > b, html.gm .lv-c > i, html.gm .fj-c > b, html.gm .zm-c > b, html.gm .zm-c > i, html.gm .bm-c > b, html.gm .bm-c em, html.gm .zm-c em, html.gm .rc-c > b, html.gm .sg-c b, html.gm .sg-p .nm, html.gm .gc .tp b, html.gm .gp .pt, html.gm .sg-hero .in > b, html.gm .mj-t > b, html.gm .mj-t > i, html.gm .rm-t, html.gm .ta-c, html.gm .lv-end h3, html.gm .rc-say .bub p{ font-family:var(--tt); font-weight:var(--tw); }
+html.gm .gm-ban b, html.gm .tg-top .cd, html.gm .mg-btn.big, html.gm .mg-btn.primary, html.gm .lv-end h3{ font-family:var(--tt); font-weight:var(--tw); }
 html.gm .gm-ban b{ letter-spacing:.14em; } html.gm .gm-ban i{ font-family:var(--zh); font-weight:500; letter-spacing:.06em; }
 .fe-t{ display:block; font-weight:500; font-size:.78em; line-height:1.3; opacity:.72; letter-spacing:.01em; } .fe-b{ font-family:"MM Round",sans-serif; font-weight:500; font-size:.74em; opacity:.86; margin-left:2px; }
 
 /* ---------- 手牌：扇形、拿起來 ---------- */
 .fe-h{ position:relative; display:block !important; -webkit-flex:none; flex:none; padding:0 !important; background:none !important; box-shadow:none !important; min-height:0 !important; } .fe-h .gm-deal{ -webkit-animation:none !important; animation:none !important; }
-.fe-h > button{ -webkit-transform-origin:50% 120%; transform-origin:50% 120%; -ms-touch-action:none; touch-action:none; -webkit-user-drag:none; will-change:transform; } .fe .mi-h > button, .fe .mj-h > button, .fe .ta-h > button, .fe .cc-now, .fe .gk > button{ -ms-touch-action:none; touch-action:none; cursor:-webkit-grab; cursor:grab; } .fe .cc-now .sp{ cursor:pointer; }
+.fe-h > button{ -webkit-transform-origin:50% 120%; transform-origin:50% 120%; -ms-touch-action:none; touch-action:none; -webkit-user-drag:none; }
 .fe-h > button:not([disabled]){ cursor:-webkit-grab; cursor:grab; } .fe-lift{ opacity:.22 !important; } .fe-g{ -webkit-filter:drop-shadow(0 18px 14px rgba(0,0,0,.55)); filter:drop-shadow(0 18px 14px rgba(0,0,0,.55)); -webkit-transition:none !important; transition:none !important; -webkit-animation:none !important; animation:none !important; }
-.fe-over{ -webkit-filter:brightness(1.35); filter:brightness(1.35); box-shadow:0 0 0 3px rgba(255,211,94,.9), 0 0 26px 6px rgba(255,205,80,.55) !important; } html.gm .fe .lv-mid.fe-over, html.gm .fe .zm-tb.fe-over, html.gm .fe .bm-tb.fe-over, html.gm .fe .fj-lg.fe-over, html.gm .fe .fj-st.fe-over, html.gm .fe .mj-rv.fe-over, html.gm .fe .sg-m.fe-over, html.gm .fe .ta-c.fe-over{ -webkit-filter:none; filter:none; box-shadow:inset 0 0 60px 10px rgba(255,214,120,.38) !important; border-radius:40px; }
-.fe-gb{ position:fixed !important; left:0; top:0; width:0; height:0; min-height:0 !important; padding:0 !important; margin:0 !important; border:0 !important; background:none !important; z-index:9999; pointer-events:none; } .fe-dg, .fe-dg *{ cursor:-webkit-grabbing !important; cursor:grabbing !important; }
-@media (hover:hover){ .fe-h > button:not([disabled]):hover{ z-index:30 !important; -webkit-filter:brightness(1.1); filter:brightness(1.1); } }
+.fe-over{ -webkit-filter:brightness(1.35); filter:brightness(1.35); box-shadow:0 0 0 3px rgba(255,211,94,.9), 0 0 26px 6px rgba(255,205,80,.55) !important; }
+.fe-dg, .fe-dg *{ cursor:-webkit-grabbing !important; cursor:grabbing !important; }
 
-/* ---------- 桌面：對手在上面、桌子在中間、手牌在最下面（直放手機、平板、電腦） ---------- */
-@media not all and (min-width:560px) and (max-height:480px){
-  html.gm .tg-stu.fe-card{ display:-webkit-flex; display:flex; -webkit-flex-direction:column; flex-direction:column; min-height:100vh; min-height:100dvh; box-sizing:border-box; padding-bottom:6px; }
-  html.gm .tg-stu.fe-card > .tg-c{ -webkit-flex:1 0 auto; flex:1 0 auto; display:-webkit-flex; display:flex; -webkit-flex-direction:column; flex-direction:column; }
-  .fe-card .tg-c > .lv, .fe-card .tg-c > .zm, .fe-card .tg-c > .fj, .fe-card .tg-c > .rc{ -webkit-flex:1 0 auto; flex:1 0 auto; display:-webkit-flex; display:flex; -webkit-flex-direction:column; flex-direction:column; }
-  .fe-card .lv > *, .fe-card .zm > *, .fe-card .fj > *, .fe-card .rc > *{ -webkit-flex:none; flex:none; } .fe-card .lv > .lv-mid, .fe-card .zm > .zm-tb, .fe-card .fj > .bm-tb, .fe-card .fj > .fj-lg, .fe-card .rc > .rc-say, .fe-card .rc > .rc-op{ -webkit-flex:1 0 auto; flex:1 0 auto; }
-  .fe-card .lv-ft{ -webkit-order:5; order:5; } .fe-card .lv-h, .fe-card .zm-h:not(.pt), .fe-card .fj-h, .fe-card .bm-h, .fe-card .rc-h{ -webkit-order:9; order:9; }
-
-  /* 桌面不要框，改成一片柔和的桌布光 */
-  html.gm .fe-card .lv-mid, html.gm .fe-card .zm-tb, html.gm .fe-card .bm-tb, html.gm .fe-card .fj-lg, html.gm .fe-card .rc-say, html.gm .fe-card .rc-op{ border:0; border-radius:50%/46%; background:radial-gradient(ellipse at 50% 50%, rgba(255,226,170,.13), rgba(255,226,170,.05) 45%, rgba(0,0,0,0) 72%); display:-webkit-flex; display:flex; -webkit-flex-direction:column; flex-direction:column; -webkit-align-items:center; align-items:center; -webkit-justify-content:center; justify-content:center; text-align:center; padding:8px; margin:0; }
-  html.gm .fe-card .rc-say, html.gm .fe-card .rc-op{ -webkit-flex-direction:row; flex-direction:row; }
-  /* 座位：名牌，不要一格一格的框 */
-  html.gm .fe-card .lv-p, html.gm .fe-card .zm-p, html.gm .fe-card .fj-p, html.gm .fe-card .rc-p{ border:0; border-radius:14px; background:linear-gradient(rgba(0,0,0,.46), rgba(0,0,0,.2)); box-shadow:0 4px 12px rgba(0,0,0,.28); padding:6px 6px 7px; }
-  html.gm .fe-card .lv-p.on, html.gm .fe-card .zm-p.on, html.gm .fe-card .fj-p.on, html.gm .fe-card .rc-p.on{ background:linear-gradient(rgba(214,150,44,.85), rgba(122,74,16,.7)); box-shadow:0 0 0 2px #FFD98A, 0 0 22px 4px rgba(255,196,80,.5); }
-  html.gm .fe-card .lv-p.pick, html.gm .fe-card .zm-p.pick, html.gm .fe-card .fj-p.pick, html.gm .fe-card .rc-p.pick{ box-shadow:0 0 0 2.5px #FFD35E, 0 0 20px 4px rgba(255,205,80,.55); } html.gm .fe-card .sel{ box-shadow:0 0 0 4px #FFD35E, 0 0 26px 6px rgba(255,205,80,.8) !important; }
-  html.gm .fe-card .lv-p > b, html.gm .fe-card .zm-p > b, html.gm .fe-card .fj-p .nm, html.gm .fe-card .rc-p > b{ font-weight:800; letter-spacing:.02em; }
-  html.gm .fe-card .lv-tip, html.gm .fe-card .zm-tip, html.gm .fe-card .fj-tip, html.gm .fe-card .rc-tip{ min-height:0; margin:4px 8px; text-align:center; text-shadow:0 1px 4px rgba(0,0,0,.7); } .fe-card .lv-tip b, .fe-card .zm-tip b, .fe-card .fj-tip b, .fe-card .rc-tip b{ font-family:var(--tt); font-weight:var(--tw); }
-
-  /* 情書：牌堆和剛出的牌放大放中間 */
-  html.gm .fe-card .lv-mid{ -webkit-flex-direction:row; flex-direction:row; } .fe-card .lv-ev{ -webkit-flex:0 1 auto; flex:0 1 auto; background:none; border:0; } .fe-card .lv-goal{ display:none; }
-}
-@media (max-width:559px){ .fe-card .lv-h .lv-c{ width:158px; } .fe-card .bm-h .bm-c{ width:84px; max-width:none; height:124px; } .fe-card .bm-h .bm-c .art{ height:54px; } .fe-card .bm-h .bm-c .art em{ line-height:54px; font-size:36px; } .fe-card .fj-h .fj-c, .fe-card .fj-h .ck{ width:78px; max-width:none; height:112px; } .fe-card .fj-h .fj-c > b{ font-size:46px; line-height:102px; } .fe-card .fj-h .ck > b{ line-height:84px; } .fe-card .zm-h .zm-c{ width:84px; max-width:none; } .fe-card .rc-h .rc-c{ width:84px; } }
-@media (min-width:760px) and (min-height:481px){
-  .fe-card .bm-h .bm-c{ width:112px; height:160px; } .fe-card .bm-h .bm-c .art{ height:84px; } .fe-card .bm-h .bm-c .art em{ line-height:84px; font-size:54px; } .fe-card .bm-h .bm-c > b{ font-size:20px; } .fe-card .bm-h .bm-c > s, .fe-card .bm-h .bm-c small{ font-size:13px; } .fe-card .bm-tb .bm-c{ width:122px; height:172px; } .fe-card .bm-tb .bm-c .art{ height:96px; } .fe-card .bm-tb .bm-c .art em{ line-height:96px; font-size:60px; }
-  .fe-card .fj-h .fj-c{ width:104px; height:148px; } .fe-card .fj-h .fj-c > b{ font-size:62px; line-height:138px; } .fe-card .fj-h .ck > b{ line-height:112px; } .fe-card .zm-h .zm-c{ width:112px; } .fe-card .zm-h .zm-c .art{ height:84px; } .fe-card .zm-h .zm-c .art em{ line-height:84px; font-size:58px; } .fe-card .zm-h .zm-c.back{ min-height:152px; } .fe-card .rc-h .rc-c{ width:112px; min-height:140px; } .fe-card .rc-h .rc-c > b{ font-size:28px; }
-}
-
-@media (max-width:559px){
-  html.gm .fe-card .lv-p{ -webkit-flex:1 1 0; flex:1 1 0; min-width:74px; } html.gm .fe-card .lv-st{ -webkit-flex-wrap:nowrap; flex-wrap:nowrap; } html.gm .fe-card .zm-p{ -webkit-flex:1 1 42%; flex:1 1 42%; } html.gm .fe-card .zm-p .av img{ width:34px; height:34px; }
-  .fe-card .lv-ev .pic{ width:84px; height:116px; } .fe-card .lv-bk{ width:62px; height:86px; line-height:82px; }
-}
-@media (min-width:760px) and (min-height:481px){
-  .fe-card .lv-ev .pic{ width:116px; height:160px; } .fe-card .lv-ev .tx > b{ font-size:22px; } .fe-card .lv-dk{ width:120px; } .fe-card .lv-bk{ width:84px; height:116px; line-height:112px; font-size:24px; }
-  .fe-card .fj-p .fj-c{ width:84px; height:118px; } .fe-card .fj-p .fj-c > b{ font-size:50px; line-height:108px; } .fe-card .fj-p .ck > b{ line-height:88px; } html.gm .fe-card .fj-p{ max-width:150px; }
-}
 /* 麻將、拉密、說書人：牌架貼在最下面，桌子佔中間 */
-@media not all and (min-width:560px) and (max-height:480px){
-  html.gm .tg-stu.mj, html.gm .tg-stu.rummi, html.gm .tg-stu.sgs, html.gm .tg-stu.tale{ display:-webkit-flex; display:flex; -webkit-flex-direction:column; flex-direction:column; min-height:100vh; min-height:100dvh; box-sizing:border-box; padding-bottom:6px; }
-  html.gm .tg-stu.mj > .tg-c, html.gm .tg-stu.rummi > .tg-c, html.gm .tg-stu.tale > .tg-c{ -webkit-flex:1 0 auto; flex:1 0 auto; display:-webkit-flex; display:flex; -webkit-flex-direction:column; flex-direction:column; }
-  .mj .tg-c > *, .rummi .tg-c > *{ -webkit-flex:none; flex:none; } html.gm .mj .tg-c > .mj-rv, html.gm .rummi .tg-c > .rm-tb{ -webkit-flex:1 0 auto; flex:1 0 auto; max-height:none; -webkit-align-content:center; align-content:center; } html.gm .mj .tg-c > .mj-no{ -webkit-align-self:center; align-self:center; }
-  html.gm .mj-rv{ border:0; border-radius:40%/50%; background:radial-gradient(ellipse at 50% 50%, rgba(214,255,226,.14), rgba(214,255,226,.05) 50%, rgba(0,0,0,0) 74%); } html.gm .mj-rv .mj-t{ -webkit-transform-origin:50% 50%; transform-origin:50% 50%; }
-  html.gm .tale .ta{ margin-top:auto; margin-bottom:auto; }
-}
-@media (max-width:559px){ .fe-card .lv-ev .pic{ margin-right:10px; } .fe-card .lv-dk{ width:auto; margin-right:14px !important; } }
+
 /* 矮一點的手機（網址列還在的時候） */
-@media (max-width:559px) and (max-height:700px){ .fe-card .lv-h .lv-c{ width:134px; } .fe-card .lv-h .lv-c .art{ height:88px; } .fe-card .lv-h .lv-c > small, .fe-card .lv-h .lv-c p{ font-size:12px; line-height:1.3; } .fe-card .bm-h .bm-c{ height:108px; } .fe-card .bm-h .bm-c .art{ height:42px; } .fe-card .bm-h .bm-c .art em{ line-height:42px; font-size:28px; } .fe-card .fj-h .fj-c, .fe-card .fj-h .ck{ height:98px; } .fe-card .fj-h .fj-c > b{ line-height:88px; } .fe-card .fj-h .ck > b{ line-height:70px; } }
+
 .fe-g s, .fe-g u, .fe-g i, .fe-g em{ text-decoration:none !important; }
 html.gm .tut .tg-stu{ min-height:0 !important; } .tut .fe-h{ margin-bottom:10px; } html.gm .fe-h > .tut-hi{ -webkit-animation:none; animation:none; }
-@media (max-width:559px){ html.gm-sgs .sg-bt .mg-btn:not(.sm){ font-size:16px; padding:3px 3px; margin:2px; border-width:8px 12px; } html.gm-sgs .sg-bt{ white-space:nowrap; } html.gm-sgs .sg-bt .fe-b{ font-size:.68em; } html.gm-sgs .sg-bt .mg-btn.sm{ font-size:13.5px; padding:2px 3px; } html.gm .zm-h .zm-c > i{ font-size:19px; width:30px; height:30px; line-height:26px; } }
-@media (min-width:760px) and (min-height:481px){ html.gm .mj .rm-msg, html.gm .rummi .rm-msg{ -webkit-align-self:center; align-self:center; width:auto; max-width:90%; border-radius:99px; padding:8px 30px; text-align:center; -webkit-justify-content:center; justify-content:center; -webkit-align-items:center; align-items:center; min-height:0; } html.gm .rummi .tg-c > .rm-tb{ border-color:transparent; background:radial-gradient(ellipse at 50% 50%, rgba(160,205,255,.16), rgba(160,205,255,.05) 55%, rgba(0,0,0,0) 78%); box-shadow:none; } }
+
 html.gm .mg-toast{ bottom:auto; top:58px; width:-webkit-max-content; width:max-content; max-width:88vw; box-sizing:border-box; text-align:center; }

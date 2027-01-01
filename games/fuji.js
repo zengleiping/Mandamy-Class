@@ -1,7 +1,7 @@
 /* 曼米中文 · 富士流（牌桌遊戲，底層在 table.js）：3～8 人，最先出完手牌的人贏
    規則照桌遊（Fuji Flush）：90 張牌，每人 6 張（7～8 人 5 張）。輪到你就出一張放在面前；比它小的牌都被沖掉，那些人要重抽一張。
    一樣的數字會加起來一起比。再輪到你時牌還在，就推過去了：丟掉不用補，跟你同數字的人也一起丟掉。手上和面前都沒有牌就贏，可以好幾個人一起贏。
-   圖：放 games/fuji/{數字}.jpg 再加進 ART；背景 bg.jpg 加進 stage.js 的 BG */
+   圖：PET 是老師的動物貼圖（數字越大動物越大）；之後老師做好 games/fuji/{數字}.jpg 就把數字加進 ART */
 (function(){
   var MG = window.MG, esc = MG.esc; MG.TG = MG.TG || {};
   var ART = {}, NUM = [0, 0, 16, 12, 9, 8, 6, 6, 5, 4, 4, 4, 3, 3, 3, 2, 1, 1, 1, 1, 1];
@@ -36,26 +36,26 @@
 
   // ---------- 畫面 ----------
   function lv(c){ return c < 5 ? 1 : c < 9 ? 2 : c < 13 ? 3 : c < 17 ? 4 : 5; }
-  function card(c, attr, cls, more){ return '<' + (attr ? 'button type="button" ' + attr : 'div') + ' class="fj-c l' + lv(c) + ' ' + (cls || "") + '">' + (ART[c] ? '<img src="fuji/' + c + '.jpg" alt="" draggable="false">' : '') + '<b>' + c + '</b>' + (more || '') + '</' + (attr ? 'button' : 'div') + '>'; }
+  var PET = [0, 0, "bee", "butterfly", "mouse", "hamster", "frog", "fish", "duck", "owl", "rabbit", "cat", "fox", "penguin", "sheep", "monkey", "panda", "horse", "tiger", "giraffe", "elephant"];
+  function card(c, attr, cls, more){ return MG.Stage.kd({ a: attr || null, n: c, pic: ART[c] ? "fuji/" + c + ".jpg" : "", stk: PET[c], cls: "fl" + lv(c) + " " + (cls || ""), more: more }); }
   function name(t, i, my){ return '<b>' + (i === my ? '你' : esc(t.nm[i])) + '</b>'; }
   function names(t, l, my){ return l.map(function(i){ return name(t, i, my); }).join("、"); }
-  function seats(t, my, hit){
-    var cs = t.nm.map(function(_, i){ return i; }); if(my >= 0) cs = cs.map(function(i){ return (my + i) % t.n; });
-    return '<div class="fj-st n' + t.n + '">' + cs.map(function(i){
-      var c = t.fr[i], s = c ? sum(t.fr, c) : 0; return '<div data-seat="' + i + '" class="fj-p' + (t.cur === i && !t.res ? " on" : "") + (i === my ? " me" : "") + (hit && hit.indexOf(i) >= 0 ? " fl" : "") + '"><b class="nm">' + (t.bt[i] ? MG.Stage.ic("bot") : t.aw[i] ? MG.Stage.ic("sleep") : "") + esc(t.nm[i]) + '</b>' + (c ? card(c, '', '', s > c ? '<u>＝' + s + '</u>' : '') : '<div class="fj-c no"></div>') + '<small>手牌 Hand <b>' + t.hn[i] + '</b></small></div>'; }).join("") + '</div>';
-  }
+  function front(t, i, hit){ var c = t.fr[i], s = c ? sum(t.fr, c) : 0; return c ? card(c, '', (hit && hit.indexOf(i) >= 0 ? "hit" : ""), s > c ? '<u>＝' + s + '</u>' : '') : '<div class="slot"></div>'; }   // 放在自己面前的牌；好幾個人一樣就加起來
+  function sit(t, i, hit){ return { on: t.cur === i && !t.res, hc: t.hn[i], tail: front(t, i, hit), cls: hit && hit.indexOf(i) >= 0 ? "fl" : "" }; }
+  function seats(t, my, hit){ return MG.Stage.seats(t, my, function(i){ return sit(t, i, hit); }); }
   function line(t, e, my){
     if(e.k === "first") return name(t, e.a, my) + ' 先開始 goes first'; if(e.k === "push") return names(t, e.l, my) + ' 的 <b class="nb">' + e.c + '</b> 推過去了，少一張牌！ Pushed through';
     return name(t, e.a, my) + ' 出 <b class="nb">' + e.c + '</b>' + (e.s > e.c ? '，加起來 <b class="nb">' + e.s + '</b>' : '') + (e.b.length ? '，沖掉 ' + names(t, e.b, my) + ' 的牌 flushed' : '');
   }
-  function logs(t, my, n){ var l = t.lg.slice(-n); return '<div class="fj-lg"><div class="ls">' + l.map(function(e, i){ return '<div class="' + (e.k === "push" ? "pu " : "") + (i === l.length - 1 ? "nw" : "") + '">' + line(t, e, my) + '</div>'; }).join("") + '</div><span>牌堆 Deck ' + t.dk + '</span></div>'; }
+  function logs(t, my, n){ var l = t.lg.slice(-n); return '<div class="lgs">' + l.map(function(e, i){ return '<div class="' + (e.k === "push" ? "pu " : "") + (i === l.length - 1 ? "nw" : "") + '">' + line(t, e, my) + '</div>'; }).join("") + '</div>'; }
+  function table(t, my, hit){ return '<div class="pt-t fj-tb">' + (my >= 0 ? '<div class="fr" data-front>' + front(t, my, hit) + '<span class="ptn">你面前的牌 Your card</span></div>' : '') + '<div>' + logs(t, my, 2) + '<div class="ptn">牌堆 Deck <b>' + t.dk + '</b></div></div></div>'; }
 
   function ui(x){
     var sel = -1, k0 = "", ln = -1;
     function render(){
       var t = x.t, my = x.me.p, h = x.me.h, mine = x.my() && t.cur === my, hit = null, f, s; if(t.k !== k0){ k0 = t.k; sel = -1; } if(!mine) sel = -1; if(sel >= 0){ hit = beats(t.fr, my, h[sel]); f = t.fr.slice(); f[my] = h[sel]; s = sum(f, h[sel]); }
-      x.el.innerHTML = '<div class="fj">' + seats(t, my, hit) + logs(t, my, 3) + '<div class="fj-tip">' + (!mine ? (t.cur === my ? '…' : '等 ' + name(t, t.cur, my) + '… Waiting') : sel < 0 ? '<b>換你了！</b>選一張牌出 Your turn: choose a card' : (s > h[sel] ? '跟一樣的數字加起來是 <b>' + s + '</b>。' : '') + (hit.length ? '可以沖掉 ' + names(t, hit, my) + ' 的牌 This flushes their cards' : '沒有沖掉別人的牌 This flushes nobody')) + '</div>' +
-        '<div class="fj-h">' + h.map(function(c, k){ return card(c, 'data-c="' + k + '"' + (mine ? '' : ' disabled'), sel === k ? "on" : ""); }).join("") + '</div>' + (mine ? '<div class="zm-bt"><button type="button" class="mg-btn big primary" data-f="go"' + (sel >= 0 ? '' : ' disabled') + '>出牌 Play</button></div>' : '') + '<div class="lv-ft"><button type="button" class="mg-btn sm" data-f="help">規則 Rules</button></div></div>';
+      x.el.innerHTML = '<div class="pt-w fj">' + seats(t, my, hit) + table(t, my, hit) + MG.Stage.bar(t, my, { on: t.cur === my }, '<div class="fj-tip">' + (!mine ? (t.cur === my ? MG.Stage.wait : '等 ' + name(t, t.cur, my) + '… Waiting') : sel < 0 ? '<b>換你了！</b>選一張牌出 Your turn: choose a card' : (s > h[sel] ? '跟一樣的數字加起來是 <b>' + s + '</b>。' : '') + (hit.length ? '可以沖掉 ' + names(t, hit, my) + ' 的牌 This flushes their cards' : '沒有沖掉別人的牌 This flushes nobody')) + '</div>') +
+        '<div class="pt-a">' + (mine ? '<button type="button" class="mg-btn big primary" data-f="go"' + (sel >= 0 ? '' : ' disabled') + '>出牌 Play</button>' : '') + '</div><div class="pt-h fj-h">' + h.map(function(c, k){ return card(c, 'data-c="' + k + '"' + (mine ? '' : ' disabled'), sel === k ? "on" : ""); }).join("") + '</div><div class="lv-ft"><button type="button" class="mg-btn sm" data-f="help">規則 Rules</button></div></div>';
       var l = t.lg[t.lg.length - 1]; if(l && l.n !== ln){ if(ln >= 0) t.lg.forEach(function(e){ if(e.n <= ln) return; var me; if(e.k === "play"){ MG.Stage.fx("card"); me = e.b.indexOf(my) >= 0; if(e.b.length) setTimeout(function(){ MG.Stage.fx(me ? "hurt" : "slash"); }, 200); if(me) MG.Stage.banner("你的牌被沖掉了", "Your card is flushed", "bad"); } else if(e.k === "push"){ me = e.l.indexOf(my) >= 0; setTimeout(function(){ MG.Stage.fx(me ? "heal" : "deal"); }, 300); if(me) MG.Stage.banner("推過去了！少一張牌", "Pushed through!", "mine"); } }); ln = l.n; } if(mine && x.__k !== t.k){ x.__k = t.k; MG.Stage.fx("turn"); }
     }
     function click(e){
@@ -76,6 +76,6 @@
     }, min: 3, max: 8, fill: 4, conf: conf, summary: summary, prep: prep, init: init, act: act, bot: bot, late: late, over: over, ui: ui, beats: beats, sum: sum, NUM: NUM,
     wait: function(st, C){ return { k: "t" + st.tn, seats: [st.cur], sec: C.sec }; },
     pub: function(st){ return { cur: st.cur, fr: st.fr, hn: st.h.map(function(h){ return h.length; }), dk: st.dk.length, lg: st.lg.slice(-6) }; }, priv: function(st, i){ return { h: st.h[i] }; },
-    host: function(P, C, t){ return seats(t, -1) + logs(t, -1, 4); }, endView: function(x){ return '<div class="fj">' + logs(x.t, x.me.p, 3) + '</div>'; }
+    host: function(P, C, t){ return seats(t, -1) + table(t, -1); }, endView: function(x){ return '<div class="fj">' + logs(x.t, x.me.p, 3) + '</div>'; }
   };
 })();
