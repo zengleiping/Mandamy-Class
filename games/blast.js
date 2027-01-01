@@ -23,7 +23,7 @@
     var queue = [], items = [], round = null, ended = false, raf = 0, missed = {}, streak = 0, roundNo = 0;
     var speedIdx = MG.clamp(Number(o.speed) || 3, 1, 5) - 1;
 
-    root.innerHTML = '<div class="gm bl">' +
+    root.innerHTML = '<div class="vg bl">' +
       '<div class="gm-hud"><span class="gm-title">' + MG.esc(o.title || "Blast") + '</span><span class="note">' + MG.esc(typeMode ? "看詞語，打拼音（數字標調）Type the pinyin with tone numbers" : MG.ph(Q_NAME[q], o.phon)) + '</span><span class="grow"></span>' +
       (maxLives ? '<div class="gm-stat"><small>生命 Lives</small><span class="bl-lives"></span></div>' : '') +
       '<div class="gm-stat time"><small>' + (endAt ? "剩下 Left" : "時間 Time") + '</small><b class="bl-time">0:00</b></div>' +

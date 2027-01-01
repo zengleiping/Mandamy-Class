@@ -239,3 +239,52 @@ html.gm-tale .ta-big{ text-align:center; } html.gm-tale .ta-big img{ width:46vw;
 @media (min-width:760px){ html.gm-tale .ta-p{ -webkit-flex-basis:11%; flex-basis:11%; } html.gm-tale .ta-k{ width:160px; max-width:none; } html.gm-tale .ta-h .ta-k{ width:150px; } html.gm-tale .ta-big{ display:none; } html.gm-tale .ta-h .ta-k, html.gm-tale .ta-t .ta-k{ -webkit-transition:-webkit-transform .15s; transition:transform .15s; } html.gm-tale .ta-h .ta-k{ width:calc(16% - 8px); min-width:150px; } html.gm-tale .ta-t .ta-k{ width:calc(24% - 8px); max-width:235px; } html.gm-tale .ta-t.n5 .ta-k, html.gm-tale .ta-t.n6 .ta-k{ max-width:225px; } html.gm-tale .ta-t.n7 .ta-k, html.gm-tale .ta-t.n8 .ta-k{ max-width:205px; } }
 @media (max-width:759px){ html.gm-tale .ta-p{ -webkit-flex-basis:30%; flex-basis:30%; } html.gm-tale .ta-p small{ font-size:11px; letter-spacing:-.3px; } html.gm-tale .ta-big img{ width:36vw; height:36vw; } html.gm-tale .ta-k{ width:30%; width:calc(31.5% - 6px); } }
 @media (min-width:1000px){ html.gm-tale .ta-h .ta-k{ width:176px; max-width:176px; min-width:0; } }
+
+/* ---------- 怎麼玩（guide.js）：目標小條、等待室、第一次玩的說明 ---------- */
+.gd-l{ display:-webkit-flex; display:flex; -webkit-align-items:flex-start; align-items:flex-start; text-align:left; margin:0 0 8px; } .gd-l:last-child{ margin-bottom:0; } .gd-k{ -webkit-flex:none; flex:none; width:74px; margin-right:10px; font-size:14px; line-height:1.3; padding:4px 6px; border-radius:8px; text-align:center; background:#B5392E; color:#FFF6DF; } .gd-l + .gd-l .gd-k{ background:#2C6E49; }
+.gd-l p{ -webkit-flex:1; flex:1; margin:0; font-size:17px; line-height:1.5; } .gd-l small{ display:block; font-size:13.5px; line-height:1.4; opacity:.8; }
+.mg-dlg .how{ margin:12px 0 16px; } .lv-gd{ margin-top:12px; } .gd-b{ margin-top:10px; text-align:center; }
+.tg-goal{ position:relative; margin:0 0 8px; padding:10px 12px; border-radius:12px; background:#FBF1DC; color:#33241A; border:2px solid #E2B868; box-shadow:0 4px 14px rgba(0,0,0,.35); } .tg-goal .mg-btn{ display:block; margin:8px auto 0; } .av-stu > .tg-goal, .jk-gl + .tg-goal{ max-width:760px; margin-left:auto; margin-right:auto; }
+
+/* ---------- 牌桌最上面一排：離開、規則、剩幾秒 ---------- */
+.tg-top .mg-btn{ margin-right:8px; } .tg-top #tg-n{ -webkit-flex:1; flex:1; text-align:center; }
+#app .tg-stu .tg-c [data-rule], #app .tg-stu .tg-c [data-l="help"], #app .tg-stu .tg-c [data-b="help"], #app .tg-stu .tg-c [data-f="help"], #app .tg-stu .tg-c [data-a="help"], #app .tg-stu .tg-c [data-z="help"], #app .tg-stu .tg-c [data-r="help"], #app .tg-stu .tg-c [data-m="help"]{ display:none; }
+html.tut-on #app{ visibility:hidden; } html.tut-on .tut{ background:none; }
+.tut .db-mid, .tut .db-me{ max-width:25vh; margin-bottom:6px; }
+
+/* ---------- 手機：盡量不用捲動就能玩 ---------- */
+@media (max-width:520px){
+  .tg-stu{ padding:4px 8px 12px; } .tg-top{ min-height:32px; margin-bottom:3px; } .tg-top .cd{ font-size:19px; min-width:46px; }
+  .gd-k{ width:60px; font-size:13px; margin-right:8px; } .gd-l p{ font-size:15.5px; } .gd-l small{ font-size:12.5px; } .tg-goal{ padding:8px 10px; } .tg-goal .mg-btn{ margin-top:6px; }
+  .tg-stu .tg-st{ margin-bottom:2px; } .tg-stu .tg-p{ margin-bottom:4px; padding:3px 5px; } .tg-stu .tg-p b{ font-size:14.5px; } .tg-stu .tg-p small{ font-size:12px; }
+  html.gm-rummi .tg-stu .rm-tb{ min-height:150px; max-height:36vh; } html.gm-rummi .rm-em{ padding:18px 8px; font-size:15px; line-height:1.5; }
+  html.gm-rummi .rm-bt{ -webkit-flex-wrap:nowrap; flex-wrap:nowrap; margin-bottom:2px; } html.gm-rummi .rm-bt .mg-btn{ font-size:13.5px; margin:2px; white-space:nowrap; border-width:7px 8px; border-image-width:9px 11px; padding:3px 2px; } html.gm-rummi .rm-msg{ font-size:15px; padding:4px 10px; margin-bottom:5px; }
+  html.gm-dobble .db-mid, html.gm-dobble .db-me{ max-width:31vh; margin-bottom:5px; } html.gm-dobble .db-tb .tg{ margin:0 0 5px; }
+}
+/* 生詞遊戲：手機上面的按鈕排成一排 */
+@media (max-width:520px){ .gm-hud .mg-btn.sm{ font-size:12.5px; padding:4px 8px; } .od-slots{ gap:6px; } .od-tile .zh{ font-size:22px; } }
+
+/* 手機（每款遊戲各自縮緊）：人多的時候一排放四個、手牌矮一點、說明不留空行 */
+@media (max-width:520px){
+  .rc-tip, .zm-tip, .fj-tip, .gt-tip{ font-size:15px; line-height:1.4; min-height:0; margin:5px 2px; }
+  html.gm-roach .rc-st{ margin-bottom:3px; } html.gm-roach .rc-p{ -webkit-flex:1 1 21%; flex:1 1 21%; min-width:0; margin:2px; padding:3px 3px 4px; } html.gm-roach .rc-p > b{ font-size:13.5px; } html.gm-roach .rc-p > small{ font-size:11.5px; } html.gm-roach .rc-p .fu{ min-height:0; }
+  html.gm-roach .rc-say, html.gm-roach .rc-op{ min-height:96px; padding:4px 8px; } html.gm-roach .rc-say .rc-c, html.gm-roach .rc-op .rc-c{ width:72px; min-height:88px; margin:2px; } html.gm-roach .rc-say .rc-c.bk b, html.gm-roach .rc-op .rc-c.bk b{ line-height:62px; font-size:38px; } html.gm-roach .rc-say .bub p{ font-size:18px; }
+  html.gm-roach .rc-h{ padding-top:2px; } html.gm-roach .rc-h .rc-c{ margin:3px; width:calc(25% - 6px); padding:6px 1px 3px; } html.gm-roach .rc-h .rc-c .pc{ height:44px; margin:-3px 2px 1px; } html.gm-roach .rc-h .rc-c > b{ font-size:17px; } html.gm-roach .rc-h .rc-c > s, html.gm-roach .rc-h .rc-c > small{ font-size:10.5px; line-height:1.15; }
+  html.gm-roach .rc-hh{ margin:2px; } html.gm-roach .rc-bt .mg-btn{ font-size:16px; margin:2px; padding:3px 4px; }
+  html.gm-zam .zm-c.back{ min-height:82px; } html.gm-zam .zm-c .art{ height:36px; } html.gm-zam .zm-c .art em{ line-height:36px; font-size:28px; } html.gm-zam .zm-c{ margin:3px 4px; } html.gm-zam .zm-tb{ min-height:96px; padding:4px 6px; } html.gm-zam .zm-tb .lg{ font-size:13px; line-height:1.4; } html.gm-zam .zm-tb .lg > .nw{ font-size:15px; } html.gm-zam .zm-p{ padding-top:2px; padding-bottom:3px; margin:2px; } html.gm-zam .zm-tb .zm-c > s{ display:none; }
+  html.gm-boom .bm-tb{ padding:3px 6px; } html.gm-boom .bm-tb .lg{ min-height:54px; font-size:13px; line-height:1.4; } html.gm-boom .bm-tb .lg > .nw{ font-size:15px; } html.gm-boom .bm-tb .bm-c{ width:62px; height:88px; } html.gm-boom .bm-tb .bm-c .art{ height:38px; } html.gm-boom .bm-tb .bm-c .art em{ line-height:38px; } html.gm-boom .bm-tb .bm-c > s{ display:none; } html.gm-boom .bm-h .bm-c{ height:96px; margin:2px 3px; } html.gm-boom .zm-bt{ margin:3px 0; }
+  html.gm-gem .gbt{ min-height:0; } html.gm-gem .gns{ margin:2px 0; } html.gm-gem .gk{ margin:2px 0; }
+  html.gm-cc .cc-sc{ height:38vh; min-height:220px; } html.gm-cc .cc-now{ width:96px; height:96px; } html.gm-cc .cc-t{ margin:4px 0; }
+  html.gm-rich .ri-p{ -webkit-flex:1 1 44%; flex:1 1 44%; max-width:none; margin:1px; padding:1px 6px; } html.gm-rich .ri-p .pt{ width:26px; height:26px; }
+  .sg-goal .sg-r{ margin-left:5px; }
+  html.gm-gem .gc{ height:83px; margin:2px 3px; } html.gm-gem .gc .tp{ min-height:25px; } html.gm-gem .gc .tp b{ line-height:25px; } html.gm-gem .gc .co i{ width:22px; height:22px; line-height:19px; } html.gm-gem .gt{ width:42px; height:42px; } html.gm-gem .gt > b{ line-height:37px; }
+}
+html.gm .gm-count{ background:rgba(14,9,6,.93); } html.gm .gm-count > span{ color:#F8ECD2; } .gm-count .how{ margin:18px 20px 0; max-width:520px; color:#33241A; background:#FBF1DC; border:2px solid #E2B868; border-radius:14px; padding:12px 14px; }
+html .gm-count .how p, html .gm-count .how small{ color:#33241A; }
+.od-tile .zh.l4{ font-size:19px; letter-spacing:-.5px; } .od-tile .zh.l5{ font-size:14px; white-space:normal; line-height:1.15; } .od-tile i, .od-tile i.zh{ white-space:normal; text-overflow:clip; font-size:12px; text-align:center; }
+@media (max-width:520px){
+  html.gm-sgs .sg-tb .sg-p{ padding-top:50px !important; min-height:0 !important; } html.gm-sgs .sg-tb .sg-p .pt{ height:66px !important; } html.gm-sgs .sg-tb .sg-p .pt::after{ height:34px; }
+  html.gm-sgs .sg-m{ min-height:92px; padding-top:4px; padding-bottom:4px; } html.gm-sgs .sg-h{ min-height:100px; padding-top:10px; } html.gm-sgs .sg-msg{ font-size:15px; padding-top:4px; padding-bottom:4px; margin-bottom:4px; }
+  html.gm-sgs .sg-me .sg-p{ padding-top:60px; min-height:0; } html.gm-sgs .sg-me .sg-p .pt{ height:78px; } html.gm-sgs .sg-tb{ margin-bottom:3px; }
+  .jk-h{ font-size:21px; margin:4px 0 2px; } .jk-h .en{ display:inline; margin-left:6px; } .jk-n{ margin:2px 0 5px; font-size:14px; }
+}

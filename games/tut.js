@@ -121,31 +121,33 @@
   };
 
   // ---------- 播放 ----------
+  T.S = S; T.A = A;   // 其他遊戲的教學寫在 tut2.js
   T.has = function(id){ return !!S[id]; };
   function key(id){ return "mm_tut_" + id; }
   T.seen = function(id){ try{ return !!localStorage.getItem(key(id)); }catch(e){ return true; } };
   function mark(id){ try{ localStorage.setItem(key(id), "1"); }catch(e){} }
   T.close = function(){ if(cur) cur(); };
   T.open = function(id, cfg, done){
-    T.close(); var M = MG.TG[id], easy = id === "sgs" && cfg && cfg.ver === "easy", L = S[id](easy), i = -1, off = MG.Stage.on(id), d = document.createElement("div"), x, ui, el, lock = false; mark(id);
+    T.close(); var M = MG.TG[id], easy = id === "sgs" && cfg && cfg.ver === "easy", C0 = cfg || {}, P0, L, i = -1, off0 = MG.Stage.on(id), off = function(){ document.documentElement.classList.remove("tut-on"); off0(); }, d = document.createElement("div"), x, ui, el, lock = false; mark(id); if(T.know) T.know(id); document.documentElement.classList.add("tut-on");
+    var pc = { words: T.WORDS || [], lang: "en" }; pc[id] = id === "sgs" ? { ver: "std" } : { ver: C0.ver, hand: C0.hand, mode: C0.mode }; P0 = M.prep(pc) || {}; L = S[id](easy, M.conf(pc[id]), P0);
     d.className = "tut"; d.innerHTML = '<div class="tut-b"><div class="tut-n"><span></span><button type="button" class="mg-btn sm" data-x="skip">跳過教學 Skip</button></div><p class="z"></p><p class="e"></p><div class="tut-f"><b class="go"></b><button type="button" class="mg-btn big primary" data-x="next">下一步 Next</button></div></div><div class="tut-s"><div class="tg-stu ' + id + '"><div class="tg-c"></div></div></div>'; document.body.appendChild(d); el = d.querySelector(".tg-c");
     function end(){ if(cur !== end) return; cur = null; off(); d.remove(); if(done) done(); } cur = end;
-    x = { P: M.prep({ words: [] }) || {}, C: M.conf(id === "sgs" ? { ver: "std" } : {}), el: el, tut: 1, solo: 1, my: function(){ return !!L[i].need && !x.sent; }, send: function(){}, act: function(v){ var s = L[i]; if(!s.need) return false; if(s.need(v)){ x.sent = true; MG.beep("ok"); lock = true; setTimeout(function(){ lock = false; if(cur === end) go(i + 1); }, 250); } else { MG.beep("bad"); MG.toast(s.oops.join(" "), 3500); setTimeout(function(){ if(cur === end){ x.t = Object.assign({}, x.t, { k: x.t.k + "r" }); draw(true); } }, 0); } return true; } };
+    x = { P: P0, C: M.conf(pc[id]), el: el, tut: 1, solo: 1, my: function(){ return !!L[i].need && !x.sent; }, now: Date.now, hint: function(){}, newHint: function(){}, send: function(v){ x.act(v); }, act: function(v){ var s = L[i]; if(!s.need) return false; if(s.need(v)){ x.sent = true; MG.beep("ok"); lock = true; setTimeout(function(){ lock = false; if(cur === end) go(i + 1); }, 250); } else { MG.beep("bad"); MG.toast(s.oops.join(" "), 3500); setTimeout(function(){ if(cur === end){ x.t = Object.assign({}, x.t, { k: x.t.k + "r" }); draw(true); } }, 0); } return true; } };
     ui = id === "sgs" ? MG.SgsStd.ui(x) : M.ui(x);
     function go(n){ if(n >= L.length) return end(); i = n; x.t = L[i].t; x.me = L[i].me; x.sent = false; draw(true); }
     function draw(nk){ ui.render(nk); paint(); }
     function paint(){
-      var s = L[i], q = null, h = s.hi; if(s.flow && !x.sent){ s.flow.some(function(f){ if(f[1] && el.querySelector(f[1])) return false; q = f; return true; }); h = q && q[0]; }
+      var s = L[i], q = null, h = s.hi; if(s.flow && !x.sent){ s.flow.some(function(f){ if(f[1] && el.querySelector(f[1])) return false; q = f; return true; }); h = q && (q[3] || q[0]); }
       MG.$$(".tut-hi", el).forEach(function(z){ z.classList.remove("tut-hi"); }); var l = h ? MG.$$(h, el) : []; l.forEach(function(z){ z.classList.add("tut-hi"); });
       d.querySelector(".tut-n span").textContent = (i + 1) + "／" + L.length; d.querySelector(".z").innerHTML = s.say[0]; d.querySelector(".e").innerHTML = s.say[1]; d.querySelector(".go").textContent = q ? "→ " + q[2] : ""; var b = d.querySelector('[data-x="next"]'); b.style.display = s.need ? "none" : ""; b.textContent = i === L.length - 1 ? "開始玩 Let's play" : "下一步 Next";
       if(l[0]){ var sc = d.querySelector(".tut-s"), r = l[0].getBoundingClientRect(), z = sc.getBoundingClientRect(); if(r.bottom > z.bottom - 8 || r.top < z.top) sc.scrollTop += r.top - z.top - Math.max(10, (z.height - r.height) / 2); }
     }
-    d.onclick = function(e){ var b = e.target.closest("[data-x]"); e.stopPropagation(); if(lock) return; if(b){ if(b.dataset.x === "skip") end(); else { MG.beep("pop"); go(i + 1); } return; } if(L[i].need && el.contains(e.target)){ if(e.target.closest("[data-inf],[data-hint],[data-rule],[data-l=help],[data-l=hint],[data-b=help],[data-b=hint],[data-b=pass]")) return; ui.click(e); if(cur === end && !x.sent) paint(); } };
+    d.onclick = function(e){ var b = e.target.closest("[data-x]"); e.stopPropagation(); if(lock) return; if(b){ if(b.dataset.x === "skip") end(); else { MG.beep("pop"); go(i + 1); } return; } if(L[i].need && el.contains(e.target)){ if(e.target.closest("[data-inf],[data-hint],[data-rule],[data-f=help],[data-a=help],[data-z=help],[data-r=help],[data-m=help],[data-l=help],[data-l=hint],[data-b=help],[data-b=hint],[data-b=pass]")) return; ui.click(e); if(cur === end && !x.sent) paint(); } };
     go(0); return end;
   };
   // 第一次一個人玩：先問要不要看教學
   T.ask = function(id, cfg, go){
-    if(!S[id] || T.seen(id)) return go(); var ch = 0, d = MG.dialog('<h3>第一次玩' + MG.esc(MG.TG[id].info.t) + '嗎？ First time?</h3><p>先跟著做一次，大約兩分鐘就會了。<br><small>Follow along once. It takes about two minutes.</small></p><div class="mg-row end"><button type="button" class="mg-btn" data-close>直接玩 Just play</button><button type="button" class="mg-btn primary" data-tt>先學怎麼玩 Learn first</button></div>', { onClose: function(){ mark(id); if(ch) T.open(id, cfg, go); else go(); } });
+    if(!S[id] || T.seen(id)) return go(); if(MG.Guide) MG.Guide.told[id] = 1; var ch = 0, d = MG.dialog('<h3>第一次玩' + MG.esc(MG.TG[id].info.t) + '嗎？ First time?</h3>' + (MG.Guide ? '<div class="how">' + MG.Guide.html(id, cfg) + '</div>' : '') + '<p>可以先跟著做一次，大約兩分鐘。 <small>Follow along once: about two minutes.</small></p><div class="mg-row end"><button type="button" class="mg-btn" data-close>直接玩 Just play</button><button type="button" class="mg-btn primary" data-tt>先學怎麼玩 Learn first</button></div>', { onClose: function(){ mark(id); if(ch) T.open(id, cfg, go); else go(); } });
     d.querySelector("[data-tt]").onclick = function(){ ch = 1; d.close(); };
   };
   T.btn = function(id, cls){ return S[id] ? '<button type="button" class="mg-btn ' + (cls || "") + '" data-tut="' + id + '">學怎麼玩 How to play</button>' : ''; };

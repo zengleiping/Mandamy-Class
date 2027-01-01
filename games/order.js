@@ -59,7 +59,7 @@
     var gate = !sync && !spectate && !!MG.tts.srv(), startAt = o.startAt || now(), ended = false, timer = 0, missed = {};
     var cur = -1, roundStart = 0, joinedLate = false, sawAsk = false, phase = "", slots = [], bankList = [], submitted = false, submittedAt = 0, scored = false, playsLeft = 0, speaking = false, cancelSpeech = null, revealAt = 0, info = null;
 
-    root.innerHTML = '<div class="gm od">' +
+    root.innerHTML = '<div class="vg od">' +
       '<div class="gm-hud"><span class="gm-title">' + MG.esc(o.title || "聽音排序 Listen & Order") + '</span><span class="note od-no"></span><span class="grow"></span>' +
       (spectate || !survive ? '' : '<div class="gm-stat"><small>生命 Lives</small><span class="bl-lives od-lives"></span></div>') +
       (spectate ? '' : '<div class="gm-stat score"><small>分數 Score</small><b class="od-score">0</b></div>') +
@@ -85,7 +85,7 @@
     function phonOf(w){ return w.p || ""; }
     function tileHtml(id, inSlot){
       var w = bankList[id];
-      return '<button type="button" class="od-tile' + (inSlot ? " in" : "") + '" data-id="' + id + '">' + (show !== "phon" ? '<span class="zh">' + MG.esc(w.w) + '</span>' : '') + (show !== "zh" && phonOf(w) ? '<i' + (o.phon === "zy" ? ' class="zh"' : '') + '>' + MG.esc(phonOf(w)) + '</i>' : '') + '</button>';
+      return '<button type="button" class="od-tile' + (inSlot ? " in" : "") + '" data-id="' + id + '">' + (show !== "phon" ? '<span class="zh' + (w.w.length > 4 ? " l5" : w.w.length > 3 ? " l4" : "") + '">' + MG.esc(w.w) + '</span>' : '') + (show !== "zh" && phonOf(w) ? '<i' + (o.phon === "zy" ? ' class="zh"' : '') + '>' + MG.esc(phonOf(w)) + '</i>' : '') + '</button>';
     }
     function canEdit(){ return !spectate && phase === "ask" && !submitted; }
     function draw(){

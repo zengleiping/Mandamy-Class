@@ -29,7 +29,7 @@
       queue = rest; return pick;
     }
 
-    root.innerHTML = '<div class="gm mt">' +
+    root.innerHTML = '<div class="vg mt">' +
       '<div class="gm-hud"><span class="gm-title">' + MG.esc(o.title || "配對 Match") + '</span><span class="note">' + MG.esc(MG.ph(PAIR_NAME[o.pair] || "", o.phon)) + '</span>' +
       (o.mode === "timed" ? '' : '<div class="mt-prog"><i style="width:0%"></i></div><span class="note mt-pn"></span>') + '<span class="grow"></span>' +
       '<div class="gm-stat time"><small>' + (o.mode === "timed" ? "剩下 Left" : "時間 Time") + '</small><b class="mt-time">0:00</b></div>' +

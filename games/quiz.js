@@ -64,7 +64,7 @@
     var gateAt = !sync && !spectate && !!MG.tts.srv() && audioTexts(qs).length > 0, startAt = o.startAt || now(), slot = slotMs(o), ended = false, timer = 0, missed = {}, revealAt = 0;
     var cur = -1, t0 = 0, sawAsk = false, phase = "", chosen = -1, locked = false, scored = false, lastPts = 0, cancelSpeech = null;
 
-    root.innerHTML = '<div class="gm qz">' +
+    root.innerHTML = '<div class="vg qz">' +
       '<div class="gm-hud"><span class="gm-title">' + MG.esc(o.title || "快問快答 Quiz") + '</span><span class="note qz-no"></span><span class="grow"></span>' +
       (spectate ? '' : '<div class="gm-stat"><small>連對 Streak</small><b class="qz-streak">0</b></div><div class="gm-stat score"><small>分數 Score</small><b class="qz-score">0</b></div>') +
       MG.musicBtn(o.music) + '<button class="mg-btn sm ghost qz-snd">' + (MG.sound.on ? "音效 開 Sound on" : "音效 關 Sound off") + '</button>' +

@@ -107,9 +107,11 @@
 
   function student(M, root, api){
     var fb = api.fb || MG.fb, C = M.conf(api.cfg[M.id]), P = M.prep(api.cfg), g = api.round, base = api.base + "/tg", tid = "", offT = null, unsub = [], stopped = false, tmr = null, rt = null, ui = null, k0 = "", lastTick = 0, off = MG.Stage.on(M.id);
-    root.innerHTML = '<div class="tg-stu ' + M.id + '"><div class="tg-top"><span id="tg-n"></span>' + (api.onQuit ? '<button type="button" class="mg-btn sm" data-tg="quit">離開 Quit</button>' : '') + '<span class="cd" id="tg-cd" style="visibility:hidden"></span></div><div class="tg-aw" hidden><button type="button" class="mg-btn big primary" data-tg="back">我回來了 I\'m back</button><span>電腦正在幫你玩 The computer is playing for you</span></div><div class="tg-c"><div class="mg-loading">準備中… Getting ready…</div></div></div>'; window.scrollTo(0, 0);
+    function goalOff(){ var q = root.querySelector(".tg-goal"); if(q){ MG.Guide.mark(M.id); q.parentNode.removeChild(q); } }   // 自己出過一次牌，就不用再看目標
+    function goalC(){ return Object.assign({}, api.cfg[M.id], P && P.ver ? { ver: P.ver } : {}); }   // 生詞不夠會自動改玩原版，說明也要跟著改
+    root.innerHTML = '<div class="tg-stu ' + M.id + '"><div class="tg-top">' + (api.onQuit ? '<button type="button" class="mg-btn sm" data-tg="quit">離開 Quit</button>' : '') + '<button type="button" class="mg-btn sm" data-tg="how">規則 Rules</button><span id="tg-n"></span><span class="cd" id="tg-cd" style="visibility:hidden"></span></div><div class="tg-aw" hidden><button type="button" class="mg-btn big primary" data-tg="back">我回來了 I\'m back</button><span>電腦正在幫你玩 The computer is playing for you</span></div>' + MG.Guide.strip(M.id, goalC()) + '<div class="tg-c"><div class="mg-loading">準備中… Getting ready…</div></div></div>'; window.scrollTo(0, 0);
     var x = { P: P, C: C, el: root.querySelector(".tg-c"), t: null, me: null, sent: false, solo: !!api.onQuit, now: fb.now, my: function(){ return x.t && x.t.w.indexOf(x.me.p) >= 0 && !x.sent; },
-      act: function(v){ if(!x.my()) return false; x.sent = true; send(x.t.k, v); return true; },
+      act: function(v){ if(!x.my()) return false; x.sent = true; goalOff(); send(x.t.k, v); return true; },
       send: function(v){ if(x.t) send(x.t.k, v); }, hint: function(){ if(x.my()) send(x.t.k, { hint: 1 }); }, newHint: function(){ var h = x.me.hint; if(!h || h.n === x.__h || h.k !== x.t.k || !x.my()) return null; x.__h = h.n; return h.v || {}; } };   // 搶快的遊戲用：不用等下一步，可以一直送
     function send(p, v){ api.writeScore({ s: 0, c: 0, w: 0, rt: 0, n: 0, a: { p: p, v: JSON.stringify(v), at: fb.now() + Math.random() } }); }
     function later(){ clearTimeout(rt); rt = setTimeout(render, 15); }
@@ -125,7 +127,7 @@
       if(mine && !x.sent && v && Number(v) <= 5 && Number(v) > 0 && lastTick !== v){ lastTick = v; MG.beep("tick"); } if(ui && ui.tick && v !== "") ui.tick(Number(v));
     }
     root.onclick = function(e){
-      var b = e.target.closest("[data-tg]"); if(stopped) return; if(b){ var a = b.dataset.tg; if(a === "quit") api.onQuit(); else if(a === "next") api.next(); else if(a === "back") send("back", {}); return; } if(ui && x.t && !x.t.res && ui.click) ui.click(e);
+      var b = e.target.closest("[data-tg]"); if(stopped) return; if(b){ var a = b.dataset.tg; if(a === "quit") api.onQuit(); else if(a === "how"){ var hb = x.el.querySelector("[data-rule],[data-l=help],[data-b=help],[data-f=help],[data-a=help],[data-z=help],[data-r=help],[data-m=help]"); if(hb) hb.click(); else MG.Guide.show(M.id, goalC()); } else if(a === "next") api.next(); else if(a === "back") send("back", {}); return; } if(ui && x.t && !x.t.res && ui.click) ui.click(e);
     };
     unsub.push(fb.on(base + "/w/" + api.uid, function(v){
       if(stopped || !v) return; var id = String(v).split(".")[0]; if(id === tid) return; tid = id; if(offT) try{ offT(); }catch(e){} offT = fb.on(base + "/t/" + id, function(s){ if(stopped || !s) return; x.t = parse(s, null); later(); });
