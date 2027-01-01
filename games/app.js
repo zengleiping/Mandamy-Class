@@ -156,6 +156,9 @@
     // 一格落單就拉滿，右邊不留洞
     MG.$$(".bs-g", w).forEach(function(g){ var run = 0, last = null; Array.prototype.forEach.call(g.children, function(i){ if(i.classList.contains("w")){ if(run % 2) last.classList.add("w"); run = 0; } else { run++; last = i; } }); if(run % 2) last.classList.add("w"); });
     var h3 = pn && pn.querySelector("h3"); if(h3) h3.textContent = "這一局的規則";
+    if(EMBED && window.parent !== window){   // 手機上平台的標題收起來了，自己留一個回去的按鈕
+      var bk = el("bs-bk", '<button type="button" class="mg-btn sm">‹ 回課堂活動</button>'); bk.firstChild.onclick = function(){ window.parent.postMessage({ mmGame: "back" }, "*"); }; w.insertBefore(bk, w.firstChild);
+    }
     var pk = w.querySelector(".mg-pick"), sh = document.createElement("details"); sh.className = "mg-panel mg-fold bs-sh"; sh.dataset.ui = "shelf"; if((G.ui || {}).shelf) sh.open = true;
     sh.innerHTML = '<summary><h3>換別的遊戲</h3></summary>'; sh.appendChild(pk);
     var main = el("bs-m"), side = el("bs-s"), st = w.querySelector(".mg-start"), lr = w.querySelector("#lv-resume");
@@ -164,7 +167,7 @@
     if(pn) main.insertBefore(pn, main.firstChild);
     w.appendChild(lr); w.appendChild(side); w.appendChild(main);
   }
-  function viewSetup(){ full(false);
+  function viewSetup(){ if(MG.audioLoud) MG.audioLoud(false); full(isBoard(G.cfg.game));   // 桌遊類：手機上從設定畫面開始就占滿整個畫面
     if(!isBoard(G.cfg.game)) boardLook(null);
     var c = G.cfg, ctx = G.ctx, m = c.match, b = c.blast, qz = c.quiz, od = c.order;
     var pctOpts = function(v){ var s = ""; for(var p = 0; p <= 100; p += 10) s += '<option value="' + p + '"' + (p === v ? " selected" : "") + '>' + (p ? p + "%" : "不用") + '</option>'; return s; };
@@ -429,7 +432,7 @@
   function full(on){ if(EMBED && window.parent !== window) window.parent.postMessage({ mmGame: "full", on: !!on }, "*"); }
   function teacherSolo(){ MG.Guide.first(G.cfg.game, G.cfg[G.cfg.game], teacherSolo1); }
   function teacherSolo1(){
-    full(true);
+    full(true); if(MG.audioLoud) MG.audioLoud(true);
     window.scrollTo(0, 0);
     var seed = MG.newSeed(), words = poolFor(seed), cfg = G.cfg;
     var run = function(){
