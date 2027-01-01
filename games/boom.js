@@ -160,7 +160,7 @@
     }
     return { render: render, click: click };
   }
-  function fit(el){ MG.$$(".bm-c > b", el).forEach(function(b){ var w = b.parentNode.clientWidth - 4, z = parseFloat(getComputedStyle(b).fontSize); while(z > 9 && b.scrollWidth > w + 1){ z -= 1; b.style.fontSize = z + "px"; } }); }
+  function fit(el){ MG.$$(".bm-c > b", el).forEach(function(b){ var w = b.parentNode.clientWidth - 4, z = parseFloat(getComputedStyle(b).fontSize); while(z > 9 && b.scrollWidth > Math.max(w, b.clientWidth) + 1){ z -= 1; b.style.fontSize = z + "px"; } }); }
   function help(){
     MG.dialog('<h3>爆炸貓怎麼玩 How to play</h3><ul class="rm-hp"><li>輪到你的時候，可以出牌，幾張都可以，也可以不出。最後一定要抽一張牌。<br><small>On your turn play as many cards as you like, or none. Then draw a card to end your turn.</small></li><li>抽到爆炸貓，又沒有拆彈，就出局。留到最後的人贏！<br><small>Draw an Exploding Kitten without a Defuse and you are out. The last player left wins.</small></li><li>兩張一樣：抽別人一張牌。三張一樣：跟一個人要一種牌。五張不一樣：從棄牌堆拿一張。<br><small>Pair: steal a random card. Three of a kind: name a card to take. Five different: take one from the discard pile.</small></li><li>別人出牌的時候，你可以用「不行」擋掉他。<br><small>Play a Nope to stop another player.</small></li></ul><div class="zm-all">' + ["ek"].concat(ORD.slice(0, 7)).map(function(c){ var k = K[c]; return '<div><i style="background:' + k[6] + '">' + k[0] + '</i><span><b>' + k[1] + ' ' + k[3] + '</b><br>' + k[4] + '<br><small>' + k[5] + '</small></span></div>'; }).join("") + '</div><p class="note">圓圈裡是張數。五種貓各 4 張：珍奶貓、包子貓、西瓜貓、拉麵貓、飯糰貓，單獨一張沒有用。 The circle shows how many. There are 4 of each cat.</p><div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>', { wide: true });
   }

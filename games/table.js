@@ -113,6 +113,7 @@
     var x = { P: P, C: C, el: root.querySelector(".tg-c"), t: null, me: null, sent: false, solo: !!api.onQuit, now: fb.now, my: function(){ return x.t && x.t.w.indexOf(x.me.p) >= 0 && !x.sent; },
       act: function(v){ if(!x.my()) return false; x.sent = true; goalOff(); send(x.t.k, v); return true; },
       send: function(v){ if(x.t) send(x.t.k, v); }, hint: function(){ if(x.my()) send(x.t.k, { hint: 1 }); }, newHint: function(){ var h = x.me.hint; if(!h || h.n === x.__h || h.k !== x.t.k || !x.my()) return null; x.__h = h.n; return h.v || {}; } };   // 搶快的遊戲用：不用等下一步，可以一直送
+    var feel = MG.Feel ? MG.Feel.on(M.id, x) : function(){};
     function send(p, v){ api.writeScore({ s: 0, c: 0, w: 0, rt: 0, n: 0, a: { p: p, v: JSON.stringify(v), at: fb.now() + Math.random() } }); }
     function later(){ clearTimeout(rt); rt = setTimeout(render, 15); }
     function render(){
@@ -133,7 +134,7 @@
       if(stopped || !v) return; var id = String(v).split(".")[0]; if(id === tid) return; tid = id; if(offT) try{ offT(); }catch(e){} offT = fb.on(base + "/t/" + id, function(s){ if(stopped || !s) return; x.t = parse(s, null); later(); });
     }));
     unsub.push(fb.on(base + "/s/" + api.uid, function(s){ if(stopped || !s) return; x.me = parse(s, null); later(); })); tmr = setInterval(clock, 250);
-    return { players: function(){}, stop: function(){ if(stopped) return; stopped = true; off(); clearInterval(tmr); clearTimeout(rt); if(ui && ui.stop) ui.stop(); if(offT) try{ offT(); }catch(e){} unsub.forEach(function(u){ try{ u(); }catch(e){} }); root.onclick = null; }, finish: function(){ this.stop(); } };
+    return { players: function(){}, stop: function(){ if(stopped) return; stopped = true; off(); feel(); clearInterval(tmr); clearTimeout(rt); if(ui && ui.stop) ui.stop(); if(offT) try{ offT(); }catch(e){} unsub.forEach(function(u){ try{ u(); }catch(e){} }); root.onclick = null; }, finish: function(){ this.stop(); } };
   }
 
   // 一個人玩：裁判和學生畫面都在同一台裝置，資料只放在記憶體

@@ -132,9 +132,9 @@
     T.close(); var M = MG.TG[id], easy = id === "sgs" && cfg && cfg.ver === "easy", C0 = cfg || {}, P0, L, i = -1, off0 = MG.Stage.on(id), off = function(){ document.documentElement.classList.remove("tut-on"); off0(); }, d = document.createElement("div"), x, ui, el, lock = false; mark(id); if(T.know) T.know(id); document.documentElement.classList.add("tut-on");
     var pc = { words: T.WORDS || [], lang: "en" }; pc[id] = id === "sgs" ? { ver: "std" } : { ver: C0.ver, hand: C0.hand, mode: C0.mode }; P0 = M.prep(pc) || {}; L = S[id](easy, M.conf(pc[id]), P0);
     d.className = "tut"; d.innerHTML = '<div class="tut-b"><div class="tut-n"><span></span><button type="button" class="mg-btn sm" data-x="skip">跳過教學 Skip</button></div><p class="z"></p><p class="e"></p><div class="tut-f"><b class="go"></b><button type="button" class="mg-btn big primary" data-x="next">下一步 Next</button></div></div><div class="tut-s"><div class="tg-stu ' + id + '"><div class="tg-c"></div></div></div>'; document.body.appendChild(d); el = d.querySelector(".tg-c");
-    function end(){ if(cur !== end) return; cur = null; off(); d.remove(); if(done) done(); } cur = end;
+    function end(){ if(cur !== end) return; cur = null; off(); feel(); d.remove(); if(done) done(); } cur = end;
     x = { P: P0, C: M.conf(pc[id]), el: el, tut: 1, solo: 1, my: function(){ return !!L[i].need && !x.sent; }, now: Date.now, hint: function(){}, newHint: function(){}, send: function(v){ x.act(v); }, act: function(v){ var s = L[i]; if(!s.need) return false; if(s.need(v)){ x.sent = true; MG.beep("ok"); lock = true; setTimeout(function(){ lock = false; if(cur === end) go(i + 1); }, 250); } else { MG.beep("bad"); MG.toast(s.oops.join(" "), 3500); setTimeout(function(){ if(cur === end){ x.t = Object.assign({}, x.t, { k: x.t.k + "r" }); draw(true); } }, 0); } return true; } };
-    ui = id === "sgs" ? MG.SgsStd.ui(x) : M.ui(x);
+    ui = id === "sgs" ? MG.SgsStd.ui(x) : M.ui(x); var feel = MG.Feel ? MG.Feel.on(id, x) : function(){};
     function go(n){ if(n >= L.length) return end(); i = n; x.t = L[i].t; x.me = L[i].me; x.sent = false; draw(true); }
     function draw(nk){ ui.render(nk); paint(); }
     function paint(){
