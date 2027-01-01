@@ -140,7 +140,7 @@
   }
 
   function ui(x){
-    var pos = null, tm = 0, mode = "", tr = null, ln = -1, k0 = "", bid = 0, dn = 0;
+    var pos = null, tm = 0, mode = "", tr = null, ln = -1, k0 = "", bid = 0, dn = 0, pan = MG.Table.pan(function(){ render(); });
     function walk(){ var t = x.t, mv = false; pos.forEach(function(p, i){ var g = t.pos[i]; if(p === g) return; var d = (g - p + 40) % 40; if(!t.al[i] || t.jl[i] || d > 12 && d < 37){ pos[i] = g; return; } pos[i] = d >= 37 ? p - 1 : (p + 1) % 40; mv = true; }); tm = 0; if(mv){ MG.Stage.fx("tile"); if(x.el.offsetParent !== null || x.tut) render(true); } }
     function moving(){ return pos.some(function(p, i){ return p !== x.t.pos[i] && x.t.al[i]; }); }
     function btn(k, s, c, d){ return '<button type="button" class="mg-btn ' + (c || "") + '" data-b="' + k + '"' + (d ? ' disabled' : '') + '>' + s + '</button>'; }
@@ -168,9 +168,9 @@
         s += '<div class="gbt">' + (may ? btn("own", '蓋房子・抵押 Build', "sm", !mine(t, my).length) + btn("trade", '交換 Trade', "sm", t.tc >= 3) : '') + btn("hint", '幫我想 Hint', "sm") + '</div>';
       }
       if(!on && t.ph === "trade" && !mvg) s = '';
-      var W = x.el.clientWidth || 340, wide = window.innerWidth >= 760, z = Math.floor(Math.min(wide ? Math.min(W - 400, window.innerHeight - 172) : Math.min(W - 6, 560), 880) / 11), e = t.lg.filter(function(q){ return q.k === "card"; }).pop(), l = t.lg[t.lg.length - 1];
+      var W = x.el.clientWidth || 340, wh = window.innerHeight, ls = wh <= 480 && window.innerWidth >= 560, wide = ls || window.innerWidth >= 760, bh = ls ? Math.max(200, wh - 66) : 0, z0 = Math.floor(Math.min(ls ? bh - 4 : wide ? Math.min(W - 400, wh - 172) : Math.min(W - 16, 560), 880) / 11), z = pan.zoom(ls ? 48 : z0, z0, 90), e = t.lg.filter(function(q){ return q.k === "card"; }).pop(), l = t.lg[t.lg.length - 1];
       var rn = (t.lg.filter(function(q){ return q.k === "roll"; }).pop() || { n: 0 }).n, mid = '<div class="ri-e">' + (t.dc ? dice(t.dc, rn !== dn) : '<p>擲骰子決定走幾步<br>Roll to move</p>') + logs(t, my, 3) + '</div>';
-      x.el.innerHTML = '<div class="ri">' + seats(t, my) + '<div class="ri-w"><div class="ri-l">' + board(t, z, pos, mid, z >= 48) + '</div><div class="ri-r"><div class="gt-tip">' + tip + '</div>' + s + '<div class="lv-ft"><button type="button" class="mg-btn sm" data-b="help">規則 Rules</button></div></div></div></div>';
+      x.el.innerHTML = '<div class="ri">' + seats(t, my) + '<div class="ri-w"><div class="ri-l"' + (ls ? '' : ' style="width:' + (z0 * 11 + (wide ? 26 : 14)) + 'px;margin:0 auto"') + '>' + pan.html('<div class="rb-w" style="width:' + (z * 11 + 12) + 'px;height:' + (z * 11 + 12) + 'px">' + board(t, z, pos, mid, z >= 48) + '</div>', bh || z0 * 11 + 12) + '</div><div class="ri-r"><div class="gt-tip">' + tip + '</div>' + s + (ls && z > z0 ? (t.dc ? '<div class="ri-e sm">' + dice(t.dc, rn !== dn) + '</div>' : '') + logs(t, my, 2) : '') + '<div class="lv-ft"><button type="button" class="mg-btn sm" data-b="help">規則 Rules</button></div></div></div></div>'; var fq = xy(pos[t.cur]); pan.at = { x: 0, y: 0, zx: z, zy: z, w: z * 11 + 12, h: z * 11 + 12 }; pan.on(x.el, fq, t.cur + "|" + pos[t.cur]);
       dn = rn; if(l && l.n !== ln){ if(ln >= 0) t.lg.forEach(function(q){ if(q.n <= ln) return; var f = { roll: "deal", buy: "heal", won: "heal", card: "card", jail: "gong", build: "magic", bust: "dead", deal: "magic" }[q.k]; if(f) MG.Stage.fx(f); if(q.k === "card" && q.a === my){ var c = (q.w ? CC : CH)[q.c]; MG.Stage.banner(c[0], c[1]); } if(q.k === "paid" && q.w === "rent" && (q.a === my || q.t === my)) MG.Stage.banner((q.t === my ? "＋" : "−") + q.m, q.t === my ? "You collect rent" : "You pay rent", q.t === my ? "mine" : "bad"); if(q.k === "jail" && q.a === my) MG.Stage.banner("去坐牢", "Go to jail", "bad"); }); ln = l.n; }
       if(on && x.__k !== t.k){ x.__k = t.k; if(t.ph !== "end") MG.Stage.fx("turn"); }
     }
