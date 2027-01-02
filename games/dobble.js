@@ -134,7 +134,7 @@
     }
     // 牌要多大：看桌子剩下多少地方，全部放得下、越大越好
     function size(){
-      var w = x.el.querySelector(".db"), b = w && w.querySelector(".db-tb"), t = x.t; if(!b || !t || t.res) return; var hk = window.innerHeight + "|" + (x.el.parentNode.__s || 1) + "|" + w.style.minHeight; if((x.el.parentNode.__s || 1) > 1 && w.__hk !== hk){ w.__hk = hk; w.style.setProperty("--d", "60px"); w.style.setProperty("--o", "50px"); }   // 大螢幕放大的時候：先把牌縮小，才量得到真正剩下的高度
+      var w = x.el.querySelector(".db"), b = w && w.querySelector(".db-tb"), t = x.t; if(!b || !t || t.res) return; var fs = x.el.parentNode.__s || 1, hk = [window.innerWidth, window.innerHeight, fs].join("|"); if((fs > 1 || w.__hk) && w.__hk !== hk && !x.tut){ w.style.setProperty("--d", "60px"); w.style.setProperty("--o", "50px"); } w.__hk = hk;   // 大螢幕放大、手機轉向的時候：先把牌縮小，才量得到真正剩下的高度
       var ho = window.innerHeight <= 480 && window.innerWidth >= 560, row = ho || window.innerWidth >= 760, L = w.clientHeight, W = w.clientWidth - (ho ? 220 : 0), n = t.n - 1, g = row ? 30 : 24, d, o = 0, c, k, v;
       if(ho) L -= (w.querySelector(".db-st").offsetHeight || 0) + 6; else [".db-st", ".db-msg", ".db-mb"].forEach(function(q){ L -= w.querySelector(q).offsetHeight; }); L = Math.max(150, L);
       if(t.m === "triplet"){ for(d = 0, c = 3; c <= 5; c++){ v = Math.floor(Math.min(W / c, L / Math.ceil(9 / c)) - 20); if(v > d){ d = v; w.style.setProperty("--c", c * (v + 20) + 1 + "px"); } } } else if(t.m === "tower" || t.m === "well") d = row ? Math.min(W / 2 - 50, L - g - 18) : Math.min(W * .84, (L - 2 * (g + 19)) / 2);

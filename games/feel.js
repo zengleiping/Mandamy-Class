@@ -69,7 +69,7 @@
         if(!x.tut) doc.classList.remove("fe-fit"); if(kind === "res" && W === vw && H === vh) return; kind = "res"; vw = W; vh = H; base(W, H); if(top > 1){ put(1); y.minHeight = ""; h = root.offsetHeight; top = Math.min(top, Math.floor((room() - 6) / h * 20) / 20); } put(Math.max(1, top)); y.minHeight = ""; if(s > 1) y.marginBottom = Math.ceil(root.offsetHeight * (s - 1)) + "px"; return;
       }
       n = /\bp-\w+/.exec((x.el.firstElementChild || {}).className || ""); n = n ? n[0] : ""; if(n !== kind){ kind = n; vw = 0; } n = 0;   // 選武將、算分這些畫面跟打牌的畫面分開量
-      if(W !== vw || H !== vh){ vw = W; vh = H; loose = 0; lim = 9; base(W, H); if(top > 1) put(top); nm = x.tut ? "" : id + "|" + Math.round(W / 10) + "x" + Math.round(H / 20) + "|" + (x.t && x.t.nm ? x.t.nm.length : 0) + "|" + kind; m = nm && MEM[nm]; if(m && m[0] >= MIN && m[0] < top){ put(m[0]); lim = m[1]; } l0 = lim; s0 = s; again(); if(top > 1 && x.redo) return 2; }   // 大螢幕：地圖和圓牌的大小跟著放大的倍數算，要先重畫一次才量得準
+      if(W !== vw || H !== vh){ var rs = vw && (W !== vw || x.el.querySelector(".pn-s")); vw = W; vh = H; loose = 0; lim = 9; base(W, H); if(top > 1) put(top); nm = x.tut ? "" : id + "|" + Math.round(W / 10) + "x" + Math.round(H / 20) + "|" + (x.t && x.t.nm ? x.t.nm.length : 0) + "|" + kind; m = nm && MEM[nm]; if(m && m[0] >= MIN && m[0] < top){ put(m[0]); lim = m[1]; } l0 = lim; s0 = s; again(); if((top > 1 || rs) && x.redo) return 2; }   // 轉向、視窗改大小，還有大螢幕：地圖和圓牌的大小跟著放大的倍數算，要先重畫一次才量得準
       R = room() + 1; h = root.offsetHeight;
       if(s < top && h * s <= R){   // 之前牌很多才縮小的：連續好幾次都放得下大一點的，就放回去
         y.minHeight = "0"; n = root.offsetHeight; y.minHeight = Math.floor(room() / s) + "px"; if(n * s * 1.13 <= R) loose++; else loose = 0; n = 0; hi = Math.min(top, Math.floor(s * 1.12 * 200) / 200); if(loose >= 14 && hi < lim){ loose = 0; put(hi); again(); h = root.offsetHeight; if(h * s > R) lim = hi; }
@@ -97,7 +97,7 @@
       function geo(p){ arc = rows > 1 || p < 2 ? 0 : Math.min(3, 15 / p); A = (p - 1) / 2 * arc * Math.PI / 180; ex = w / 2 * Math.cos(A) + 1.2 * H * Math.sin(A); return p > 1 ? Math.min(w + (p > 3 ? 2 : 9), (W / 2 - 3 - ex) / ((p - 1) / 2)) : 0; }
       for(per = n; ; rows++){ per = Math.ceil(n / rows); step = geo(per); if(per < 2 || rows > 3 || step >= w * nr) break; }
       if(per > 1 && step < w && step >= w * .86 && l[0].classList.contains("kd")){ var w1 = w, H1 = H, f = 1; while(f > .84 && step < w){ f -= .01; w = w1 * f; H = H1 * f; step = geo(per); } h.style.setProperty("--cw", w.toFixed(1) + "px"); h.__cw = 1; }   // 只差一點點就不會疊到：每張牌縮小一點點，字才不會被旁邊的牌蓋住
-      hr = H * (g.hr || .6); sq = step && step < w * .86 && per > 1; h.classList.toggle("fe-sq", !!sq); if(sq) h.style.setProperty("--hid", Math.min(w * .44, w - step).toFixed(1) + "px");   // 疊起來的時候，牌名靠左才看得到；讀音和英文只排在露出來的那一部分
+      hr = H * (g.hr || .6); sq = step && step < w * .86 && per > 1; h.classList.toggle("fe-sq", !!sq); if(sq){ h.style.setProperty("--hid", Math.min(w * .44, w - step).toFixed(1) + "px"); h.style.setProperty("--hit", Math.min(w * .56, w - step).toFixed(1) + "px"); }   // 疊起來的時候，牌名靠左才看得到；讀音和英文只排在露出來的那一部分
       for(i = 0; i < n; i++){
         var r = Math.floor(i / per), c = r === rows - 1 ? n - per * (rows - 1) : per, d = i % per - (c - 1) / 2, e = l[i], k = key(e, q), up = e.classList.contains("on"), a = d * arc, y = arc ? d * d * arc * step / 115 : 0, lx = W / 2 + d * step - w / 2, ty = TP + r * hr, o = old[k], to, u, dx, dy; sag = Math.max(sag, y);
         e.__to = "translate(0," + y.toFixed(1) + "px) rotate(" + a.toFixed(2) + "deg)"; e.__up = id === "love" ? "translate(0,-8px) scale(1.03)" : "translate(0,-13px) scale(1.07)"; e.__z = i + 1; e.classList.toggle("fe-l", i % per === c - 1); e.__k = k; e.__b = [lx, ty + y, lx + w, ty + y + H]; to = up ? e.__up : e.__to;
@@ -115,8 +115,9 @@
     }
     // 手指（滑鼠）碰到的那張先浮起來，看得到整張牌
     function at(X, Y){ var h = hand(), b, l, i, e, s = S(), r; if(!h || g.flat) return null; r = h.getBoundingClientRect(); X = (X - r.left) / s; Y = (Y - r.top) / s; l = cards().sort(function(p, q){ return (q.classList.contains("on") ? 99 : q.__z) - (p.classList.contains("on") ? 99 : p.__z); }); for(i = 0; i < l.length; i++){ e = l[i]; b = e.__b; if(b && X >= b[0] && X <= b[2] && Y >= b[1] - 14 && Y <= b[3] + 6) return e; } return null; }
+    function full(e, v){ var h = hand(); if(!h || !h.classList.contains("fe-sq") || e.classList.contains("fe-pk") === v) return; e.classList.toggle("fe-pk", v); MG.Stage.fitK(e); }   // 浮起來的牌整張都看得到：讀音和英文照正常大小
     function peek(e){
-      if(pk && pk.e === e) return; if(pk && pk.e.parentNode && !pk.e.classList.contains("on")){ tr(pk.e, "transform .16s ease-out"); tf(pk.e, pk.e.__to); pk.e.style.zIndex = pk.e.__z; } pk = null; if(!e || !e.__up) return; pk = { e: e, k: e.__k }; if(e.classList.contains("on")) return; tr(e, "transform .12s ease-out"); tf(e, e.__up); e.style.zIndex = 41;
+      if(pk && pk.e === e) return; if(pk) full(pk.e, false); if(pk && pk.e.parentNode && !pk.e.classList.contains("on")){ tr(pk.e, "transform .16s ease-out"); tf(pk.e, pk.e.__to); pk.e.style.zIndex = pk.e.__z; } pk = null; if(!e || !e.__up) return; pk = { e: e, k: e.__k }; if(e.classList.contains("on")) return; full(e, true); tr(e, "transform .12s ease-out"); tf(e, e.__up); e.style.zIndex = 41;
     }
 
     // ---------- 別人（或自己）出的牌飛到桌上 ----------

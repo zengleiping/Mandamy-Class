@@ -306,7 +306,7 @@
     }
     // 規則、投票紀錄、可以這樣說：打開來看，換階段的時候自動關掉
     function shut(){ var d = dlg; dlg = null; if(d) try{ d.close(); }catch(e){} }
-    function open(z, e, h){ shut(); var d = MG.dialog('<div class="av-dh"><h3>' + z + '<small>' + e + '</small></h3><button type="button" class="mg-btn sm" data-close>關閉 Close</button></div>' + h, { onClose: function(){ if(dlg === d) dlg = null; } }); dlg = d; d.scrollTop = 0; return d; }
+    function open(z, e, h){ shut(); var d = MG.dialog('<div class="av-dh"><h3>' + z + ' <small>' + e + '</small></h3><button type="button" class="mg-btn sm" data-close>關閉 Close</button></div>' + h, { onClose: function(){ if(dlg === d) dlg = null; } }); dlg = d; d.scrollTop = 0; return d; }
     function rules(){
       var c = {}, l = []; rolesFor(t.n, C.roles).forEach(function(r){ if(!c[r]){ c[r] = 0; l.push(r); } c[r]++; });
       open("規則", "Rules", '<div class="how">' + MG.Guide.html("avalon") + '</div><h4>這一桌的角色 <small>Roles at this table</small></h4>' + l.map(function(r){ return '<div class="av-ro ' + (R[r].s ? "gd" : "ev") + '">' + face(r, 0) + '<p><b>' + R[r].n + ' <small>' + R[r].e + '</small>' + (c[r] > 1 ? ' × ' + c[r] : '') + '</b>' + R[r].d + '<small>' + R[r].x + '</small></p></div>'; }).join(""));
