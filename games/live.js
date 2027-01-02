@@ -157,6 +157,7 @@
     var u1 = MG.fb.on(".info/connected", function(c){ if(!c) return; try{ od = window.onDisconnect(MG.fb.r(p)); od.set(true).catch(no); }catch(e){} clr(); }), u2 = MG.fb.on(p, function(v){ if(v) clr(); }), sn = 0, u3 = MG.fb.on(TL.base + "/state/phase", function(v){ if(v) sn = 1; else if(sn) hostWatch(false); });   // 房間在別台電腦關掉了：不要再寫
     HW = function(){ try{ u1(); u2(); u3(); if(od) od.cancel().catch(no); }catch(e){} };
   }
+  function segs(s){ return s.split("・").map(function(x, i, l){ return '<span style="display:inline-block">' + MG.esc(x) + (i < l.length - 1 ? '・' : '') + '</span>'; }).join(""); }   // 一段一段的說明：只在「・」後面換行
   function holds(g){ return g === "avalon" || g === "joker" || g === "cards" || g === "find" || MG.isTable(g); }   // 裁判在老師的畫面上的遊戲
   // 告訴平台現在是等候、正在玩、還是結束了：老師點到別的頁時，平台會留一顆「回到遊戲」。hold＝裁判在這個畫面上，離開就會暫停
   function tell(p){ var g = TL && TL.cfg.game; try{ window.parent.postMessage({ mmGame: "phase", p: p, hold: !!g && holds(g) }, "*"); }catch(e){} hostWatch(p === "play" && !!g && holds(g)); }
@@ -165,7 +166,7 @@
     if(teamJoker(TL.cfg) && !TL.groupsOn){ TL.groupsOn = true; if(TL.groups.groups.length < 2) TL.groups = MG.Groups.blank(Math.max(2, Math.min(8, Math.round(names().length / 3)))); }
     var url = joinUrl(TL.code), c = TL.cfg;
     var sum = c.game === "quiz" || c.game === "order" || c.game === "cards" || c.game === "find" || c.game === "joker" || c.game === "avalon" || MG.isTable(c.game) || c.game === "whack" ? MG.gameSummary(c.game, c[c.game], c.phon) : c.game === "match" ? "配對・" + (c.match.mode === "timed" ? "限時 " + c.match.seconds + " 秒" : "比速度（全部配完）") + "・" + MG.ph(MG.MATCH_PAIRS[c.match.pair], c.phon) : "Blast・" + (c.blast.input === "type" ? "打拼音" : MG.ph(MG.BLAST_Q[c.blast.q], c.phon)) + "・" + MG.THEMES[c.blast.theme].name + (c.blast.seconds ? "・" + c.blast.seconds + " 秒" : "") + (c.blast.lives ? "・" + c.blast.lives + " 條命" : "") + (c.blast.revive ? "・命用完可以復活挑戰" : "");
-    app.innerHTML = '<div class="mg-wrap"><div class="mg-head"><h2>即時遊戲・等待室</h2><span class="note">' + MG.esc(sum) + (MG.noWords(c) ? '' : '・' + c.words.length + ' 個生詞') + '</span><span class="grow"></span><button class="mg-btn" id="lv-mode">換遊戲／改設定</button><button class="mg-btn" id="lv-close">關閉房間</button></div>' +
+    app.innerHTML = '<div class="mg-wrap"><div class="mg-head"><h2>即時遊戲・等待室</h2><span class="note">' + segs(sum + (MG.noWords(c) ? '' : '・' + c.words.length + ' 個生詞')) + '</span><span class="grow"></span><button class="mg-btn" id="lv-mode">換遊戲／改設定</button><button class="mg-btn" id="lv-close">關閉房間</button></div>' +
       '<div class="lv-lobby"><div class="mg-panel lv-code">' + MG.boardCover(c.game) + '<div class="note">房間代碼</div><div class="code">' + TL.code + '</div><div class="qr">' + MG.qrSvg(url, 220) + '</div><div class="url">' + MG.esc(url) + '</div><div class="mg-row" style="justify-content:center;margin-top:8px;"><button class="mg-btn sm" id="lv-copy">複製連結</button></div><p class="note">學生掃 QR code，或打開連結輸入代碼，填名字就能加入。</p></div>' +
       '<div><div class="mg-panel"><h3>已加入 <span id="lv-n">0</span> 人 <span class="grow" style="flex:1"></span><label class="note" style="display:flex;gap:6px;align-items:center;font-weight:700;"><input type="checkbox" id="lv-gon"' + (TL.groupsOn ? " checked" : "") + '> 分組比賽</label></h3>' +
       '<div id="lv-gopts" style="' + (TL.groupsOn ? "" : "display:none;") + '"><div class="mg-row" style="margin-bottom:8px;"><span class="note">組別分數：</span><div class="mg-seg" id="lv-scoring"><button type="button" data-v="avg"' + (c.scoring !== "sum" ? ' class="on"' : '') + '>平均（預設）</button><button type="button" data-v="sum"' + (c.scoring === "sum" ? ' class="on"' : '') + '>總分</button></div><span class="grow" style="flex:1"></span>' + (MG.G.ctx.cls ? '<button class="mg-btn sm" id="lv-gload">載入班級分組</button><button class="mg-btn sm" id="lv-gsave">存成班級分組</button>' : '') + '</div></div>' +
@@ -465,19 +466,25 @@
       var po = Object.assign({}, c[c.game], { seed: seedFor(c, (SL.state && SL.state.round) || 1), lang: c.lang, phon: c.phon });
       try{ (c.game === "quiz" ? MG.Quiz : MG.Order).prefetch(po, c.words || []).catch(function(){}); }catch(e){}
     }
-    app.innerHTML = '<div class="lv-wait"><div class="brand-line" style="justify-content:center;"><img src="../icons/logo.svg" alt="">曼米中文・房間 ' + SL.code + '</div><div class="note">你好！ Hi!</div><div class="me">' + MG.esc(SL.name) + '</div>' + (gname ? '<div class="note" style="font-size:16px;">你在 Your team：<b>' + MG.esc(gname) + '</b></div>' : '') +
-      (c.game === "joker" ? "" : MG.boardCover(c.game)) + (c.game === "joker" ? '<div class="jk-vsimg"><img src="joker/vs.jpg" alt=""></div>' : '') + '<div class="mg-panel" style="margin-top:14px;"><b>' + MG.esc(MG.gameTitle(c.game)) + '</b><div class="note">' + MG.esc(c.game === "quiz" || c.game === "order" || c.game === "cards" || c.game === "find" || c.game === "joker" || c.game === "avalon" || MG.isTable(c.game) || c.game === "whack" ? MG.gameSummary(c.game, c[c.game], c.phon) : c.game === "match" ? (c.match.mode === "timed" ? "限時 " + c.match.seconds + " 秒，配越多越好" : "比速度，全部配完") + "・" + MG.ph(MG.MATCH_PAIRS[c.match.pair], c.phon) : (c.blast.input === "type" ? "看詞語，打拼音（數字標調）" : MG.ph(MG.BLAST_Q[c.blast.q], c.phon)) + (c.blast.lives ? "・" + c.blast.lives + " 條命" : "")) + '</div><p style="margin:10px 0 0;font-weight:700;color:var(--seal);">等老師開始… Waiting for the teacher to start…</p></div>' + (MG.Guide.of(c.game, c[c.game]) ? '<div class="mg-panel how lv-gd">' + MG.Guide.html(c.game, c[c.game]) + (MG.Tut && MG.Tut.has(c.game) ? '<div class="gd-b">' + MG.Tut.btn(c.game, "primary") + '</div>' : '') + '</div>' : '') +
-      '<div class="note">已經有 ' + ps.length + ' 人加入 · ' + ps.length + ' joined</div><div class="lv-pl">' + ps.map(function(p){ return '<span' + (p.uid === SL.uid ? ' class="me"' : '') + '>' + MG.esc(p.name) + '</span>'; }).join("") + '</div></div>'; MG.boardLobby(c.game, app.firstChild, MG.noWords(c) ? null : c.words); if(MG.Tut){ MG.Tut.cfg = function(g){ return c[g]; }; MG.Tut.phon = c.phon || "py"; }
-    // 還沒點過畫面（例如上課中自動加入）：先點一下把聲音打開，遊戲開始時才有音樂和音效
-    if(!MG.audioReady()){
-      MG.audioCtx();   // 先試著開聲音：有些瀏覽器不用點就可以，就不必顯示按鈕
-      setTimeout(function(){
-        var w = MG.$(".lv-wait"); if(!w || MG.audioReady() || MG.$(".lv-snd", w)) return;
-        var sb = document.createElement("button"); sb.className = "mg-btn big primary lv-snd"; sb.innerHTML = "點一下這裡打開聲音<small>Tap here to turn on sound</small>";
-        sb.onclick = function(){ MG.beep("ok"); sb.remove(); };
-        w.appendChild(sb);
-      }, 500);
+    var tt = MG.gameTitle(c.game), sum = c.game === "quiz" || c.game === "order" || c.game === "cards" || c.game === "find" || c.game === "joker" || c.game === "avalon" || MG.isTable(c.game) || c.game === "whack" ? MG.gameSummary(c.game, c[c.game], c.phon) : c.game === "match" ? (c.match.mode === "timed" ? "限時 " + c.match.seconds + " 秒，配越多越好" : "比速度，全部配完") + "・" + MG.ph(MG.MATCH_PAIRS[c.match.pair], c.phon) : (c.blast.input === "type" ? "看詞語，打拼音（數字標調）" : MG.ph(MG.BLAST_Q[c.blast.q], c.phon)) + (c.blast.lives ? "・" + c.blast.lives + " 條命" : "");
+    if(sum.indexOf(tt + "・") === 0) sum = sum.slice(tt.length + 1);
+    // 左邊（橫拿手機）是名字和封面，右邊是說明；同學一個一個加入的時候只換名單，其他的不重畫，不會一直閃
+    var fix = '<div class="lvw-l"><div class="brand-line" style="justify-content:center;"><img src="../icons/logo.svg" alt="">曼米中文・房間 ' + SL.code + '</div><div class="note">你好！ Hi!</div><div class="me">' + MG.esc(SL.name) + '</div>' + (gname ? '<div class="note" style="font-size:16px;">你在 Your team：<b>' + MG.esc(gname) + '</b></div>' : '') +
+      (c.game === "joker" ? '<div class="jk-vsimg"><img src="joker/vs.jpg" alt=""></div>' : MG.boardCover(c.game)) + '</div><div class="lvw-r"><div class="mg-panel lvw-i"><b>' + MG.esc(tt) + '</b><div class="note">' + segs(sum) + '</div><p>等老師開始… <span>Waiting for the teacher to start…</span></p></div>' + (MG.Guide.of(c.game, c[c.game]) ? '<div class="mg-panel how lv-gd">' + MG.Guide.html(c.game, c[c.game]) + (MG.Tut && MG.Tut.has(c.game) ? '<div class="gd-b">' + MG.Tut.btn(c.game, "primary") + '</div>' : '') + '</div>' : '') + '<div class="lvw-j"></div></div>', w = app.firstElementChild;
+    if(!w || w.__w !== fix){
+      app.innerHTML = '<div class="lv-wait lvw">' + fix + '</div>'; w = app.firstElementChild; w.__w = fix;
+      MG.boardLobby(c.game, w, MG.noWords(c) ? null : c.words); if(MG.Tut){ MG.Tut.cfg = function(g){ return c[g]; }; MG.Tut.phon = c.phon || "py"; }
+      // 還沒點過畫面（例如上課中自動加入）：先點一下把聲音打開，遊戲開始時才有音樂和音效
+      if(!MG.audioReady()){
+        MG.audioCtx();   // 先試著開聲音：有些瀏覽器不用點就可以，就不必顯示按鈕
+        if(SL.snd) sndBtn(w); else setTimeout(function(){ if(SL && w.parentNode && !MG.audioReady()){ SL.snd = 1; sndBtn(w); } }, 500);
+      }
     }
+    MG.$(".lvw-j", w).innerHTML = '<div class="note">已經有 ' + ps.length + ' 人加入 · ' + ps.length + ' joined</div><div class="lv-pl">' + ps.map(function(p){ return '<span' + (p.uid === SL.uid ? ' class="me"' : '') + '>' + MG.esc(p.name) + '</span>'; }).join("") + '</div>';
+  }
+  function sndBtn(w){
+    var l = MG.$(".lvw-l", w), b; if(!l || MG.$(".lv-snd", l)) return; b = document.createElement("button"); b.type = "button"; b.className = "mg-btn big primary lv-snd"; b.innerHTML = "點一下這裡打開聲音<small>Tap here to turn on sound</small>";
+    b.onclick = function(){ MG.beep("ok"); l.classList.remove("snd"); b.remove(); }; l.appendChild(b); l.classList.add("snd");
   }
   var writeScore = throttle(function(v){ if(SL) MG.fb.set(SL.base + "/scores/" + SL.uid, v).catch(function(){}); }, 1500);
   async function playStudent(){

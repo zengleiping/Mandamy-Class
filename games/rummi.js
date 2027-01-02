@@ -81,7 +81,7 @@
   }
   function fit(el){ MG.tileFit(el, ".rm-t"); }
   function board(D, t){ return t.bd.length ? '<div class="rm-bd">' + t.bd.map(function(s){ return '<div class="rm-s">' + s.map(function(i){ return tile(D, i, 'tabindex="-1"', t.nw.indexOf(i) >= 0 ? "nw" : ""); }).join("") + '</div>'; }).join("") + '</div>' : '<div class="rm-em">桌上還沒有牌<small>No tiles on the table yet</small></div>'; }
-  function sit(t, i){ return { on: t.w.indexOf(i) >= 0 && !t.res, pt: t.hn[i], sub: t.op[i] || !t.need ? '張牌<span class="tw"> tiles</span>' : '<span class="tw">還</span>沒出牌' }; }
+  function sit(t, i){ return { on: t.w.indexOf(i) >= 0 && !t.res, pt: t.hn[i], sub: t.op[i] || !t.need ? '手牌<span class="tw"> tiles</span>' : '<span class="tw">還</span>沒出牌' }; }
   function said(t, me){ var l = t.lg; if(!l) return ""; var n = '<b>' + (l.s === me ? '你' : esc(t.nm[l.s])) + '</b> '; return l.a === "p" ? n + '出了 ' + l.n + ' 張牌 played ' + l.n : l.a === "d" ? n + '抽了一張牌 drew a tile' : n + '沒有牌可以抽 passed'; }
 
   function pile(t, ok){ return '<button type="button" class="rm-pl' + (t.pile ? '' : ' none') + (ok ? ' ok' : '') + '" data-r="draw"' + (ok ? '' : ' disabled') + ' aria-label="抽一張牌 Draw a tile"><i></i><i></i><i></i><b>' + t.pile + '</b></button>'; }
