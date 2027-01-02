@@ -27,9 +27,13 @@ function newDb() {
     const ks = p.split('/').filter(Boolean);
     if (who !== 'teacher' && !(ks[0] === 'liveGames' && (ks[2] === 'players' || ks[2] === 'scores') && ks[3] === who)) D.bad.push(who + ' 寫了 ' + p);
     v = clean(v); let o = D.root; ks.slice(0, -1).forEach(k => o = o[k] = (o[k] && typeof o[k] === 'object') ? o[k] : {}); if (v === null) delete o[ks.at(-1)]; else o[ks.at(-1)] = v;
-    for (const l of D.subs) if ((l.p + '/').startsWith(p + '/') || (p + '/').startsWith(l.p + '/')) { const j = JSON.stringify(D.get(l.p)); if (j !== l.last) { l.last = j; D.bytes += j.length; fire(l, j); } }
+    for (const l of D.subs) if ((l.p + '/').startsWith(p + '/') || (p + '/').startsWith(l.p + '/')) { const j = JSON.stringify(D.get(l.p)); if (j !== l.last) { l.last = j; if (l.pg.__off) { l.late = 1; continue; } D.bytes += j.length; fire(l, j); } }
   };
+  // 斷網：drop 之後收不到也送不出去；back 之後送出積著的、收到最新的
+  D.drop = pg => { pg.__off = true; return pg.context().setOffline(true); };
+  D.back = async pg => { await pg.context().setOffline(false); pg.__off = false; (pg.__hold || []).splice(0).forEach(f => f()); for (const l of D.subs) if (l.pg === pg && l.late) { l.late = 0; fire(l, l.last); } };
   D.call = pg => async (src, op, p, v) => {
+    if (pg.__off && op !== 'off') await new Promise(r => (pg.__hold = pg.__hold || []).push(r));
     const who = pg.__uid; if (J && op !== 'off') await (pg.__ch = (pg.__ch || Promise.resolve()).then(() => sleep(Math.random() * J)));   // 同一台送出去的照順序到
     if (op === 'get') return JSON.stringify(D.get(p));
     if (op === 'set') return D.put(p, JSON.parse(v), who);

@@ -8,9 +8,9 @@ const look = MIN => {
     const n = w.currentNode, t = n.nodeValue.replace(/[\u2060\s]+/g, ' ').trim(), p = n.parentElement; if (!t || !p || !root.contains(p) || p.closest('[hidden]')) continue;
     const s = getComputedStyle(p); if (s.visibility === 'hidden' || +s.opacity === 0 || s.writingMode.startsWith('vertical')) continue;
     const g = document.createRange(); g.selectNodeContents(n); const rs = [...g.getClientRects()].filter(r => r.width > 1 && r.height > 1); if (!rs.length) continue;
-    const fs = parseFloat(s.fontSize); c.font = s.fontWeight + ' ' + fs + 'px ' + s.fontFamily; const m = c.measureText(rs.length === 1 ? t : '國ㄅgÁ'); if (!m.fontBoundingBoxAscent) continue;
+    const fs = parseFloat(s.fontSize); c.font = s.fontWeight + ' ' + fs + 'px ' + s.fontFamily; const m = c.measureText(t); if (!m.fontBoundingBoxAscent) continue;
     let clips = [], e = p, hide = 0; while (e && e !== document.documentElement) { const q = getComputedStyle(e); if (+q.opacity < .5 || q.display === 'none') hide = 1; if (/hidden|clip/.test(q.overflowX + q.overflowY)) clips.push(e.getBoundingClientRect()); if (q.position === 'fixed') break; e = e.parentElement; } if (hide) continue;
-    if (p.closest('.gm-fx,.gm-ban,.mg-toast,dialog')) continue;
+    if (p.closest('.gm-fx,.gm-ban,.mg-toast,dialog,details:not([open])')) continue;
     for (const r of rs) {
       const k = r.height / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent), base = r.top + m.fontBoundingBoxAscent * k, top = base - m.actualBoundingBoxAscent * k, bot = base + m.actualBoundingBoxDescent * k; let d = {};
       for (const q of clips) { if (q.width < 2 || q.height < 2) continue; if (r.right < q.left || r.left > q.right || bot < q.top || top > q.bottom) { d = null; break; } const a = { 上: q.top - top, 下: bot - q.bottom, 左: q.left - r.left, 右: r.right - q.right }; for (const x in a) if (a[x] > (x === '左' || x === '右' ? 2.5 : MIN)) d[x] = Math.max(d[x] || 0, a[x]); }

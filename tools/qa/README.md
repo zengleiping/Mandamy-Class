@@ -11,6 +11,8 @@
 | `lines.js` | 換行：標點跑到行首、上引號留在行尾、詞被從中間斷開。看設定頁、規則、教學、玩的時候。`W=390 H=664 node lines.js love` |
 | `rules.js` | 規則視窗：是不是從最上面開始、關閉按鈕看不看得到、有沒有東西凸出去。`W=390 H=664 node rules.js joker mine` |
 | `edge.js` | 自動玩的時候，牌和按鈕上的字有沒有被切掉、貼到邊。`W=390 H=664 SEC=20 node edge.js love gem` |
+| `ink.js` | 量真正的筆畫有沒有被切掉（上下左右），`edge.js` 只看文字框。`W=844 H=340 node ink.js mj:ver=vocab,phon=both`；`HOST=1 W=1366 H=650` 看老師的投影畫面 |
+| `away.js` | 教室裡的意外：一個學生斷網再連上、一個關掉網頁再進來、老師重新整理。`OUT=資料夾 node away.js love mine` |
 | `sheet.py` | 把幾張截圖拼成一張：`python3 sheet.py 輸出.png 高 名字:寬 名字:寬` |
 
 常用選項：`ENG=wk26 WK26=…/pw_run.sh`（用 Safari 核心）、`AT=秒`（`solo.js` 在那個時候拍一張）、遊戲後面可以加設定（`love:goal=1,phon=both`）、`LONG=1`（很長的外文名字）、`SIZES=1920x950,390x664 AT=6`（同一時間拍其他尺寸）、`RELOAD=秒`（老師中途重新整理）、`JIT=250`（網路忽快忽慢：每一筆資料慢 0～250 毫秒才到）。

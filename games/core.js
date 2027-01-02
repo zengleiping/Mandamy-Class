@@ -462,6 +462,15 @@
   MG.picHtml = function(v){ return MG.isUrl(v) ? '<img class="pic" src="' + MG.esc(v) + '" alt="" draggable="false">' : '<span class="pic emo">' + MG.esc(v) + '</span>'; };
   MG.trOf = function(w, lang){ var t = (w.tr || {})[lang] || ""; return String(t).split(/[;；]/)[0].trim(); };
   // 卡片／答案上要顯示的字：w 詞語、p 拼音、t 翻譯、pt 拼音＋翻譯
+  // 小牌上的字縮到放得下。字很多（四個字的讀音，又要注音又要拼音）縮到太小的時候，先把左上角的小標籤讓出來，再不行就只寫注音，最後才整塊縮小
+  MG.tileFit = function(el, sel){
+    MG.$$(sel + " .jf", el).forEach(function(x){
+      var b = x.parentNode, p = b.parentNode, w = b.clientWidth, z, q, k; if(!w) return; p.classList.remove("full"); x.classList.remove("one");
+      function go(){ for(z = Math.min(w * 0.42, 30), x.style.fontSize = z + "px"; z > 6.2 && (x.scrollWidth > w + 1 || x.offsetWidth > w + 1 || x.offsetHeight > b.clientHeight + 1); ){ z *= 0.94; x.style.fontSize = z + "px"; } }
+      go(); if(z < 8 && x.offsetHeight > b.clientHeight * .8){ p.classList.add("full"); go(); } if(x.offsetHeight > b.clientHeight + 1 && x.querySelector("br")){ x.classList.add("one"); go(); }
+      q = Math.max(x.scrollWidth, x.offsetWidth); q = q > w + 1 ? w / q : 1; k = x.offsetHeight > b.clientHeight + 1 ? b.clientHeight / x.offsetHeight : 1; x.style.webkitTransform = x.style.transform = q < 1 || k < 1 ? "scale(" + Math.min(q, k).toFixed(3) + "," + k.toFixed(3) + ")" : "";
+    });
+  };
   MG.syl = function(v){ return String(v).split(" · ").map(function(r){ return r.split(/\s+/).map(function(x){ return '<s>' + MG.esc(x) + '</s>'; }).join(" "); }).join("<br>"); };   // 讀音放在小牌上：一個音節不拆成兩行；注音、拼音各一行
   MG.sideText = function(w, kind, lang){
     if(kind === "w") return w.w;

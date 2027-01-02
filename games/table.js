@@ -146,7 +146,7 @@
     function hintBtn(){ var q = root.querySelector('[data-tg="hint"]'), z = !x.t.res && x.my() && x.el.querySelector("[data-l=hint],[data-b=hint],[data-a=hint],[data-hint]"); q.style.display = z && !z.disabled ? "" : "none"; z = root.querySelector('[data-tg="fast"]'); z.style.display = api.fast && !x.t.res && x.t.al && !x.t.al.some(function(a, i){ return a && !x.t.bt[i]; }) ? "" : "none"; }   // 一個人玩的時候自己出局了：可以快轉看結果
     function net(t){   // 連線有問題的時候說清楚，不要讓學生以為是自己按錯
       var m = "", q = root.querySelector(".tg-net"); if(!x.solo && !(t && t.res)){ if(navigator.onLine === false) m = "沒有網路，連上以後會自己接著玩 <small>You are offline. The game will continue when you reconnect.</small>"; else if(t ? t.end && fb.now() > t.end + 7000 : Date.now() - since > 12000) m = "等老師的畫面連線… <small>Waiting for the teacher's screen…</small>"; }
-      if(q && q.__m !== m){ q.__m = m; q.innerHTML = m; q.hidden = !m; }
+      if(q && q.__m !== m){ q.__m = m; q.innerHTML = m; q.hidden = !m; if(x.t && x.me && !x.t.res) later(); }   // 這一條會占位子，出現、消失都要重新量一次畫面
     }
     function clock(){
       var e = root.querySelector("#tg-cd"), t = x.t; net(t); if(!e || !t) return; var v = t.res ? "" : left(t, fb.now()), mine = x.my && x.me && t.w.indexOf(x.me.p) >= 0; e.textContent = v; e.style.visibility = v ? "" : "hidden"; e.classList.toggle("hot", !!v && Number(v) <= 10);
