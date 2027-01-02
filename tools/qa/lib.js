@@ -1,6 +1,6 @@
 // 桌遊測試工具共用的部分：開瀏覽器、假的資料庫、時間加速、自動亂玩。
 // 全部在自己的電腦裡跑，網址是假的（mm.test），不會連到正式的資料庫，也不會碰到學生資料。
-const fs = require('fs'), path = require('path'), R = path.resolve(process.env.REPO || path.join(__dirname, '..', '..'));
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), R = path.resolve(process.env.REPO || path.join(__dirname, '..', '..'));
 const PW = require('playwright'), E = process.env;
 const MT = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.json': 'application/json', '.mp3': 'audio/mpeg' };
 const WORDS = [['咖啡', 'kāfēi', 'coffee', '☕'], ['漢堡', 'hànbǎo', 'hamburger', '🍔'], ['圖書館', 'túshūguǎn', 'library', '📚'], ['便利商店', 'biànlì shāngdiàn', 'convenience store', '🏪'], ['雨傘', 'yǔsǎn', 'umbrella', '☂️'], ['覺得', 'juéde', 'to think; to feel', ''], ['認識', 'rènshi', 'to know (a person)', ''], ['生日', 'shēngrì', 'birthday', '🎂'], ['便宜', 'piányí', 'cheap, inexpensive', ''], ['腳踏車', 'jiǎotàchē', 'bicycle', '🚲'], ['游泳', 'yóuyǒng', 'to swim', '🏊'], ['醫院', 'yīyuàn', 'hospital', '🏥'], ['電影', 'diànyǐng', 'movie', '🎬'], ['高興', 'gāoxìng', 'happy', '😊']].map(([w, p, t, e]) => ({ w, p, tr: { en: t }, e }));
@@ -53,7 +53,7 @@ const T0 = Date.now();
 async function page(b, uid, D, o) {
   o = o || {}; const errs = [];
   const c = await b.newContext({ viewport: { width: o.w || 390, height: o.h || 740 }, deviceScaleFactor: o.dpr || 1, hasTouch: !!o.touch, isMobile: !!o.touch && (E.ENG || 'cr') === 'cr', reducedMotion: o.calm ? 'reduce' : 'no-preference', locale: o.locale || 'zh-TW' });
-  const pg = await c.newPage(); pg.__uid = uid; pg.__errs = errs;
+  const pg = await c.newPage(), net = { link: 0, seen: {}, log: [] }; pg.__uid = uid; pg.__errs = errs; pg.__net = net;
   pg.on('pageerror', e => errs.push(String(e.message) + ((e.stack || '').split('\n')[1] || '')));
   pg.on('console', m => { if (/error|warning/.test(m.type()) && /TypeError|ReferenceError|undefined|null/.test(m.text())) errs.push('[' + m.type() + '] ' + m.text().slice(0, 200)); });
   await pg.addInitScript(warp(o.warp || 1, T0));
@@ -65,7 +65,12 @@ async function page(b, uid, D, o) {
     const f = path.join(R, decodeURIComponent(u.pathname)); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
     let body = fs.readFileSync(f);
     if (/\/games\/table\.js$/.test(u.pathname)) body = String(body).replace('var x = { P: P, C: C,', 'var x = window.__x = { P: P, C: C,');   // 測試要看得到遊戲狀態
-    r.fulfill({ contentType: MT[path.extname(f)] || 'application/octet-stream', body });
+    const done = () => r.fulfill({ contentType: MT[path.extname(f)] || 'application/octet-stream', body }).catch(() => {});
+    if (!o.kbps) return done();
+    // 慢網路：o.kbps = 每秒幾 KB、o.rtt = 來回幾毫秒。同一個檔案第二次要就是瀏覽器存著的，馬上給
+    if (net.seen[u.pathname]) return net.seen[u.pathname].then(done);
+    const size = /\.(js|css|html|json|svg)$/.test(f) ? zlib.gzipSync(body).length : body.length, t = Math.max(Date.now() + (o.rtt || 100), net.link) + size / o.kbps / 1.024; net.link = t;
+    net.log.push({ f: u.pathname.replace('/games/', ''), kb: Math.round(size / 1024), at: Date.now(), ok: t }); net.seen[u.pathname] = sleep(t - Date.now()); net.seen[u.pathname].then(done);
   });
   return pg;
 }

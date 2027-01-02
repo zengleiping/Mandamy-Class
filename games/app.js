@@ -128,7 +128,7 @@
     if(id && MG.Stage){ offStage = MG.Stage.on(id); }
   }
   // 等待室（老師、學生）也用同一張桌子；root＝那個畫面最外層
-  MG.boardLobby = function(g, root){ if(!isBoard(g) || !root) return; root.classList.add("bs-lobby"); boardLook(g); MG.glue(root, ".note"); MG.brk(root, ".note"); };
+  MG.boardLobby = function(g, root, ws){ if(!isBoard(g) || !root) return; root.classList.add("bs-lobby"); boardLook(g); if(ws && MG.Stage) MG.Stage.ink(ws); MG.glue(root, ".note"); MG.brk(root, ".note"); };
   // 結果頁：留在同一張牌桌上（按下去的時候先把主題留著，再換成結果）
   function resLook(g){ MG.boardLobby(g, app.querySelector(".gm-res") || app.firstElementChild); return isBoard(g) ? 60 : 700; }
   MG.boardCover = function(g){ var i = isBoard(g) && SETUP_GAMES.filter(function(x){ return x.id === g; })[0]; return i && i.img ? '<img class="bs-lc" src="' + i.img + '" alt="">' : ""; };
@@ -136,7 +136,7 @@
   if(window.MutationObserver) new MutationObserver(function(){ if(offStage && !app.querySelector(".bs, .bs-lobby")) boardLook(null); }).observe(app, { childList: true });
   function boardSetup(c, info){
     var w = MG.$(".mg-setup"), M = MG.TG[c.game], el = function(cls, html){ var d = document.createElement("div"); d.className = cls; d.innerHTML = html || ""; return d; };
-    w.classList.add("bs"); boardLook(c.game);
+    w.classList.add("bs"); boardLook(c.game); if(!MG.noWords(c)) MG.Stage.ink(poolFor(1));
     var head = w.querySelector(".mg-head"), n = M && M.min ? (M.min === M.max ? M.min : M.min + "～" + M.max) : c.game === "sgs" ? "4～8" : c.game === "avalon" ? "5～10" : "";
     head.innerHTML = '<img class="bs-cv" src="' + (info.img || "") + '" alt=""><div class="bs-ti"><h2>' + MG.esc(info.t) + '</h2><p>' + info.d + '</p>' + (n ? '<span class="bs-n"><img src="ui/team.png" alt="">一桌 ' + n + ' 人</span>' : '') + '</div>';
     // 一排一排的選項改成一格一格的規則卡

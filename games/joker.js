@@ -169,7 +169,7 @@
 
   // ---------- 圖：老師提供的圖放在 games/joker/（小丑用代號，例如 smile.jpg；人頭牌 j.jpg、q.jpg、k.jpg），放好後把代號加進 ART；沒有圖的用表情符號 ----------
   var ART = {}; (Object.keys(JK).join(" ") + " j q k").split(" ").forEach(function(id){ ART[id] = 1; });
-  function preload(P){ ["win.jpg", "lose.jpg", "tie.jpg", "wait.jpg", "bye.jpg", "think.jpg", "table.jpg", "back.jpg", "heart1.png", "heart0.png"].forEach(function(f){ new Image().src = "joker/" + f; }); Object.keys(JK).forEach(function(id){ if(!JK[id].v || JK[id].v === P.ver) new Image().src = "joker/" + id + ".jpg"; }); if(P.ver === "poker") ["j", "q", "k"].forEach(function(id){ new Image().src = "joker/" + id + ".jpg"; }); }
+  function pics(){ return ["glass.png", "heart1.png", "heart0.png", "back.jpg"].map(function(f){ return "joker/" + f; }).concat(Object.keys(JK).concat(["j", "q", "k", "win", "lose", "tie", "wait", "bye", "think", "table", "champ"]).map(function(id){ return "joker/" + id + ".jpg"; })); }   // 等候室就先載好（stage.js 的 warm）
   function art(id){ return ART[id] ? '<img src="joker/' + id + '.jpg" alt="" draggable="false">' : ''; }
   function scene(n){ return '<img src="joker/' + n + '.jpg" alt="" draggable="false">'; }   // win lose tie wait bye champ think
   function ic(n){ return '<img class="jk-ic" src="joker/' + n + '.png" alt="" draggable="false">'; }   // heart1 heart0 chip star trophy crown cards glass
@@ -383,7 +383,6 @@
     var M = null, T = null, L = null, J = (api.init && api.init.j) || { r: 0 }, sel = [], unsub = [], subT = "", subL = "", stopped = false, tmr = null, lastKey = "", seenN = -1, lock = 0, sort = "n", hist = null, sgKey = "", dealt = null, anim = [], off = MG.Stage.on("joker");
     ["mv", "sh"].forEach(function(a){ if(J[a] && !Array.isArray(J[a])) J[a] = Object.keys(J[a]).map(function(k){ return J[a][k]; }); });
     root.innerHTML = '<div class="jk-stu"><div class="jk-in"><div class="mg-loading">準備中… Getting ready…</div></div></div>';
-    preload(P);
     var el = root.querySelector(".jk-in"), F = MG.Feel && MG.Feel.fitter ? MG.Feel.fitter(el.parentNode, { el: el, t: { nm: [] } }, "joker") : null, rz = null; window.scrollTo(0, 0);
     function put(kind, h){ el.innerHTML = '<div class="jk-p p-' + kind + '">' + h + '</div>'; MG.brk(el, ".gd-l p, .jk-j .ds"); refit(); }
     var eh = 0; function refit(){ if(stopped) return; fit(); if(F){ F.run(fit); if(F.run(fit)) fit(); } eh = el.offsetHeight; }   // 先照原本大小排，放不下再整個縮小一點
@@ -618,5 +617,5 @@
     return '<img class="jk-end" src="joker/' + (all ? "champ" : a[0] * 2 >= a[1] ? "win" : "bye") + '.jpg" alt=""><h2>' + MG.bi(all ? "全部過關！ You cleared every round!" : "過了 " + a[0] + " 關！ You cleared " + a[0] + (a[0] === 1 ? " round!" : " rounds!")) + '</h2><div class="note">總分 Total score</div><div class="big">' + r.s + '</div><p>過關 Rounds cleared <b>' + a[0] + ' / ' + a[1] + '</b></p>';
   }
 
-  MG.Joker = { memFb: memFb, create: create, resultHtml: resultHtml, ic: ic, host: host, student: student, summary: summary, conf: conf, JK: JK, TYPES: TYPES, evalHand: evalHand, replay: replay, done: done, goalOf: goalOf, GOAL: GOAL, shop: shop, shopApply: shopApply, prep: prep, offer: offer, deckOf: deckOf, scoreHand: scoreHand, begin: begin, apply: apply };
+  MG.Joker = { pics: pics, memFb: memFb, create: create, resultHtml: resultHtml, ic: ic, host: host, student: student, summary: summary, conf: conf, JK: JK, TYPES: TYPES, evalHand: evalHand, replay: replay, done: done, goalOf: goalOf, GOAL: GOAL, shop: shop, shopApply: shopApply, prep: prep, offer: offer, deckOf: deckOf, scoreHand: scoreHand, begin: begin, apply: apply };
 })();
