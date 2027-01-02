@@ -145,3 +145,8 @@ html.gm-avalon body::before{ background-image:linear-gradient(rgba(8,8,24,.66), 
   .bs .mg-start #go-solo{ -webkit-flex-basis:100%; flex-basis:100%; }
   .bs .mg-start .bs-tut, .bs .mg-start #go-link, .bs .mg-start #go-results, .bs .mg-start #go-groups{ -webkit-flex:1 1 40%; flex:1 1 40%; margin:3px; } .bs .mg-start .bs-tut .mg-btn{ width:100%; margin:0; } .bs .mg-start #go-results, .bs .mg-start #go-groups{ font-size:15px; min-height:40px; }
 }
+
+/* 桌遊等待室的「分組比賽」：學生名牌跟名單一樣的米色牌子、深色字；選到的比較亮；「平均／總分」跟設定頁一樣的按鈕 */
+.gm .bs-lobby .gp-chip{ background:#F3E2BC; color:#33241A; border-color:#8C6A38; } .gm .bs-lobby .gp-chip.sel{ background:#FFD35E; border-color:#FFF3D6; box-shadow:0 0 0 2px #FFD35E; } .gm .bs-lobby .gp-chip.lock{ border-color:#3E8A5E; box-shadow:0 0 0 1.5px #3E8A5E; } .gm .bs-lobby .gp-chip .lk{ color:#22623F; } .gm .bs-lobby .gp-chip .x{ color:#7A3A20; }
+.gm .bs-lobby .gp-box.target{ background:rgba(255,211,94,.16); border-color:#FFD35E; }
+.gm .bs-lobby .mg-seg button{ min-height:36px; padding:5px 13px; margin:1px; color:#4A3420; background:#E9D5A8; background-image:linear-gradient(#F6E8C6,#DCC28C); border:1.5px solid #8C6A38; border-radius:8px; } .gm .bs-lobby .mg-seg button.on{ color:#FFF6DF; background:#8E2A1C; background-image:linear-gradient(#B8402B,#7C2015); border-color:#FFD35E; } .gm .bs-lobby .mg-seg{ background:none; border:0; box-shadow:none; padding:0; }

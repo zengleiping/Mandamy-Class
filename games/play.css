@@ -290,6 +290,20 @@ html.gm-love .sf{ -webkit-flex-wrap:nowrap; flex-wrap:nowrap; } html.gm-love .sf
 /* 等待室在比較矮的電腦螢幕：封面和 QR code 小一點，說明才不會被切掉 */
 @media (min-width:760px) and (max-height:759px), (min-width:1500px){ .bs-lobby .lv-lobby .bs-lc{ width:88px; height:88px; margin:0 auto 9px; } .bs-lobby .lv-code .qr svg{ width:180px; height:180px; } .bs-lobby .lv-code .code{ font-size:48px; } .bs-lobby .lv-code p.note{ margin:8px 0 0; } }
 
+/* 等待室投影出來：QR code 和代碼放大（坐後面也掃得到），右邊放「怎麼玩」讓學生先看，「開始遊戲」放大放中間 */
+.lv-how{ display:none; } .lv-go{ -webkit-justify-content:flex-end; justify-content:flex-end; }
+@media (min-width:900px) and (min-height:620px){ .mg-wrap .lv-lobby{ grid-template-columns:392px minmax(0,1fr); gap:16px; } }
+@media (min-width:900px) and (min-height:620px), (min-width:600px) and (min-height:900px){
+  .mg-wrap .lv-lobby .lv-code{ padding:14px 16px; } .mg-wrap .lv-lobby .lv-code .bs-lc{ display:none; } .mg-wrap .lv-lobby .lv-code .qr svg{ width:262px; height:262px; } .mg-wrap .lv-lobby .lv-code .code{ font-size:60px; line-height:1.05; } .mg-wrap .lv-lobby .lv-code p.note{ margin:8px 0 0; }
+  html .mg-wrap.lvlb{ max-width:1230px; }
+  .lvlb.t1 .lv-pl span, .lvlb.t2 .lv-pl span, .lvlb.t3 .lv-pl span{ font-size:15.5px; padding:3px 11px; } .lvlb.t1 .lv-rt .lv-pl, .lvlb.t2 .lv-rt .lv-pl, .lvlb.t3 .lv-rt .lv-pl{ gap:5px 6px; margin-top:4px; } .lvlb.t2 .lv-how .gd-l p{ font-size:17px; } .lvlb.t2 .lv-how .gd-l p .en{ font-size:13.5px; } .lvlb.t1 .lv-how:not(.off), .lvlb.t2 .lv-how:not(.off){ padding:10px 16px; } .lvlb.t2 .lv-go #lv-start{ padding-top:8px; padding-bottom:8px; } .mg-wrap.t2 .lv-lobby .lv-how .bs-lc{ width:120px; height:120px; } .lvlb.t3 .lv-how:not(.off){ display:none; } }
+@media (min-width:600px) and (min-height:900px) and (max-aspect-ratio:1/1){ .mg-wrap.t2 .lv-lobby .lv-code .qr svg, .mg-wrap.t3 .lv-lobby .lv-code .qr svg{ width:206px; height:206px; } }
+@media (min-width:900px) and (min-height:620px), (min-width:600px) and (min-height:900px){
+  .lv-rt{ display:-webkit-flex; display:flex; -webkit-flex-direction:column; flex-direction:column; } .lv-rt > *{ -webkit-flex:none; flex:none; } .lv-rt .lv-pl{ gap:8px; margin-top:8px; } .lv-rt .lv-pl span{ font-size:18px; padding:5px 14px; }
+  .lv-how:not(.off){ display:-webkit-flex; display:flex; -webkit-align-items:center; align-items:center; margin-top:0; padding:16px 20px; } .mg-wrap .lv-lobby .lv-how .bs-lc{ -webkit-flex:none; flex:none; width:168px; height:168px; margin:4px 26px 4px 6px; } .lv-how > div{ -webkit-flex:1; flex:1; min-width:0; } .lv-how .gd-l p{ font-size:20px; line-height:1.5; } .lv-how .gd-l p .en{ font-size:15px; } .lv-how .gd-k{ width:84px; font-size:15.5px; margin-right:14px; }
+  .lv-go{ -webkit-justify-content:center; justify-content:center; -webkit-flex-direction:column; flex-direction:column; margin-top:6px; } .lv-go #lv-start{ min-width:260px; font-size:25px; padding-top:14px; padding-bottom:14px; }
+}
+
 /* 老師用手機開房間：QR code 在左、代碼在右，名單和「開始遊戲」不用捲就看得到 */
 @media (max-width:559px){ .bs-lobby .lv-lobby .lv-code{ display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:1fr auto auto auto 1fr; grid-column-gap:12px; column-gap:12px; padding:10px 12px; } .bs-lobby .lv-lobby .bs-lc{ display:none; } .bs-lobby .lv-code .qr{ grid-column:1; grid-row:1 / 6; margin:0; padding:7px; -webkit-align-self:center; align-self:center; } .bs-lobby .lv-code .qr svg{ width:148px; height:148px; } .bs-lobby .lv-code > .note, .bs-lobby .lv-code > .code, .bs-lobby .lv-code > .url, .bs-lobby .lv-code > .mg-row{ grid-column:2; } .bs-lobby .lv-code > div.note{ grid-row:2; } .bs-lobby .lv-code > .code{ grid-row:3; font-size:36px; letter-spacing:.06em; } .bs-lobby .lv-code > .url{ display:none; } .bs-lobby .lv-code > .mg-row{ grid-row:4; } .bs-lobby .lv-code > p.note{ grid-column:1 / 3; grid-row:6; margin:8px 0 0; } .bs-lobby .mg-head{ gap:6px 8px; margin-bottom:8px; } .bs-lobby .mg-head > .note{ -webkit-flex-basis:100%; flex-basis:100%; } }
 
