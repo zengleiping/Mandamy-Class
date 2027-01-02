@@ -1,5 +1,5 @@
 // 一個人從頭玩到結束（自動亂玩＋時間加速），看有沒有錯誤、卡住、畫面超出去。
-// WARP=12 SEC=45 W=390 H=740 ENG=cr SHOT=1 node solo.js 遊戲[:設定=值,…] 遊戲…
+// WARP=12 SEC=45 W=390 H=740 ENG=cr SHOT=1（每個階段拍一張）AT=5（玩到第 5 秒拍一張）node solo.js 遊戲[:設定=值,…] 遊戲…
 const L = require('./lib.js'), E = L.E;
 (async () => {
   const b = await L.launch();
@@ -15,6 +15,7 @@ const L = require('./lib.js'), E = L.E;
         (await pg.evaluate(L.words, false).catch(() => [])).forEach(v => odd.add(v));
         if (s.ox > 1) { over = Math.max(over, s.ox); if (!why) why = await pg.evaluate(() => [...document.body.querySelectorAll('*')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 1; }).slice(0, 4).map(e => e.tagName + '.' + String(e.className.baseVal ?? e.className).slice(0, 40) + '@' + Math.round(e.getBoundingClientRect().right)).join(' ')).catch(() => ''); }
         if (E.SHOT && s.ph && !seen[s.ph]) { seen[s.ph] = 1; await pg.screenshot({ path: L.out('so-' + game + '-' + s.ph + '.png') }); }
+        if (E.AT && !seen.at && Date.now() - t0 > E.AT * 1000) { seen.at = 1; await pg.screenshot({ path: L.out('so-' + a.replace(/[:=,]/g, '_') + '-at' + (E.W || 390) + '.png') }); }
         if (r === 'end') { end = 1; break; }
         await L.sleep(+(E.GAP || 45));
       }

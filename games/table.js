@@ -248,7 +248,7 @@
     m[k] = HF; return HF.h;
   }
   // 畫面有多大：h 是看得到的高，hs 是縮小以後還可以排多高，land 是手機橫拿，tall 是平板直拿
-  function view(x){ var p = x.el.parentNode, s = p.__s || 1, h = x.tut ? p.parentNode.clientHeight - 14 : window.innerHeight; return { w: window.innerWidth, h: h, s: s, hs: h / s, land: window.innerHeight <= 480 && window.innerWidth >= 560, tall: window.innerWidth >= 760 && window.innerHeight > window.innerWidth }; }
+  function view(x){ var p = x.el.parentNode, s = p.__s || 1, h = x.tut ? p.parentNode.clientHeight - 14 : window.innerHeight; return { w: window.innerWidth, h: s > 1 ? h / s : h, s: s, hs: h / s, land: window.innerHeight <= 480 && window.innerWidth >= 560, tall: window.innerWidth >= 760 && window.innerHeight > window.innerWidth }; }
 
   MG.Table = { hostFit: hostFit, hostOld: hostOld, hostMap: hostMap, hostWide: hostWide, askResume: askResume, view: view, pan: pan, paceRow: paceRow, rank: rank, optRows: optRows, enough: enough, plan: plan, host: host, student: student, create: create, resultHtml: resultHtml };
   // 即時多人用的裁判／學生畫面

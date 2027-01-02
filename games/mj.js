@@ -121,7 +121,7 @@
     var sel = [], pick = false, wrong = 0, D, wk = "", wt = [], rz = 0, rn = 0;
     // 牌的大小：牌架看手牌最多幾張，一整局都一樣大；牌河放不下就小一點，這一盤裡不再變回來
     function size(){
-      var w = x.el.querySelector(".mj"), t = x.t, h = x.el.querySelector(".mj-h"), v = x.el.querySelector(".mj-rv"), rt, s = x.el.parentNode.__s || 1, V = !!t.V, ho = window.innerHeight <= 480 && window.innerWidth >= 560, big = !ho && window.innerWidth >= 760, N = t.hd + 1, W, m = 0, k, per, lo = V ? ho ? 42 : 50 : 33, hi = big ? V ? 88 : 60 : ho ? V ? 60 : 50 : V ? 66 : 50;
+      var w = x.el.querySelector(".mj"), t = x.t, h = x.el.querySelector(".mj-h"), v = x.el.querySelector(".mj-rv"), rt, s = Math.min(1, x.el.parentNode.__s || 1), V = !!t.V, ho = window.innerHeight <= 480 && window.innerWidth >= 560, big = !ho && window.innerWidth >= 760, N = t.hd + 1, W, m = 0, k, per, lo = V ? ho ? 42 : 50 : 33, hi = big ? V ? 88 : 60 : ho ? V ? 60 : 50 : V ? 66 : 50;
       if(h){ W = (h.clientWidth + 36) * s - 37; if(W > 100){ for(k = 1; k <= 4; k++){ per = Math.ceil(N / k); m = Math.floor((W - (k === 1 ? 12 : 0)) / per - 3.1); if(m >= (k === 1 && !ho ? Math.max(lo, 42) : lo)) break; } w.style.setProperty("--m", Math.max(24, Math.min(hi, m)) + "px"); } }
       if(!v) return; if(t.no !== rn){ rn = t.no; rz = 0; } rt = v.querySelector(".mj-rt"); var st = big ? V ? [70, 64, 58, 52, 46, 42] : [42, 38, 34, 31, 28, 25] : V ? [56, 52, 48, 44, 40, 37] : [36, 33, 30, 27, 25, 23]; rt.classList.remove("ov");
       for(;; rz++){ w.style.setProperty("--r", st[Math.min(rz, 5)] + "px"); if(rz >= 5 || rt.scrollHeight <= rt.clientHeight + 1) break; } if(rt.scrollHeight > rt.clientHeight + 1){ rt.classList.add("ov"); rt.scrollTop = rt.scrollHeight; }
