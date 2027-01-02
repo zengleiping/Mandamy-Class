@@ -156,7 +156,7 @@
   }
   function help(x){ var m = MD[x.t.m]; MG.dialog('<h3>' + m[0] + ' ' + m[1] + '</h3><ul class="rm-hp"><li>任兩張牌一定有一個、也只有一個一樣的' + (x.t.vo ? '詞（字、讀音、翻譯、圖片都算同一個詞）' : '圖案，大小和方向可能不同') + '。<br><small>Any two cards share exactly one ' + (x.t.vo ? 'word. The word, its sound, meaning and picture all count as the same.' : 'picture. Size and direction may differ.') + '</small></li><li>' + m[2] + '<br><small>' + m[3] + '</small></li><li>大家同時玩，不用等。點錯要停 2 秒。<br><small>Everyone plays at the same time. A wrong tap stops you for 2 seconds.</small></li></ul><div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>'); }
 
-  MG.TG.dobble = {
+  MG.TG.dobble = { pics: function(){ return SY.map(function(x){ return x.img; }); },
     id: "dobble", title: "嗒寶 Dobble", need: 6, std: "pic", race: true, info: { e: "", img: "dobble/menu.jpg", t: "嗒寶", d: "兩張牌找一樣的圖案，最快的人贏；有原版和生詞版" }, defaults: { ver: "pic", mode: "tower", len: "full", min: 10, bots: 3, lv: "mid", tables: 0, music: "happy" }, words: function(c){ return conf(c).ver === "vocab"; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>版本</label><div>' + seg("dobble.ver", c.ver, [["pic", "原版（圖案）"], ["vocab", "生詞版"]]) + '<div class="note" style="margin-top:4px;">' + (c.ver === "pic" ? '55 張牌，一張 8 個圖案，任兩張剛好有一個一樣。' : '圖案換成生詞：一張寫「蘋果」、另一張是讀音、翻譯或圖片，也算一樣。16 個詞以上一張牌 6 個，比較少就一張 4 個。') + '</div></div>' +

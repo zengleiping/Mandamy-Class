@@ -69,7 +69,7 @@
   }
 
   MG.TG.fuji = {
-    id: "fuji", title: "富士流 Fuji Flush", need: 0, info: { e: "", img: "joker/cards.png", t: "富士流", d: "出大牌沖掉別人的小牌，一樣的數字可以合作；最先出完牌的人贏" }, defaults: { sec: 30, min: 20, bots: 3, lv: "mid", tables: 0, music: "ocean" }, words: function(){ return false; },
+    id: "fuji", title: "富士流 Fuji Flush", need: 0, info: { e: "", img: "fuji/menu.jpg", t: "富士流", d: "出大牌沖掉別人的小牌，一樣的數字可以合作；最先出完牌的人贏" }, defaults: { sec: 30, min: 20, bots: 3, lv: "mid", tables: 0, music: "ocean" }, words: function(){ return false; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt">' + MG.Table.optRows("fuji", c, seg, { sec: [15, 30, 45, 60, 0], min: [10, 20, 30, 0], bots: [2, 3, 4, 5, 6, 7] }) +
         '<div class="note" style="margin-top:6px;">一桌 3～8 人，人多會自動分桌；不到 4 人時用電腦補。規則照桌遊原版，90 張數字牌，不用生詞，可以練數字和「我們加起來是十四」。最先出完牌的人 100 分，其他人看剩幾張：70、50、40、30…。時間到就比誰剩最少。老師的畫面看不到手牌，要一直開著。</div></div>';

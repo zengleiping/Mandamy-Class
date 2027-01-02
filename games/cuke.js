@@ -87,7 +87,7 @@
   }
 
   MG.TG.cuke = {
-    id: "cuke", title: "黃瓜五兄弟 Five Cucumbers", need: 0, info: { e: "", img: "joker/cards.png", t: "黃瓜五兄弟", d: "前面六輪都沒關係，最後一輪不要贏；黃瓜超過五根就出局" }, defaults: { sec: 30, min: 20, bots: 3, lv: "mid", tables: 0, music: "happy" }, words: function(){ return false; },
+    id: "cuke", title: "黃瓜五兄弟 Five Cucumbers", need: 0, info: { e: "", img: "cuke/menu.jpg", t: "黃瓜五兄弟", d: "前面六輪都沒關係，最後一輪不要贏；黃瓜超過五根就出局" }, defaults: { sec: 30, min: 20, bots: 3, lv: "mid", tables: 0, music: "happy" }, words: function(){ return false; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt">' + MG.Table.optRows("cuke", c, seg, { sec: [15, 30, 45, 60, 0], min: [10, 20, 30, 0], bots: [1, 2, 3, 4, 5] }) +
         '<div class="note" style="margin-top:6px;">一桌 2～6 人，人多會自動分桌；不到 3 人時用電腦補。規則照桌遊原版，不用生詞，可以練數字、「比較大」和「最小」。留到最後的人 100 分，其他人看誰撐得久：70、50、40、30…。時間到就比誰的黃瓜最少。老師的畫面看不到手牌，要一直開著。</div></div>';

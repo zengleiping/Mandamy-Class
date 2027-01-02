@@ -139,7 +139,7 @@
   }
 
   MG.TG.gem = {
-    id: "gem", title: "璀璨寶石 Splendor", need: 0, info: { e: "", img: "../icons/e/sparkle.png", t: "璀璨寶石", d: "拿寶石買卡片，卡片越多買東西越便宜；先到 15 分的人贏" }, defaults: { sec: 60, min: 30, bots: 2, lv: "mid", tables: 0, music: "relax" }, words: function(){ return false; },
+    id: "gem", title: "璀璨寶石 Splendor", need: 0, info: { e: "", img: "gem/menu.jpg", t: "璀璨寶石", d: "拿寶石買卡片，卡片越多買東西越便宜；先到 15 分的人贏" }, defaults: { sec: 60, min: 30, bots: 2, lv: "mid", tables: 0, music: "relax" }, words: function(){ return false; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt">' + MG.Table.optRows("gem", c, seg, { sec: [30, 45, 60, 90, 0], min: [15, 20, 30, 45, 0], bots: [1, 2, 3] }) +
         '<div class="note" style="margin-top:6px;">一桌 2～4 人，人多會自動分桌；不到 3 人時用電腦補。規則照桌遊原版：90 張卡、10 位貴族，不用生詞，可以練顏色、數量和「還差兩個」。一局大約 25 輪，時間到就比分數。名次分數：100、70、50、40。老師的畫面要一直開著。</div></div>';

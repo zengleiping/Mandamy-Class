@@ -163,7 +163,7 @@
   function seen(e, i){ if(!e.s) return e; if((e.k === "draw" && e.a === i) || (e.k === "got" && (e.a === i || e.t === i))) return e; var o = Object.assign({}, e); if(e.k === "got" && e.m === 3) o.c = e.s; delete o.s; return o; }   // 抽到什麼、拿到什麼，只有當事人看得到
 
   MG.TG.boom = {
-    id: "boom", title: "爆炸貓 Exploding Kittens", need: 0, info: { e: "", img: "../icons/e/fire.png", t: "爆炸貓", d: "輪流抽牌，抽到爆炸貓就出局；用攻擊、跳過、「不行」保護自己" }, defaults: { nope: 5, sec: 45, min: 20, bots: 3, lv: "mid", tables: 0, music: "adventure" }, words: function(){ return false; },
+    id: "boom", title: "爆炸貓 Exploding Kittens", need: 0, info: { e: "", img: "boom/menu.jpg", t: "爆炸貓", d: "輪流抽牌，抽到爆炸貓就出局；用攻擊、跳過、「不行」保護自己" }, defaults: { nope: 5, sec: 45, min: 20, bots: 3, lv: "mid", tables: 0, music: "adventure" }, words: function(){ return false; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>「不行」等幾秒</label><div>' + seg("boom.nope", c.nope, [[3, "3 秒"], [5, "5 秒"], [8, "8 秒"]]) + '<div class="note" style="margin-top:4px;">每次有人出牌，大家有幾秒可以說「不行」；都按「好」就馬上繼續。</div></div>' + MG.Table.optRows("boom", c, seg, { sec: [30, 45, 60, 90, 0], min: [10, 20, 30, 0], bots: [1, 2, 3, 4] }) +
         '<div class="note" style="margin-top:6px;">一桌 2～5 人，人多會自動分桌；不到 3 人時用電腦補。規則照桌遊原版 56 張牌，不用生詞，可以練「不行！」「請你幫忙」「你有沒有…？」。留到最後的人 100 分，其他人看誰撐得久：70、50、40、30。老師的畫面看不到手牌，要一直開著。</div></div>';

@@ -141,7 +141,7 @@
   }
 
   MG.TG.zam = {
-    id: "zam", title: "召喚黑貓 Zing-a-Zam", need: 0, info: { e: "", img: "../icons/e/cat.png", t: "召喚黑貓", d: "看不到自己的牌，別人看得到；出牌比大小、放咒語，收最多牌的人贏" }, defaults: { gms: 1, sec: 45, min: 20, bots: 3, lv: "mid", tables: 0, music: "adventure" }, words: function(){ return false; },
+    id: "zam", title: "召喚黑貓 Zing-a-Zam", need: 0, info: { e: "", img: "zam/menu.jpg", t: "召喚黑貓", d: "看不到自己的牌，別人看得到；出牌比大小、放咒語，收最多牌的人贏" }, defaults: { gms: 1, sec: 45, min: 20, bots: 3, lv: "mid", tables: 0, music: "adventure" }, words: function(){ return false; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>玩幾局</label><div>' + seg("zam.gms", c.gms, [[1, "一局"], [3, "三局，分數加起來"]]) + '<div class="note" style="margin-top:4px;">' + (c.gms === 1 ? '有人手牌出完就結束，大約 8 輪。' : '總分最少的人，下一局可以多看一張自己的牌。') + '</div></div>' + MG.Table.optRows("zam", c, seg, { sec: [30, 45, 60, 90, 0], min: [10, 20, 30, 0], bots: [1, 2, 3, 4] }) +
         '<div class="note" style="margin-top:6px;">一桌 2～5 人，人多會自動分桌；不到 3 人時用電腦補。規則照桌遊原版，不用生詞，可以練「你要出幾號？」「我要偷你的牌」。名次分數：100、70、50、40、30。老師的畫面看不到手牌，要一直開著。</div></div>';
