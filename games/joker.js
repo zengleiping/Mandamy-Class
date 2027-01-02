@@ -308,7 +308,7 @@
     // ---------- 投影畫面 ----------
     function side(s, op){
       var x = M.st[s], r = M.ph === "res" && M.res[s], S = M.ph === "play" ? state(s) : null, Q = M.ph === "pick" ? shopS(s) : null, n = Q ? Q.own : (M.jk[s] || "").split(",").filter(Boolean), v = r ? r.s : S ? S.tot : 0, ok = v >= M.tg;
-      return '<div class="sd' + (Q ? "" : ok ? " win" : r ? " lose" : "") + '"><span class="nm">' + (r && r.w > 0 ? ic("trophy") : "") + esc(M.nm[s]) + (out(s) ? ' <em>練習 Practice</em>' : '') + '</span>' + hearts(x[0], C.lives) + ' ' + coin(Q ? Q.co : M.co[s] || 0) +
+      return '<div class="sd' + (Q ? "" : ok ? " win" : r ? " lose" : "") + '"><span class="nm' + (String(M.nm[s]).replace(/[\u2e80-\uffef]/g, "xx").length > 10 ? " ln" : "") + '">' + (r && r.w > 0 ? ic("trophy") : "") + esc(M.nm[s]) + (out(s) ? ' <em>練習 Practice</em>' : '') + '</span>' + hearts(x[0], C.lives) + ' ' + coin(Q ? Q.co : M.co[s] || 0) +
         '<span class="sr">' + (Q ? (Q.done ? "✓" : "…") : v) + '</span>' + (Q ? '' : '<span class="jk-bar"><i style="width:' + Math.min(100, v / M.tg * 100) + '%"></i></span>') + '<span class="jk-ms">' + n.map(function(id){ return '<i title="' + JK[id].n + "：" + JK[id].d + '" style="--c:' + JK[id].c + '">' + (art(id) || JK[id].p) + '</i>'; }).join("") + '</span>' + (S ? '<small>' + (ok ? '過關！ Goal reached!' : ic("cards") + '剩 ' + S.h + ' 次出牌') + '</small>' : r ? '<small>' + (r.ok ? "過關" : "沒過關") + '　金幣 +' + (r.c[0] + r.c[1] + r.c[2]) + '</small>' : '') + '</div>';
     }
     function draw1(){
@@ -318,7 +318,22 @@
       var rows = Object.keys(M.pr).filter(function(s){ return M.st[s] && M.nm[s]; }).map(function(s){ if(done[s]) return ""; var op = M.pr[s][0]; done[s] = 1; if(op !== "none") done[op] = 1; return '<div class="jk-m">' + side(s, op) + (op !== "none" && M.st[op] ? '<b class="vs">VS</b>' + side(op, s) : '') + '</div>'; }).join("");
       var html = '<div class="jk-hh"><b>第 ' + M.r + ' / ' + C.rounds + ' 關</b><span class="tgt">目標 Goal <b>' + M.tg + '</b></span><span class="ph">' + ph[0] + ' <small>' + ph[1] + '</small></span>' + ic("glass") + '<span class="cd' + (cdE <= 10 && M.ph === "play" ? " hot" : "") + '">' + cdE + '</span><button type="button" class="mg-btn sm" data-h="more">＋15 秒</button><button type="button" class="mg-btn sm" data-h="skip">' + (M.ph === "pick" ? "直接開始出牌" : M.ph === "play" ? "結束這一關" : "下一關") + '</button></div>' +
         (rows ? '<div class="jk-mg">' + rows + '</div>' : '<div class="jk-vsimg"><img src="joker/vs.jpg" alt=""></div><p class="note" style="text-align:center;">等學生加入…</p>') + '<details class="jk-dt"' + (box.querySelector(".jk-dt[open]") ? " open" : "") + '><summary>牌型和分數 Hands</summary>' + typesHtml(P.ver) + '</details>';
-      if(html !== lastHtml){ lastHtml = html; box.innerHTML = '<div class="jk-host">' + html + '</div>'; }
+      if(html !== lastHtml || fitK !== fitSize()){ lastHtml = html; box.innerHTML = '<div class="jk-host">' + html + '</div>'; fit(); }
+    }
+    // 對戰自動分欄、放大縮小，剛好放進一個畫面（排行在下面）；手機和很小的視窗照原本的排法
+    var fitK = "", fitV = {};
+    function fitSize(){ return (document.documentElement.clientWidth || window.innerWidth) + "x" + window.innerHeight; }
+    function fit(){
+      var w = box.closest(".mg-wrap"), g = box.querySelector(".jk-mg"), s, n, k, c, best, h, z; fitK = fitSize(); if(!w) return;
+      s = fitK.split("x").map(Number); n = g ? g.children.length : 0;
+      if(!n || s[0] < 760 || s[1] < 480){ w.style.cssText = ""; return; }
+      function put(c, z){ var wd = Math.max(1060, c * 344 + 24); w.style.maxWidth = "none"; w.style.width = wd + "px"; w.style.zoom = z; g.style.gridTemplateColumns = "repeat(" + c + ",minmax(0,1fr))"; return wd; }
+      k = fitK + "|" + n;
+      if(!fitV[k]){
+        for(c = 1; c <= Math.min(n, 6); c++){ z = s[0] / (put(c, 1) + 4); h = g.getBoundingClientRect().bottom - w.getBoundingClientRect().top + 66; z = Math.min(1.9, z, s[1] / h); if(!best || z > best.z + .02) best = { c: c, z: z }; }
+        fitV[k] = { c: best.c, z: Math.max(.6, Math.floor(best.z * 1000) / 1000) };
+      }
+      put(fitV[k].c, fitV[k].z);
     }
     box.onclick = function(e){
       var b = e.target.closest("[data-h]"); if(!b || !M) return;

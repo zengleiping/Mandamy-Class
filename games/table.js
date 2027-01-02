@@ -218,7 +218,7 @@
 
   // ---------- 老師的大螢幕：自動放大、縮小、分欄，讓全部的桌子剛好放進一個畫面 ----------
   // 放得下就放大（後排才看得到），放不下就縮小；同一局裡只會愈來愈小，不會忽大忽小。手機和很小的視窗照原本的排法，可以捲。
-  var HF = { c: 0 }, HW = [0, 1080, 1080, 1600, 2120];
+  var HF = { c: 0 }, HW = [0, 1080, 1080, 1600, 2120], BRK = ".lgs > div, .gt-tip, .pt-t h3, .pt-t p, .lv-ev .tx, .av-msg h2, .av-msg p";
   function hostSize(){ return [document.documentElement.clientWidth || window.innerWidth || 0, window.innerHeight || 800]; }
   function hostOld(){ return !!HF.c && hostSize().join() !== HF.s; }   // 視窗大小變了（例如按了全螢幕）
   // 地圖類的遊戲：min 是一桌的時候最少要多高，many 是好幾桌的時候；多出來的空間都給地圖。off＝小視窗時，地圖以外的東西佔多高
@@ -227,13 +227,13 @@
   function hostFit(box, n, key, build, done){
     var s = hostSize(), W = s[0], H = s[1], w = box.closest ? box.closest(".mg-wrap") : null, k = s.join() + "|" + n + "|" + key, lo = n > 1 ? .66 : .72, best = null, m, h, z, i, over;
     function put(c, z, x, min){
-      var wd = c > 1 ? HW[c] : Math.min(HW[1], Math.floor(W / Math.min(1, z))), g; HF = { c: c, z: z, x: x, min: min, n: n, r: Math.ceil(n / c), s: s.join(), w: Math.floor((wd - 32 - (c - 1) * 14) / c) - 36 };
-      w.style.maxWidth = "none"; w.style.width = wd + "px"; w.style.paddingBottom = "16px"; w.style.zoom = min ? 1 : z; box.innerHTML = HF.h = build(); g = box.querySelector(".av-tbs"); if(g) g.style.gridTemplateColumns = "repeat(" + c + ",minmax(0,1fr))"; MG.brk(box, ".lgs > div, .gt-tip, .pt-t h3, .pt-t p, .lv-ev .tx, .av-msg h2, .av-msg p"); g = done && n === 1 && min && box.querySelector(".tg-res"); return g ? Math.ceil(g.getBoundingClientRect().bottom - w.getBoundingClientRect().top) + 22 : w.offsetHeight;
+      var wd = c > 1 ? HW[c] : Math.max(1000, Math.min(HW[1], Math.floor(W / Math.min(1, z)))), g; HF = { c: c, z: z, x: x, min: min, n: n, r: Math.ceil(n / c), s: s.join(), w: Math.floor((wd - 32 - (c - 1) * 14) / c) - 36 };
+      w.style.maxWidth = "none"; w.style.width = wd + "px"; w.style.paddingBottom = "16px"; w.style.zoom = min ? 1 : z; box.innerHTML = HF.h = build(); g = box.querySelector(".av-tbs"); if(g) g.style.gridTemplateColumns = "repeat(" + c + ",minmax(0,1fr))"; MG.brk(box, BRK); g = done && n === 1 && min && box.querySelector(".tg-res"); return g ? Math.ceil(g.getBoundingClientRect().bottom - w.getBoundingClientRect().top) + 22 : w.offsetHeight;
     }
-    if(!w || !n || W < 760 || H < 480){ if(HF.c && w) w.style.cssText = ""; HF = { c: 0 }; box.innerHTML = h = build(); return h; }
+    if(!w || !n || W < 760 || H < 480){ if(HF.c && w) w.style.cssText = ""; HF = { c: 0 }; box.innerHTML = h = build(); MG.brk(box, BRK); return h; }
     m = w.__hf || (w.__hf = {});   // 每一種畫面（遊戲中、一輪結束）記住自己的大小
     if(!m[k]){
-      (n === 1 ? [1] : n === 2 ? [2, 1] : n < 7 ? [2, 3, 1] : [2, 3, 4]).forEach(function(c){ h = put(c, 1, 0, true); z = Math.min(2.2, W / (c > 1 ? HW[c] + 4 : Math.min(HW[1] + 4, W)), H / h); if(!best || z > best.z + .02) best = { c: c, z: z, h: h }; });
+      (n === 1 ? [1] : n === 2 ? [2, 1] : n < 7 ? [2, 3, 1] : [2, 3, 4]).forEach(function(c){ h = put(c, 1, 0, true); z = Math.min(2.2, W / (c > 1 ? HW[c] + 4 : Math.max(1004, Math.min(HW[1] + 4, W))), H / h); if(!best || z > best.z + .02) best = { c: c, z: z, h: h }; });
       z = Math.max(lo, Math.floor(best.z * 1000) / 1000); put(best.c, z, Math.max(0, Math.floor((H / z - best.h) / Math.ceil(n / best.c)) - 3), false);
     }else put(m[k].c, m[k].z, m[k].x, false);
     // 牌愈出愈多：先把地圖縮小一點，還是放不下才把整頁縮小

@@ -118,10 +118,11 @@
     preview: function(track){ MG.music.play(track); clearTimeout(st.pv); st.pv = setTimeout(function(){ if(st.track === track) MG.music.stop(); }, 6000); }
   };
   // 遊戲畫面上的「音樂 開／關」
-  MG.musicBtn = function(track){ return track ? '<button class="mg-btn sm ghost gm-mus">' + (MG.music.on ? "音樂 開 Music on" : "音樂 關 Music off") + '</button>' : ''; };
+  function label(){ return MG.music.on ? '音樂 開<span class="en"> Music on</span>' : '音樂 關<span class="en"> Music off</span>'; }
+  MG.musicBtn = function(track){ return track ? '<button class="mg-btn sm ghost gm-mus">' + label() + '</button>' : ''; };
   MG.bindMusicBtn = function(root, track){
     var b = MG.$(".gm-mus", root); if(!b) return;
-    b.onclick = function(){ MG.music.on = !MG.music.on; b.textContent = MG.music.on ? "音樂 開 Music on" : "音樂 關 Music off"; if(MG.music.on) MG.music.play(track); else MG.music.stop(); };
+    b.onclick = function(){ MG.music.on = !MG.music.on; b.innerHTML = label(); if(MG.music.on) MG.music.play(track); else MG.music.stop(); };
   };
   // 每次打開遊戲，音樂和音效都是開的；玩家關掉只在這次有效（不記住，下次打開又是開的）
   try{ localStorage.removeItem("mm_game_music"); }catch(e){}
