@@ -242,7 +242,7 @@
     if(t.ph === "vote") return '<h2>同意這一隊嗎？<span class="en">Do you agree with this team?</span></h2>';
     if(t.ph === "vres") return '<h2 class="' + (t.ok ? "ok" : "no") + '">' + (t.ok ? "通過了！出發！<span class=\"en\">Approved! Off they go!</span>" : "沒通過，換下一位隊長<span class=\"en\">Rejected. Next leader!</span>") + '</h2>';
     if(t.ph === "quest") return '<h2>出任務中…<span class="en">The team is on the quest…</span></h2>';
-    if(t.ph === "qres"){ var r = t.qr[t.qr.length - 1] || {}; return '<h2 class="' + (r.w ? "ok" : "no") + '">' + (r.w ? "任務成功！" : "任務失敗！") + '<span class="en">' + (r.w ? "Quest succeeded!" : "Quest failed!") + '　' + (r.f || 0) + ' 張失敗 fail</span></h2>'; }
+    if(t.ph === "qres"){ var r = t.qr[t.qr.length - 1] || {}, f = r.f || 0; return '<h2 class="' + (r.w ? "ok" : "no") + '">' + (r.w ? "任務成功！" : "任務失敗！") + '<span class="en">' + (r.w ? "Quest succeeded!" : "Quest failed!") + '</span></h2><p>' + (f ? '有 ' + f + ' 張「失敗」' + (r.w ? '，這次要 2 張才算失敗' : '') + ' ' + f + ' fail card' + (f > 1 ? 's' : '') + (r.w ? ' (2 needed)' : '') : '沒有人出「失敗」 No fail cards') + '</p>'; }
     if(t.ph === "kill") return '<h2 class="no">好人完成三次任務了！刺客，誰是梅林？<span class="en">Three quests succeeded! Assassin, who is Merlin?</span></h2>';
     if(t.ph === "end") return '<h2 class="' + (t.win === "good" ? "ok" : "no") + '">' + (t.win === "good" ? "好人贏了！" : "壞人贏了！") + '<span class="en">' + (t.win === "good" ? "The good side wins!" : "The evil side wins!") + '</span></h2><p>' + (t.why === "kill" ? "刺客選了 " + nm(t, t.tg) + (t.win === "evil" ? "，真的是梅林！ They found Merlin!" : "，不是梅林！ Not Merlin!") : t.why === "rj" ? "連續五次投票沒通過。 Five teams were rejected in a row." : "三次任務失敗。 Three quests failed.") + '</p>';
     return "";

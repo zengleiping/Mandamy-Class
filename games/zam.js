@@ -103,7 +103,7 @@
   function seats(t, my, hs, pk){ return MG.Stage.seats(t, my, function(i){ return sit(t, i, hs, pk); }); }
   function line(t, e, my){
     var A = name(t, e.a, my), T = e.t != null ? name(t, e.t, my) : "", c = e.c, k = c ? '<b class="sp">' + c + ' ' + S[c][0] + '</b>' : "";
-    if(e.k === "round") return '第 ' + e.r + ' 輪，' + A + ' 先出 Round ' + e.r; if(e.k === "play") return A + ' 出 ' + k + (e.fd ? '（被指定的 chosen）' : ''); if(e.k === "none") return A + ' 的' + k + '沒有效果 No effect'; if(e.k === "copy") return A + ' 學 ' + k + ' copies it';
+    if(e.k === "round") return '第 ' + e.r + ' 輪，' + A + ' 先出 Round ' + e.r; if(e.k === "play") return A + ' 出 ' + k + (e.fd ? '（被指定的 chosen）' : ''); if(e.k === "none") return A + ' 的 ' + k + ' 沒有效果 No effect'; if(e.k === "copy") return A + ' 學 ' + k + ' copies it';
     if(e.k === "steal") return A + ' 從 ' + T + ' 那裡偷了一張 stole a card'; if(e.k === "give") return A + ' 送 ' + T + ' 一張 gave a card'; if(e.k === "flip") return A + ' 翻開自己的一張牌 turned a card'; if(e.k === "cat") return A + ' 召喚了一隻黑貓 got a cat card';
     if(e.k === "point") return A + ' 幫 ' + T + ' 選了一張牌 chose a card for'; if(e.k === "ice") return T + ' 被 ' + A + ' 冰凍了，不能出牌 is frozen'; return A + ' 贏了這一輪，收走 ' + e.m + ' 張牌 wins the round';
   }

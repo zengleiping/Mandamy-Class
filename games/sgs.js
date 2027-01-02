@@ -185,7 +185,7 @@
 
   // ---------- 畫面 ----------
   function V(){ return MG.SgsStd.V; }   // 座位、桌子、自己那一排：和原版共用
-  function card(c, attr, cls){ var x = DECK[c], k = K[x.k]; return '<button type="button" class="sg-c ' + (x.r ? "r" : "b") + (k.q ? " q" : "") + ' ' + (cls || "") + '" ' + (attr || 'tabindex="-1"') + '><i>' + (x.r ? "♥︎" : "♠︎") + '</i>' + V().pic(x.k) + '<b class="n' + k.n.length + '">' + k.n + '</b><small>' + k.en + '</small></button>'; }
+  function card(c, attr, cls){ var x = DECK[c], k = K[x.k]; return '<button type="button" class="sg-c ' + (x.r ? "r" : "b") + (k.q ? " q" : "") + ' ' + (cls || "") + '" ' + (attr || 'tabindex="-1"') + '><i>' + (x.r ? "♥︎" : "♠︎") + '</i>' + V().pic(x.k) + '<b class="n' + k.n.length + '">' + k.n + '</b><small' + (k.en.length > 10 ? ' class="l' + (/gg|Borr/.test(k.en) ? 4 : k.en.length > 12 ? 3 : 2) + '"' : '') + '>' + k.en + '</small></button>'; }
   function badge(r){ return MG.Stage.role(r, R, r ? R[r].en.split(" ")[0] : ""); }
   function seat(t, i, o){
     o = o || {}; o.h = H[t.hr[i]]; o.role = badge(o.r || t.rl[i]); o.on = t.w.indexOf(i) >= 0; o.gear = []; ["w", "a"].forEach(function(q){ var c = t.eq[i] && t.eq[i][q]; if(c != null) o.gear.push([DECK[c].k, "", ""]); }); if(t.le[i] >= 0) o.gear.push(["le", "lz", ""]);
