@@ -326,14 +326,14 @@
     if(TL.cards){ TL.cards.stop(); TL.cards = null; }
     if(TL.find){ TL.find.stop(); TL.find = null; }
     if(TL.tmr) TL.tmr(); MG.music.stop(); TL.musicOn = false;
-    TL.state = Object.assign({}, TL.state, { phase: "end" });
+    TL.state = Object.assign({}, TL.state, { phase: "end" }); MG.toast("整理分數中… Getting the results…");
     // 等最後一筆分數寫進來
     await new Promise(function(r){ setTimeout(r, 1600); });
     var B = jkB || computeBoards(TL.players, TL.scores, TL.state, TL.cfg.scoring);
     var fin = { ind: B.ind.map(function(x){ var o = { uid: x.uid, name: x.name, g: x.g, s: x.s, c: x.c, w: x.w, rt: x.rt, n: x.n, time: x.time, done: x.done }; if(x.j) o.j = x.j; return o; }), grp: B.grp, at: Date.now() };
     try{ await MG.fb.update(TL.base, { final: fin, "state/phase": "end" }); }catch(e){}
     MG.fb.set("teacherPlatform/" + TL.t + "/liveResults/" + TL.code + "_" + TL.state.round, { title: TL.cfg.title, game: TL.cfg.game, cls: TL.cfg.cls, at: Date.now(), ind: fin.ind.map(function(x){ var o = Object.assign({}, x); delete o.uid; return o; }), grp: fin.grp, scoring: TL.cfg.scoring }).catch(function(){});
-    MG.beep("end"); finalView(fin);
+    MG.beep("end"); finalView(fin); if(app.querySelector(".pd-c")) setTimeout(function(){ if(app.querySelector(".lvfin .pd-c")) MG.beep("win"); }, 950);   // 第一名站上去的時候
   }
   function finalView(fin){
     TL.lastFinal = fin; tell("end");
@@ -598,7 +598,7 @@
     if(SL.cfg && (SL.cfg.game === "avalon" || MG.isTable(SL.cfg.game))){ app.innerHTML = '<div class="mg-wrap' + (la ? '' : ' lv-ov') + '"><div class="gm-res" style="margin-top:10px;"><h2>' + (me && (MG.isTable(SL.cfg.game) ? me.s >= 100 : me.s) ? "你贏了！<span class=en>You win!</span>" : "這局結束了！<span class=en>Game over</span>") + '</h2>' + (me && me.j ? '<div class="big" style="font-size:27px;line-height:1.35;">' + MG.esc(me.j.split("・")[0]) + '</div><div class="gm-jd">' + me.j.split("・").slice(1).map(function(v){ return "<span>" + MG.esc(v) + "</span>"; }).join("") + '</div>' : '') + '<p class="note">老師可能會再開一局，請留在這個畫面。<br>Please stay on this page. There may be another round.</p></div>' + la + '</div>'; MG.boardLobby(SL.cfg.game, app.firstElementChild); return; }
     var tg = me && SL.cfg && teamJoker(SL.cfg) ? (f.grp || []).map(function(x){ return x.id; }).indexOf(me.g) + 1 : 0;
     app.innerHTML = '<div class="mg-wrap"><div class="gm-res" style="margin-top:10px;">' + (SL.cfg && SL.cfg.game === "joker" ? '<img class="jk-end" src="joker/' + ((tg || rank) === 1 ? "champ" : "bye") + '.jpg" alt="">' : '') + '<h2>' + (tg === 1 ? "你們這組贏了！<span class=en>Your team wins!</span>" : tg ? "你們這組第 " + tg + " 名<span class=en>Your team is #" + tg + "</span>" : rank && me && !(me.s > 0) ? "遊戲結束<span class=en>Game over</span>" : rank === 1 ? "第一名！太厲害了！<span class=en>1st place!</span>" : rank && rank <= 3 ? "第 " + rank + " 名，好棒！<span class=en>#" + rank + ", great job!</span>" : "遊戲結束<span class=en>Game over</span>") + '</h2>' + (me ? '<div class="note">你的分數 Your score</div><div class="big">' + me.s + '</div><div class="note">第 ' + rank + ' 名（共 ' + ind.length + ' 人）' + (MG.noWords(SL.cfg) ? '' : '・對 ' + me.c + '・錯 ' + me.w) + '<br>#' + rank + ' of ' + ind.length + (MG.noWords(SL.cfg) ? '' : ' · ' + me.c + ' correct · ' + me.w + ' wrong') + '</div>' : '') + '</div>' +
-      '<div class="lv-boards"' + ((f.grp || []).length ? '' : ' style="grid-template-columns:1fr"') + '><div class="lb"><h3>個人排行<span class="en">Players</span></h3>' + boardHtml(ind, { me: SL.uid, bars: true, sub: function(r){ return gn[r.g] || ""; } }) + '</div>' + ((f.grp || []).length ? '<div class="lb"><h3>組別排行<span class="en">Teams</span></h3>' + boardHtml(f.grp, { bars: true }) + '</div>' : '') + '</div><p class="note" style="text-align:center;">老師可能會再開一局，請留在這個畫面。<br>Please stay on this page. There may be another round.</p></div>'; if(SL.cfg) MG.boardLobby(SL.cfg.game, app.firstElementChild);
+      '<div class="lv-boards"' + ((f.grp || []).length ? '' : ' style="grid-template-columns:1fr"') + '><div class="lb"><h3>個人排行<span class="en">Players</span></h3>' + boardHtml(ind, { me: SL.uid, bars: SL.cfg && SL.cfg.game !== "joker", sub: function(r){ return gn[r.g] || ""; } }) + '</div>' + ((f.grp || []).length ? '<div class="lb"><h3>組別排行<span class="en">Teams</span></h3>' + boardHtml(f.grp, { bars: SL.cfg && SL.cfg.game !== "joker" }) + '</div>' : '') + '</div><p class="note" style="text-align:center;">老師可能會再開一局，請留在這個畫面。<br>Please stay on this page. There may be another round.</p></div>'; if(SL.cfg) MG.boardLobby(SL.cfg.game, app.firstElementChild);
   }
 
   MG.Live = { teacherStart: teacherStart, studentJoin: studentJoin, computeBoards: computeBoards, banner: banner, current: current, applyToRoom: applyToRoom, backToRoom: backToRoom, reopen: reopen };

@@ -20,6 +20,15 @@
 | `fast.js` | 順不順：把電腦放慢 4 倍、用真的觸控點，量「按下去到畫面變」要多久（0.2 秒以內算順）和停頓的次數。`SEC=20 SLOW=4 node fast.js mj:ver=vocab rummi` |
 | `rooms.js` | 多人遊戲的每一個畫面（設定頁、等待室、倒數、玩、結束；老師和學生）：明明放得下卻斷在中間的字、標點跑到行首、左右超出。`ENG=wk26 W=390 H=664 node rooms.js love joker`；不寫遊戲就全部 |
 | `setbrk.js` | 只看設定頁的選項按鈕，一次量好幾種寬度。`ENG=wk26 W=360,390,430 node setbrk.js` |
+| `btn.js` | 按鈕裡的字有沒有超出按鈕的框（含花邊）。`node btn.js 734x343,667x331 rummi:ver=vocab mj` |
+| `early.js` | 老師隨時按「結束」，都要出現最後排行，而且沒有錯誤。`AT=100,2500 node early.js sgs avalon` |
+| `final.js` | 最後排行（頒獎台）：直接放進一份結果來看。`N=6,20 SZ=1366x650,390x664 LONG=1 GR=1 node final.js love quiz joker:vs=team` |
+| `lobby.js`、`lobby-groups.js` | 老師的等待室、打開「分組比賽」的樣子，要不要捲。`W=768 H=1024 N=20 node lobby.js love` |
+| `host.js` | 老師投影畫面，照時間拍（阿瓦隆、小丑牌也可以）。`W=1920 H=950 N=12 AT=3000,9000 node host.js joker:ver=vocab` |
+| `short.js`、`goal.js` | 矮的電腦視窗要不要捲；「目標」說明浮在桌上時會不會擠到牌。`node short.js 1366x544 love`、`node goal.js 390x664,1366x650 love` |
+| `activities.js` | 桌遊以外的活動：學生橫拿、直拿手機時要不要捲。`SZ=734x343,390x664 node activities.js quiz whack` |
+| `phone-student.js`、`phone-teacher.js` | 走真的路：學生從班級連結進平台、老師用手機從課堂活動點進去。`ENG=wk26 node phone-student.js love` |
+| `pc-nav.js`、`pc-loop.js`、`pc-class.js` | 老師用電腦走真的路：占滿整個視窗、小把手、整個流程回到平台、上課中開遊戲。`W=1366 H=650 node pc-nav.js love` |
 | `sheet.py` | 把幾張截圖拼成一張：`python3 sheet.py 輸出.png 高 名字:寬 名字:寬` |
 
 常用選項：`ENG=wk26 WK26=…/pw_run.sh`（用 Safari 核心）、`AT=秒`（`solo.js` 在那個時候拍一張）、遊戲後面可以加設定（`love:goal=1,phon=both`）、`LONG=1`（很長的外文名字）、`SIZES=1920x950,390x664 AT=6`（同一時間拍其他尺寸）、`RELOAD=秒`（老師中途重新整理）、`JIT=250`（網路忽快忽慢：每一筆資料慢 0～250 毫秒才到）。

@@ -1,0 +1,15 @@
+// 老師用手機：平台 → 課堂活動 → 點遊戲 → 一個人玩 → 離開回來（全程用手指點）
+const L = require('./lib.js'), fs = require('fs'), SP = (process.env.OUT || '/tmp/mm-qa') + '/'; fs.mkdirSync(SP, { recursive: true });
+(async () => { const b = await L.launch(), D = L.newDb(), W = +(process.env.W || 390), H = +(process.env.H || 664); D.put('teacherAccounts/T', { id: 'T', name: '測試老師', user: 't' }, 'teacher');
+  const key = (fs.readFileSync(require('path').join(__dirname, '../../app.html'), 'utf8').match(/SESSION_KEY = "([^"]+)"/) || [])[1]; const T = await L.page(b, 'teacher', D, { w: W, h: H, warp: 2, dpr: 2, touch: true }); await T.addInitScript(k => { try { localStorage.setItem(k, 'T'); localStorage.setItem('mm_teacher_session', 'T'); } catch (e) {} window.mmTA = window.mmTA || { resume: async () => 'ok' }; }, key);
+  await T.goto('https://mm.test/app.html'); await L.sleep(2500); await T.screenshot({ path: SP + '0.png' });
+  const tap = async (pg, sel) => { const e = await pg.waitForSelector(sel, { timeout: 7000, state: 'visible' }); await e.scrollIntoViewIfNeeded(); await e.tap(); };
+  for (const g of process.argv.slice(2)) { const log = []; try {
+    if (!(await T.evaluate(() => { const d = document.getElementById('actbtn'); return d && d.closest('details').open; }))) await tap(T, '#actbtn'); await L.sleep(500); await T.screenshot({ path: SP + g + '-1.png' });
+    const a = await T.$('[data-actm="' + g + '"]'); if (!a) { console.log(g, '選單裡找不到'); continue; } await a.scrollIntoViewIfNeeded(); await a.tap(); await L.sleep(1800); const fr = () => T.frames().find(f => /\/games\/index/.test(f.url())); await fr().waitForSelector('#go-solo', { timeout: 9000 }); await T.screenshot({ path: SP + g + '-2.png' });
+    log.push(await T.evaluate(() => document.documentElement.className)); log.push(JSON.stringify(await fr().evaluate(() => ({ w: innerWidth, h: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight }))));
+    await tap(fr(), '#go-solo'); await L.sleep(1500); const t0 = Date.now(); while (Date.now() - t0 < 6000) { await fr().evaluate(L.auto).catch(e => log.push(e.message.slice(0, 60))); await L.sleep(120); } await T.screenshot({ path: SP + g + '-3.png' }); log.push(JSON.stringify(await fr().evaluate(() => ({ h: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight }))));
+    const q = await fr().evaluate(() => { const b = [...document.querySelectorAll('#app button')].filter(e => e.getBoundingClientRect().width > 4 && /離開|Quit|換遊戲|回課堂活動/.test(e.textContent)).map(e => e.textContent.trim().slice(0, 14)); return b; }); log.push(q.join('|'));
+  } catch (e) { log.push('壞 ' + e.message.split('\n')[0]); await T.screenshot({ path: SP + g + '-x.png' }); } console.log(g, log.join(' ／ '), '錯誤', JSON.stringify(T.__errs.slice(0, 3))); T.__errs.length = 0;
+    await T.evaluate(() => { __mm.S.act = null; __mm.render(); }); await L.sleep(700); }
+  await b.close(); })().catch(e => { console.log('壞', e.message.slice(0, 500)); process.exit(1); });
