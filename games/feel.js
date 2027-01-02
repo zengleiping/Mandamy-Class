@@ -222,5 +222,5 @@
       if(g){ el.removeEventListener("mousedown", md); el.removeEventListener("touchstart", ts); el.removeEventListener("click", ck, true); el.removeEventListener("dragstart", hush); el.removeEventListener("contextmenu", hush); window.removeEventListener("mousemove", mm); window.removeEventListener("mouseup", mu); window.removeEventListener("blur", gone); window.removeEventListener("keydown", esc); document.removeEventListener("visibilitychange", hid); }
     };
   }
-  MG.Feel = { on: on, G: G };
+  MG.Feel = { on: on, G: G, fitter: fitter };
 })();

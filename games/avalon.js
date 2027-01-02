@@ -230,12 +230,12 @@
   function at(o, i){ return o ? o[i] : undefined; }   // 資料庫會把 {0:…,1:…} 變成陣列，兩種都能讀
   function nm(t, i){ return '<b>' + esc(t.nm[i] || "") + '</b>'; }
   function track(t){
-    return '<div class="av-tr">' + SIZE[t.n].map(function(k, q){ var r = t.qr[q]; return '<div class="q' + (r ? (r.w ? " ok" : " no") : q === t.q && t.ph !== "end" ? " cur" : "") + '"><i>' + (r ? "" : k) + '</i><small>' + (r ? (r.f ? r.f + " 張失敗 fail" : "成功 Success") : k + " 人" + (need(t.n, q) > 1 ? "・要 2 張失敗" : "")) + '</small></div>'; }).join("") + '</div>' +
+    return '<div class="av-tr">' + SIZE[t.n].map(function(k, q){ var r = t.qr[q]; return '<div class="q' + (r ? (r.w ? " ok" : " no") : q === t.q && t.ph !== "end" ? " cur" : "") + '"><i>' + (r ? "" : k) + '</i><small>' + (r ? (r.f ? r.f + " 張失敗<br>" + r.f + " fail" : "成功<br>Success") : k + " 人" + (need(t.n, q) > 1 ? "<br>要 2 張失敗" : "")) + '</small></div>'; }).join("") + '</div>' +
       (t.rj && t.ph !== "end" ? '<div class="av-rj">連續 ' + t.rj + ' 次沒通過，5 次壞人就贏了 ' + t.rj + '/5 teams rejected</div>' : '');
   }
   function msg(t){
     var n = SIZE[t.n][t.q], L = nm(t, t.ld);
-    if(t.ph === "role") return '<h2>看自己的身分<span class="en">Look at your role — keep it secret!</span></h2>';
+    if(t.ph === "role") return '<h2>看自己的身分<span class="en">Look at your role. Keep it secret!</span></h2>';
     if(t.ph === "team") return '<h2>隊長 ' + L + ' 選 ' + n + ' 個人出任務<span class="en">The leader chooses ' + n + ' people. Everyone, discuss!</span></h2>';
     if(t.ph === "vote") return '<h2>同意這一隊嗎？<span class="en">Do you agree with this team?</span></h2>';
     if(t.ph === "vres") return '<h2 class="' + (t.ok ? "ok" : "no") + '">' + (t.ok ? "通過了！出發！<span class=\"en\">Approved! Off they go!</span>" : "沒通過，換下一位隊長<span class=\"en\">Rejected. Next leader!</span>") + '</h2>';
@@ -249,14 +249,16 @@
   function ring(t, o){
     var tap = !!o.pick, done = t.ph === "role" || t.ph === "vote" || t.ph === "quest";
     return '<div class="av-st">' + t.nm.map(function(x, i){
+      var lg = /[^\s\u3400-\u9fff]{10}/.test(x) || /^.{15}/.test(x);   // 很長的名字字小一點，不要斷在單字中間
       var on = (tap ? o.pick : t.tm).indexOf(i) >= 0 && (tap || (t.ph !== "end" && t.ph !== "kill")), v = t.ph === "vres" ? at(t.vt, i) : null, r = at(t.rl, i), tag = tap ? "button" : "div";
-      return '<' + tag + (tap ? ' type="button" data-p="' + i + '"' + (o.no && o.no[i] ? " disabled" : "") : "") + ' class="av-p' + (on ? " on" : "") + (i === o.my ? " me" : "") + (v === 1 ? " yes" : v === 0 ? " nay" : "") + (r ? (R[r].s ? " gd" : " ev") : "") + '">' + (i === t.ld && t.ph !== "end" && t.ph !== "kill" ? '<em>' + MG.Stage.ic("crown") + '隊長</em>' : '') + (r && t.ph === "end" ? '<span class="fc">' + face(r, i) + '</span>' : '') + '<b>' + (at(t.bt, i) ? MG.Stage.ic("bot") : "") + esc(x) + '</b>' +
-        '<small>' + (r ? (t.ph === "end" ? R[r].n + " " + R[r].e : "壞人 Evil") : v != null ? (v ? MG.Stage.ic("yes") + "同意 Yes" : MG.Stage.ic("no") + "反對 No") : done && at(t.dn, i) ? "好了" : on ? MG.Stage.ic("team") + "出任務 On the team" : i === o.my ? "你 You" : "&nbsp;") + '</small></' + tag + '>';
+      return '<' + tag + (tap ? ' type="button" data-p="' + i + '"' + (o.no && o.no[i] ? " disabled" : "") : "") + ' class="av-p' + (on ? " on" : "") + (i === o.my ? " me" : "") + (v === 1 ? " yes" : v === 0 ? " nay" : "") + (r ? (R[r].s ? " gd" : " ev") : "") + '">' + (i === t.ld && t.ph !== "end" && t.ph !== "kill" ? '<em>' + MG.Stage.ic("crown") + '隊長</em>' : '') + (r && t.ph === "end" ? '<span class="fc">' + face(r, i) + '</span>' : '') + '<b' + (lg ? ' class="lg"' : '') + '>' + (at(t.bt, i) ? MG.Stage.ic("bot") : "") + esc(x) + '</b>' +
+        '<small>' + (r ? (t.ph === "end" ? R[r].n + " " + R[r].e : "壞人 Evil") : v != null ? (v ? MG.Stage.ic("yes") + "同意 Yes" : MG.Stage.ic("no") + "反對 No") : done && at(t.dn, i) ? "好了 Done" : on ? MG.Stage.ic("team") + "出任務 Team" : i === o.my ? "你 You" : "") + '</small></' + tag + '>';
     }).join("") + '</div>';
   }
-  function log(t){
-    if(!t.hs.length) return "";
-    return '<details class="av-log" data-k="log' + t.id + '"><summary>投票紀錄 Vote history</summary><div>' + t.hs.map(function(h){ var y = [], n = []; t.nm.forEach(function(x, i){ (at(h.v, i) ? y : n).push(esc(x)); }); return '<p><b>任務 ' + (h.q + 1) + '</b>　隊長 ' + esc(t.nm[h.ld]) + '：' + h.tm.map(function(i){ return esc(t.nm[i]); }).join("、") + '　' + (h.ok ? "通過" : "沒通過") + '<br><span class="y">同意 Yes：' + (y.join("、") || "—") + '</span><br><span class="n">反對 No：' + (n.join("、") || "—") + '</span></p>'; }).join("") + '</div></details>';
+  function log(t){ return t.hs.length ? '<details class="av-log" data-k="log' + t.id + '"><summary>投票紀錄 Vote history</summary><div>' + logs(t) + '</div></details>' : ""; }
+  function logs(t){
+    function nn(x){ return '<span class="av-nm">' + esc(x) + '</span>'; }
+    return t.hs.map(function(h){ var y = [], n = []; t.nm.forEach(function(x, i){ (at(h.v, i) ? y : n).push(nn(x)); }); return '<p><b>任務 Quest ' + (h.q + 1) + '</b>　隊長 Leader ' + nn(t.nm[h.ld]) + '<br>隊伍 Team：' + h.tm.map(function(i){ return nn(t.nm[i]); }).join("、") + '　<b>' + (h.ok ? "通過 Approved" : "沒通過 Rejected") + '</b><br><span class="y">同意 Yes：' + (y.join("、") || "沒有人 No one") + '</span><br><span class="n">反對 No：' + (n.join("、") || "沒有人 No one") + '</span></p>'; }).join("");
   }
 
   // =====================================================================
@@ -270,70 +272,103 @@
   }
   function student(root, api){
     var fb = api.fb || MG.fb, now = fb.now, C = conf(api.cfg.avalon), g = api.round, base = api.base + "/avalon", uid = api.uid;
-    var t = null, me = null, tid = "", A = null, pick = [], pc = -1, unsub = [], offT = null, stopped = false, tmr = null, sayOpen = null, dr = null, saw = false, off = MG.Stage.on("avalon");
-    root.innerHTML = '<div class="av-stu">' + MG.Guide.strip("avalon") + '<div class="av-c"><div class="mg-loading">準備中… Getting ready…</div></div><div class="av-hold" hidden></div></div>';
-    var el = root.querySelector(".av-c"), hold = root.querySelector(".av-hold"); window.scrollTo(0, 0);
+    var t = null, me = null, tid = "", A = null, pick = [], pc = -1, unsub = [], offT = null, stopped = false, tmr = null, dr = null, saw = false, off = MG.Stage.on("avalon");
+    var dlg = null, press = 0, late = false, last = "", rz = null;
+    root.innerHTML = '<div class="av-stu"><div class="av-c"><div class="mg-loading">準備中… Getting ready…</div></div></div><div class="av-hold" hidden></div>';
+    var el = root.querySelector(".av-c"), hold = root.querySelector(".av-hold"), X = { el: el, t: { nm: [] } }, F = MG.Feel && MG.Feel.fitter ? MG.Feel.fitter(el.parentNode, X, "avalon") : null, goal = MG.Guide.strip("avalon"); window.scrollTo(0, 0);
     if(api.init && api.init.a) A = api.init.a;
     function act(k, v){ A = { p: t.pc, k: k, v: v === undefined ? 1 : v, at: now() }; api.writeScore({ s: 0, c: 0, w: 0, rt: 0, n: 0, a: A }); }
     function did(){ return A && t && A.p === t.pc ? A : null; }
     function good(){ return me && R[me.r].s; }
-    function ask(h2, en){ return '<div class="av-ask"><b>' + h2 + '</b><span>' + en + '</span></div>'; }
+    // 一個畫面放不下就整個縮小一點（跟其他桌遊一樣）；第一次玩的說明還在的時候不縮，往下捲看得到
+    function none(){} function refit(){ if(stopped || !F || !t) return; X.t.nm = t.nm; X.t.res = !!(goal && t.ph === "role"); F.run(none); F.run(none); }
+    function onSize(){ clearTimeout(rz); rz = setTimeout(refit, 120); }
+    window.addEventListener("resize", onSize); window.addEventListener("orientationchange", onSize); if(document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    function h2(z, e, c){ return '<h2' + (c ? ' class="' + c + '"' : '') + '>' + z + '<span class="en">' + e + '</span></h2>'; }
+    function ask(z, e){ return '<div class="av-ask"><b>' + z + '</b><span>' + e + '</span></div>'; }
+    function note(z, e){ return '<p class="note av-ct">' + z + '<span class="en">' + e + '</span></p>'; }
+    function two(a, b, v){   // 兩張大按鈕：同意／反對、成功／失敗
+      function one(x, c){ return '<button type="button" class="' + c + (v === (c === "yes") ? " on" : "") + '" data-a="' + x[0] + '">' + MG.Stage.ic(x[1]) + '<span class="tx"><b>' + x[2] + '</b><span>' + x[3] + '</span></span></button>'; }
+      return '<div class="av-2' + (v === undefined ? "" : " did") + '">' + one(a, "yes") + one(b, "nay") + '</div>';
+    }
+    function top(){
+      var z = [], e = [], id = t.id.slice(1); if(t.tb > 1){ z.push("第 " + id + " 桌"); e.push("Table " + id); } if(t.ph !== "role" && t.ph !== "end" && t.ph !== "kill"){ z.push("任務 " + (t.q + 1) + "/5"); e.push("Quest " + (t.q + 1) + " of 5"); }
+      return '<div class="av-top"><button type="button" class="mg-btn sm" data-a="rules">規則 Rules</button>' + (t.hs.length ? '<button type="button" class="mg-btn sm" data-a="log">紀錄 Votes</button>' : '') + '<span class="rn">' + z.join("・") + (e.length ? '<small>' + e.join(" · ") + '</small>' : '') + '</span><span class="cd" id="av-cd"></span></div>';
+    }
+    function bot(){ return '<div class="av-bot"><button type="button" class="av-peek" data-hold="1"><b>按住看身分</b><span>Hold to see your role</span></button>' + (C.say ? '<button type="button" class="av-sayb" data-a="say"><b>可以這樣說</b><span>You can say…</span></button>' : '') + '</div>'; }
+    function ready(){
+      var k = 0, s = t.nm.map(function(x, i){ var r = at(t.dn, i) || at(t.bt, i); if(r) k++; return '<span' + (r ? ' class="on"' : '') + '>' + esc(x) + '</span>'; }).join("");
+      return '<div class="av-rd"><p>準備好了 Ready <b>' + k + '/' + t.n + '</b></p><div>' + s + '</div></div>';
+    }
     function roleHtml(){
       var r = R[me.r], ks = Object.keys(me.see || {}).filter(function(i){ return me.see[i]; }), mates = ks.map(function(i){ return '<span>' + esc(t.nm[i]) + '</span>'; }).join("");
-      return '<div class="av-role ' + (r.s ? "gd" : "ev") + '"><span class="fc">' + face(me.r, me.p) + '</span><h2>' + r.n + '<span class="en">' + r.e + '</span></h2><div class="sd">' + (r.s ? "你是好人 You are GOOD" : "你是壞人 You are EVIL") + '</div><p>' + r.d + '<span class="en">' + r.x + '</span></p>' + (mates ? '<div class="see"><small>' + (me.r === "merlin" ? "這些人是壞人 These people are evil" : me.r === "percival" ? "梅林是其中一個 One of them is Merlin" : "你的同伴 Your evil teammates") + '</small>' + mates + '</div>' : '') + '</div>';
+      return '<div class="av-role ' + (r.s ? "gd" : "ev") + '"><span class="fc">' + face(me.r, me.p) + '</span><div class="av-bd"><h2>' + r.n + '<span class="en">' + r.e + '</span></h2><div class="sd">' + (r.s ? "你是好人 You are GOOD" : "你是壞人 You are EVIL") + '</div><p>' + r.d + '<span class="en">' + r.x + '</span></p>' + (mates ? '<div class="see"><small>' + (me.r === "merlin" ? "這些人是壞人 These people are evil" : me.r === "percival" ? "梅林是其中一個 One of them is Merlin" : "你的同伴 Your evil teammates") + '</small>' + mates + '</div>' : '') + '</div></div>';
     }
-    function sayHtml(){
-      if(!C.say || !t || t.ph === "end" || t.ph === "role") return ""; var l = (C.say & 1 ? SAY[1] : []).concat(C.say & 2 ? SAY[2] : []), ph = api.cfg.phon || "zy";
-      return '<details class="av-say" data-k="say"' + (sayOpen === null ? (t.ph === "team" || t.ph === "kill" ? " open" : "") : sayOpen ? " open" : "") + '><summary>可以這樣說 You can say…</summary><div>' + l.map(function(x, i){
+    // 規則、投票紀錄、可以這樣說：打開來看，換階段的時候自動關掉
+    function shut(){ var d = dlg; dlg = null; if(d) try{ d.close(); }catch(e){} }
+    function open(z, e, h){ shut(); var d = MG.dialog('<div class="av-dh"><h3>' + z + '<small>' + e + '</small></h3><button type="button" class="mg-btn sm" data-close>關閉 Close</button></div>' + h, { onClose: function(){ if(dlg === d) dlg = null; } }); dlg = d; d.scrollTop = 0; return d; }
+    function rules(){
+      var c = {}, l = []; rolesFor(t.n, C.roles).forEach(function(r){ if(!c[r]){ c[r] = 0; l.push(r); } c[r]++; });
+      open("規則", "Rules", '<div class="how">' + MG.Guide.html("avalon") + '</div><h4>這一桌的角色 <small>Roles at this table</small></h4>' + l.map(function(r){ return '<div class="av-ro ' + (R[r].s ? "gd" : "ev") + '">' + face(r, 0) + '<p><b>' + R[r].n + ' <small>' + R[r].e + '</small>' + (c[r] > 1 ? ' × ' + c[r] : '') + '</b>' + R[r].d + '<small>' + R[r].x + '</small></p></div>'; }).join(""));
+    }
+    function sayDlg(){
+      var l = (C.say & 1 ? SAY[1] : []).concat(C.say & 2 ? SAY[2] : []), ph = api.cfg.phon || "zy";
+      var d = open("可以這樣說", "You can say…", '<p class="note">點句子聽發音 Tap a sentence to hear it</p><div class="av-say">' + l.map(function(x, i){
         var py = x[1].split("＿").map(function(s){ s = s.trim(); var z = s ? MG.zyFromPy(s) : ""; z = z.split(" ").map(function(y){ return "<s>" + y + "</s>"; }).join(" "); return !s ? "" : ph === "py" ? s : ph === "both" ? z + "　" + s : z; }).join(" ＿＿ ");
-        return '<button type="button" data-say="' + i + '"><b>' + x[0].replace(/＿/g, "＿＿") + '</b><i>' + py + '</i><small>' + x[2] + '</small></button>'; }).join("") + '</div></details>';
+        return '<button type="button" data-say="' + i + '"><b>' + x[0].replace(/＿/g, "＿＿") + '</b><i>' + py + '</i><small>' + x[2] + '</small></button>'; }).join("") + '</div>');
+      d.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-say]"), x = b && l[Number(b.dataset.say)]; if(x) try{ MG.speak(x[0].replace(/＿/g, "，"), {}); }catch(er){} });
     }
+    function busy(){ return press && (hold.hidden ? Date.now() - press < 900 : t.pc === pc); }
     function render(){
-      if(stopped) return;
-      if(!t || !me || t.g !== g || me.g !== g){ return; }
-      var my = me.p, d = did(), h = "", n = SIZE[t.n][t.q], lead = t.ld === my, on = t.tm.indexOf(my) >= 0, r = "";
-      if(pc !== t.pc){ if(pc >= 0) stageFx(t, lead, on); pc = t.pc; pick = t.ph === "team" && lead && d && Array.isArray(d.v) ? d.v.slice() : []; sayOpen = null; }
-      if(t.ph === "role"){
-        el.innerHTML = '<div class="av-top"><span></span><span class="cd" id="av-cd"></span></div>' + msg(t) + '<p class="note av-ct">不要給別人看你的螢幕！ Don\'t show your screen to anyone!</p>' + (saw || d ? '' : '<div class="av-big" data-hold="1"><b>按住這裡看身分</b><span>Press and hold to see your role</span></div>') +
-          (saw || d ? '<div class="av-big sm" data-hold="1"><b>按住再看一次</b><span>Hold to look again</span></div>' : '') + '<button type="button" class="mg-btn big primary av-w" data-a="ok"' + (d || !saw ? " disabled" : "") + '>' + (d ? "等大家看完… Waiting for everyone…" : "我記住了 Got it") + '</button>' + ring(t, { my: my });
-        clock(); return;
+      if(stopped || !t || !me || t.g !== g || me.g !== g) return;
+      if(busy()){ late = true; return; }   // 手指還按著就先不換畫面，不然按鈕會按不到、身分牌會卡住
+      late = false;
+      var my = me.p, d = did(), n = SIZE[t.n][t.q], lead = t.ld === my, on = t.tm.indexOf(my) >= 0, ph = t.ph, m = msg(t), q = "", st = ring(t, { my: my }), a = "", h;
+      if(pc !== t.pc){ if(pc >= 0) stageFx(t, lead, on); pc = t.pc; pick = ph === "team" && lead && d && Array.isArray(d.v) ? d.v.slice() : []; if(!hold.hidden){ hold.hidden = true; hold.innerHTML = ""; } shut(); window.scrollTo(0, 0); }
+      if(ph === "role"){
+        m += note("不要給別人看你的螢幕！", "Don't show your screen to anyone!");
+        a = '<button type="button" class="mg-btn big primary av-w" data-a="ok"' + (d || !saw ? " disabled" : "") + '>' + (d ? "等大家看完… Waiting for everyone…" : "我記住了 Got it") + '</button>';
+        h = top() + '<div class="av-msg">' + m + '</div><div class="av-big" data-hold="1"><b>' + (saw || d ? "按住再看一次" : "按住這裡看身分") + '</b><span>' + (saw || d ? "Hold to look again" : "Press and hold to see your role") + '</span></div><div class="av-act">' + a + '</div><div class="av-stw">' + ready() + goal + '</div>';
+      } else {
+        if(ph === "team"){
+          if(lead){ m = h2("你是隊長！選 " + n + " 個人", "Choose " + n + " people. You can choose yourself."); st = ring(t, { my: my, pick: pick }); a = '<button type="button" class="mg-btn big primary av-w" data-a="go"' + (pick.length === n && !(d && d.k === "go") ? "" : " disabled") + '>' + (d && d.k === "go" ? "送出了… Sent…" : "開始投票 Start the vote（" + pick.length + "/" + n + "）") + '</button>'; }
+          else { m = h2("隊長 " + nm(t, t.ld) + " 選 " + n + " 個人", "The leader is choosing " + n + " people."); q = ask("跟隊長說你的想法！", "Tell the leader what you think!"); }
+        } else if(ph === "vote") a = two(["yes", "yes", "同意", "Yes"], ["nay", "no", "反對", "No"], d ? !!d.v : undefined) + (d ? note("投好了，還可以改", "You can still change your vote.") : '');
+        else if(ph === "quest"){
+          if(on){ m = h2("你在任務裡！偷偷選一張", "You're on the quest! Choose a card in secret."); st = ""; a = two(["suc", "success", "成功", "Success"], ["fail", "fail", "失敗", "Fail"], d ? !!d.v : undefined) + (d ? note("選好了，等其他人…", "Waiting for the others…") : good() ? note("好人只能選「成功」", "Good players can only choose Success.") : note("壞人可以選「成功」或「失敗」", "Evil players can choose either card.")); }
+          else a = note("等他們完成任務…", "Waiting for the team…");
+        } else if(ph === "kill"){
+          if(me.r === "assassin"){ var no = {}; t.nm.forEach(function(_, i){ if(at(t.rl, i)) no[i] = 1; }); m = h2("你是刺客！誰是梅林？", "You are the Assassin! Who is Merlin?", "no"); st = ring(t, { my: my, pick: pick, no: no }); a = '<button type="button" class="mg-btn big danger av-w" data-a="kill"' + (pick.length === 1 && !d ? "" : " disabled") + '>就是這個人！ This is Merlin!</button>'; }
+          else q = ask(good() ? "不要讓刺客知道誰是梅林！" : "跟刺客一起討論！", good() ? "Don't let the Assassin find Merlin!" : "Help the Assassin decide!");
+        } else if(ph === "end"){ var w = (good() ? "good" : "evil") === t.win; q = '<div class="av-fin ' + (w ? "win" : "") + '">' + (w ? "你贏了！ You win!" : "這次輸了，下次加油！ You lost this time.") + '</div>'; a = note("等老師結束這一局", "Waiting for the teacher to end the game."); }
+        h = top() + '<div class="av-tw">' + track(t) + '</div><div class="av-msg">' + m + '</div><div class="av-q">' + q + '</div><div class="av-stw">' + st + '</div><div class="av-act">' + a + '</div>' + (ph === "end" ? '' : bot());
       }
-      if(t.ph === "team"){
-        if(lead) r = ask("你是隊長！選 " + n + " 個人", "You are the leader! Choose " + n + " people. You can choose yourself.") + ring(t, { my: my, pick: pick }) + '<button type="button" class="mg-btn big primary av-w" data-a="go"' + (pick.length === n && !(d && d.k === "go") ? "" : " disabled") + '>' + (d && d.k === "go" ? "送出了… Sent…" : "決定了，開始投票 Start the vote（" + pick.length + "/" + n + "）") + '</button>';
-        else r = ask(t.tm.length ? "隊長正在選：" + t.tm.map(function(i){ return esc(t.nm[i]); }).join("、") : "跟隊長說你的想法！", t.tm.length ? "The leader is choosing — say what you think!" : "Tell the leader what you think!") + ring(t, { my: my });
-      } else if(t.ph === "vote"){
-        r = ring(t, { my: my }) + '<div class="av-2"><button type="button" class="yes' + (d && d.v ? " on" : "") + '" data-a="yes">' + MG.Stage.ic("yes") + '<b>同意</b><span>Yes</span></button><button type="button" class="nay' + (d && !d.v ? " on" : "") + '" data-a="nay">' + MG.Stage.ic("no") + '<b>反對</b><span>No</span></button></div>' + (d ? '<p class="note av-ct">投好了，等大家… 還可以改 You can still change your vote</p>' : '');
-      } else if(t.ph === "quest"){
-        r = on ? ask("你在任務裡！偷偷選一張", "You're on the quest! Choose a card in secret.") + '<div class="av-2"><button type="button" class="yes' + (d && d.v ? " on" : "") + '" data-a="suc">' + MG.Stage.ic("success") + '<b>成功</b><span>Success</span></button><button type="button" class="nay' + (d && !d.v ? " on" : "") + '" data-a="fail">' + MG.Stage.ic("fail") + '<b>失敗</b><span>Fail</span></button></div>' + '<p class="note av-ct">' + (d ? "選好了，等其他人… Waiting for the others…" : "好人只能選「成功」 Good players can only choose Success") + '</p>' : ring(t, { my: my }) + '<p class="note av-ct">等他們完成任務… Waiting for the team…</p>';
-      } else if(t.ph === "kill"){
-        if(me.r === "assassin"){ var no = {}; t.nm.forEach(function(_, i){ if(at(t.rl, i)) no[i] = 1; }); r = ask("你是刺客！誰是梅林？", "You are the Assassin! Who is Merlin?") + ring(t, { my: my, pick: pick, no: no }) + '<button type="button" class="mg-btn big danger av-w" data-a="kill"' + (pick.length === 1 && !d ? "" : " disabled") + '>就是這個人！ This is Merlin!</button>'; }
-        else r = ask(good() ? "不要讓刺客知道誰是梅林！" : "跟刺客一起討論！", good() ? "Don't let the Assassin find Merlin!" : "Help the Assassin decide!") + ring(t, { my: my });
-      } else if(t.ph === "end"){
-        var w = (good() ? "good" : "evil") === t.win; r = '<div class="av-fin ' + (w ? "win" : "") + '">' + (w ? "你贏了！ You win!" : "這次輸了，下次加油！ You lost. Try again next time!") + '</div>' + ring(t, { my: my });
-      } else r = ring(t, { my: my });
-      h = '<div class="av-top">' + (t.tb > 1 ? '<b>第 ' + t.id.slice(1) + ' 桌 Table ' + t.id.slice(1) + '</b>' : '<span></span>') + '<span class="cd" id="av-cd"></span></div>' + track(t) + '<div class="av-msg">' + msg(t) + '</div>' + r + (t.ph === "end" ? '' : '<button type="button" class="av-peek" data-hold="1">按住看身分 Hold to see your role</button>') + sayHtml() + log(t);
-      var op = el.querySelector('[data-k^="log"][open]'); el.innerHTML = h; if(op){ var l = el.querySelector('[data-k^="log"]'); if(l) l.open = true; }
+      h = '<div class="av-i p-' + ph + (ph === "quest" && on ? "1" : "") + ' n' + t.n + (t.n > 6 ? " many" : "") + '">' + h + '</div>';
+      if(h !== last){ last = h; el.innerHTML = h; refit(); }
       clock();
     }
-    function clock(){ var e = el.querySelector("#av-cd"); if(!e || !t) return; var x = left(t, now()); e.textContent = x; e.style.visibility = x ? "" : "hidden"; e.classList.toggle("hot", !!x && Number(x) <= 10); }
-    function show(on){ if(!on){ if(!hold.hidden){ hold.hidden = true; hold.innerHTML = ""; if(t && t.ph === "role" && !saw){ saw = true; render(); } } return; } if(!me || !t) return; hold.innerHTML = roleHtml(); hold.hidden = false; }
-    function down(e){ if(e.target.closest && e.target.closest("[data-hold]")){ if(e.cancelable) e.preventDefault(); show(true); } }
-    function up(){ show(false); }
+    function clock(){ if(late && t && !busy()) return render(); var e = el.querySelector("#av-cd"); if(!e || !t) return; var x = left(t, now()); if(e.textContent !== x) e.textContent = x; e.style.visibility = x ? "" : "hidden"; e.classList.toggle("hot", !!x && Number(x) <= 10); }
+    function show(on){ if(!on){ if(!hold.hidden){ hold.hidden = true; hold.innerHTML = ""; if(t && t.ph === "role" && !saw){ saw = true; setTimeout(render, 0); } } return; } if(!me || !t) return; hold.innerHTML = roleHtml(); hold.hidden = false; }
+    function down(e){
+      press = Date.now(); var x = e.target, b = x.closest && x.closest("[data-hold]");
+      if(e.type === "touchstart" && x.addEventListener){ x.addEventListener("touchend", up); x.addEventListener("touchcancel", up); }   // 畫面換掉以後，放開手指的訊號只會送到原來按的那個東西
+      if(b){ if(e.cancelable) e.preventDefault(); show(true); }
+    }
+    function up(){ press = 0; show(false); if(late) setTimeout(render, 80); }
     root.addEventListener("touchstart", down, { passive: false }); root.addEventListener("mousedown", down); root.addEventListener("contextmenu", noMenu);
     function noMenu(e){ if(e.target.closest && e.target.closest("[data-hold]")) e.preventDefault(); }
     ["touchend", "touchcancel", "mouseup", "blur"].forEach(function(k){ window.addEventListener(k, up); });
     root.onclick = function(e){
       var b; if(!t || !me || stopped) return;
-      if((b = e.target.closest("[data-say]"))){ var l = (C.say & 1 ? SAY[1] : []).concat(C.say & 2 ? SAY[2] : []), x = l[Number(b.dataset.say)]; if(x) try{ MG.speak(x[0].replace(/＿/g, "，"), {}); }catch(er){} return; }
-      if((b = e.target.closest("summary"))){ var dt = b.parentNode; if(dt.dataset.k === "say") setTimeout(function(){ sayOpen = dt.open; }, 0); return; }
       if((b = e.target.closest("[data-p]"))){
         var i = Number(b.dataset.p), k = pick.indexOf(i), n = t.ph === "kill" ? 1 : SIZE[t.n][t.q]; if(b.disabled || (did() && did().k !== "dr")) return;
         if(k >= 0) pick.splice(k, 1); else { if(n === 1) pick = []; if(pick.length >= n){ MG.toast("只能選 " + n + " 個人 Only " + n + " people"); return; } pick.push(i); } MG.beep("pop"); render();
         if(t.ph === "team"){ clearTimeout(dr); dr = setTimeout(function(){ if(!stopped && t.ph === "team" && !(did() && did().k === "go")) act("dr", pick.length ? pick.slice() : null); }, 400); } return;
       }
       b = e.target.closest("[data-a]"); if(!b || b.disabled) return; var a = b.dataset.a;
+      if(a === "rules") return rules(); if(a === "log") return open("投票紀錄", "Vote history", '<div class="av-log">' + logs(t) + '</div>'); if(a === "say") return sayDlg();
       if(a === "ok") act("ok"); else if(a === "go"){ clearTimeout(dr); act("go", pick.slice()); } else if(a === "yes" || a === "nay") act("v", a === "yes" ? 1 : 0); else if(a === "suc") act("c", 1);
-      else if(a === "fail"){ if(good()){ MG.toast("你是好人，只能選「成功」 You are good — you must choose Success"); return; } act("c", 0); }
+      else if(a === "fail"){ if(good()){ MG.toast("你是好人，只能選「成功」 Good players must choose Success"); return; } act("c", 0); }
       else if(a === "kill") act("x", pick[0]); MG.beep("pop"); render();
     };
     unsub.push(fb.on(base + "/w/" + uid, function(v){
@@ -344,7 +379,7 @@
     tmr = setInterval(clock, 250);
     return {
       players: function(){},
-      stop: function(){ if(stopped) return; stopped = true; off(); clearInterval(tmr); clearTimeout(dr); if(offT) try{ offT(); }catch(e){} unsub.forEach(function(u){ try{ u(); }catch(e){} }); root.onclick = null; root.removeEventListener("touchstart", down); root.removeEventListener("mousedown", down); root.removeEventListener("contextmenu", noMenu); ["touchend", "touchcancel", "mouseup", "blur"].forEach(function(k){ window.removeEventListener(k, up); }); },
+      stop: function(){ if(stopped) return; stopped = true; shut(); off(); if(F) F.off(); clearInterval(tmr); clearTimeout(dr); clearTimeout(rz); window.removeEventListener("resize", onSize); window.removeEventListener("orientationchange", onSize); if(offT) try{ offT(); }catch(e){} unsub.forEach(function(u){ try{ u(); }catch(e){} }); root.onclick = null; root.removeEventListener("touchstart", down); root.removeEventListener("mousedown", down); root.removeEventListener("contextmenu", noMenu); ["touchend", "touchcancel", "mouseup", "blur"].forEach(function(k){ window.removeEventListener(k, up); }); },
       finish: function(){ this.stop(); }
     };
   }
