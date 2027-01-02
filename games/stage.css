@@ -55,7 +55,7 @@ html.gm-avalon{ --surface:rgba(24,24,54,.84); --surface-2:rgba(38,38,78,.84); --
 
 /* 有桌面照片的遊戲：牌區直接用照片的絨布，不再疊一張桌子 */
 
-@media (orientation:landscape){ html.gm-mj body::before{ background-size:cover, 165vw auto, cover; } html.gm-rummi body::before{ background-size:cover, 122vw auto, cover; } }
+@media (orientation:landscape){ html.gm-mj body::before, html.gm-fuji body::before{ background-size:cover, 165vw auto, cover; } } @media (min-aspect-ratio:3/2){ html.gm-rummi body::before, html.gm-boom body::before, html.gm-zam body::before, html.gm-cuke body::before, html.gm-gem body::before, html.gm-tale body::before, html.gm-rich body::before, html.gm-dobble body::before{ background-size:cover, 122vw auto, cover; } } @media (min-width:560px) and (max-height:480px){ html.gm-rummi body::before, html.gm-boom body::before, html.gm-zam body::before, html.gm-cuke body::before, html.gm-gem body::before, html.gm-tale body::before, html.gm-rich body::before, html.gm-dobble body::before{ background-position:50% 50%, 50% 96%, 50% 50%; } }   /* 橫的手機：往下移一點，杯子和盆栽才不會在名牌後面 */
 
 .gm .av-role{ padding:0 0 16px; overflow:hidden; } .gm .av-role .fc{ position:relative; } .gm .av-role .fc img{ display:block; width:100%; max-width:none; height:auto; max-height:46vh; object-fit:cover; object-position:50% 10%; border-radius:0; } .gm .av-role h2{ margin-top:8px; } .gm .av-role p, .gm .av-role .see{ margin-left:16px; margin-right:16px; }
 .gm .av-p .fc{ height:auto; margin:-10px -2px 6px; } .gm .av-p .fc img{ width:100%; height:104px; object-fit:cover; object-position:50% 12%; border-radius:10px; display:block; }
