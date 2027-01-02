@@ -89,6 +89,12 @@ const auto = () => {
   const r = t.getBoundingClientRect(), ev = (n, C) => t.dispatchEvent(new C(n, { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch', button: 0 }));
   ev('pointerdown', PointerEvent); ev('mousedown', MouseEvent); ev('pointerup', PointerEvent); ev('mouseup', MouseEvent); t.click(); return 'tap';
 };
+// 畫面上的怪字：undefined、NaN、沒有填到的空白引號；老師的畫面不應該有「你」（老師不是玩家）
+const words = host => {
+  const o = [], w = document.createTreeWalker(document.querySelector('#app') || document.body, 4); let t;
+  while ((t = w.nextNode())) { const v = t.data, e = t.parentElement; if (!v.trim() || !e || /^(SCRIPT|STYLE)$/.test(e.tagName)) continue; if (/undefined|NaN|\[object|\bnull\b|「」|（）/.test(v)) o.push('怪字：' + e.parentElement.textContent.slice(0, 60)); else if (host && /你|\byou(r)?\b/i.test(v) && e.closest('.tg-host,.av-host,.jk-host')) o.push('老師看到「你」：' + e.parentElement.textContent.slice(0, 60)); }
+  return o;
+};
 // 「遊戲:設定=值,設定=值」→ { game, set }
 function parse(a) { const [game, s] = a.split(':'), set = {}; (s || '').split(',').filter(Boolean).forEach(q => { const [k, v] = q.split('='); set[game + '.' + k] = v; }); return { game, set }; }
-module.exports = { E, R, WORDS, NAMES, LONG, sleep, launch, newDb, page, setup, solo, auto, parse, out: n => path.join(E.OUT || process.cwd(), n) };
+module.exports = { E, R, WORDS, NAMES, LONG, sleep, launch, newDb, page, setup, solo, auto, words, parse, out: n => path.join(E.OUT || process.cwd(), n) };

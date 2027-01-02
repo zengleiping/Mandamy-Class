@@ -28,7 +28,7 @@
     setTimeout(function(){ c.style.transform = c.style.webkitTransform = "none"; c.style.opacity = 1; }, 20 + (delay || 0)); setTimeout(function(){ if(c.parentNode) c.parentNode.removeChild(c); b.style.visibility = ""; }, 380 + (delay || 0));
   }
   function anim(e, cls, ms){ if(!e || calm) return; e.classList.add(cls); setTimeout(function(){ e.classList.remove(cls); }, ms || 600); }
-  function pop(e, txt, cls, up){ var r = vis(e), h = String(txt).length * 13 + 6, w = window.innerWidth; if(r) put("gm-pop " + (cls || ""), txt, 1100, { left: Math.max(h, Math.min(w - h, r.left + r.width / 2)) + "px", top: up ? r.top - 4 + "px" : r.top + Math.min(r.height, 150) / 2 + "px" }); }
+  function pop(e, txt, cls, up){ var r = vis(e), h = String(txt).length * 13 + 6, w = window.innerWidth; if(r) put("st-pop " + (cls || ""), txt, 1100, { left: Math.max(h, Math.min(w - h, r.left + r.width / 2)) + "px", top: up ? r.top - 4 + "px" : r.top + Math.min(r.height, 150) / 2 + "px" }); }
   function hit(e, n){ anim(e, "gm-hit", 550); var r = vis(e); if(r && !calm) put("gm-slash", "", 420, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: Math.min(r.height, 170) + "px" }); pop(e, "−" + n, "bad"); }
   function heal(e, n){ anim(e, "gm-heal", 800); pop(e, "＋" + n, "good"); }
   // 發牌：蓋著從牌堆飛到位子上，翻開、落下；many＝一次發很多張（快一點），gone＝發給別人（不翻開）

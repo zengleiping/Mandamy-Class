@@ -80,7 +80,7 @@
             if(!over() || sc >= maxSc) break;
             sc = Math.min(maxSc, sc + 0.12);
           }
-          if(over()) MG.fit(fitEl, fmax, 9);   // 螢幕實在太窄放不下，才再把字縮小
+          if(over()){ fitEl.dataset.two = "1"; MG.fit(fitEl, fmax, 9); }   // 螢幕實在太窄放不下：改成兩行，再不行才把字縮小
         }
         built.push({ it: it, word: x, w: bw * sc, h: bh * sc });
       });
@@ -136,7 +136,7 @@
       var box = MG.$(".bl-rev", stage) || stage.appendChild(Object.assign(document.createElement("div"), { className: "bl-rev" }));
       var dots = ""; for(var k = 0; k < rev.need; k++) dots += '<i class="' + (k < rev.got ? "on" : "") + '"></i>';
       box.innerHTML = '<div class="bl-rev-card"><h3>復活挑戰<span class="en">Comeback challenge</span></h3><div class="note">連續答對 ' + rev.need + ' 題就能回到遊戲<br>Get ' + rev.need + ' right in a row to get back in the game</div><div class="bl-rev-dots">' + dots + '</div><div class="bl-rev-q">' + prompt + '</div><div class="bl-rev-opts">' +
-        opts.map(function(x){ var a = MG.sideText(x, kind, o.lang); return '<button class="bl-rev-o' + (kind === "w" ? " zh" : "") + '" data-ok="' + (x.w === w.w ? 1 : 0) + '">' + (kind === "i" ? MG.picHtml(a) : '<span class="fit" data-fmax="' + (kind === "w" ? 28 : 20) + '" data-fmin="10">' + MG.esc(a) + '</span>') + '</button>'; }).join("") + '</div></div>';
+        opts.map(function(x){ var a = MG.sideText(x, kind, o.lang); return '<button class="bl-rev-o' + (kind === "w" ? " zh" : "") + '" data-ok="' + (x.w === w.w ? 1 : 0) + '">' + (kind === "i" ? MG.picHtml(a) : '<span data-two="1" class="fit" data-fmax="' + (kind === "w" ? 28 : 20) + '" data-fmin="10">' + MG.esc(a) + '</span>') + '</button>'; }).join("") + '</div></div>';
       MG.fitAll(box);
       box.onclick = function(e){
         var b = e.target.closest(".bl-rev-o"); if(!b || ended || !rev || box.dataset.busy) return;

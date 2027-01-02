@@ -118,7 +118,7 @@
     preview: function(track){ MG.music.play(track); clearTimeout(st.pv); st.pv = setTimeout(function(){ if(st.track === track) MG.music.stop(); }, 6000); }
   };
   // 遊戲畫面上的「音樂 開／關」
-  function label(){ return MG.music.on ? '音樂 開<span class="en"> Music on</span>' : '音樂 關<span class="en"> Music off</span>'; }
+  function label(){ return MG.music.on ? '音樂 開<span class="mu-e"> Music on</span>' : '音樂 關<span class="mu-e"> Music off</span>'; }
   MG.musicBtn = function(track){ return track ? '<button class="mg-btn sm ghost gm-mus">' + label() + '</button>' : ''; };
   MG.bindMusicBtn = function(root, track){
     var b = MG.$(".gm-mus", root); if(!b) return;
