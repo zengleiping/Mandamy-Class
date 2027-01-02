@@ -27,7 +27,13 @@
 
   // 英文放到中文下面小一點的一行（提示），按鈕裡的英文變小
   var EN = /^([\s\S]*[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef…])\s+((?:[+\u2212-]\d )?[A-Za-z][^\u3000-\u9fff\uff00-\uffef]*)$/;
+  var HAN = "\u3400-\u9fff", N1 = new RegExp("([" + HAN + "]) (?=\\d)", "g"), N2 = new RegExp("(\\d) (?=[" + HAN + "])", "g"), N3 = new RegExp("[" + HAN + "] $"), N4 = new RegExp("^ [" + HAN + "]");
+  // 「出 10 或更大的牌」：數字跟旁邊的中文不要分開在兩行
+  function glue(b){
+    var w = document.createTreeWalker(b, 4, null, false), n, v, s, q; while((n = w.nextNode())){ v = n.nodeValue; if(v.indexOf(" ") < 0) continue; s = v.replace(N1, "$1\u00a0").replace(N2, "$1\u00a0"); q = n.nextSibling; if(q && q.nodeType === 1 && N3.test(s) && /^\d/.test(q.textContent)) s = s.slice(0, -1) + "\u00a0"; q = n.previousSibling; if(q && q.nodeType === 1 && N4.test(s) && /\d$/.test(q.textContent)) s = "\u00a0" + s.slice(1); if(s !== v) n.nodeValue = s; }
+  }
   function split(el){
+    MG.$$(".mb .mtx, .lgs > div", el).forEach(glue);
     MG.$$(".pt-a", el).forEach(function(p){ var l = [].filter.call(p.children, function(c){ return c.offsetWidth; }); p.classList.toggle("b3", l.length === 3 && l.every(function(c){ return c.classList.contains("mg-btn"); })); });   // 剛好三個按鈕：直拿的時候排成一排
     MG.$$(".lv-tip, .zm-tip, .fj-tip, .rc-tip, .gt-tip, .gt-tip > small:not(.q1), .rm-msg, .mg-btn", el).forEach(function(b){
       if(b.querySelector(".fe-b, .fe-t")) return; var btn = b.classList.contains("mg-btn"), l = b.childNodes, n, m, s, i; for(i = l.length - 1; i >= 0; i--){ n = l[i]; if(n.nodeType !== 3) continue; m = EN.exec(n.nodeValue) || i && i === l.length - 1 && /^\s+[A-Z][^\u4e00-\u9fff]{2,}$/.test(n.nodeValue) && [0, "", n.nodeValue.replace(/^\s+/, "")]; if(!m) continue; s = document.createElement("span"); s.className = btn ? "fe-b" : "fe-t"; s.textContent = m[2].replace(/\s+$/, ""); n.nodeValue = m[1] + " "; b.insertBefore(s, n.nextSibling); }
@@ -37,7 +43,7 @@
   // 自己那一條提示的高度固定（CSS 的 min-height）：這次的字比較長，就把字縮小一點，下面的按鈕和牌才不會跳來跳去
   function tips(el){
     MG.$$(".mb", el).forEach(function(m){
-      var t = m.querySelector(".mt"), me = m.firstElementChild, y = t && t.style, cap, w, h, k, i, K = [.95, .9, .86]; if(!t || !t.offsetWidth) return; if(t.__k){ y.webkitTransform = y.transform = y.width = y.marginRight = y.marginBottom = y.webkitFlex = y.flex = y.webkitAlignSelf = y.alignSelf = ""; t.__k = 0; }
+      var t = m.querySelector(".mtx"), me = m.firstElementChild, y = t && t.style, cap, w, h, k, i, K = [.95, .9, .86]; if(!t || !t.offsetWidth) return; if(t.__k){ y.webkitTransform = y.transform = y.width = y.marginRight = y.marginBottom = y.webkitFlex = y.flex = y.webkitAlignSelf = y.alignSelf = ""; t.__k = 0; }
       cap = parseFloat(window.getComputedStyle(m).minHeight) || 0; if(!cap || m.offsetHeight <= cap + 1) return; y.webkitAlignSelf = y.alignSelf = "flex-start"; h = t.offsetHeight; if(h < m.offsetHeight - 16 || me.offsetHeight > h + 2){ y.webkitAlignSelf = y.alignSelf = ""; return; } w = t.offsetWidth; y.webkitTransformOrigin = y.transformOrigin = "0 0"; y.webkitFlex = y.flex = "none"; y.webkitAlignSelf = y.alignSelf = "flex-start"; t.__k = 1;
       for(i = 0; i < 3; i++){ k = K[i]; y.width = w / k + "px"; y.marginRight = w - w / k + "px"; y.marginBottom = "0"; h = t.offsetHeight; y.marginBottom = Math.ceil(h * k - h) + "px"; y.webkitTransform = y.transform = "scale(" + k + ")"; if(m.offsetHeight <= cap + 1) return; }
     });
