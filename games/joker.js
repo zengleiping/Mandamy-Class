@@ -369,7 +369,7 @@
     root.innerHTML = '<div class="jk-stu"><div class="jk-in"><div class="mg-loading">準備中… Getting ready…</div></div></div>';
     preload(P);
     var el = root.querySelector(".jk-in"), F = MG.Feel && MG.Feel.fitter ? MG.Feel.fitter(el.parentNode, { el: el, t: { nm: [] } }, "joker") : null, rz = null; window.scrollTo(0, 0);
-    function put(kind, h){ el.innerHTML = '<div class="jk-p p-' + kind + '">' + h + '</div>'; refit(); }
+    function put(kind, h){ el.innerHTML = '<div class="jk-p p-' + kind + '">' + h + '</div>'; MG.brk(el, ".gd-l p"); refit(); }
     function refit(){ if(stopped) return; fit(); if(F){ F.run(fit); if(F.run(fit)) fit(); } }   // 先照原本大小排，放不下再整個縮小一點
     function onSize(){ clearTimeout(rz); rz = setTimeout(refit, 120); }
     window.addEventListener("resize", onSize); window.addEventListener("orientationchange", onSize); if(document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
