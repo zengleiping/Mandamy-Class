@@ -216,6 +216,7 @@
     });
     return {
       update: function(){ if(stopped) return; if(!Object.keys(T).length){ if(tmr) start(); return; } late(); },
+      faces: function(){ var o = {}; here().forEach(function(u){ var a = (W[u] || "").split("."), t = T[a[0]], r = t && t.ph === "end" ? S[a[0]].roles[Number(a[1].slice(1))] : ""; if(r && ART[r]) o[u] = '<span class="sa">' + face(r, Number(a[1].slice(1))) + '</span>'; }); return o; },
       boards: function(compute, players, scoring){
         var fake = {}; here().forEach(function(u){ var a = (W[u] || "").split("."), t = T[a[0]], r = t && t.ph === "end" ? S[a[0]].roles[Number(a[1].slice(1))] : "", w = r && (R[r].s ? "good" : "evil") === t.win; fake[u] = { r: g, s: w ? 100 : 0, c: 0, w: 0, n: 0, j: r ? R[r].n + "・" + (w ? "贏" : "輸") : "" }; });
         var B = compute(players, fake, Object.assign({}, st0, { groupsOn: false }), scoring); B.ind.forEach(function(x){ if((fake[x.uid] || {}).j) x.j = fake[x.uid].j; }); return B;

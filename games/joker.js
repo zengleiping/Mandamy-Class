@@ -324,17 +324,22 @@
         (rows ? '<div class="jk-mg">' + rows + '</div>' : '<div class="jk-vsimg"><img src="joker/vs.jpg" alt=""></div><p class="note" style="text-align:center;">等學生加入…</p>') + '<details class="jk-dt"' + (box.querySelector(".jk-dt[open]") ? " open" : "") + '><summary>牌型和分數 Hands</summary>' + typesHtml(P.ver) + '</details>';
       if(html !== lastHtml || fitK !== fitSize()){ lastHtml = html; box.innerHTML = '<div class="jk-host">' + html + '</div>'; fit(); }
     }
-    // 對戰自動分欄、放大縮小，剛好放進一個畫面（排行在下面）；手機和很小的視窗照原本的排法
+    // 對戰和排行自動分欄、放大縮小，剛好放進一個畫面（人太多、字會太小的時候，排行才放到下面）；手機和很小的視窗照原本的排法
     var fitK = "", fitV = {};
     function fitSize(){ var w = document.documentElement.clientWidth || window.innerWidth, h = window.innerHeight; return w < 760 || h < 480 ? "s" + w : w + "x" + h; }
     function fit(){
-      var w = box.closest(".mg-wrap"), g = box.querySelector(".jk-mg"), s, n, k, c, best, h, z; fitK = fitSize(); if(!w) return;
+      var w = box.closest(".mg-wrap"), g = box.querySelector(".jk-mg"), bi = w && w.querySelector("#lv-bi"), bg = w && w.querySelector("#lv-bg"), s, n, k, c, a, best, h, z; fitK = fitSize(); if(!w) return;
       s = fitK.split("x").map(Number); n = g ? g.children.length : 0;
-      if(!n || fitK.charAt(0) === "s"){ w.style.cssText = ""; return; }
-      function put(c, z){ var wd = Math.max(1060, c * 344 + 24); w.style.maxWidth = "none"; w.style.width = wd + "px"; w.style.zoom = z; g.style.gridTemplateColumns = "repeat(" + c + ",minmax(0,1fr))"; return wd; }
-      k = fitK + "|" + n;
+      if(!n || fitK.charAt(0) === "s"){ w.style.cssText = ""; cols(bi); cols(bg); return; }
+      function cols(e, per){ if(e) e.style.gridTemplateColumns = per ? "repeat(" + Math.max(1, Math.min(e.children.length, Math.floor(e.clientWidth / per))) + ",minmax(0,1fr))" : ""; }
+      function put(c, z){ var wd = Math.max(1060, c * 344 + 24); w.style.maxWidth = "none"; w.style.width = wd + "px"; w.style.zoom = z; g.style.gridTemplateColumns = "repeat(" + c + ",minmax(0,1fr))"; cols(bi, 250); cols(bg, 420); return wd; }
+      k = fitK + "|" + n + "|" + (bi ? bi.children.length : 0) + "|" + (bg ? bg.children.length : 0);
       if(!fitV[k]){
-        for(c = 1; c <= Math.min(n, 6); c++){ z = s[0] / (put(c, 1) + 4); h = g.getBoundingClientRect().bottom - w.getBoundingClientRect().top + 66; z = Math.min(1.9, z, s[1] / h); if(!best || z > best.z + .02) best = { c: c, z: z }; }
+        for(c = 1; c <= Math.min(n, 6); c++){
+          z = s[0] / (put(c, 1) + 4); h = g.getBoundingClientRect().bottom - w.getBoundingClientRect().top + 66; h = Math.min(1.9, z, s[1] / h); z = Math.min(1.9, z, s[1] / (w.offsetHeight + 8));
+          if(!a || h > a.z + .02) a = { c: c, z: h }; if(!best || z > best.z + .02) best = { c: c, z: z };
+        }
+        if(best.z < .7 * a.z && best.z < .95) best = a;
         fitV[k] = { c: best.c, z: Math.max(.6, Math.floor(best.z * 1000) / 1000) };
       }
       put(fitV[k].c, fitV[k].z);

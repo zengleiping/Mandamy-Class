@@ -106,6 +106,7 @@
         var fake = {}; here().forEach(function(u){ var a = (W[u] || "").split("."), t = T[a[0]], r = t && t.res && t.res[Number(a[1].slice(1))]; fake[u] = { r: g, s: r ? r.s : 0, c: 0, w: 0, n: 0, j: r ? r.j : "" }; });
         var B = compute(players, fake, st0, scoring); B.ind.forEach(function(x){ if((fake[x.uid] || {}).j) x.j = fake[x.uid].j; }); return B;
       },
+      faces: function(){ var o = {}; here().forEach(function(u){ var a = (W[u] || "").split("."), t = T[a[0]], i = a[1] ? Number(a[1].slice(1)) : -1; if(t && t.nm && t.nm[i] != null) o[u] = '<span class="sa sk' + i + '">' + (M.face ? M.face(t, i) : MG.Stage.face({}, i)) + '</span>'; }); return o; },
       result: function(){ var a = (W.me || "t1.s0").split("."), t = T[a[0]]; return t && t.res ? t.res[Number(a[1].slice(1))] : { s: 0, j: "" }; },
       stop: function(){ stopped = true; off(); if(tmr) tmr(); box.onclick = null; }
     };
