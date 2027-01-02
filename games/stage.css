@@ -1,5 +1,6 @@
 /* 曼米中文 · 遊戲舞台（stage.js 開始玩的時候在 html 加上 gm、gm-{遊戲}）：深色牌桌場景、金框卡牌、動畫 */
 html.gm{ --paper:#17100C; --surface:rgba(38,26,18,.86); --surface-2:rgba(56,39,26,.8); --ink:#F8ECD2; --ink-soft:#D3BE99; --line:rgba(226,184,104,.34); --seal:#F0B94A; --seal-soft:rgba(112,68,20,.78); --gold:#E2B868; background:#17100C; }
+html.gm, html.gm body{ -ms-scroll-chaining:none; overscroll-behavior:none; }   /* 玩到一半往下滑，手機不要重新整理 */
 html.gm body{ background:transparent; color:var(--ink); min-height:100vh; }
 html.gm body::before{ content:""; position:fixed; z-index:-1; left:0; top:0; right:0; bottom:0; background-color:#17100C; background-image:radial-gradient(ellipse 90% 75% at 50% 42%, rgba(0,0,0,0) 30%, rgba(8,4,2,.78) 100%), var(--gm-bg, none), radial-gradient(ellipse 70% 60% at 50% 40%, #6B3A20 0%, #3A2015 48%, #180E0A 100%); background-size:cover; background-position:center; }
 html.gm-sgs body::before{ background-image:radial-gradient(ellipse 90% 75% at 50% 42%, rgba(0,0,0,0) 30%, rgba(8,4,2,.78) 100%), url(sgs/bg.jpg), radial-gradient(ellipse 70% 60% at 50% 40%, #6B3A20 0%, #3A2015 48%, #180E0A 100%); } html.gm-joker body::before{ background-image:radial-gradient(ellipse 90% 75% at 50% 42%, rgba(0,0,0,0) 30%, rgba(8,4,2,.78) 100%), url(joker/table.jpg), radial-gradient(ellipse 70% 60% at 50% 40%, #6B3A20 0%, #3A2015 48%, #180E0A 100%); }

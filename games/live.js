@@ -430,12 +430,13 @@
     SL.unsub.push(MG.fb.on(base + "/grp", function(v){ SL.grp = v; if(SL.state && SL.state.phase === "lobby") waitView(); }));
     SL.unsub.push(MG.fb.on(base + "/final", function(v){ SL.final = v; if(v && SL.state && SL.state.phase === "end") endView(); }));
   }
-  // 老師的畫面不在：牌桌遊戲自己有提示（table.js 的 net），其他的在上面放一條
+  // 沒有網路、老師的畫面不在：牌桌遊戲玩的時候自己有提示（table.js 的 net），其他時候在上面放一條
   function offBar(){
-    var on = MG.hostOff = !!(SL && SL.state && SL.state.phase === "play" && SL.state.off), b = document.getElementById("lv-off"), c = SL && SL.cfg;
-    if(!on || !c || MG.isTable(c.game)){ if(b) b.remove(); return; } if(b) return;
-    b = document.createElement("div"); b.id = "lv-off"; b.innerHTML = "等老師的畫面連線… <small>Waiting for the teacher's screen…</small>"; document.body.appendChild(b);
+    var c = SL && SL.cfg, st = SL && SL.state, play = !!(st && st.phase === "play"), b = document.getElementById("lv-off"), m = ""; MG.hostOff = play && !!st.off;
+    if(c && st && !(play && MG.isTable(c.game))) m = navigator.onLine === false ? "沒有網路，連上以後會自己繼續 <small>You are offline. It will continue when you reconnect.</small>" : MG.hostOff ? "等老師的畫面連線… <small>Waiting for the teacher's screen…</small>" : "";
+    if(!m){ if(b) b.remove(); return; } if(!b){ b = document.createElement("div"); b.id = "lv-off"; document.body.appendChild(b); } if(b.__m !== m){ b.__m = m; b.innerHTML = m; }
   }
+  ["online", "offline"].forEach(function(k){ window.addEventListener(k, offBar); });
   function stopAll(){ MG.hostOff = false; var b = document.getElementById("lv-off"); if(b) b.remove(); if(!SL) return; SL.unsub.forEach(function(u){ try{ u(); }catch(e){} }); if(SL.game) SL.game.stop(); clearInterval(SL.cdT); }
   function kicked(isKick){ stopAll(); shut(); SL = null; MG.awake(0); app.innerHTML = '<div class="solo-card"><h2>' + (isKick ? "你已經被移出房間 You were removed from the room" : "遊戲結束了 The game is over") + '</h2><p class="note">' + (isKick ? "如果是誤會，請跟老師說。 If this is a mistake, please tell your teacher." : "老師已經關閉房間，謝謝你參加！ The teacher closed the room. Thanks for playing!") + '</p></div>'; }
   function shut(){ MG.$$("dialog[open]").forEach(function(d){ try{ d.close(); }catch(e){} }); }   // 遊戲結束了：把還開著的小視窗（規則、地契…）收起來，不要蓋住結果

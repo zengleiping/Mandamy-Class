@@ -182,6 +182,13 @@
     avalon: { title: "阿瓦隆 Avalon", need: 0 }
   };
   // 牌桌遊戲（拉密、三國殺、麻將…）：模組在 MG.TG，設定、說明、要不要生詞都寫在自己的檔案
+  // 一個人玩的時候自己的名字是「你 You」：紀錄的句子裡，中文只寫「你」，英文寫 You／Your，動詞也要對。r ＝ [中文, 英文, …]
+  MG.youLog = function(r){
+    var N = /<b>你 You<\/b>('s)?/g, V = { is: "are", was: "were", has: "have", does: "do", "doesn't": "don't", loses: "lose" };
+    r[0] = String(r[0] || "").replace(N, "<b>你</b>");
+    r[1] = String(r[1] || "").replace(N, function(_, s, at){ var w = s ? "your" : "you"; return "<b>" + (at ? w : w.charAt(0).toUpperCase() + w.slice(1)) + "</b>"; }).replace(/(<b>[Yy]ou<\/b>) ([a-z']+)/, function(_, y, v){ return y + " " + (V[v] || v.replace(/^(ask|flip|take|make|skip|play|draw|use|get|need|want)s$/, "$1")); });
+    return r;
+  };
   MG.isTable = function(g){ return !!(MG.TG && MG.TG[g]); };
   MG.gameTitle = function(g){ if(MG.isTable(g)) return MG.TG[g].title; return (MG.GAME_INFO[g] || MG.GAME_INFO.blast).title; };
   // 一行說明這局怎麼玩（等待室、作業連結頁用）；c 是那個遊戲自己的設定（cfg.match／blast／quiz／order）

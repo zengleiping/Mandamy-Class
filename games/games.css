@@ -6,6 +6,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
 :root{ --paper:#FAF7F2; --surface:#fff; --surface-2:#F2EAE0; --ink:#2B2320; --ink-soft:#574C44; --line:rgba(43,35,32,.12); --seal:#E8825A; --seal-soft:#FBE8DE; --bamboo:#4C8577; --bamboo-soft:#E3F0EC; --sun:#F2C14E; --sky:#5B9BD5; --berry:#C8607A; --shadow:0 8px 24px -10px rgba(28,33,30,.22); --zh:MM Latin,Iansui,serif; }
 *{ box-sizing:border-box; -ms-touch-action:manipulation; touch-action:manipulation; }   /* iPhone 連點兩下不要放大畫面（要拖的地方各自有 none／pan，會蓋過這裡） */
 html,body{ margin:0; min-height:100%; }
+html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }   /* iPhone 橫拿時 Safari 會自己把比較寬的文字放大，版面會跑掉 */
 body{ background:var(--paper); color:var(--ink); font-family:MM Latin,Iansui,serif; -webkit-tap-highlight-color:transparent; }
 h1,h2,h3{ font-family:MM Latin,Iansui,serif; margin:0; }
 button,select,input{ font:inherit; color:inherit; }

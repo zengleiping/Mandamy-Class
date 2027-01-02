@@ -69,7 +69,7 @@
     var e = last(t), l = t.lg[t.lg.length - 1];
     if(t.ph === "give") return e && l === e ? opened(t, K, e, my) : '<div class="pt-t rc-say">' + back() + '<div class="tx"><p>' + who(t, t.cur, my) + ' 先開始 goes first</p></div></div>';
     if(t.ph === "look") return '<div class="pt-t rc-say">' + (c >= 0 ? card(K[c], c) : back()) + '<div class="tx"><p>' + who(t, t.cur, my) + ' 看了牌，要傳給下一個人</p><p><small>looked at the card and will pass it on</small></p></div></div>';
-    return '<div class="pt-t rc-say">' + back() + '<div class="bub"><small>' + who(t, t.fr, my) + ' 對 ' + who(t, t.cur, my) + ' 說</small><p>「這是<b>' + esc(K[t.q].w) + '</b>。」</p><small>' + esc(K[t.q].p) + '　This is: ' + esc(K[t.q].e) + '</small></div></div>';
+    return '<div class="pt-t rc-say">' + back() + '<div class="bub"><small>' + who(t, t.fr, my) + ' 對 ' + who(t, t.cur, my) + ' 說</small><p>「這是<b>' + esc(K[t.q].w) + '</b>。」</p><small>' + esc(K[t.q].p) + '　<span class="ib">This is: ' + esc(K[t.q].e) + '</span></small></div></div>';
   }
 
   function ui(x){
