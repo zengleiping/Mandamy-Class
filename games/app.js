@@ -125,7 +125,7 @@
   var offStage = null;
   function boardLook(id){
     if(offStage){ offStage(); offStage = null; }
-    if(id && MG.Stage){ offStage = MG.Stage.on(id); if(id === "joker") document.documentElement.style.setProperty("--gm-bg", "url(joker/table.jpg)"); }
+    if(id && MG.Stage){ offStage = MG.Stage.on(id); }
   }
   // 等待室（老師、學生）也用同一張桌子；root＝那個畫面最外層
   MG.boardLobby = function(g, root){ if(!isBoard(g) || !root) return; root.classList.add("bs-lobby"); boardLook(g); };
@@ -191,7 +191,7 @@
       var odPool = poolFor(1).filter(function(w){ return w && w.w; }), odR = MG.Order.rounds(odPool, Object.assign({ seed: 1 }, od)), odN = odR.length ? odR[odR.length - 1].L : 0, odMin = Math.round(MG.Order.totalMs(Object.assign({ seed: 1 }, od), odPool) / 60000);
       odInfo = '<div class="note" style="margin-top:4px;">' + (odN ? '目前出題範圍有 ' + odPool.length + ' 個詞：會從 ' + odR[0].L + ' 個詞排到 ' + odN + ' 個詞，共 ' + odR.length + ' 輪，整局大約 ' + odMin + ' 分鐘。' + (Number(od.maxLen) && Number(od.maxLen) > odPool.length ? '（想排到 ' + od.maxLen + ' 個詞的話，要多勾幾課，或把「一局最多」調高。）' : '') : '生詞太少，至少要 ' + (od.start || 2) + ' 個詞。') + '</div>';
     }
-    var orderOpts = '<div class="mg-opt"><label>玩法</label><div>' + seg("order.mode", od.mode, [["survive", "生存：答錯扣命，最後比誰撐得久"], ["score", "累積：沒有淘汰，比總分"]]) + '<div class="note" style="margin-top:4px;">' + (od.mode === "score" ? '每個人打滿所有輪，答得越快、排得越長分數越高。' : '答錯扣一條命；命用完就被淘汰，但還是可以「旁觀練習」——照樣聽、照樣排、照樣批改，只是不計分，所以不會沒事做。') + '</div></div>' +
+    var orderOpts = '<div class="mg-opt"><label>玩法</label><div>' + seg("order.mode", od.mode, [["survive", "生存：答錯扣命，最後比誰撐得久"], ["score", "累積：沒有淘汰，比總分"]]) + '<div class="note" style="margin-top:4px;">' + (od.mode === "score" ? '每個人打滿所有輪，答得越快、排得越長分數越高。' : '答錯扣一條命；命用完就被淘汰，但還是可以「旁觀練習」：照樣聽、照樣排、照樣批改，只是不計分，所以不會沒事做。') + '</div></div>' +
       (od.mode === "score" ? '' : '<label>生命</label>' + seg("order.lives", od.lives, [[1, "1 條"], [2, "2 條"], [3, "3 條"]]) +
         '<label>復活</label><label style="display:flex;gap:6px;align-items:center;font-weight:400;"><input type="checkbox" data-chk="order.comeback"' + (od.comeback !== false ? " checked" : "") + '> 被淘汰的學生連續答對 2 輪就復活（回到遊戲，有 1 條命）</label>') +
       '<label>第一輪幾個詞</label>' + seg("order.start", od.start, [[2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"], [8, "8"], [10, "10"], [12, "12"]]) +
@@ -418,14 +418,16 @@
     if(game === "whack") return MG.Whack.create(root, Object.assign(opts, o.whack || {}));
     return MG.Blast.create(root, Object.assign(opts, o.blast || {}, { theme: o.theme || (o.blast || {}).theme }));
   };
+  // 「時間到！ Time's up!」：中文一行、英文放下面
+  MG.bi = function(s){ var m = new RegExp("^(.*[\\u3400-\\u9fff\\uff01\\u3002\\uff1f])\\s+([#A-Za-z0-9][^\\u3400-\\u9fff]*)$").exec(String(s)); return m ? MG.esc(m[1]) + '<span class="en">' + MG.esc(m[2]) + '</span>' : MG.esc(s); };
   MG.resultHtml = function(game, r, title){
     if(MG.isTable(game)) return MG.Table.resultHtml(r);
     if(game === "joker" && r.rec) return MG.Joker.resultHtml(r);
     var acc = Math.round(MG.acc(r) * 100), avg = MG.avgRt(r);
     var stats = '<div><small>答對 Correct</small><b>' + r.c + '</b></div><div><small>答錯 Wrong</small><b>' + r.w + '</b></div><div><small>正確率 Accuracy</small><b>' + acc + '%</b></div>' +
-      (game === "match" ? '<div><small>' + (r.done ? "完成時間 Finish time" : "時間 Time") + '</small><b>' + MG.fmtSec(r.time) + '</b></div>' : game === "order" ? '<div><small>最長排對 Longest</small><b>' + (r.best || 0) + ' 個詞</b></div>' : '<div><small>平均反應 Avg. speed</small><b>' + (avg ? (avg / 1000).toFixed(1) + " 秒" : "—") + '</b></div>');
+      (game === "match" ? '<div><small>' + (r.done ? "完成時間 Finish time" : "時間 Time") + '</small><b>' + MG.fmtSec(r.time) + '</b></div>' : game === "order" ? '<div><small>最長排對 Longest</small><b>' + (r.best || 0) + ' 個詞</b></div>' : '<div><small>平均反應 Avg. speed</small><b>' + (avg ? (avg / 1000).toFixed(1) + " 秒" : "無") + '</b></div>');
     var miss = (r.missed || []).length ? '<div class="gm-miss"><div class="note">再複習一下 Review these words：</div>' + r.missed.map(function(w){ return '<span>' + MG.esc(w.w) + '<i>' + MG.esc(w.p || "") + '</i></span>'; }).join("") + '</div>' : '';
-    return '<h2>' + MG.esc(title || (r.done ? "全部配完了！ All matched!" : "時間到！ Time's up!")) + '</h2><div class="note">分數 Score</div><div class="big">' + r.s + '</div><div class="grid">' + stats + '</div>' + miss;
+    return '<h2>' + MG.bi(title || (r.done ? "全部配完了！ All matched!" : "時間到！ Time's up!")) + '</h2><div class="note">分數 Score</div><div class="big">' + r.s + '</div><div class="grid">' + stats + '</div>' + miss;
   };
   function gameOpts(cfg){ var o = { lang: cfg.lang, phon: cfg.phon, match: cfg.match, blast: cfg.blast, whack: cfg.whack, quiz: cfg.quiz, order: cfg.order, joker: cfg.joker }; if(MG.isTable(cfg.game)) o[cfg.game] = cfg[cfg.game]; return o; }
 
@@ -477,7 +479,7 @@
       var list = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return MG.rankCmp(a.best, b.best); });
       return '<details class="mg-panel" style="padding:10px 14px;"><summary><b>' + MG.esc(s.title) + '</b> <span class="note">' + MG.esc(s.cls || "") + '　' + new Date(s.createdAt || 0).toLocaleDateString() + '　' + list.length + ' 人玩過</span></summary>' +
         '<div class="mg-row" style="margin:8px 0;"><button class="mg-btn sm" data-showlink="' + id + '">連結與 QR code</button><button class="mg-btn sm" data-csv="' + id + '">匯出 CSV</button><button class="mg-btn sm danger" data-delset="' + id + '">刪除這個連結</button></div>' +
-        (list.length ? '<div style="overflow:auto;"><table class="res-table"><tr><th>名字</th><th>最高分</th><th>答對</th><th>答錯</th><th>正確率</th><th>' + (s.game === "match" ? "時間" : "平均反應") + '</th><th>玩了幾次</th><th>最後一次</th></tr>' + list.map(function(b){ var r = b.best; return '<tr><td>' + MG.esc(b.name) + '</td><td><b>' + r.s + '</b></td><td>' + r.c + '</td><td>' + r.w + '</td><td>' + Math.round(MG.acc(r) * 100) + '%</td><td>' + (s.game === "match" ? MG.fmtSec(r.time) : (MG.avgRt(r) ? (MG.avgRt(r) / 1000).toFixed(1) + " 秒" : "—")) + '</td><td>' + b.n + '</td><td>' + new Date(b.last).toLocaleString() + '</td></tr>'; }).join("") + '</table></div>' : '<p class="note">還沒有人玩。</p>') + '</details>';
+        (list.length ? '<div style="overflow:auto;"><table class="res-table"><tr><th>名字</th><th>最高分</th><th>答對</th><th>答錯</th><th>正確率</th><th>' + (s.game === "match" ? "時間" : "平均反應") + '</th><th>玩了幾次</th><th>最後一次</th></tr>' + list.map(function(b){ var r = b.best; return '<tr><td>' + MG.esc(b.name) + '</td><td><b>' + r.s + '</b></td><td>' + r.c + '</td><td>' + r.w + '</td><td>' + Math.round(MG.acc(r) * 100) + '%</td><td>' + (s.game === "match" ? MG.fmtSec(r.time) : (MG.avgRt(r) ? (MG.avgRt(r) / 1000).toFixed(1) + " 秒" : "無")) + '</td><td>' + b.n + '</td><td>' + new Date(b.last).toLocaleString() + '</td></tr>'; }).join("") + '</table></div>' : '<p class="note">還沒有人玩。</p>') + '</details>';
     }).join("") : '<p class="note">還沒有產生過作業連結。</p>') + '<div class="mg-row end"><button class="mg-btn" data-close>關閉</button></div>';
     var d = MG.dialog(html, { wide: true });
     d.addEventListener("click", async function(e){

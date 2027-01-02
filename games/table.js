@@ -169,7 +169,7 @@
     S = student(M, root, { fb: fb, cfg: cfg, round: 1, base: "x", uid: "me", fast: function(){ fast = true; }, players: function(){ return players; }, writeScore: function(v){ scores.me = Object.assign({}, v, { r: 1 }); }, onQuit: function(){ if(o.onQuit) o.onQuit(); }, next: function(){ var r = H.result(); stop(); o.onEnd({ s: r.s, c: 0, w: 0, n: 0, rt: 0, time: Date.now() - t0, done: true, tx: r.j }); } });
     if(C.music) MG.music.play(C.music); return { stop: stop, finish: stop };
   }
-  function resultHtml(r){ return '<h2>' + esc(r.tx || "結束了 Game over") + '</h2><div class="note">分數 Score</div><div class="big">' + r.s + '</div>'; }
+  function resultHtml(r){ return '<h2>' + MG.bi(r.tx || "結束了 Game over") + '</h2><div class="note">分數 Score</div><div class="big">' + r.s + '</div>'; }
   // 生詞牌至少要 3 種（詞語、讀音、翻譯、圖片）才湊得成一組；這種詞不到 5 個就改玩原版
   function enough(ws, lang){ var n = ws.filter(function(w){ return ["w", "p", "t", "i"].filter(function(k){ return k === "t" ? MG.trOf(w, lang) : MG.sideText(w, k, lang); }).length >= 3; }).length; if(n < 5) MG.toast("有翻譯或圖片的生詞不到 5 個，先玩原版 Not enough words, so we will play the classic version", 5000); return n >= 5; }
   // 名次分數（同分同名次）；low：越少越好

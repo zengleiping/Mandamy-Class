@@ -151,12 +151,12 @@
       if(!T) head = '<div class="cp-turn"><b>等老師開始… Waiting…</b></div>';
       else if(T.phase === "over") head = '<div class="cp-turn"><b>卡片都翻完了！ All cards done!</b></div>';
       else if(!T.uid) head = '<div class="cp-turn"><b>等人加入… Waiting for players…</b></div>';
-      else if(T.phase === "pick") head = '<div class="cp-turn' + (mine() ? " me" : "") + '">' + (mine() ? '<b>輪到你了！選一張卡</b><span class="note">Your turn — pick a card!</span>' : '<span>輪到</span><b>' + MG.esc(T.name) + (T.gname ? '<small>（' + MG.esc(T.gname) + '）</small>' : '') + '</b><span>選卡</span><span class="note">is picking</span>') + '</div>';
+      else if(T.phase === "pick") head = '<div class="cp-turn' + (mine() ? " me" : "") + '">' + (mine() ? '<b>輪到你了！選一張卡</b><span class="note">Your turn! Pick a card</span>' : '<span>輪到</span><b>' + MG.esc(T.name) + (T.gname ? '<small>（' + MG.esc(T.gname) + '）</small>' : '') + '</b><span>選卡</span><span class="note">is picking</span>') + '</div>';
       else {
         var q = qNow, big = curCd ? curCd.w.w : "";
         if(q && q.type === "p2w") big = q.show;
         if(T.phase === "answer"){
-          if(oral) ans = '<div class="cp-oral">' + (mine() ? '大聲唸出來，說說它的意思或造句，老師會判定！ Say it aloud — the teacher will judge.' : MG.esc(T.name) + ' 正在回答… answering…') + '</div>';
+          if(oral) ans = '<div class="cp-oral">' + (mine() ? '大聲唸出來，說說它的意思或造句，老師會判定！ Say it aloud. Your teacher decides.' : MG.esc(T.name) + ' 正在回答… answering…') + '</div>';
           else if(q) ans = '<div class="cp-q"><div class="cp-qsub">' + MG.esc(q.sub) + '</div><div class="cp-qopts' + (mine() ? " me" : "") + '">' + q.opts.map(function(o, k){ return '<button type="button" data-o="' + k + '" style="background:' + OPTC[k % 4] + '"' + (mine() ? "" : " disabled") + '>' + MG.esc(o) + '</button>'; }).join("") + '</div></div>';
         } else ans = '<div class="cp-res ' + (T.ok ? "ok" : "bad") + '">' + (T.ok ? "答對了！+" + T.pts + " 分 Correct!" : "答錯了 Not this time") + (q && !oral ? '<small>答案：' + MG.esc(q.opts[q.ans]) + '</small>' : '') + '</div>';
         head = '<div class="cp-open"><div class="cp-who"><b>' + MG.esc(T.name) + '</b>' + (T.gname ? '<small>' + MG.esc(T.gname) + '</small>' : '') + (T.phase === "answer" && T.dl ? '<span class="cp-cd" id="cp-cd"></span>' : '') + '</div><div class="cp-big">' + MG.esc(big) + '</div>' + ans + '</div>';

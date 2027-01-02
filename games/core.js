@@ -221,7 +221,7 @@
       if(src){ timer = setTimeout(done, b.duration * 1000 / (b.mmExtra || 1) + 600); return function(){ fin = true; clearTimeout(timer); try{ src.stop(); }catch(e){} }; }
     } else {
       if(!o.device) T.load(text, o);   // 這次先用裝置語音；順便下載，下次就用自然語音
-      if(T.srv() && !o.quiet && !document.querySelector(".tg-stu, .tut") && Date.now() - (MG.speak.lastNote || 0) > 60000){ MG.speak.lastNote = Date.now(); MG.toast("語音伺服器還沒準備好，先用裝置內建的語音（聲音可能不一樣） Server voice not ready — using the device voice", 4500); }
+      if(T.srv() && !o.quiet && !document.querySelector(".tg-stu, .tut") && Date.now() - (MG.speak.lastNote || 0) > 60000){ MG.speak.lastNote = Date.now(); MG.toast("語音伺服器還沒準備好，先用裝置內建的語音（聲音可能不一樣） Using the voice on your device", 4500); }
     }
     if(!window.speechSynthesis || !text){ setTimeout(done, 0); return function(){}; }
     try{

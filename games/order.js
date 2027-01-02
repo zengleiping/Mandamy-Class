@@ -167,7 +167,7 @@
       phase = ph;
       if(ph === "lead"){ msg.className = "od-msg lead"; msg.innerHTML = '準備好，仔細聽！<span class="en">Get ready and listen carefully!</span>'; draw(); playUi(); }
       else if(ph === "listen"){
-        msg.className = "od-msg lead"; msg.innerHTML = scored ? "這輪你已經答過了 Already answered" : joinedLate ? "這輪你來晚了，先看看 You joined late" : '全班一起聽，聽完才能作答！<span class="en">Listen together — you can answer after the audio ends</span>';
+        msg.className = "od-msg lead"; msg.innerHTML = scored ? "這輪你已經答過了 Already answered" : joinedLate ? "這輪你來晚了，先看看 You joined late" : '全班一起聽，聽完才能作答！<span class="en">Listen together. You can answer after the audio ends.</span>';
         if(!scored && !joinedLate){ noVoiceWarn(); draw(); playUi(); play(); } else { submitted = true; draw(); playUi(); }
       }
       else if(ph === "ask"){
@@ -190,7 +190,7 @@
       var Rd = R[cur], L = Rd.L, W = Rd.win, t0 = roundStart + LEAD + Rd.pre, ans = slots.map(function(id){ return id == null ? null : bankList[id]; });
       var pos = 0; ans.forEach(function(w, i){ if(w && w.w === Rd.heard[i].w) pos++; });
       var full = pos === L, res = "", pts = 0;
-      if(!scored && !spectate && !sawAsk){ res = ""; msg.className = "od-msg"; msg.textContent = "這輪你還沒加入，不計分 You joined late — not scored"; }
+      if(!scored && !spectate && !sawAsk){ res = ""; msg.className = "od-msg"; msg.textContent = "這輪你還沒加入，不計分 You joined late. No points this round"; }
       else if(!scored && !spectate){
         scored = true; lastQ = cur;
         var rt = Math.max(0, (submittedAt || t0 + W) - t0);

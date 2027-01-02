@@ -211,7 +211,7 @@
       else if(T.phase === "over") head = '<div class="fd-turn"><b>每一組都玩完了！</b></div>';
       else if(T.phase === "found") head = '<div class="fd-turn"><b>找到了！</b></div>';
       else if(T.phase === "draw") head = '<div class="fd-turn"><span>籤筒抽籤中…</span></div>';
-      else if(mine()) head = '<div class="fd-turn me"><b>輪到你了！</b><span>請大聲說出怎麼走，也可以按下面的按鈕</span><span class="note">Your turn — say it aloud!</span></div>';
+      else if(mine()) head = '<div class="fd-turn me"><b>輪到你了！</b><span>請大聲說出怎麼走，也可以按下面的按鈕</span><span class="note">Your turn! Say it aloud</span></div>';
       else head = '<div class="fd-turn"><span>輪到</span><b>' + MG.esc(T.name || "…") + (T.gname ? '<small>（' + MG.esc(T.gname) + '）</small>' : '') + '</b><span>說怎麼走</span></div>';
       var tgt = '<div class="fd-tgt"><img src="find/o-' + OBJS[o][0] + '.png" alt="">' + objLab(o, show) + '<span class="note">要找的東西（只有你看得到，老師看不到）</span></div>';
       var hint = T.hint ? '<div class="fd-hint ' + (T.hint.ok ? "ok" : "bad") + '">' + MG.esc(T.hint.name) + '：' + dirLab(T.hint.dir, show) + (T.hint.ok ? ' ✓' : ' ✗') + '</div>' : '';

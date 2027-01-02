@@ -10,8 +10,8 @@
     stack.push(id); paint(); Object.keys(SFX).forEach(load); return function(){ var i = stack.lastIndexOf(id); if(i >= 0) stack.splice(i, 1); paint(); };
   }
   function paint(){
-    ["avalon"].concat(Object.keys(MG.TG || {})).forEach(function(g){ root.classList.toggle("gm-" + g, stack[stack.length - 1] === g); }); root.classList.toggle("gm", stack.length > 0);
-    var id = stack[stack.length - 1]; root.style.setProperty("--gm-bg", id && BG[id] ? "url(" + id + "/bg.jpg)" : "none");
+    ["avalon", "joker"].concat(Object.keys(MG.TG || {})).forEach(function(g){ root.classList.toggle("gm-" + g, stack[stack.length - 1] === g); }); root.classList.toggle("gm", stack.length > 0);
+    var id = stack[stack.length - 1]; root.style.setProperty("--gm-bg", id === "joker" ? "url(joker/table.jpg)" : id && BG[id] ? "url(" + id + "/bg.jpg)" : "none");
     if(stack.length && !layer){ layer = document.createElement("div"); layer.className = "gm-fx"; layer.setAttribute("aria-hidden", "true"); document.body.appendChild(layer); }
     if(!stack.length && layer){ layer.parentNode.removeChild(layer); layer = null; }
   }
