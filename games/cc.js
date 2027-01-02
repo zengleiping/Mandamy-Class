@@ -59,7 +59,7 @@
   }
   function finish(st){ if(st.fin) return; st.fin = true; world(st.bd).all.forEach(function(g){ if(g.ms.length) give(st, g, 1); }); }
   function late(P, C, st, i){ var v = bot(P, { lv: "easy" }, st, i); if(!v || !act(P, C, st, i, v)){ var s = spots(st.bd, st.tl)[0]; act(P, C, st, i, { x: s.x, y: s.y, r: s.r[0], m: -1 }); } }
-  function over(st){ if(st.stop && !st.fin) finish(st); if(!st.fin) return null; return MG.Table.rank(st.pt).map(function(r, i){ var b = st.by[i]; return { s: r.s, j: "第 " + r.r + " 名・" + st.pt[i] + " 分 points（" + ["c", "r", "m"].concat(st.farm ? ["f"] : []).map(function(k){ return KZ[k] + " " + b[k]; }).join("、") + "）" }; }); }
+  function over(st){ if(st.stop && !st.fin) finish(st); if(!st.fin) return null; return MG.Table.rank(st.pt).map(function(r, i){ var b = st.by[i]; return { s: r.s, j: "第 " + r.r + " 名・" + st.pt[i] + " 分 points・" + ["c", "r", "m"].concat(st.farm ? ["f"] : []).map(function(k){ return KZ[k] + " " + b[k]; }).join("、") }; }); }
 
   // ---------- 電腦 ----------
   function value(g, i, left, n){   // 這個地方對 i 的好處
@@ -126,7 +126,7 @@
     }, min: 2, max: 5, fill: 3, conf: conf, summary: summary, prep: prep, init: init, act: act, bot: bot, late: late, over: over, ui: ui, TL: TL, world: world, spots: spots, fits: fits, side: side, pts: pts, mapOf: mapOf,
     wait: function(st, C){ return { k: "t" + st.tn, seats: st.fin ? [] : [st.cur], sec: C.sec }; },
     pub: function(st){ return { cur: st.cur, bd: st.bd, tl: st.tl, dn: st.dk.length, men: st.men, pt: st.pt, farm: st.farm, lg: st.lg.slice(-6) }; }, priv: function(){ return {}; },
-    host: function(P, C, t){ return MG.Stage.plates(t, -1, function(i){ return sit(t, i); }) + '<div class="cc-h">' + (t.tl >= 0 && !t.res ? '<div class="cc-hn"><div class="cc-now">' + pic(t.tl, 0) + '</div><small>這一塊 This tile<br>還有 ' + t.dn + ' 塊</small></div>' : '') + whole(t, 980, Math.max(380, (window.innerHeight || 800) - 330)) + '</div>' + logs(t, -1, 2); },
+    host: function(P, C, t){ var ph = window.innerWidth < 560, mh = ph ? 300 : MG.Table.hostMap(420, 330, 280); return MG.Stage.plates(t, -1, function(i){ return sit(t, i); }) + '<div class="cc-h" style="min-height:' + (ph ? 0 : mh) + 'px">' + (t.tl >= 0 && !t.res ? '<div class="cc-hn"><div class="cc-now">' + pic(t.tl, 0) + '</div><small>這一塊 This tile<br>還有 ' + t.dn + ' 塊</small></div>' : '') + whole(t, MG.Table.hostWide() - (ph ? 0 : 176), mh) + '</div>' + logs(t, -1, 2); },
     endView: function(x){ return '<h3 style="margin-top:14px;">你們拼出來的地圖 Your map</h3><div style="overflow:auto;">' + whole(x.t, Math.min(900, x.el.clientWidth - 10 || 340), 620, "ct-c") + '</div>'; }
   };
 })();

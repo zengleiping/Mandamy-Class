@@ -118,7 +118,7 @@
   }
 
   // ---------- 畫面 ----------
-  function nm(t, i, my){ return '<b class="n' + i + '">' + (i === my ? '你' : i < 0 ? '銀行' : esc(t.nm[i])) + '</b>'; }
+  function nm(t, i, my){ return '<b class="n' + i + '">' + (i < 0 ? '銀行' : i === my ? '你' : esc(t.nm[i])) + '</b>'; }
   function lot(p){ var L = LOT[p]; return L ? '<span class="rl" style="background:' + GC[L.g] + (L.g === 1 || L.g === 5 || L.g === 9 ? ';color:#2B1E12' : '') + '">' + L.zh + '</span>' : (SP[p] || [""])[0]; }
   function dice(d, nw){ return '<span class="dcs' + (nw ? ' nw' : '') + '">' + d.map(function(n){ return '<i class="d' + n + '">' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function(q){ return '<s class="' + ({ 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[n].indexOf(q) >= 0 ? "on" : "") + '"></s>'; }).join("") + '</i>'; }).join("") + '</span>'; }
   function line(t, e, my){
@@ -152,7 +152,7 @@
   function center(t, my, z, nw, n){
     var e = null, k = t.lg.length, body; while(k-- && t.lg[k].k !== "roll") if(t.lg[k].k === "card"){ e = t.lg[k]; break; }
     body = t.ph === "buy" || t.ph === "auc" ? title(t, t.ph === "auc" ? t.au.p : t.pos[t.cur]) : e ? drawn(t, e) : t.dc ? dice(t.dc, nw) : '<p class="rt0">擲骰子決定走幾步<small>Roll the dice to move</small></p>';
-    return '<div class="rmc"><div class="rmh"><span class="dkc ch"><img src="../icons/e/wheel.png" alt=""></span><b class="rlg">大富翁</b><span class="dkc ft"><img src="../icons/e/box.png" alt=""></span></div><div class="ri-e"><div class="ri-z">' + body + '</div></div>' + logs(t, my, n) + '</div>';
+    return '<div class="rmc' + (my < 0 && z < 31 ? ' lo' : '') + '"><div class="rmh"><span class="dkc ch"><img src="../icons/e/wheel.png" alt=""></span><b class="rlg">大富翁</b><span class="dkc ft"><img src="../icons/e/box.png" alt=""></span></div><div class="ri-e"><div class="ri-z">' + body + '</div></div>' + logs(t, my, n) + '</div>';
   }
   function deed(t, p){
     var L = LOT[p], o = t.own[p]; if(!L) return '<h3>' + SP[p].join(" ") + '</h3><p>' + ({ 0: '每次經過或停在這裡，領 200。<br><small>Collect 200 when you pass or land here.</small>', 4: '停在這裡要付 200。 Pay 200.', 38: '停在這裡要付 100。 Pay 100.', 10: '只是經過就沒事。坐牢的人要擲出兩個一樣、付 50，或用出獄卡才能出來，最多三次。<br><small>Just visiting is fine. To leave jail, roll doubles, pay 50, or use a card.</small>', 20: '休息一下，什麼事都沒有。 Nothing happens.', 30: '直接去坐牢，不能領 200。 Go to jail. No 200.' }[p] || '抽一張卡片，照上面的做。 Draw a card and do what it says.') + '</p>';
@@ -220,6 +220,8 @@
     }, min: 2, max: 8, fill: 3, conf: conf, summary: summary, prep: prep, init: init, act: act, bot: bot, late: late, over: over, ui: ui, LOT: LOT, GRP: GRP, CH: CH, CC: CC, HC: HC, rent: rent, worth: worth, who: who, stock: stock, flow: flow,
     wait: function(st, C){ return { k: "t" + st.sn, seats: st.fin ? [] : [who(st)], sec: C.sec ? st.ph === "auc" ? Math.min(20, C.sec) : C.sec : 0, fast: st.ph === "auc" }; },
     pub: function(st){ return { ph: st.ph, cur: st.cur, wh: st.fin ? -1 : who(st), cash: st.cash, pos: st.pos, al: st.al, jl: st.jl, jf: st.jf.map(function(j){ return j.length; }), own: st.own, h: st.h, mg: st.mg, dc: st.dc, dbl: st.dbl, au: st.au, tr: st.tr, tc: st.tc, ac: st.ac, dq: st.dq[0] || null, lg: st.lg.slice(-8) }; }, priv: function(){ return {}; },
-    host: function(P, C, t){ var z = Math.max(44, Math.floor(((window.innerHeight || 800) - 290) / 11)); return MG.Stage.plates(t, -1, function(i){ return sit(t, i); }) + board(t, z, t.pos, center(t, -1, z, false, 3), true).html; }
+    host: function(P, C, t){ var z = Math.max(28, Math.floor(Math.min(MG.Table.hostMap(484, 290, 418), MG.Table.hostWide()) / 11)); return MG.Stage.plates(t, -1, function(i){ return sit(t, i); }) + board(t, z, t.pos, center(t, -1, z, false, z < 31 ? 2 : 3), true).html; },
+    // 老師畫面：中間的地契、骰子放大或縮小，剛好放進標題和文字中間
+    fit: function(box){ Array.prototype.forEach.call(box.querySelectorAll(".tg-host .ri-e"), function(e){ var b = e.firstChild, k; if(!b) return; k = Math.max(.5, Math.min(1.7, (e.clientHeight - 8) / (b.offsetHeight || 1), (e.parentNode.clientWidth - 30) / (b.offsetWidth || 1))); b.style.webkitTransform = b.style.transform = k > .99 && k < 1.04 ? "" : "scale(" + k.toFixed(3) + ")"; }); }
   };
 })();

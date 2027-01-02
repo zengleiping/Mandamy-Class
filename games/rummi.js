@@ -48,7 +48,7 @@
     st.bd = bd; st.op[i] = 1; st.h[i] = h.filter(function(x){ return add.indexOf(x) < 0; }); st.nw = add; st.pass = 0; st.lg = { s: i, a: "p", n: add.length }; if(!st.h[i].length) st.win = i; else next(st); return true;
   }
   function need(P, C){ return P.ver === "num" ? C.open : 0; }
-  function worth(D, h){ return h.reduce(function(a, i){ return a + (D[i].j ? (D[0].k ? 5 : 30) : D[i].n || 1); }, 0); }
+  function worth(D, h){ return h.reduce(function(a, i){ return a + (D[i].j ? (D[0].k ? 1 : 30) : D[i].n || 1); }, 0); }
   function over(P, st){
     if(st.win < 0 && !st.stop && st.pass < st.n) return null; var D = deck(P, st.sd, st.n), v = st.h.map(function(h){ return worth(D, h); }), S = [100, 60, 40, 20];
     return st.h.map(function(h, i){ var r = v.filter(function(x){ return x < v[i]; }).length; return { s: S[r], j: h.length ? "第 " + (r + 1) + " 名・剩 " + h.length + " 張" + (D[0].k ? "" : "（" + v[i] + " 分）") : "第 1 名・出完了！" }; });
@@ -195,7 +195,7 @@
   function help(x){
     var v = x.P.ver !== "num";
     MG.dialog('<h3>拉密怎麼玩 How to play</h3><ul class="rm-hp">' + (v ? '<li>把<b>同一個生詞</b>的牌放在一起：詞語、讀音、翻譯、圖片，2～4 張一組。<br><small>Put tiles of the same word together: word, sound, meaning, picture. 2 to 4 tiles make a set.</small></li>' : '<li>一組要 3 張以上：<b>同數字、不同顏色</b>，或<b>同顏色、連號</b>。<br><small>A set has 3+ tiles: same number in different colors, or a run in one color.</small></li>' + (x.t.need ? '<li>第一次出牌只能用自己的牌，加起來要 ' + x.t.need + ' 分以上。<br><small>Your first play must use only your own tiles and total ' + x.t.need + '+.</small></li>' : '')) +
-      '<li>可以用拖的：手牌自己排順序、拉到桌上、桌上換位置或換組、再拉回來都可以。先點好幾張，就能一起拖。<br><small>Drag tiles to sort your rack, to the table, between sets, and back. Tap several first to drag them together.</small></li><li>你可以拆開桌上的牌，重新組合。最後每一組都要對。<br><small>You can take sets on the table apart and rearrange them. Every set must be valid at the end.</small></li><li>小丑可以代替任何牌。<br><small>A joker can be any tile.</small></li><li>不能出牌就抽一張。先出完的人贏！<br><small>Can\'t play? Draw a tile. The first to use all tiles wins!</small></li></ul><div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>');
+      '<li>可以用拖的：手牌自己排順序、拉到桌上、桌上換位置或換組、再拉回來都可以。先點好幾張，就能一起拖。<br><small>Drag tiles to sort your rack, to the table, between sets, and back. Tap several first to drag them together.</small></li><li>你可以拆開桌上的牌，重新組合。最後每一組都要對。<br><small>You can take sets on the table apart and rearrange them. Every set must be valid at the end.</small></li><li>小丑可以代替任何牌。<br><small>A joker can be any tile.</small></li><li>不能出牌就抽一張。先出完的人贏！<br><small>Can\'t play? Draw a tile. The first to use all tiles wins!</small></li><li>牌抽完了還沒有人出完，就比誰剩下的' + (v ? '牌最少' : '數字加起來最少，小丑算 30') + '。<br><small>If nobody goes out, ' + (v ? 'the fewest tiles wins' : 'the lowest total wins; a joker counts as 30') + '.</small></li></ul><div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>');
   }
   MG.TG.rummi = {
     id: "rummi", title: "拉密 Rummi", need: 6, info: { e: "🀱", img: "rummi/menu.jpg", t: "拉密", d: "湊牌組、重新組合桌上的牌，先出完的贏；有生詞版和原版" }, defaults: { ver: "vocab", hand: 11, open: 30, sec: 90, min: 15, bots: 2, lv: "mid", tables: 0, music: "relax" }, words: function(c){ return conf(c).ver !== "num"; },

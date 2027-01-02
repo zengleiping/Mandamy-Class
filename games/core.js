@@ -78,11 +78,16 @@
   // ---------- 文字縮小到放得下（按鈕裡的字不換行，太長就把字縮小） ----------
   MG.fit = function(el, max, min){
     if(!el) return; max = max || parseFloat(el.dataset.fmax) || 28; min = min || parseFloat(el.dataset.fmin) || 11;
-    el.style.whiteSpace = "nowrap"; var size = max; el.style.fontSize = size + "px";
+    el.style.whiteSpace = "nowrap"; el.style.wordBreak = ""; var size = max; el.style.fontSize = size + "px";
     var box = el.parentElement, cw = el.clientWidth || (box && box.clientWidth) || 0;
     if(!cw) return;
     var guard = 0;
     while(size > min && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2) && guard++ < 40){ size = Math.max(min, size * 0.9); el.style.fontSize = size + "px"; }
+    // 牌子很小的地方（data-two）：縮到太小或還是放不下，就改成兩行，字大一點
+    if(el.dataset.two && / /.test(el.textContent.trim()) && (size < 15 || el.scrollWidth > el.clientWidth + 1)){
+      el.style.whiteSpace = "normal"; el.style.wordBreak = "keep-all"; size = Math.min(max, 19); guard = 0; el.style.fontSize = size + "px";
+      while(size > 9 && (el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > size * 2.5) && guard++ < 30){ size *= 0.94; el.style.fontSize = size + "px"; }
+    }
   };
   MG.fitAll = function(root){ MG.$$(".fit", root).forEach(function(el){ MG.fit(el); }); };
 

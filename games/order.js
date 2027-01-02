@@ -144,7 +144,8 @@
     function enter(r, start){
       cur = r; roundStart = start; phase = ""; sawAsk = false; submitted = false; submittedAt = 0; info = null;
       bankList = R[r].bank.slice(); slots = []; for(var i = 0; i < R[r].L; i++) slots.push(null);
-      playsLeft = memory ? 1 : Number(o.plays) || 2; speaking = false; joinedLate = memory && sync && now() - start > LEAD + 1500;   // 考記憶：聽音一半才進來的人，這輪沒聽全，不計分 if(cancelSpeech){ cancelSpeech(); cancelSpeech = null; }
+      playsLeft = memory ? 1 : Number(o.plays) || 2; speaking = false; joinedLate = memory && sync && now() - start > LEAD + 1500;   // 考記憶：聽音一半才進來的人，這輪沒聽全，不計分
+      if(cancelSpeech){ cancelSpeech(); cancelSpeech = null; }
       scored = !spectate && r <= lastQ;   // 重新整理後回來：這輪已經答過了，不重複計分
       msg.className = "od-msg"; msg.textContent = ""; ansEl.innerHTML = ""; ansEl.className = "od-ans";
       el.classList.toggle("many", R[r].L > 10);

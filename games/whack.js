@@ -105,7 +105,7 @@
       var opts = options(w), holes = MG.shuffle(cellEls.map(function(_, i){ return i; }), rnd).slice(0, opts.length), maxEnd = 0, okEnd = 0;
       opts.forEach(function(x, k){
         var cell = cellEls[holes[k]], m = MG.$(".wk-mole", cell), txt = MG.sideText(x, ansKind, o.lang), zh = ansKind === "w" || (zyM && ansKind === "p");
-        m.innerHTML = (asCat ? catSvg(roundNo + k) : moleSvg()) + (ansKind === "i" ? '<div class="wk-sign picl">' + MG.picHtml(txt) + '</div>' : '<div class="wk-sign"><span class="fit' + (zh ? " zh" : "") + '" data-fmax="' + (zh ? 28 : 20) + '">' + MG.esc(txt) + '</span></div>');
+        m.innerHTML = (asCat ? catSvg(roundNo + k) : moleSvg()) + (ansKind === "i" ? '<div class="wk-sign picl">' + MG.picHtml(txt) + '</div>' : '<div class="wk-sign"><span class="fit' + (zh ? " zh" : "") + '" data-two="1" data-fmax="' + (zh ? 28 : 20) + '">' + MG.esc(txt) + '</span></div>');
         m._o = { ok: x.w === w.w, cell: cell };
         var delay = 120 + k * 150 + Math.floor(rnd() * 220);
         later(function(){ if(ended || !round || round.done) return; m.classList.add("up"); var fe = MG.$(".fit", m); if(fe) MG.fit(fe, zh ? 28 : 20, 11); }, delay);

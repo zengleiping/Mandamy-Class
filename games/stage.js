@@ -17,7 +17,9 @@
   }
   var calm = false; try{ calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
   function put(cls, html, ms, css){ if(!layer) return null; var d = document.createElement("div"); d.className = cls; d.innerHTML = html || ""; if(css) for(var k in css) d.style[k] = css[k]; layer.appendChild(d); setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, ms); return d; }
-  function vis(e){ if(!e) return null; var r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < window.innerHeight ? r : null; }
+  // 老師的大螢幕畫面用 zoom 放大：Safari 和舊版 Chrome 量到的是放大前的位置，要乘回來
+  function box(e){ var r = e.getBoundingClientRect(), w = e.closest && e.closest(".mg-wrap"), z = w ? parseFloat(window.getComputedStyle(w).zoom) || 1 : 1; if(z === 1 || Math.abs(w.getBoundingClientRect().width - w.offsetWidth) > 2) return r; return { left: r.left * z, top: r.top * z, right: r.right * z, bottom: r.bottom * z, width: r.width * z, height: r.height * z }; }
+  function vis(e){ if(!e) return null; var r = box(e); return r.width && r.bottom > 0 && r.top < window.innerHeight ? r : null; }
   // 從 a 飛到 b（b 先藏起來，飛到了才出現）
   function em(e, q){ return Math.round(parseFloat(window.getComputedStyle(e).fontSize) * q.width / (e.offsetWidth || q.width) * 100) / 100; }   // 整張桌子縮小的時候，飛的牌也要一樣大
   function fly(a, b, delay){
@@ -26,7 +28,7 @@
     setTimeout(function(){ c.style.transform = c.style.webkitTransform = "none"; c.style.opacity = 1; }, 20 + (delay || 0)); setTimeout(function(){ if(c.parentNode) c.parentNode.removeChild(c); b.style.visibility = ""; }, 380 + (delay || 0));
   }
   function anim(e, cls, ms){ if(!e || calm) return; e.classList.add(cls); setTimeout(function(){ e.classList.remove(cls); }, ms || 600); }
-  function pop(e, txt, cls, up){ var r = vis(e), h = String(txt).length * 13 + 6, w = window.innerWidth; if(r) put("gm-pop " + (cls || ""), txt, 1100, { left: Math.max(h, Math.min(w - h, r.left + r.width / 2)) + "px", top: up ? r.top - 4 + "px" : r.top + Math.min(r.height, 150) / 2 + "px" }); }
+  function pop(e, txt, cls, up){ var r = vis(e), h = String(txt).length * 13 + 6, w = window.innerWidth; if(r) put("st-pop " + (cls || ""), txt, 1100, { left: Math.max(h, Math.min(w - h, r.left + r.width / 2)) + "px", top: up ? r.top - 4 + "px" : r.top + Math.min(r.height, 150) / 2 + "px" }); }
   function hit(e, n){ anim(e, "gm-hit", 550); var r = vis(e); if(r && !calm) put("gm-slash", "", 420, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: Math.min(r.height, 170) + "px" }); pop(e, "−" + n, "bad"); }
   function heal(e, n){ anim(e, "gm-heal", 800); pop(e, "＋" + n, "good"); }
   // 發牌：蓋著從牌堆飛到位子上，翻開、落下；many＝一次發很多張（快一點），gone＝發給別人（不翻開）

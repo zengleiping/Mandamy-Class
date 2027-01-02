@@ -76,9 +76,9 @@
     }
     function draw(){
       if(api.solo) return; var ids = Object.keys(T), all = ids.length && ids.every(function(id){ return T[id].res; });
-      var html = '<div class="tg-host' + (ids.length > 1 ? " many" : "") + '">' + (all ? '<div class="av-all"><b>全部結束了！</b><button type="button" class="mg-btn big primary" data-av="fin">結束這一局</button></div>' : '') + (ids.length ? '<div class="av-tbs">' + ids.map(function(id, k){
-        var t = pub(id); return '<section class="av-tb"><div class="av-th"><h3>' + (ids.length > 1 ? '第 ' + (k + 1) + ' 桌 Table ' + (k + 1) : '') + '</h3><span class="cd" data-cd="' + id + '"></span>' + (t.res || M.race ? '' : '<button type="button" class="mg-btn sm" data-av="more" data-t="' + id + '">＋30 秒</button><button type="button" class="mg-btn sm" data-av="skip" data-t="' + id + '" title="這個人這一步用預設的動作，換下一個人">跳過這個人</button>') + '</div>' + (t.res ? result(M, t) : '') + M.host(P, C, t) + '</section>'; }).join("") + '</div>' : '<p class="note" style="text-align:center;">等學生加入…</p>') + '</div>';
-      if(html !== last){ last = html; box.innerHTML = html; if(M.fit) M.fit(box); if(M.stage) Array.prototype.forEach.call(box.querySelectorAll(".av-tb"), function(e, k){ var q = snaps[ids[k]]; if(q) e.__gm = q; M.stage(e, pub(ids[k]), -1); snaps[ids[k]] = e.__gm; }); }
+      function mk(){ return '<div class="tg-host' + (ids.length > 1 ? " many" : "") + '">' + (all ? '<div class="av-all"><b>全部結束了！</b><button type="button" class="mg-btn big primary" data-av="fin">結束這一局</button></div>' : '') + (ids.length ? '<div class="av-tbs">' + ids.map(function(id, k){
+        var t = pub(id); return '<section class="av-tb"><div class="av-th"><h3>' + (ids.length > 1 ? '第 ' + (k + 1) + ' 桌<span class="tb-e"> Table ' + (k + 1) + '</span>' : '') + '</h3><span class="cd" data-cd="' + id + '"></span>' + (t.res || M.race ? '' : '<button type="button" class="mg-btn sm" data-av="more" data-t="' + id + '">＋30 秒</button><button type="button" class="mg-btn sm" data-av="skip" data-t="' + id + '" title="這個人這一步用預設的動作，換下一個人">跳過這個人</button>') + '</div>' + (t.res ? result(M, t) : '') + (t.res && ids.length > 1 ? '' : M.host(P, C, t)) + '</section>'; }).join("") + '</div>' : '<p class="note" style="text-align:center;">等學生加入…</p>') + '</div>'; }
+      if(mk() !== last || hostOld()){ last = hostFit(box, ids.length, M.id + g + (ids.length === 1 && /^(show|mid|end)$/.test(pub(ids[0]).ph) ? "s" : "") + (all ? "e" : ""), mk, all); if(M.fit) M.fit(box); if(M.stage) Array.prototype.forEach.call(box.querySelectorAll(".av-tb"), function(e, k){ var q = snaps[ids[k]]; if(q) e.__gm = q; M.stage(e, pub(ids[k]), -1); snaps[ids[k]] = e.__gm; }); }
       ids.forEach(function(id){ var e = box.querySelector('[data-cd="' + id + '"]'); if(e) e.textContent = left(T[id], now()); });
     }
     box.onclick = function(e){
@@ -105,7 +105,7 @@
     var l = t.nm.map(function(x, i){ return { i: i, n: x, s: t.res[i].s, j: t.res[i].j }; }).sort(function(a, b){ return b.s - a.s; }), top = l[0].s;
     var W = l.filter(function(x){ return x.s === top; }), F = '', k; if(W.length < l.length || W.length === 1) for(k = 0; k < 16; k++) F += '<i class="cf c' + k % 5 + '" style="left:' + (4 + k * 6.1).toFixed(1) + '%;-webkit-animation-delay:' + (k * 7 % 16) * 70 + 'ms;animation-delay:' + (k * 7 % 16) * 70 + 'ms"></i>';
     function who(x){ return '<span class="sa sk' + x.i + '">' + (M.face ? M.face(t, x.i) : MG.Stage.face(t, x.i)) + '</span>'; }
-    return '<div class="tg-win' + (W.length > 3 ? " many" : "") + '">' + W.map(function(x){ return '<div><img class="cr" src="ui/crown.png" alt="">' + who(x) + '<b>' + esc(x.n) + '</b></div>'; }).join("") + F + '</div><div class="tg-res">' + l.map(function(x){ return '<div class="' + (x.i === my ? "me" : "") + (x.s === top ? " top" : "") + '">' + who(x) + '<b>' + esc(x.n) + '</b><span>' + esc(x.j).split("・").map(function(v){ return '<s>' + v + '</s>'; }).join("<i>・</i>") + '</span><u>' + x.s + '</u></div>'; }).join("") + '</div>';
+    return '<div class="tg-win' + (W.length > 3 ? " many" : "") + '">' + W.map(function(x){ return '<div><img class="cr" src="ui/crown.png" alt="">' + who(x) + '<b>' + esc(x.n) + '</b></div>'; }).join("") + F + '</div><div class="tg-res">' + l.map(function(x){ return '<div class="' + (x.i === my ? "me" : "") + (x.s === top ? " top" : "") + '">' + who(x) + '<b>' + esc(x.n) + '</b><span>' + esc(x.j).split("・").map(function(v, i){ var d = v.length > 9 && v.indexOf("、") > 0 ? ' class="d"' : ""; return (i ? '<i' + d + '>・</i>' : "") + '<s' + d + '>' + v + '</s>'; }).join("") + '</span><u>' + x.s + '</u></div>'; }).join("") + '</div>';
   }
   function student(M, root, api){
     var fb = api.fb || MG.fb, C = M.conf(api.cfg[M.id]), P = M.prep(api.cfg), g = api.round, base = api.base + "/tg", tid = "", offT = null, unsub = [], stopped = false, tmr = null, rt = null, ui = null, k0 = "", lastTick = 0, off = MG.Stage.on(M.id);
@@ -128,7 +128,10 @@
       root.querySelector("#tg-n").innerHTML = typeof t.tb === "number" && t.tb > 1 ? '<b>第 ' + t.id.slice(1) + ' 桌 Table ' + t.id.slice(1) + '</b>' : ''; root.querySelector(".tg-aw").hidden = !t.aw[x.me.p] || !!t.res;
       if(t.res) MG.Table.last = { id: M.id, g: g, html: result(M, t, x.me.p) };   // 老師按結束以後的那一頁，還看得到剛剛這桌的名次
       if(t.res) x.el.innerHTML = '<div class="tg-end"><h2>這一局結束了<span class="en">Game over</span></h2>' + result(M, t, x.me.p) + (api.next ? '<button type="button" class="mg-btn big primary" data-tg="next">看結果 See results</button>' : '<p class="note">請等老師結束這一局 Please wait for the teacher</p>') + (M.endView ? M.endView(x) : '') + '</div>';
-      else { ui.render(nk); if(t.end && C.sec && MG.Stage.ring) MG.Stage.ring(x.el, Math.max(1, (t.end - t.at) / 1000), t.end - fb.now()); }   // 一圈＝這一步的時間 if(t.res && M.fit) M.fit(x.el); hintBtn(); clock();
+      // 一圈＝這一步的時間
+      else { ui.render(nk); if(t.end && C.sec && MG.Stage.ring) MG.Stage.ring(x.el, Math.max(1, (t.end - t.at) / 1000), t.end - fb.now()); }
+      if(t.res && M.fit) M.fit(x.el);
+      hintBtn(); clock();
     }
     function hintBtn(){ var q = root.querySelector('[data-tg="hint"]'), z = !x.t.res && x.my() && x.el.querySelector("[data-l=hint],[data-b=hint],[data-a=hint],[data-hint]"); q.style.display = z && !z.disabled ? "" : "none"; z = root.querySelector('[data-tg="fast"]'); z.style.display = api.fast && !x.t.res && x.t.al && !x.t.al.some(function(a, i){ return a && !x.t.bt[i]; }) ? "" : "none"; }   // 一個人玩的時候自己出局了：可以快轉看結果
     function net(t){   // 連線有問題的時候說清楚，不要讓學生以為是自己按錯
@@ -216,10 +219,38 @@
     return P;
   }
 
+  // ---------- 老師的大螢幕：自動放大、縮小、分欄，讓全部的桌子剛好放進一個畫面 ----------
+  // 放得下就放大（後排才看得到），放不下就縮小；同一局裡只會愈來愈小，不會忽大忽小。手機和很小的視窗照原本的排法，可以捲。
+  var HF = { c: 0 }, HW = [0, 1080, 1080, 1600, 2120], BRK = ".lgs > div, .gt-tip, .pt-t h3, .pt-t p, .lv-ev .tx, .av-msg h2, .av-msg p";
+  function hostSize(){ return [document.documentElement.clientWidth || window.innerWidth || 0, window.innerHeight || 800]; }
+  function hostKey(){ var s = hostSize(); return s[0] < 760 || s[1] < 480 ? "s" + s[0] : s.join(); }   // 手機捲動的時候網址列會收起來，高度一直變：只看寬度，不要一直重畫
+  function hostOld(){ return !!HF.s && hostKey() !== HF.s; }   // 視窗大小變了（例如按了全螢幕、平板轉方向）
+  // 地圖類的遊戲：min 是一桌的時候最少要多高，many 是好幾桌的時候；多出來的空間都給地圖。off＝小視窗時，地圖以外的東西佔多高
+  function hostMap(min, off, many){ if(!HF.c) return Math.max(min, hostSize()[1] - off); var m = HF.n > 1 ? many : min; return HF.min ? m : m + HF.x; }
+  function hostWide(){ return HF.c ? HF.w : Math.min(1012, hostSize()[0] - 68); }   // 一桌裡面有多寬
+  function hostFit(box, n, key, build, done){
+    var s = hostSize(), W = s[0], H = s[1], w = box.closest ? box.closest(".mg-wrap") : null, k = s.join() + "|" + n + "|" + key, lo = n > 1 ? .66 : .72, best = null, m, h, z, i, over;
+    function put(c, z, x, min){
+      var wd = c > 1 ? HW[c] : Math.max(1000, Math.min(HW[1], Math.floor(W / Math.min(1, z)))), g; HF = { c: c, z: z, x: x, min: min, n: n, r: Math.ceil(n / c), s: s.join(), w: Math.floor((wd - 32 - (c - 1) * 14) / c) - 36 };
+      w.style.maxWidth = "none"; w.style.width = wd + "px"; w.style.paddingBottom = "16px"; w.style.zoom = min ? 1 : z; box.innerHTML = HF.h = build(); g = box.querySelector(".av-tbs"); if(g) g.style.gridTemplateColumns = "repeat(" + c + ",minmax(0,1fr))"; MG.brk(box, BRK); g = done && n === 1 && min && box.querySelector(".tg-res"); return g ? Math.ceil(g.getBoundingClientRect().bottom - w.getBoundingClientRect().top) + 22 : w.offsetHeight;
+    }
+    if(!w || !n || W < 760 || H < 480){ if(HF.c && w) w.style.cssText = ""; HF = { c: 0, s: hostKey() }; box.innerHTML = h = build(); MG.brk(box, BRK); return h; }
+    m = w.__hf || (w.__hf = {});   // 每一種畫面（遊戲中、一輪結束）記住自己的大小
+    if(!m[k]){
+      (n === 1 ? [1] : n === 2 ? [2, 1] : n < 7 ? [2, 3, 1] : [2, 3, 4]).forEach(function(c){
+        var q = W / (c > 1 ? HW[c] + 4 : Math.max(1004, Math.min(HW[1] + 4, W))); if(c > 2 && q < .62) return;   // 螢幕太窄，排不下這麼多欄
+        h = put(c, 1, 0, true); z = Math.min(2.2, q, H / h); if(!best || z > best.z + .02) best = { c: c, z: z, h: h, q: q };
+      });
+      z = Math.max(Math.min(lo, best.q), best.z); z = Math.floor(z * 1000) / 1000; put(best.c, z, Math.max(0, Math.floor((H / z - best.h) / Math.ceil(n / best.c)) - 3), false);
+    }else put(m[k].c, m[k].z, m[k].x, false);
+    // 牌愈出愈多：先把地圖縮小一點，還是放不下才把整頁縮小
+    for(i = 0; !done && i < 4 && (over = w.offsetHeight * HF.z - H) > 3; i++){ if(HF.x > 0) put(HF.c, HF.z, Math.max(0, HF.x - Math.ceil(over / HF.z / HF.r) - 2), false); else if(HF.z > lo + .005) put(HF.c, Math.max(lo, Math.floor(H / w.offsetHeight * 1000) / 1000), 0, false); else break; }
+    m[k] = HF; return HF.h;
+  }
   // 畫面有多大：h 是看得到的高，hs 是縮小以後還可以排多高，land 是手機橫拿，tall 是平板直拿
   function view(x){ var p = x.el.parentNode, s = p.__s || 1, h = x.tut ? p.parentNode.clientHeight - 14 : window.innerHeight; return { w: window.innerWidth, h: h, s: s, hs: h / s, land: window.innerHeight <= 480 && window.innerWidth >= 560, tall: window.innerWidth >= 760 && window.innerHeight > window.innerWidth }; }
 
-  MG.Table = { askResume: askResume, view: view, pan: pan, paceRow: paceRow, rank: rank, optRows: optRows, enough: enough, plan: plan, host: host, student: student, create: create, resultHtml: resultHtml };
+  MG.Table = { hostFit: hostFit, hostOld: hostOld, hostMap: hostMap, hostWide: hostWide, askResume: askResume, view: view, pan: pan, paceRow: paceRow, rank: rank, optRows: optRows, enough: enough, plan: plan, host: host, student: student, create: create, resultHtml: resultHtml };
   // 即時多人用的裁判／學生畫面
   MG.refMod = function(game){ if(game === "joker") return MG.Joker; if(game === "avalon") return MG.Avalon; var M = MG.TG[game]; return M ? { host: function(b, a){ return host(M, b, a); }, student: function(r, a){ return student(M, r, a); } } : null; };
 })();
