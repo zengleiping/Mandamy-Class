@@ -472,11 +472,11 @@
       J = { r: M.r, sh: log("s").concat(m) }; save(); render();
     }
     // 牌面的字：先用大字，放不下（單字太寬或太多行）就縮小
+    // 量過的（同樣的字、同樣大小的牌）記起來，下次直接用，不然每按一下就要全部再試一遍，舊手機會頓
+    var KF = {}; if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function(){ KF = {}; });
     function fit(){
-      var l = el.querySelectorAll(".jf"), i, x, bx, z, w; for(i = 0; i < l.length; i++){
-        x = l[i]; bx = x.parentNode; w = bx.clientWidth; if(!w) continue; z = Math.min(w * 0.46, 52);
-        for(x.style.fontSize = z + "px"; z > 7 && (x.scrollWidth > w + 1 || x.offsetWidth > w + 1 || x.offsetHeight > bx.clientHeight); ){ z *= 0.92; x.style.fontSize = z + "px"; }
-      }
+      var rest = []; MG.$$(".jf", el).map(function(x){ var b = x.parentNode; return { x: x, b: b, w: b.clientWidth, h: b.clientHeight }; }).forEach(function(r){ if(!r.w) return; r.k = r.w + "x" + r.h + "|" + r.b.parentNode.className + "|" + r.x.className + "|" + r.x.innerHTML; if(KF[r.k]) r.x.style.fontSize = KF[r.k]; else { r.z = Math.min(r.w * 0.46, 52); rest.push(r); } });
+      if(!rest.length) return; MG.shrink(rest, 7, 0.92, 0); rest.forEach(function(r){ KF[r.k] = r.x.style.fontSize; });
     }
     function names(cs){ var seen = {}; return cs.filter(function(c){ if(seen[c.g]) return false; seen[c.g] = 1; return true; }).map(function(c){ var t = MG.trOf(c.w, P.lang); return '<span><b>' + esc(c.w.w) + '</b> ' + esc(c.w.p || "") + (t ? ' ' + esc(t) : '') + '</span>'; }).join(""); }
     function tableHtml(S){

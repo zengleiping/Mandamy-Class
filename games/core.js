@@ -491,13 +491,22 @@
   MG.trOf = function(w, lang){ var t = (w.tr || {})[lang] || ""; return String(t).split(/[;；]/)[0].trim(); };
   // 卡片／答案上要顯示的字：w 詞語、p 拼音、t 翻譯、pt 拼音＋翻譯
   // 小牌上的字縮到放得下。字很多（四個字的讀音，又要注音又要拼音）縮到太小的時候，先把左上角的小標籤讓出來，再不行就只寫注音，最後才整塊縮小
+  // 量過的（同樣的字、同樣大小的牌）記起來，下次直接用，不然每重畫一次就要全部再試一遍，舊手機會頓
+  var TF = {}, TN = 0;
+  if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function(){ TF = {}; TN = 0; });   // 字型剛下載好，寬度會變
+  // 一批字一起縮到放得下：l＝[{ x: 字, b: 外框, w: 外框的寬, z: 從多大開始 }]。每一輪先全部改大小、再全部量，瀏覽器只要排一次版；太寬的直接算要縮幾格，不用一格一格試
+  MG.shrink = function(l, lo, f, more){ var g = Math.log(f); while(l.length){ l.forEach(function(r){ r.x.style.fontSize = r.z + "px"; }); l = l.filter(function(r){ var s; if(r.z <= lo) return false; s = Math.max(r.x.scrollWidth, r.x.offsetWidth); r.n = s > r.w + 1 ? Math.max(1, Math.ceil(Math.log((r.w + 1) / s) / g) - 1) : r.x.offsetHeight > r.b.clientHeight + more ? 1 : 0; return r.n; }); l.forEach(function(r){ for(; r.n > 0 && r.z > lo; r.n--) r.z *= f; }); } };
   MG.tileFit = function(el, sel){
-    MG.$$(sel + " .jf", el).forEach(function(x){
-      var b = x.parentNode, p = b.parentNode, w = b.clientWidth, z, q, k; if(!w) return; p.classList.remove("full"); x.classList.remove("one");
-      function go(){ for(z = Math.min(w * 0.42, 30), x.style.fontSize = z + "px"; z > 6.2 && (x.scrollWidth > w + 1 || x.offsetWidth > w + 1 || x.offsetHeight > b.clientHeight + 1); ){ z *= 0.94; x.style.fontSize = z + "px"; } }
-      go(); if(z < 8 && x.offsetHeight > b.clientHeight * .8){ p.classList.add("full"); go(); } if(x.offsetHeight > b.clientHeight + 1 && x.querySelector("br")){ x.classList.add("one"); go(); }
-      q = Math.max(x.scrollWidth, x.offsetWidth); q = q > w + 1 ? w / q : 1; k = x.offsetHeight > b.clientHeight + 1 ? b.clientHeight / x.offsetHeight : 1; x.style.webkitTransform = x.style.transform = q < 1 || k < 1 ? "scale(" + Math.min(q, k).toFixed(3) + "," + k.toFixed(3) + ")" : "";
+    var rest = [];
+    MG.$$(sel + " .jf", el).map(function(x){ x.parentNode.parentNode.classList.remove("full"); x.classList.remove("one"); return x; }).map(function(x){ var b = x.parentNode; return [x, b, b.parentNode, b.clientWidth, b.clientHeight]; }).forEach(function(q){
+      if(!q[3]) return; var x = q[0], k = q[3] + "x" + q[4] + "|" + q[2].className + "|" + x.className + "|" + x.innerHTML, c = TF[k]; if(!c){ rest.push([q, k]); return; }
+      if(c.f) q[2].classList.add("full"); if(c.o) x.classList.add("one"); x.style.fontSize = c.z; x.style.webkitTransform = x.style.transform = c.t;
     });
+    if(!rest.length) return; rest = rest.map(function(r){ return { x: r[0][0], b: r[0][1], p: r[0][2], w: r[0][3], h: r[0][4], k: r[1] }; });
+    function go(l){ l.forEach(function(r){ r.z = Math.min(r.w * 0.42, 30); }); MG.shrink(l, 6.2, 0.94, 1); }
+    function more(l, f){ l.forEach(f); l.forEach(function(r){ r.h = r.b.clientHeight; }); go(l); }
+    go(rest); more(rest.filter(function(r){ return r.z < 8 && r.x.offsetHeight > r.h * .8; }), function(r){ r.f = 1; r.p.classList.add("full"); }); more(rest.filter(function(r){ return r.x.offsetHeight > r.h + 1 && r.x.querySelector("br"); }), function(r){ r.o = 1; r.x.classList.add("one"); });
+    rest.map(function(r){ var q = Math.max(r.x.scrollWidth, r.x.offsetWidth), k = r.x.offsetHeight; q = q > r.w + 1 ? r.w / q : 1; k = k > r.h + 1 ? r.h / k : 1; r.t = q < 1 || k < 1 ? "scale(" + Math.min(q, k).toFixed(3) + "," + k.toFixed(3) + ")" : ""; return r; }).forEach(function(r){ r.x.style.webkitTransform = r.x.style.transform = r.t; if(++TN > 500){ TF = {}; TN = 1; } TF[r.k] = { z: r.x.style.fontSize, f: r.f, o: r.o, t: r.t }; });
   };
   MG.syl = function(v){ return String(v).split(" · ").map(function(r){ return r.split(/\s+/).map(function(x){ return '<s>' + MG.esc(x) + '</s>'; }).join(" "); }).join("<br>"); };   // 讀音放在小牌上：一個音節不拆成兩行；注音、拼音各一行
   MG.sideText = function(w, kind, lang){
