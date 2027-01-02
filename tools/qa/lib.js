@@ -96,5 +96,5 @@ const words = host => {
   return o;
 };
 // 「遊戲:設定=值,設定=值」→ { game, set }
-function parse(a) { const [game, s] = a.split(':'), set = {}; (s || '').split(',').filter(Boolean).forEach(q => { const [k, v] = q.split('='); set[game + '.' + k] = v; }); return { game, set }; }
+function parse(a) { const [game, s] = a.split(':'), set = {}; (s || '').split(',').filter(Boolean).forEach(q => { const [k, v] = q.split('='); set[/^(phon|cap|sample)$/.test(k) ? k : game + '.' + k] = v; }); return { game, set }; }
 module.exports = { E, R, WORDS, NAMES, LONG, sleep, launch, newDb, page, setup, solo, auto, words, parse, out: n => path.join(E.OUT || process.cwd(), n) };
