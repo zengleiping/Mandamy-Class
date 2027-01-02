@@ -155,7 +155,7 @@
     function playUi(){
       var canPlay = !memory && !spectate && phase === "ask" && !submitted && playsLeft > 0 && !speaking;
       playBtn.disabled = !canPlay; playBtn.style.display = spectate || memory ? "none" : "";
-      MG.$(".od-plays", el).textContent = spectate ? "" : memory ? "" : phase === "ask" ? "還可以聽 " + playsLeft + " 次 Plays left: " + playsLeft : "";
+      MG.$(".od-plays", el).innerHTML = spectate || memory || phase !== "ask" ? "" : '還可以聽 ' + playsLeft + ' 次 <span style="white-space:nowrap">Plays left: ' + playsLeft + '</span>';
       el.classList.toggle("speaking", speaking);
     }
     function play(){

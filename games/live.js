@@ -313,7 +313,7 @@
   async function endRound(){
     if(!TL || TL.state.phase !== "play") return;
     var jkB = TL.joker ? boardsNow() : null;
-    TL.faces = TL.joker && TL.joker.faces ? TL.joker.faces() : null;
+    TL.faces = null; try{ if(TL.joker && TL.joker.faces) TL.faces = TL.joker.faces(); }catch(e){}
     if(TL.joker){ TL.joker.stop(); TL.joker = null; }
     if(TL.spec){ TL.spec.stop(); TL.spec = null; }
     if(TL.cards){ TL.cards.stop(); TL.cards = null; }
