@@ -51,19 +51,23 @@
     var n = rows.length, none = !rows.some(function(r){ return r.s > 0; }), k = 0, a, T, F = "", i, rest;
     var rk = rows.map(function(r, i){ return o.tie ? rows.filter(function(x){ return (x.s || 0) > (r.s || 0); }).length + 1 : i + 1; });
     function upto(m){ var j = 0; while(j < n && rk[j] <= m && rows[j].s > 0) j++; return j; }
-    if(!none && n > 1){ a = upto(1); if(a > 1) k = a <= 10 ? a : 0; else { k = upto(3); if(k > 3) k = upto(2); if(k > 4) k = 1; } }
-    T = rows.slice(0, k).map(function(r, i){ r = Object.assign({}, r); r.rk = rk[i]; return r; }); if(a === 1 && k > 2) T.splice(1, 0, T.shift());
+    if(!none && n > 1){ a = upto(1); if(a > 1) k = a <= 10 ? a : 0; else { k = upto(3); if(k > 3) k = upto(2); if(k > 4) k = 1; } if(o.list && n <= 5) k = n; }
+    T = rows.slice(0, k).map(function(r, i){ r = Object.assign({}, r); r.rk = rk[i]; return r; }); if(a === 1 && k > 2) T.splice(k > 4 ? 2 : 1, 0, T.shift());
     for(i = 0; k && i < 18; i++) F += '<i class="cf c' + i % 5 + '" style="left:' + (3 + i * 5.4).toFixed(1) + '%;-webkit-animation-delay:' + (900 + (i * 7 % 18) * 70) + 'ms;animation-delay:' + (900 + (i * 7 % 18) * 70) + 'ms"></i>';
     rest = rows.slice(k).map(function(r, i){ r = Object.assign({}, r); r.rank = r.s > 0 || none ? rk[k + i] : "–"; return r; });
     return (k ? '<div class="pd' + (a > 1 ? ' all' + (k > 5 ? ' many' : '') : '') + '">' + T.map(function(r){ return '<div class="pd-c r' + r.rk + '">' + (r.rk === 1 ? '<img class="pd-cr" src="ui/crown.png" alt="">' : '') + '<span class="pd-f">' + (o.face(r) || '') + '</span><b class="pd-n">' + MG.esc(r.name) + '</b><span class="pd-d">' + o.sub(r).split("・").filter(function(v){ return v && !/^第 \d+ 名$/.test(v); }).map(function(v){ return '<span>' + MG.esc(v) + '</span>'; }).join("") + '</span><span class="pd-b"><i>' + r.rk + '</i><u>' + r.s + ' 分</u></span></div>'; }).join("") + F + '</div>' : '') +
-      (rest.length ? '<div class="pd-l">' + boardHtml(rest, { bars: o.bars, ranked: !none, max: rows[0].s, sub: o.sub2 }) + '</div>' : '');
+      (o.list ? (rest.length ? boardHtml(rest, { ranked: true, sub: o.sub }) : '') + o.list : rest.length ? '<div class="pd-l">' + boardHtml(rest, { bars: o.bars, ranked: !none, max: rows[0].s, sub: o.sub2 }) + '</div>' : '');
   }
   function endFit(){
-    var w = app.querySelector(".lvfin"), l = w && w.querySelector(".pd-l"), g = w && w.querySelector(".lv-boards.two"), W = document.documentElement.clientWidth, H = window.innerHeight, k, c, z, b = null, wd;
-    if(!w){ window.removeEventListener("resize", endFit); return; } w.style.cssText = ""; if(l) l.style.cssText = ""; if(W < 760 || H < 480) return; k = l ? l.children.length : 0;
-    function put(c, z){ wd = Math.max(1000, c * (g ? 280 : 310) + 60) + (g ? 380 : 0); w.style.maxWidth = "none"; w.style.width = wd + "px"; w.style.zoom = z; if(l) l.style.gridTemplateRows = "repeat(" + Math.ceil(k / c) + ",auto)"; }
-    for(c = 1; c < 5; c++){ if(c > 1 && Math.ceil(k / c) >= Math.ceil(k / (c - 1))) continue; put(c, 1); z = Math.min(1.9, W / (wd + 24), H / (w.offsetHeight + 20)); if(!b || z > b.z + .03) b = { c: c, z: z }; }
+    var w = app.querySelector(".lvfin"), l = w && w.querySelector(".pd-l"), bd = w && w.querySelector(".lv-boards"), W = document.documentElement.clientWidth, H = window.innerHeight, up = H > W, g = w && !up && w.querySelector(".lv-boards.two"), k, c, z, b = null, wd, h;
+    if(!w){ window.removeEventListener("resize", endFit); return; }
+    w.style.cssText = ""; bd.style.cssText = up ? "grid-template-columns:minmax(0,1fr)" : ""; if(l) l.style.cssText = ""; if(W < 760 || H < 480){ names(); return; } k = l ? l.children.length : 0;
+    // 名字太長：先縮小一點，還是放不下就排成兩行
+    function names(){ MG.$$(".pd-n", w).map(function(e){ e.style.fontSize = ""; e.className = "pd-n"; return e; }).map(function(e){ return [e, e.scrollWidth, e.clientWidth, parseFloat(window.getComputedStyle(e).fontSize)]; }).forEach(function(q){ var r = q[2] / q[1]; if(q[2] < 9 || r >= 1) return; if(r < .74) q[0].className += " w2"; q[0].style.fontSize = (q[3] * (r < .74 ? .82 : r * .98)).toFixed(1) + "px"; }); }
+    function put(c, z){ wd = Math.max(up ? 750 : 1000, c * (g ? 280 : 310) + 60) + (g ? 380 : 0); w.style.maxWidth = "none"; w.style.width = wd + "px"; w.style.zoom = z; if(l) l.style.gridTemplateRows = "repeat(" + Math.ceil(k / c) + ",auto)"; }
+    for(c = 1; c < 5; c++){ if(c > 1 && Math.ceil(k / c) >= Math.ceil(k / (c - 1))) continue; put(c, 1); if(c === 1) names(); z = Math.min(1.9, W / (wd + 24), H / (w.offsetHeight + 20)); if(!b || z > b.z + .03) b = { c: c, z: z, h: w.offsetHeight }; }
     z = Math.max(.6, Math.floor(b.z * 100) / 100); put(b.c, z); for(c = 0; c < 8 && z > .6 && document.documentElement.scrollHeight > H + 1; c++) put(b.c, z = Math.round((z - .01) * 100) / 100);
+    h = H / z - b.h - 20; if(h > 40) bd.style.marginTop = Math.round(Math.min(h * .36, 260)) + "px";   // 人少的時候放在畫面中間一點，不要全部擠在上面
   }
   function boardHtml(rows, opts){
     opts = opts || {};
@@ -327,10 +331,14 @@
   function finalView(fin){
     TL.lastFinal = fin; tell("end");
     var st = TL.state, gn = st.gn || {}, c = TL.cfg;
-    var tie = c.game === "avalon" || MG.isTable(c.game), brd = tie || c.game === "joker";
+    var tie = c.game === "avalon" || MG.isTable(c.game), brd = tie || c.game === "joker", team = teamJoker(c) && fin.grp.length > 1 && fin.grp[0].s > 0;   // 小組對小組：站上頒獎台的是「組」
+    function none(){ return ""; }
+    function lead(r){ var j = (r.j || "").split("・"); return j.slice(0, 2).join("　") + "・" + j.slice(2).join("・"); }   // 小丑牌：「過 3 關　贏對手 2 次」一行，總分一行
+    function brief(r){ var j = (r.j || "").split("・"); return [gn[r.g]].concat(tie ? j : c.game === "joker" && r.j ? [j[0], j[2]] : MG.noWords(c) ? "出牌 " + r.n + " 次" : ["對 " + r.c, "錯 " + r.w]).filter(Boolean).join("・"); }
     app.innerHTML = '<div class="mg-wrap lvfin"><div class="mg-head"><h2>最後排行</h2><span class="note">房間 ' + TL.code + '・第 ' + st.round + ' 局</span><span class="grow"></span><button class="mg-btn" id="lv-csv">匯出 CSV</button><button class="mg-btn primary" id="lv-again">再玩一局</button><button class="mg-btn" id="lv-mode">換遊戲／改設定</button><button class="mg-btn" id="lv-close">關閉房間</button></div>' +
-      '<div class="lv-boards' + (st.groupsOn ? ' two' : ' one') + '"><div class="lb">' + (st.groupsOn ? '<h3>個人</h3>' : '') + (fin.ind.length ? podium(fin.ind, { bars: !brd, tie: tie, face: function(r){ return (TL.faces || {})[r.uid] || ""; }, sub2: function(r){ var j = (r.j || "").split("・"); return [gn[r.g]].concat(tie ? j : c.game === "joker" ? [j[0], j[2]] : MG.noWords(c) ? "出牌 " + r.n + " 次" : ["對 " + r.c, "錯 " + r.w]).filter(Boolean).join("・"); }, sub: function subOf(r){ return [gn[r.g], r.j].concat(tie ? "" : MG.noWords(c) ? "出牌 " + r.n + " 次" : c.game === "joker" ? "出對 " + r.c + "・出錯 " + r.w : "對 " + r.c + "・錯 " + r.w + "・正確率 " + Math.round(MG.acc(r) * 100) + "%", c.game === "match" && c.match.mode !== "timed" && r.done ? MG.fmtSec(r.time) : "").filter(Boolean).join("・"); } }) : '<p class="note">還沒有人</p>') + '</div>' +
-      (st.groupsOn ? '<div class="lb"><h3>組別 <span class="note">（' + (c.game === "joker" ? "贏一場 100 分、平手 50 分，同分比總分" : (c.scoring === "sum" ? "總分" : "平均") + "，同分比正確率、再比反應時間") + '）</span></h3>' + boardHtml(fin.grp, { bars: true, sub: function(g){ return g.j ? g.valid + " 人・" + g.j : g.valid + " 人計分・正確率 " + Math.round(g.c * 100) + "%"; } }) + '</div>' : '') + '</div></div>';
+      (team ? '<div class="lv-boards one"><div class="lb">' + podium(fin.grp, { face: none, sub: function(g){ return g.valid + " 人・" + lead(g); }, list: '<h3 class="pd-h">個人</h3><div class="pd-l">' + boardHtml(fin.ind, { sub: brief }) + '</div>' }) + '</div></div>' :
+      '<div class="lv-boards' + (st.groupsOn ? ' two' : ' one') + '"><div class="lb">' + (st.groupsOn ? '<h3>個人</h3>' : '') + (fin.ind.length ? podium(fin.ind, { bars: !brd, tie: tie, face: function(r){ return (TL.faces || {})[r.uid] || ""; }, sub2: brief, sub: function(r){ return [gn[r.g], c.game === "joker" && r.j ? lead(r) : r.j].concat(tie || c.game === "joker" && r.j ? "" : MG.noWords(c) ? "出牌 " + r.n + " 次" : "對 " + r.c + "　錯 " + r.w + "・正確率 " + Math.round(MG.acc(r) * 100) + "%", c.game === "match" && c.match.mode !== "timed" && r.done ? MG.fmtSec(r.time) : "").filter(Boolean).join("・"); } }) : '<p class="note">還沒有人</p>') + '</div>' +
+      (st.groupsOn ? '<div class="lb"><h3>組別 <span class="note">（' + (c.game === "joker" ? "贏一場 100 分、平手 50 分，同分比總分" : (c.scoring === "sum" ? "總分" : "平均") + "，同分比正確率、再比反應時間") + '）</span></h3>' + boardHtml(fin.grp, { bars: true, sub: function(g){ return g.j ? g.valid + " 人・" + g.j : g.valid + " 人計分・正確率 " + Math.round(g.c * 100) + "%"; } }) + '</div>' : '') + '</div>') + '</div>';
     MG.boardLobby(c.game, app.querySelector(".mg-wrap"));   // 桌遊：最後排行也留在牌桌的樣子
     endFit(); window.addEventListener("resize", endFit); if(document.fonts && document.fonts.ready) document.fonts.ready.then(endFit);
     MG.$("#lv-csv").onclick = function(){
