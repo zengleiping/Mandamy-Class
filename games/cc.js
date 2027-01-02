@@ -59,7 +59,7 @@
   }
   function finish(st){ if(st.fin) return; st.fin = true; world(st.bd).all.forEach(function(g){ if(g.ms.length) give(st, g, 1); }); }
   function late(P, C, st, i){ var v = bot(P, { lv: "easy" }, st, i); if(!v || !act(P, C, st, i, v)){ var s = spots(st.bd, st.tl)[0]; act(P, C, st, i, { x: s.x, y: s.y, r: s.r[0], m: -1 }); } }
-  function over(st){ if(st.stop && !st.fin) finish(st); if(!st.fin) return null; return MG.Table.rank(st.pt).map(function(r, i){ var b = st.by[i]; return { s: r.s, j: "第 " + r.r + " 名・" + st.pt[i] + " 分 points（" + ["c", "r", "m"].concat(st.farm ? ["f"] : []).map(function(k){ return KZ[k] + " " + b[k]; }).join("、") + "）" }; }); }
+  function over(st){ if(st.stop && !st.fin) finish(st); if(!st.fin) return null; return MG.Table.rank(st.pt).map(function(r, i){ var b = st.by[i]; return { s: r.s, j: "第 " + r.r + " 名・" + st.pt[i] + " 分 points・" + ["c", "r", "m"].concat(st.farm ? ["f"] : []).map(function(k){ return KZ[k] + " " + b[k]; }).join("、") }; }); }
 
   // ---------- 電腦 ----------
   function value(g, i, left, n){   // 這個地方對 i 的好處
