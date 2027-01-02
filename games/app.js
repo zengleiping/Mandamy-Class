@@ -162,7 +162,7 @@
     var pk = w.querySelector(".mg-pick"), sh = document.createElement("details"); sh.className = "mg-panel mg-fold bs-sh"; sh.dataset.ui = "shelf"; if((G.ui || {}).shelf) sh.open = true;
     sh.innerHTML = '<summary><h3>換別的遊戲</h3></summary>'; sh.appendChild(pk);
     var main = el("bs-m"), side = el("bs-s"), st = w.querySelector(".mg-start"), lr = w.querySelector("#lv-resume");
-    side.appendChild(head); side.appendChild(st); if(MG.Tut && MG.Tut.has(c.game)){ var tb = el("bs-tut", MG.Tut.btn(c.game, "big")); st.insertBefore(tb, st.children[2] || null); } MG.Tut.cfg = function(g){ return G.cfg && G.cfg[g]; };
+    side.appendChild(head); side.appendChild(st); if(MG.Tut && MG.Tut.has(c.game)){ var tb = el("bs-tut", MG.Tut.btn(c.game, "big")); st.insertBefore(tb, st.children[2] || null); } if(MG.Tut){ MG.Tut.cfg = function(g){ return G.cfg && G.cfg[g]; }; MG.Tut.phon = c.phon || "zy"; }
     MG.$$(".mg-panel", w).forEach(function(p){ if(p !== sh) main.appendChild(p); }); main.appendChild(sh);
     if(pn) main.insertBefore(pn, main.firstChild);
     w.appendChild(lr); w.appendChild(side); w.appendChild(main); 
@@ -268,7 +268,7 @@
     var info = SETUP_GAMES.filter(function(g){ return g.id === c.game; })[0] || SETUP_GAMES[0];
     var used = selL.map(function(l){ return MG.esc((l.short || l.title)) + (l.pct < 100 ? " " + l.pct + "%" : ""); });
     var rule = ""; gameOpts = gameOpts.replace(/<div class="note" style="margin-top:6px;">([^<]*)<\/div>/, function(m, t){ rule = t; return ""; });
-    var hasSupp = ctx.lessons.some(function(l){ return (l.words || []).some(function(w){ return w.s; }); }), solo = !MG.isLiveOnly(c.game);
+    var hasSupp = ctx.lessons.some(function(l){ return (l.words || []).some(function(w){ return w.s; }); }), solo = !MG.isLiveOnly(c.game), phSeg = seg("phon", c.phon || "zy", [["zy", "注音"], ["py", "拼音"], ["both", "注音＋拼音"]]);
     app.innerHTML = '<div class="mg-wrap mg-setup"><div id="lv-resume"></div>' +
       '<div class="mg-pick" role="group" aria-label="換遊戲">' + SETUP_GAMES.map(function(g){ return '<button class="mg-pk' + (g.id === c.game ? " on" : "") + '" data-game="' + g.id + '">' + (g.img ? '<img src="' + g.img + '" alt="">' : '<span>' + g.e + '</span>') + g.t + '</button>'; }).join("") + '</div>' +
       '<div class="mg-head"><h2>' + MG.esc(info.t) + '</h2><span class="note">' + info.d + '</span></div>' +
@@ -279,7 +279,7 @@
       '<div class="mg-row" style="margin-top:10px;"><span class="note">複習用：從</span><select class="mg-sel" id="sc-rec" style="max-width:260px;">' + recOpts + '</select><span class="note">往前五課，越舊抽越少（100%、80%…20%）</span><button class="mg-btn sm" id="sc-preset">套用</button></div>' +
       '<div class="mg-opt" style="margin-top:12px;"><label>一局最多</label><div>' + seg("cap", c.cap, [[10, "10 個"], [20, "20 個"], [30, "30 個"], [50, "50 個"], [0, "不限"]]) + '</div><label>怎麼抽</label><div>' + seg("sample", c.sample, [["fixed", "照課本順序"], ["random", "隨機（每次不一樣）"]]) + '</div></div></details>') +
       '<div class="mg-panel"><h3>設定</h3>' + gameOpts +
-      (MG.noWords(c) ? '' : '<div class="mg-opt mg-lang"><label>讀音</label><div>' + seg("phon", c.phon || "zy", [["zy", "注音"], ["py", "拼音"], ["both", "注音＋拼音"]]) + '</div><label>翻譯語言</label><div class="mg-row"><select class="mg-sel" id="lang">' + langOpts + '</select><button class="mg-btn sm" id="tr-edit">檢查／修改翻譯、拼音、圖片</button><span class="note" id="tr-miss"></span></div></div>') + '</div>' +
+      (MG.noWords(c) ? (/^(love|zam|boom|roach)$/.test(c.game) ? '<div class="mg-opt"><label>牌上的讀音</label><div>' + phSeg + '</div></div>' : '') : '<div class="mg-opt mg-lang"><label>讀音</label><div>' + phSeg + '</div><label>翻譯語言</label><div class="mg-row"><select class="mg-sel" id="lang">' + langOpts + '</select><button class="mg-btn sm" id="tr-edit">檢查／修改翻譯、拼音、圖片</button><span class="note" id="tr-miss"></span></div></div>') + '</div>' +
       (rule ? '<details class="mg-panel mg-fold" data-ui="rule"' + open("rule", false) + '><summary><h3>怎麼玩、怎麼計分</h3></summary><p class="note" style="margin:0;">' + rule + '</p></details>' : '') +
       '<details class="mg-panel mg-fold" data-ui="look"' + open("look", false) + '><summary><h3>' + (hasTheme ? "背景和音樂" : "音樂") + '</h3><span class="mg-sumtx">' + (hasTheme ? MG.esc((MG.THEMES[gm.theme] || {}).name || "") + '、' : '') + (gm.music ? '音樂：' + MG.esc((MG.MUSIC[gm.music] || {}).name || "") : '沒有音樂') + '</span></summary>' + lookOpts + '</details>' +
       '<div class="mg-start"><button class="mg-btn big primary" id="go-live" title="學生用手機或電腦輸入房間代碼（或掃 QR code）加入">即時多人遊戲</button>' +

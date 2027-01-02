@@ -96,7 +96,7 @@
   function card(D, id, attr, sel){
     if(!(id >= 0)) return '<div class="db-c none"></div>'; var rng = MG.rng("db" + id), sy = on(D, id), L = lay(sy.length), rot = Math.floor(rng() * 360), base = sy.length > 6 ? 27 : sy.length > 4 ? 33 : 40;
     return '<div class="db-c" data-id="' + id + '"><div class="db-in" style="-webkit-transform:rotate(' + rot + 'deg);transform:rotate(' + rot + 'deg)">' + sy.map(function(s, k){
-      var x = D.sy[s], z = base * (.86 + rng() * .24), a, h; if(x.w){ var f = x.fs[(id + k) % x.fs.length]; z = sy.length > 4 ? 30 : 35; a = -rot + (rng() * 30 - 15); h = f.k === "i" ? MG.picHtml(f.v) : '<span class="jf" style="color:' + COL[(s + id) % 6] + '">' + (f.k === "p" ? f.v.split(/\s+/).map(function(q){ return '<s>' + esc(q) + '</s>'; }).join(" ") : esc(f.v)) + '</span>'; }
+      var x = D.sy[s], z = base * (.86 + rng() * .24), a, h; if(x.w){ var f = x.fs[(id + k) % x.fs.length]; z = sy.length > 4 ? 30 : 35; a = -rot + (rng() * 30 - 15); h = f.k === "i" ? MG.picHtml(f.v) : '<span class="jf" style="color:' + COL[(s + id) % 6] + '">' + (f.k === "p" ? MG.syl(f.v) : esc(f.v)) + '</span>'; }
       else { a = Math.floor(rng() * 360); h = '<img src="' + x.img + '" alt="" draggable="false">'; }
       return '<button type="button" class="db-s' + (x.w ? " tx" : "") + (sel === s ? " on" : "") + '" ' + (attr || "") + ' data-s="' + s + '" style="left:' + (L[k][0] - z / 2).toFixed(1) + '%;top:' + (L[k][1] - z / 2).toFixed(1) + '%;width:' + z.toFixed(1) + '%;height:' + z.toFixed(1) + '%;-webkit-transform:rotate(' + a.toFixed(0) + 'deg);transform:rotate(' + a.toFixed(0) + 'deg)"' + (attr ? '' : ' tabindex="-1"') + '>' + h + '</button>'; }).join("") + '</div></div>';
   }
@@ -134,7 +134,7 @@
     }
     // 牌要多大：看桌子剩下多少地方，全部放得下、越大越好
     function size(){
-      var w = x.el.querySelector(".db"), b = w && w.querySelector(".db-tb"), t = x.t; if(!b || !t || t.res) return; var hk = window.innerHeight + "|" + (x.el.parentNode.__s || 1) + "|" + w.style.minHeight; if(w.__hk !== hk){ w.__hk = hk; w.style.setProperty("--d", "60px"); w.style.setProperty("--o", "50px"); }   // 螢幕或縮放變了：先把牌縮小，才量得到真正剩下的高度
+      var w = x.el.querySelector(".db"), b = w && w.querySelector(".db-tb"), t = x.t; if(!b || !t || t.res) return; var hk = window.innerHeight + "|" + (x.el.parentNode.__s || 1) + "|" + w.style.minHeight; if((x.el.parentNode.__s || 1) > 1 && w.__hk !== hk){ w.__hk = hk; w.style.setProperty("--d", "60px"); w.style.setProperty("--o", "50px"); }   // 大螢幕放大的時候：先把牌縮小，才量得到真正剩下的高度
       var ho = window.innerHeight <= 480 && window.innerWidth >= 560, row = ho || window.innerWidth >= 760, L = w.clientHeight, W = w.clientWidth - (ho ? 220 : 0), n = t.n - 1, g = row ? 30 : 24, d, o = 0, c, k, v;
       if(ho) L -= (w.querySelector(".db-st").offsetHeight || 0) + 6; else [".db-st", ".db-msg", ".db-mb"].forEach(function(q){ L -= w.querySelector(q).offsetHeight; }); L = Math.max(150, L);
       if(t.m === "triplet"){ for(d = 0, c = 3; c <= 5; c++){ v = Math.floor(Math.min(W / c, L / Math.ceil(9 / c)) - 20); if(v > d){ d = v; w.style.setProperty("--c", c * (v + 20) + 1 + "px"); } } } else if(t.m === "tower" || t.m === "well") d = row ? Math.min(W / 2 - 50, L - g - 18) : Math.min(W * .84, (L - 2 * (g + 19)) / 2);

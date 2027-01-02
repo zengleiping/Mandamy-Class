@@ -454,6 +454,7 @@
   MG.picHtml = function(v){ return MG.isUrl(v) ? '<img class="pic" src="' + MG.esc(v) + '" alt="" draggable="false">' : '<span class="pic emo">' + MG.esc(v) + '</span>'; };
   MG.trOf = function(w, lang){ var t = (w.tr || {})[lang] || ""; return String(t).split(/[;；]/)[0].trim(); };
   // 卡片／答案上要顯示的字：w 詞語、p 拼音、t 翻譯、pt 拼音＋翻譯
+  MG.syl = function(v){ return String(v).split(" · ").map(function(r){ return r.split(/\s+/).map(function(x){ return '<s>' + MG.esc(x) + '</s>'; }).join(" "); }).join("<br>"); };   // 讀音放在小牌上：一個音節不拆成兩行；注音、拼音各一行
   MG.sideText = function(w, kind, lang){
     if(kind === "w") return w.w;
     if(kind === "p") return w.p || "";

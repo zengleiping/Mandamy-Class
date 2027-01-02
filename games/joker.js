@@ -177,7 +177,7 @@
   function jkCard(id, attr, cls){ var j = JK[id]; return '<button type="button" class="jk-j ' + (cls || "") + '" ' + (attr || "") + ' style="--c:' + j.c + '"><span class="ar">' + jkArt(id) + '</span><b>' + j.n + '</b><span class="ds">' + j.d + '<small>' + j.e + '</small></span></button>'; }
   function jkMini(ids){ return ids.map(function(id){ var j = JK[id]; return '<button type="button" class="jk-mn" data-jk="' + id + '" style="--c:' + j.c + '" aria-label="' + j.n + '"><span class="ar">' + jkArt(id) + '</span></button>'; }).join(""); }
   // 讀音：一個音節不要拆成兩行；四個字以內的詞語排成一行
-  function face(c){ return c.k === "p" ? c.v.split(/\s+/).map(function(x){ return '<s>' + esc(x) + '</s>'; }).join(" ") : c.k === "w" && c.v.length < 5 ? '<s>' + esc(c.v) + '</s>' : esc(c.v); }
+  function face(c){ return c.k === "p" ? MG.syl(c.v) : c.k === "w" && c.v.length < 5 ? '<s>' + esc(c.v) + '</s>' : esc(c.v); }
   function cardIn(P, c){
     if(P.ver === "poker"){
       var s = SUITS[c.s], r = rankTx(c.n), pic = { J: "j", Q: "q", K: "k" }[r];

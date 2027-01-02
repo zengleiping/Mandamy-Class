@@ -157,7 +157,7 @@
 
   // 一個人玩：裁判和學生畫面都在同一台裝置，資料只放在記憶體
   function create(M, root, o){   // 有新手教學的遊戲，第一次先問要不要看
-    if(o.resume || !MG.Tut || !MG.Tut.has(M.id) || MG.Tut.seen(M.id)) return create1(M, root, o); var g = null, dead = false; MG.Tut.ask(M.id, M.conf(o[M.id]), function(){ if(!dead) g = create1(M, root, o); }); function stop(){ dead = true; if(g) g.stop(); } return { stop: stop, finish: stop };
+    if(MG.Tut) MG.Tut.phon = o.phon || "py"; if(o.resume || !MG.Tut || !MG.Tut.has(M.id) || MG.Tut.seen(M.id)) return create1(M, root, o); var g = null, dead = false; MG.Tut.ask(M.id, M.conf(o[M.id]), function(){ if(!dead) g = create1(M, root, o); }); function stop(){ dead = true; if(g) g.stop(); } return { stop: stop, finish: stop };
   }
   // 玩到一半網頁重新整理（手機很容易不小心往下拉）：先存在這個分頁裡，下次打開可以接著玩
   var SK = "mm_solo"; function saved(id, who){ var v; try{ v = JSON.parse(sessionStorage.getItem(SK) || "null"); }catch(e){} return v && v.h && v.cfg && v.id === id && v.who === (who || "") && Date.now() - v.at < 10800000 ? v : null; } function forget(){ try{ sessionStorage.removeItem(SK); }catch(e){} }

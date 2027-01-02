@@ -55,7 +55,7 @@
   // ---------- 畫面 ----------
   var COL = ["#8A4B22", "#5A4A86", "#2F7D86", "#4E8A3A", "#6A6F78", "#B5392E", "#33353F", "#7A8420"];
   // 一種牌（有好幾張就寫 ×幾）。有圖就放圖，沒有圖就寫英文；牌名直的寫在左邊，疊起來也看得到
-  function card(k, i, attr, cls, n){ var u = /^roach\/|^(https?:|blob:|data:image)/.test(k.im || ""); return MG.Stage.kd({ a: attr || null, o: COL[i], b: k.w, s: k.p, e: u ? k.e : "", pic: u ? k.im : "", cls: cls, more: (u ? '' : '<span class="kz">' + esc(k.e) + '</span>') + (n > 1 ? '<i class="kx">×' + n + '</i>' : '') }); }
+  function card(k, i, attr, cls, n){ var u = /^roach\/|^(https?:|blob:|data:image)/.test(k.im || ""); return MG.Stage.kd({ a: attr || null, o: COL[i], b: k.w, s: k.p, e: u ? k.e : "", pic: u ? k.im : "", cls: cls, more: (u ? '' : '<span class="kz"><u>' + esc(k.e) + '</u></span>') + (n > 1 ? '<i class="kx">×' + n + '</i>' : '') }); }
   function thumb(k, i, n, hot){ var u = /^roach\/|^(https?:|blob:|data:image)/.test(k.im || ""); return '<i class="rf' + (u ? " im" : "") + (hot ? " hot" : "") + '" style="--o:' + COL[i] + '" title="' + esc(k.w) + '">' + (u ? '<img src="' + esc(k.im) + '" alt="' + esc(k.w) + '">' : '<s>' + esc(k.w) + '</s>') + '<b>' + n + '</b></i>'; }
   function back(){ return MG.Stage.bk("？"); }
   function fit(el){ MG.Stage.fitK(el); }
