@@ -95,10 +95,10 @@
   // ---------- 畫面 ----------
   function face(y){ return y >= 27 ? { a: HON[y - 27], b: HE[y - 27], c: y === 31 ? "r" : y === 32 ? "g" : "k", one: 1 } : { a: NUM[y % 9], b: SU[Math.floor(y / 9)][0], c: "rbg"[Math.floor(y / 9)] }; }
   function tile(D, i, attr, cls){
-    var t = D[i]; attr = attr || 'tabindex="-1"'; if(!t) return '<span class="mj-t bk ' + (cls || "") + '"></span>'; if(t.k) return '<button type="button" class="mj-t v ' + (cls || "") + '" ' + attr + '><em class="k-' + t.k + '">' + KN[t.k] + '</em><span class="tx">' + (t.k === "i" ? MG.picHtml(t.v) : '<span class="jf">' + (t.k === "p" ? t.v.split(/\s+/).map(function(x){ return '<s>' + esc(x) + '</s>'; }).join(" ") : esc(t.v)) + '</span>') + '</span></button>';
+    var t = D[i]; attr = attr || 'tabindex="-1"'; if(!t) return '<span class="mj-t bk ' + (cls || "") + '"></span>'; if(t.k) return '<button type="button" class="mj-t v ' + (cls || "") + '" ' + attr + '><em class="k-' + t.k + '">' + KN[t.k] + '</em><span class="tx">' + (t.k === "i" ? MG.picHtml(t.v) : '<span class="jf">' + (t.k === "p" ? MG.syl(t.v) : esc(t.v)) + '</span>') + '</span></button>';
     var f = face(t.y); return '<button type="button" class="mj-t ' + f.c + (f.one ? " one" : "") + ' ' + (cls || "") + '" ' + attr + '><b>' + f.a + '</b><i>' + f.b + '</i>' + (f.one ? '' : '<u>' + (t.y % 9 + 1) + '</u>') + '</button>';
   }
-  function fit(el){ MG.$$(".mj-t .jf", el).forEach(function(x){ var b = x.parentNode, w = b.clientWidth, z = Math.min(w * 0.42, 30); if(!w) return; for(x.style.fontSize = z + "px"; z > 6 && (x.scrollWidth > w + 1 || x.offsetWidth > w + 1 || x.offsetHeight > b.clientHeight + 1); ){ z *= 0.92; x.style.fontSize = z + "px"; } var q = Math.max(x.scrollWidth, x.offsetWidth); x.style.webkitTransform = x.style.transform = q > w + 1 ? "scaleX(" + (w / q).toFixed(3) + ")" : ""; }); }
+  function fit(el){ MG.tileFit(el, ".mj-t"); }
   function sortH(D, h){ return h.slice().sort(function(a, b){ return D[a].y - D[b].y || a - b; }); }
   // 自己的手牌：生詞版照種類排，不照詞排（不然等於把答案排好了）
   function sortMe(D, h){ return D[0].k ? h.slice().sort(function(a, b){ return D[a].y % 4 - D[b].y % 4 || a % 97 - b % 97 || a - b; }) : sortH(D, h); }
@@ -121,7 +121,7 @@
     var sel = [], pick = false, wrong = 0, D, wk = "", wt = [], rz = 0, rn = 0;
     // 牌的大小：牌架看手牌最多幾張，一整局都一樣大；牌河放不下就小一點，這一盤裡不再變回來
     function size(){
-      var w = x.el.querySelector(".mj"), t = x.t, h = x.el.querySelector(".mj-h"), v = x.el.querySelector(".mj-rv"), rt, s = x.el.parentNode.__s || 1, V = !!t.V, ho = window.innerHeight <= 480 && window.innerWidth >= 560, big = !ho && window.innerWidth >= 760, N = t.hd + 1, W, m = 0, k, per, lo = V ? ho ? 42 : 50 : 33, hi = big ? V ? 88 : 60 : ho ? V ? 60 : 50 : V ? 66 : 50;
+      var w = x.el.querySelector(".mj"), t = x.t, h = x.el.querySelector(".mj-h"), v = x.el.querySelector(".mj-rv"), rt, s = Math.min(1, x.el.parentNode.__s || 1), V = !!t.V, ho = window.innerHeight <= 480 && window.innerWidth >= 560, big = !ho && window.innerWidth >= 760, N = t.hd + 1, W, m = 0, k, per, lo = V ? ho ? 42 : 50 : 33, hi = big ? V ? 88 : 60 : ho ? V ? 60 : 50 : V ? 66 : 50;
       if(h){ W = (h.clientWidth + 36) * s - 37; if(W > 100){ for(k = 1; k <= 4; k++){ per = Math.ceil(N / k); m = Math.floor((W - (k === 1 ? 12 : 0)) / per - 3.1); if(m >= (k === 1 && !ho ? Math.max(lo, 42) : lo)) break; } w.style.setProperty("--m", Math.max(24, Math.min(hi, m)) + "px"); } }
       if(!v) return; if(t.no !== rn){ rn = t.no; rz = 0; } rt = v.querySelector(".mj-rt"); var st = big ? V ? [70, 64, 58, 52, 46, 42] : [42, 38, 34, 31, 28, 25] : V ? [56, 52, 48, 44, 40, 37] : [36, 33, 30, 27, 25, 23]; rt.classList.remove("ov");
       for(;; rz++){ w.style.setProperty("--r", st[Math.min(rz, 5)] + "px"); if(rz >= 5 || rt.scrollHeight <= rt.clientHeight + 1) break; } if(rt.scrollHeight > rt.clientHeight + 1){ rt.classList.add("ov"); rt.scrollTop = rt.scrollHeight; }

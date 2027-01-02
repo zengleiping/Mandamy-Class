@@ -174,10 +174,11 @@
   function scene(n){ return '<img src="joker/' + n + '.jpg" alt="" draggable="false">'; }   // win lose tie wait bye champ think
   function ic(n){ return '<img class="jk-ic" src="joker/' + n + '.png" alt="" draggable="false">'; }   // heart1 heart0 chip star trophy crown cards glass
   function jkArt(id){ return art(id) || '<i>' + JK[id].p + '</i>'; }
-  function jkCard(id, attr, cls){ var j = JK[id]; return '<button type="button" class="jk-j ' + (cls || "") + '" ' + (attr || "") + ' style="--c:' + j.c + '"><span class="ar">' + jkArt(id) + '</span><b>' + j.n + '</b><span class="ds">' + j.d + '<small>' + j.e + '</small></span></button>'; }
+  function nb(s){ return s.replace(/ ([×+])/g, "\u00a0$1"); }   // 「倍率 ×2」不拆成兩行
+  function jkCard(id, attr, cls){ var j = JK[id]; return '<button type="button" class="jk-j ' + (cls || "") + '" ' + (attr || "") + ' style="--c:' + j.c + '"><span class="ar">' + jkArt(id) + '</span><b>' + j.n + '</b><span class="ds">' + nb(j.d) + '<small>' + nb(j.e) + '</small></span></button>'; }
   function jkMini(ids){ return ids.map(function(id){ var j = JK[id]; return '<button type="button" class="jk-mn" data-jk="' + id + '" style="--c:' + j.c + '" aria-label="' + j.n + '"><span class="ar">' + jkArt(id) + '</span></button>'; }).join(""); }
   // 讀音：一個音節不要拆成兩行；四個字以內的詞語排成一行
-  function face(c){ return c.k === "p" ? c.v.split(/\s+/).map(function(x){ return '<s>' + esc(x) + '</s>'; }).join(" ") : c.k === "w" && c.v.length < 5 ? '<s>' + esc(c.v) + '</s>' : esc(c.v); }
+  function face(c){ return c.k === "p" ? MG.syl(c.v) : c.k === "w" && c.v.length < 5 ? '<s>' + esc(c.v) + '</s>' : esc(c.v); }
   function cardIn(P, c){
     if(P.ver === "poker"){
       var s = SUITS[c.s], r = rankTx(c.n), pic = { J: "j", Q: "q", K: "k" }[r];
@@ -384,7 +385,7 @@
     root.innerHTML = '<div class="jk-stu"><div class="jk-in"><div class="mg-loading">準備中… Getting ready…</div></div></div>';
     preload(P);
     var el = root.querySelector(".jk-in"), F = MG.Feel && MG.Feel.fitter ? MG.Feel.fitter(el.parentNode, { el: el, t: { nm: [] } }, "joker") : null, rz = null; window.scrollTo(0, 0);
-    function put(kind, h){ el.innerHTML = '<div class="jk-p p-' + kind + '">' + h + '</div>'; MG.brk(el, ".gd-l p"); refit(); }
+    function put(kind, h){ el.innerHTML = '<div class="jk-p p-' + kind + '">' + h + '</div>'; MG.brk(el, ".gd-l p, .jk-j .ds"); refit(); }
     function refit(){ if(stopped) return; fit(); if(F){ F.run(fit); if(F.run(fit)) fit(); } }   // 先照原本大小排，放不下再整個縮小一點
     function onSize(){ clearTimeout(rz); rz = setTimeout(refit, 120); }
     window.addEventListener("resize", onSize); window.addEventListener("orientationchange", onSize); if(document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
@@ -418,7 +419,7 @@
     function need(S, tot){ var d = M.tg - tot; return d <= 0 ? '<b>過關了！ Goal reached!</b>' : S.h < 1 ? '差 ' + d + ' 分 ' + d + ' points short' : '還差 <b>' + d + '</b> 分，剩 ' + S.h + ' 次出牌，每次大約要 <b>' + Math.ceil(d / S.h) + '</b> 分<span class="en">Need ' + d + ' more: about ' + Math.ceil(d / S.h) + ' per hand</span>'; }
     function empty(n){ return n < SLOTS ? new Array(SLOTS - n + 1).join('<i class="jk-sl"></i>') : ""; }   // 還沒買小丑的空位
     function rules(){
-      MG.dialog('<h3>規則 Rules</h3><div class="jk-how">' + (P.ver === "poker" ? '選 1～5 張牌湊牌型。' : '每個生詞有 <b>詞語、讀音、翻譯、圖片</b> 幾張牌。把<b>同一個生詞</b>的牌選在一起出牌，選錯就是 0 分！') + '<b>' + ic("chip") + '籌碼 × ' + ic("star") + '倍率</b>＝分數，加起來到目標就過關。過關拿 ' + coin(PAY) + '，剩下的出牌次數每次再拿 ' + coin(1) + '。<small>' + (P.ver === "poker" ? 'Choose 1–5 cards to make a poker hand.' : 'Play cards of the same word together. A wrong match scores 0!') + ' Chips × Mult = points. Reach the goal to earn coins. Each hand left over = 1 more coin.</small></div>' + typesHtml(P.ver) + '<div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>');
+      MG.dialog('<h3>規則 Rules</h3><div class="jk-how">' + (P.ver === "poker" ? '選 1～5 張牌湊牌型。' : '每個生詞都有幾張牌：<b>詞語、讀音、翻譯、圖片</b>。<br>把<b>同一個生詞</b>的牌選在一起出牌，選錯就是 0 分！') + '<br><b>' + ic("chip") + '籌碼 × ' + ic("star") + '倍率 ＝ 分數</b><br>分數加起來到目標就過關。<br>過關拿 ' + coin(PAY) + '，沒用完的出牌次數，每次再拿 ' + coin(1) + '。<small>' + (P.ver === "poker" ? 'Choose 1–5 cards to make a poker hand.' : 'Play cards of the same word together. A wrong match scores 0!') + ' Chips × Mult = points. Reach the goal to earn coins. Each hand left over = 1 more coin.</small></div>' + typesHtml(P.ver) + '<div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>');
     }
     function quit(){ var d = MG.dialog('<h3>要離開這一局嗎？ <small>Quit this game?</small></h3><div class="mg-row end"><button type="button" class="mg-btn" data-close>繼續玩 Keep playing</button><button type="button" class="mg-btn primary" data-ok>離開 Quit</button></div>'); d.querySelector("[data-ok]").onclick = function(){ d.close(); if(!stopped) api.onQuit(); }; }
     function owned(){ return (M.jk[me()] || "").split(",").filter(function(x){ return JK[x]; }); }
@@ -443,7 +444,7 @@
       put("shop", top(Q.co) + '<div class="jk-gl sh"><div class="g1"><span>' + (api.onQuit ? '' : '<em>' + esc(M.nm[s] || "") + '</em>') + hearts((M.st[s] || [])[0], C.lives) + '</span><span class="tg">這一關的目標 Goal <b>' + M.tg + '</b></span></div><div class="nd">可以出牌 ' + h1 + ' 次，每次大約要 <b>' + Math.ceil(M.tg / h1) + '</b> 分<span class="en">' + h1 + ' hands: about ' + Math.ceil(M.tg / h1) + ' points each</span></div></div>' + MG.Guide.strip("joker", { ver: P.ver }) +
         '<div class="jk-tt"><h2 class="jk-h">小丑商店<span class="en">Joker shop</span></h2>' + (team ? '<div class="jk-tn" id="jk-tn"></div>' : '<p class="jk-n">小丑買了就一直幫你加分<small>Jokers help you for the whole game</small></p>') + '</div>' +
         '<div class="jk-of">' + Q.items.map(function(id, i){
-          if(!id) return '<div><div class="jk-sold"><b>買到了！</b><small>Bought</small></div></div>'; var p = JK[id].$, no = !can || Q.co < p || ow.length >= SLOTS;
+          if(!id) return '<div class="gone">' + jkCard("smile", "disabled") + '<span class="pr">買 Buy</span><div class="jk-sold"><b>買到了！</b><small>Bought</small></div></div>'; var p = JK[id].$, no = !can || Q.co < p || ow.length >= SLOTS;
           return '<div class="' + (no ? "no" : "") + '" data-it="' + i + '">' + jkCard(id, 'data-buy="' + i + '"', "") + '<span class="pr" data-buy="' + i + '">' + coin(p) + (Q.co < p ? '<s>不夠<small>Not enough</small></s>' : '買 Buy') + '</span></div>'; }).join("") + '</div>' +
         '<div class="jk-ow sh' + (ow.length ? '' : ' no') + '"><span class="note">你的小丑 <small>Your jokers</small> <b>' + ow.length + '/' + SLOTS + '</b></span>' + ow.map(function(id, i){ return '<span class="jk-o">' + jkMini([id]) + '<button type="button" class="sl" data-sell="' + i + '"' + (can ? "" : " disabled") + '>賣 ' + coin(sellOf(id)) + '</button></span>'; }).join("") + empty(ow.length) + '</div>' +
         '<div class="jk-row2"><button type="button" class="mg-btn" data-sh="r"' + (!can || Q.co < REROLL ? " disabled" : "") + '>換一批 New ' + coin(REROLL) + '</button><button type="button" class="mg-btn big primary" data-sh="x"' + (can ? "" : " disabled") + '>' + (can ? "開始出牌 Start" : "等其他人… Waiting…") + '</button></div>');

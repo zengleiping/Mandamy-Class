@@ -20,15 +20,21 @@ async function launch(eng) {
 function newDb() {
   const D = { root: {}, subs: [], bad: [], bytes: 0 };
   D.get = p => p.split('/').filter(Boolean).reduce((o, k) => o == null ? null : o[k], D.root) ?? null;
+  // JIT=毫秒：網路忽快忽慢，每一筆慢一點才到。同一個地方的照順序，不同地方的會一先一後
+  const J = +(E.JIT || 0), fire = (l, j) => { const go = () => l.pg.evaluate(([i, j]) => window.__fire && window.__fire(i, j), [l.i, j]).catch(() => {}); if (!J) return go(); l.q = (l.q || Promise.resolve()).then(() => sleep(Math.random() * J)).then(go); };
   const clean = v => { if (v === undefined) throw Error('undefined in write'); if (v === null || typeof v !== 'object') return v; if (Array.isArray(v)) { v = v.map(clean); return v.length ? v : null; } const o = {}; for (const k in v) { if (/[.#$\/\[\]]/.test(k)) throw Error('bad key ' + k); const c = clean(v[k]); if (c !== null) o[k] = c; } return Object.keys(o).length ? o : null; };
   D.put = (p, v, who) => {
     const ks = p.split('/').filter(Boolean);
     if (who !== 'teacher' && !(ks[0] === 'liveGames' && (ks[2] === 'players' || ks[2] === 'scores') && ks[3] === who)) D.bad.push(who + ' 寫了 ' + p);
     v = clean(v); let o = D.root; ks.slice(0, -1).forEach(k => o = o[k] = (o[k] && typeof o[k] === 'object') ? o[k] : {}); if (v === null) delete o[ks.at(-1)]; else o[ks.at(-1)] = v;
-    for (const l of D.subs) if ((l.p + '/').startsWith(p + '/') || (p + '/').startsWith(l.p + '/')) { const j = JSON.stringify(D.get(l.p)); if (j !== l.last) { l.last = j; D.bytes += j.length; l.pg.evaluate(([i, j]) => window.__fire && window.__fire(i, j), [l.i, j]).catch(() => {}); } }
+    for (const l of D.subs) if ((l.p + '/').startsWith(p + '/') || (p + '/').startsWith(l.p + '/')) { const j = JSON.stringify(D.get(l.p)); if (j !== l.last) { l.last = j; if (l.pg.__off) { l.late = 1; continue; } D.bytes += j.length; fire(l, j); } }
   };
+  // 斷網：drop 之後收不到也送不出去；back 之後送出積著的、收到最新的
+  D.drop = pg => { pg.__off = true; return pg.context().setOffline(true); };
+  D.back = async pg => { await pg.context().setOffline(false); pg.__off = false; (pg.__hold || []).splice(0).forEach(f => f()); for (const l of D.subs) if (l.pg === pg && l.late) { l.late = 0; fire(l, l.last); } };
   D.call = pg => async (src, op, p, v) => {
-    const who = pg.__uid;
+    if (pg.__off && op !== 'off') await new Promise(r => (pg.__hold = pg.__hold || []).push(r));
+    const who = pg.__uid; if (J && op !== 'off') await (pg.__ch = (pg.__ch || Promise.resolve()).then(() => sleep(Math.random() * J)));   // 同一台送出去的照順序到
     if (op === 'get') return JSON.stringify(D.get(p));
     if (op === 'set') return D.put(p, JSON.parse(v), who);
     if (op === 'update') { v = JSON.parse(v); for (const k in v) D.put(p + '/' + k, v[k], who); return; }
@@ -96,5 +102,5 @@ const words = host => {
   return o;
 };
 // 「遊戲:設定=值,設定=值」→ { game, set }
-function parse(a) { const [game, s] = a.split(':'), set = {}; (s || '').split(',').filter(Boolean).forEach(q => { const [k, v] = q.split('='); set[game + '.' + k] = v; }); return { game, set }; }
+function parse(a) { const [game, s] = a.split(':'), set = {}; (s || '').split(',').filter(Boolean).forEach(q => { const [k, v] = q.split('='); set[/^(phon|cap|sample)$/.test(k) ? k : game + '.' + k] = v; }); return { game, set }; }
 module.exports = { E, R, WORDS, NAMES, LONG, sleep, launch, newDb, page, setup, solo, auto, words, parse, out: n => path.join(E.OUT || process.cwd(), n) };

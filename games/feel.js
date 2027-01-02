@@ -49,32 +49,36 @@
     });
   }
 
-  // ---------- 一個畫面放得下 ----------  放不下就整張桌子等比例縮小（最小 .7），縮了就不再放大，免得忽大忽小；轉向或視窗改變才重新量
-  var MEM = {}; try{ MEM = JSON.parse(localStorage.getItem("mm_fit") || "{}") || {}; }catch(e){}   // 記得上次（同樣的遊戲、人數、螢幕）縮到多小：下次一開始就用一樣的大小，不會玩到一半忽然變小
-  function keep(k, v){ if(Object.keys(MEM).length > 60) MEM = {}; MEM[k] = v; try{ localStorage.setItem("mm_fit", JSON.stringify(MEM)); }catch(e){} }
+  // ---------- 一個畫面放得下 ----------  放不下就整張桌子等比例縮小（最小 .7），縮了就不再放大，免得忽大忽小；轉向或視窗改變才重新量。電腦的大螢幕反過來：整張桌子放大（最大 1.8），字和牌才不會縮在中間一小塊
+  var MEM = {}; try{ MEM = JSON.parse(localStorage.getItem("mm_fit2") || "{}") || {}; }catch(e){}   // 記得上次（同樣的遊戲、人數、螢幕）縮到多小：下次一開始就用一樣的大小，不會玩到一半忽然變小
+  function keep(k, v){ if(Object.keys(MEM).length > 60) MEM = {}; MEM[k] = v; try{ localStorage.setItem("mm_fit2", JSON.stringify(MEM)); }catch(e){} }
   function fitter(root, x, id){
-    var s = 1, w0 = 0, ml = 0, vw = 0, vh = 0, kind = "", loose = 0, lim = 9, nm = "", y = root.style, doc = document.documentElement, MIN = x.tut ? .58 : .7;
+    var s = 1, top = 1, av = 0, w0 = 0, ml = 0, vw = 0, vh = 0, kind = "", loose = 0, lim = 9, nm = "", y = root.style, doc = document.documentElement, MIN = x.tut ? .58 : .7;
     function pad(){ var c = window.getComputedStyle(root.parentNode); return (parseFloat(c.paddingTop) || 0) + (parseFloat(c.paddingBottom) || 0); }
     function room(){ return x.tut ? root.parentNode.clientHeight - pad() : Math.max(200, window.innerHeight - Math.max(0, root.getBoundingClientRect().top + window.pageYOffset)); }
+    function grow(W, H){ return x.tut ? 1 : Math.max(1, Math.min(1.8, Math.floor(Math.min(W / 1240, H / 700) * 20) / 20)); }
     function put(v){
-      s = root.__s = v; if(v === 1) y.maxWidth = y.width = y.marginLeft = y.marginRight = y.marginBottom = y.webkitTransform = y.transform = ""; else { y.maxWidth = "none"; y.width = w0 / v + "px"; y.marginLeft = ml + "px"; y.marginRight = w0 - w0 / v + "px"; y.webkitTransformOrigin = y.transformOrigin = "0 0"; y.webkitTransform = y.transform = "scale(" + v + ")"; }
+      s = root.__s = v; if(v === 1) y.maxWidth = y.width = y.marginLeft = y.marginRight = y.marginBottom = y.webkitTransform = y.transform = ""; else { var L = v > 1 ? Math.min(w0, Math.floor(av / v)) : w0 / v; y.maxWidth = "none"; y.width = L + "px"; y.marginLeft = (v > 1 ? Math.max(0, Math.floor((av - L * v) / 2)) : ml) + "px"; y.marginRight = (v > 1 ? 0 : w0 - L) + "px"; y.webkitTransformOrigin = y.transformOrigin = "0 0"; y.webkitTransform = y.transform = "scale(" + v + ")"; }
       y.minHeight = Math.floor(room() / v) + "px"; y.setProperty("--H", Math.floor(room() / v) + "px");
     }
+    function base(W, H){ var m; put(1); w0 = root.offsetWidth; ml = parseFloat(window.getComputedStyle(root).marginLeft) || 0; top = grow(W, H); if(top > 1){ m = window.getComputedStyle(root.parentNode); av = root.parentNode.clientWidth - (parseFloat(m.paddingLeft) || 0) - (parseFloat(m.paddingRight) || 0); } }
     var par = root.parentNode; if(par && par !== document.body && window.getComputedStyle(par).display === "block") par.classList.add("fe-bx");   // 縮小以後少掉的高度（負的 margin）要算在外框裡，不然下面會多一塊空白可以捲
     function run(again){
       var W = x.tut ? root.parentNode.clientWidth : doc.clientWidth, H = x.tut ? root.parentNode.clientHeight : window.innerHeight, h, R, n = 0, hi, s0 = s, l0 = lim, m; if(!W || !H) return;
-      if(x.t && x.t.res){ if(!x.tut) doc.classList.remove("fe-fit"); if(s !== 1 || y.minHeight){ put(1); y.minHeight = ""; vw = 0; } return; }
-      n = /\bp-\w+/.exec((x.el.firstElementChild || {}).className || ""); n = n ? n[0] : ""; if(n !== kind){ kind = n; vw = 0; } n = 0;   // 選武將、算分這些畫面跟打牌的畫面分開量
-      if(W !== vw || H !== vh){ vw = W; vh = H; loose = 0; lim = 9; put(1); w0 = root.offsetWidth; ml = parseFloat(window.getComputedStyle(root).marginLeft) || 0; nm = x.tut ? "" : id + "|" + Math.round(W / 10) + "x" + Math.round(H / 20) + "|" + (x.t && x.t.nm ? x.t.nm.length : 0) + "|" + kind; m = nm && MEM[nm]; if(m && m[0] >= MIN && m[0] < 1){ put(m[0]); lim = m[1]; } l0 = lim; s0 = s; again(); }
+      if(x.t && x.t.res){   // 結束畫面：大螢幕也放大（整頁放得下才放大），其他的照原來的大小，太長可以捲
+        if(!x.tut) doc.classList.remove("fe-fit"); if(kind === "res" && W === vw && H === vh) return; kind = "res"; vw = W; vh = H; base(W, H); if(top > 1){ put(1); y.minHeight = ""; h = root.offsetHeight; top = Math.min(top, Math.floor((room() - 6) / h * 20) / 20); } put(Math.max(1, top)); y.minHeight = ""; if(s > 1) y.marginBottom = Math.ceil(root.offsetHeight * (s - 1)) + "px"; return;
+      }
+      n = /\bp-\w+/.exec((x.el.firstElementChild || {}).className || ""); n = n ? n[0] : ""; m = root.querySelector(".tg-net"); if(m && !m.hidden) n += "!"; if(n !== kind){ kind = n; vw = 0; } n = 0;   // 選武將、算分、「沒有網路」那一條出現的時候，跟平常打牌的畫面分開量
+      if(W !== vw || H !== vh){ var rs = vw && (W !== vw || x.el.querySelector(".pn-s")); vw = W; vh = H; loose = 0; lim = 9; base(W, H); if(top > 1) put(top); nm = x.tut || /!$/.test(kind) ? "" : id + "|" + Math.round(W / 10) + "x" + Math.round(H / 20) + "|" + (x.t && x.t.nm ? x.t.nm.length : 0) + "|" + kind; m = nm && MEM[nm]; if(m && m[0] >= MIN && m[0] < top){ put(m[0]); lim = m[1]; } l0 = lim; s0 = s; again(); if((top > 1 || rs) && x.redo) return 2; }   // 轉向、視窗改大小，還有大螢幕：地圖和圓牌的大小跟著放大的倍數算，要先重畫一次才量得準
       R = room() + 1; h = root.offsetHeight;
-      if(s < 1 && h * s <= R){   // 之前牌很多才縮小的：連續好幾次都放得下大一點的，就放回去
-        y.minHeight = "0"; n = root.offsetHeight; y.minHeight = Math.floor(room() / s) + "px"; if(n * s * 1.13 <= R) loose++; else loose = 0; n = 0; hi = Math.min(1, Math.floor(s * 1.12 * 200) / 200); if(loose >= 14 && hi < lim){ loose = 0; put(hi); again(); h = root.offsetHeight; if(h * s > R) lim = hi; }
+      if(s < top && h * s <= R){   // 之前牌很多才縮小的：連續好幾次都放得下大一點的，就放回去
+        y.minHeight = "0"; n = root.offsetHeight; y.minHeight = Math.floor(room() / s) + "px"; if(n * s * 1.13 <= R) loose++; else loose = 0; n = 0; hi = Math.min(top, Math.floor(s * 1.12 * 200) / 200); if(loose >= 14 && hi < lim){ loose = 0; put(hi); again(); h = root.offsetHeight; if(h * s > R) lim = hi; }
       } else loose = 0;
       if(h * s > R && s > MIN){
         lim = Math.min(lim, s); hi = s; while(h * s > R && s > MIN && n++ < 5){ hi = s; put(Math.max(MIN, Math.floor(Math.min(s - .01, (R - 1) / h) * 200) / 200)); again(); h = root.offsetHeight; }
         if(h * s <= R && hi - s > .04){ var lo = s, m = Math.floor((lo + hi) * 100) / 200; put(m); again(); h = root.offsetHeight; if(h * s > R){ put(lo); again(); h = root.offsetHeight; } }   // 縮太多就試著放回一點
       }
-      if(s < 1) y.marginBottom = Math.ceil(h * s - h) + "px"; root.classList.toggle("fe-nos", h * s <= R); if(!x.tut) doc.classList.toggle("fe-fit", h * s <= R && document.body.offsetHeight <= window.innerHeight + 3); if(nm && (s !== s0 || lim !== l0)) keep(nm, [s, lim]); return s !== s0;
+      if(s !== 1) y.marginBottom = Math.ceil(h * s - h) + "px"; root.classList.toggle("fe-nos", h * s <= R); if(!x.tut) doc.classList.toggle("fe-fit", h * s <= R && document.body.offsetHeight <= window.innerHeight + 3); if(nm && (s !== s0 || lim !== l0)) keep(nm, [s, lim]); return s !== s0;
     }
     return { run: run, again: function(){ vw = 0; }, typing: function(){ if(!vw || doc.clientWidth !== vw) return false; doc.classList.remove("fe-fit"); return true; }, off: function(){ put(1); y.minHeight = ""; if(!x.tut) doc.classList.remove("fe-fit"); if(par) par.classList.remove("fe-bx"); } };
   }
@@ -88,13 +92,15 @@
 
     // ---------- 扇形 ----------
     function fan(){
-      var h = hand(), l = cards(), n = l.length, now = {}, q = {}, W, w, H = 0, i, s = S(), t0 = Date.now(), mv = [], TP = 15, rows = 1, per, arc, A, ex, nr, hr, sag = 0, step, box, pile, fresh = 0; if(!h || !n || g.flat){ old = {}; return; }
-      h.classList.add("fe-h"); W = h.clientWidth; w = l[0].offsetWidth; H = l[0].offsetHeight; if(!w || !W) return; nr = g.low && window.innerWidth > window.innerHeight && window.innerHeight < 481 ? g.low : g.near || .6;
-      function geo(p){ arc = rows > 1 || p < 2 ? 0 : Math.min(3, 15 / p); A = (p - 1) / 2 * arc * Math.PI / 180; ex = w / 2 * Math.cos(A) + 1.2 * H * Math.sin(A); return p > 1 ? Math.min(w + (p > 3 ? -w * .05 : 9), (W / 2 - 3 - ex) / ((p - 1) / 2)) : 0; }
-      for(per = n; ; rows++){ per = Math.ceil(n / rows); step = geo(per); if(per < 2 || rows > 3 || step >= w * nr) break; } hr = H * (g.hr || .6); h.classList.toggle("fe-sq", step && step < w * .86 && per > 1);   // 疊起來的時候，牌名靠左才看得到
+      var h = hand(), l = cards(), n = l.length, now = {}, q = {}, W, w, H = 0, i, s = S(), t0 = Date.now(), mv = [], TP = 15, rows = 1, per, arc, A, ex, nr, hr, sag = 0, step, sq, box, pile, fresh = 0; if(!h || !n || g.flat){ old = {}; return; }
+      h.classList.add("fe-h"); if(h.__cw){ h.style.removeProperty("--cw"); h.__cw = 0; } W = h.clientWidth; w = l[0].offsetWidth; H = l[0].offsetHeight; if(!w || !W) return; nr = g.low && window.innerWidth > window.innerHeight && window.innerHeight < 481 ? g.low : g.near || .6;
+      function geo(p){ arc = rows > 1 || p < 2 ? 0 : Math.min(3, 15 / p); A = (p - 1) / 2 * arc * Math.PI / 180; ex = w / 2 * Math.cos(A) + 1.2 * H * Math.sin(A); return p > 1 ? Math.min(w + (p > 3 ? 2 : 9), (W / 2 - 3 - ex) / ((p - 1) / 2)) : 0; }
+      for(per = n; ; rows++){ per = Math.ceil(n / rows); step = geo(per); if(per < 2 || rows > 3 || step >= w * nr) break; }
+      if(per > 1 && step < w && step >= w * .86 && l[0].classList.contains("kd")){ var w1 = w, H1 = H, f = 1; while(f > .84 && step < w){ f -= .01; w = w1 * f; H = H1 * f; step = geo(per); } h.style.setProperty("--cw", w.toFixed(1) + "px"); h.__cw = 1; }   // 只差一點點就不會疊到：每張牌縮小一點點，字才不會被旁邊的牌蓋住
+      hr = H * (g.hr || .6); sq = step && step < w * .86 && per > 1; h.classList.toggle("fe-sq", !!sq); if(sq){ h.style.setProperty("--hid", Math.min(w * .44, w - step).toFixed(1) + "px"); h.style.setProperty("--hit", Math.min(w * .56, w - step).toFixed(1) + "px"); }   // 疊起來的時候，牌名靠左才看得到；讀音和英文只排在露出來的那一部分
       for(i = 0; i < n; i++){
         var r = Math.floor(i / per), c = r === rows - 1 ? n - per * (rows - 1) : per, d = i % per - (c - 1) / 2, e = l[i], k = key(e, q), up = e.classList.contains("on"), a = d * arc, y = arc ? d * d * arc * step / 115 : 0, lx = W / 2 + d * step - w / 2, ty = TP + r * hr, o = old[k], to, u, dx, dy; sag = Math.max(sag, y);
-        e.__to = "translate(0," + y.toFixed(1) + "px) rotate(" + a.toFixed(2) + "deg)"; e.__up = id === "love" ? "translate(0,-8px) scale(1.03)" : "translate(0,-13px) scale(1.07)"; e.__z = i + 1; e.__k = k; e.__b = [lx, ty + y, lx + w, ty + y + H]; to = up ? e.__up : e.__to;
+        e.__to = "translate(0," + y.toFixed(1) + "px) rotate(" + a.toFixed(2) + "deg)"; e.__up = id === "love" ? "translate(0,-8px) scale(1.03)" : "translate(0,-13px) scale(1.07)"; e.__z = i + 1; e.classList.toggle("fe-l", i % per === c - 1); e.__k = k; e.__b = [lx, ty + y, lx + w, ty + y + H]; to = up ? e.__up : e.__to;
         e.style.position = "absolute"; e.style.left = lx + "px"; e.style.top = ty + "px"; e.style.margin = "0"; e.style.zIndex = up ? 40 : i + 1; now[k] = { l: lx, t: ty, to: to, dx: 0, dy: 0, t0: 0 };
         if(calm || first === 1){ tr(e, "none"); tf(e, to); continue; }
         if(o){ u = o.t0 ? Math.pow(1 - Math.min(1, (t0 - o.t0) / 270), 3) : 0; dx = o.l + o.dx * u - lx; dy = o.t + o.dy * u - ty; if(Math.abs(dx) + Math.abs(dy) > 1 || o.to !== to) mv.push([e, "translate(" + dx + "px," + dy + "px) " + o.to, to, 0]); else { tr(e, "none"); tf(e, to); continue; } }
@@ -109,8 +115,9 @@
     }
     // 手指（滑鼠）碰到的那張先浮起來，看得到整張牌
     function at(X, Y){ var h = hand(), b, l, i, e, s = S(), r; if(!h || g.flat) return null; r = h.getBoundingClientRect(); X = (X - r.left) / s; Y = (Y - r.top) / s; l = cards().sort(function(p, q){ return (q.classList.contains("on") ? 99 : q.__z) - (p.classList.contains("on") ? 99 : p.__z); }); for(i = 0; i < l.length; i++){ e = l[i]; b = e.__b; if(b && X >= b[0] && X <= b[2] && Y >= b[1] - 14 && Y <= b[3] + 6) return e; } return null; }
+    function full(e, v){ var h = hand(); if(!h || !h.classList.contains("fe-sq") || e.classList.contains("fe-pk") === v) return; e.classList.toggle("fe-pk", v); MG.Stage.fitK(e); }   // 浮起來的牌整張都看得到：讀音和英文照正常大小
     function peek(e){
-      if(pk && pk.e === e) return; if(pk && pk.e.parentNode && !pk.e.classList.contains("on")){ tr(pk.e, "transform .16s ease-out"); tf(pk.e, pk.e.__to); pk.e.style.zIndex = pk.e.__z; } pk = null; if(!e || !e.__up) return; pk = { e: e, k: e.__k }; if(e.classList.contains("on")) return; tr(e, "transform .12s ease-out"); tf(e, e.__up); e.style.zIndex = 41;
+      if(pk && pk.e === e) return; if(pk) full(pk.e, false); if(pk && pk.e.parentNode && !pk.e.classList.contains("on")){ tr(pk.e, "transform .16s ease-out"); tf(pk.e, pk.e.__to); pk.e.style.zIndex = pk.e.__z; } pk = null; if(!e || !e.__up) return; pk = { e: e, k: e.__k }; if(e.classList.contains("on")) return; full(e, true); tr(e, "transform .12s ease-out"); tf(e, e.__up); e.style.zIndex = 41;
     }
 
     // ---------- 別人（或自己）出的牌飛到桌上 ----------
@@ -203,10 +210,10 @@
       blocks().forEach(function(e){ var k = String(e.className || "").split(" ")[0] || e.tagName, o, d; q[k] = (q[k] || 0) + 1; k += q[k]; if(e.__sl){ tr(e, ""); tf(e, ""); e.__sl = 0; } o = was && was[k]; now[k] = e.offsetHeight ? { y: e.getBoundingClientRect().top - y0, d: 0, t: 0 } : null; if(!o || !now[k]) return; d = o.y + (o.t ? o.d * Math.pow(1 - Math.min(1, (t0 - o.t) / 230), 3) : 0) - now[k].y; if(Math.abs(d) < 2 || Math.abs(d) > 300) return; now[k].d = d; now[k].t = t0; mv.push([e, d / s]); });
       tops = { l: now, kd: kd, s: s }; if(!mv.length) return; mv.forEach(function(m){ m[0].__sl = t0; tr(m[0], "none"); tf(m[0], "translate(0," + m[1].toFixed(1) + "px)"); }); void el.offsetWidth; mv.forEach(function(m){ tr(m[0], "transform .23s cubic-bezier(.2,.8,.3,1)"); tf(m[0], "translate(0,0)"); }); setTimeout(function(){ mv.forEach(function(m){ if(m[0].__sl === t0){ tr(m[0], ""); tf(m[0], ""); m[0].__sl = 0; } }); }, 260);
     }
-    function pass(){ split(el); MG.brk(el, ".mb .mtx, .pt-t p, .pt-t h2, .pt-t h3, .pt-t h4, .lgs > div, .lv-ev .tx, .sg-msg, .sg-goal, .sg-dt p"); tips(el); MG.Stage.fitK(el); if(g) fan(); return F.run(function(){ if(g){ var f = first; first = 1; fan(); first = f; } }); }
+    function pass(){ split(el); MG.brk(el, ".mb .mtx, .pt-t p, .pt-t h2, .pt-t h3, .pt-t h4, .lgs > div, .lv-ev .tx, .sg-msg, .sg-goal, .sg-dt p"); tips(el); if(g) fan(); MG.Stage.fitK(el); return F.run(function(){ if(g){ var f = first; first = 1; fan(); first = f; MG.Stage.fitK(el); } }); }
     function tidy(){
       if(ob) ob.disconnect();
-      try{ if(pass() && x.redo && el.querySelector(".pn-s")){ x.redo(); pass(); } if(g){ if(hold && hold.g){ if(!x.my() || (x.t && x.t.k !== hold.tk) || !find(hold.k)) clear(true); else ghost(); } else if(pk){ var k = pk.k, z = null; pk = null; cards().forEach(function(c){ if(c.__k === k) z = c; }); if(z && (hold || Date.now() - tt > 900)) peek(z); } glide(); plays(); told(); } slide(); first = false; if(x.tidied) x.tidied(); }catch(e){ if(window.console) console.warn("feel", e); } watch();
+      try{ var ch = pass(); if(ch && x.redo && (ch === 2 || el.querySelector(".pn-s"))){ x.redo(); pass(); } if(g){ if(hold && hold.g){ if(!x.my() || (x.t && x.t.k !== hold.tk) || !find(hold.k)) clear(true); else ghost(); } else if(pk){ var k = pk.k, z = null; pk = null; cards().forEach(function(c){ if(c.__k === k) z = c; }); if(z && (hold || Date.now() - tt > 900)) peek(z); } glide(); plays(); told(); } slide(); first = false; if(x.tidied) x.tidied(); }catch(e){ if(window.console) console.warn("feel", e); } watch();
     }
     function told(){ if(x.tut || !can({}) || (!cards().length && !g.pick)) return; try{ if(localStorage.getItem("mm_drag")) return; localStorage.setItem("mm_drag", "1"); }catch(e){ return; } setTimeout(function(){ MG.toast(g.cell ? "可以直接把牌拖到地圖上 You can drag it onto the map" : "可以直接把牌拖到桌上 You can drag cards to the table", 4500); }, 1700); }
     function watch(){ if(ob) ob.observe(el, { childList: true, subtree: true }); }

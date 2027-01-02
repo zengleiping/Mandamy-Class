@@ -77,9 +77,9 @@
   function tile(D, i, attr, cls){
     var t = D[i]; if(t.j) return '<button type="button" class="rm-t jk ' + (D[0].k ? "v " : "") + (cls || "") + '" ' + attr + '><img src="joker/smile.jpg" alt="小丑" draggable="false"></button>';
     if(!t.k) return '<button type="button" class="rm-t c' + t.c + ' ' + (cls || "") + '" ' + attr + '><b>' + t.n + '</b><i>' + SH[t.c] + '</i></button>';
-    return '<button type="button" class="rm-t v ' + (cls || "") + '" ' + attr + '><em class="k-' + t.k + '">' + KN[t.k] + '</em><span class="tx">' + (t.k === "i" ? MG.picHtml(t.v) : '<span class="jf">' + (t.k === "p" ? t.v.split(/\s+/).map(function(x){ return '<s>' + esc(x) + '</s>'; }).join(" ") : esc(t.v)) + '</span>') + '</span></button>';
+    return '<button type="button" class="rm-t v ' + (cls || "") + '" ' + attr + '><em class="k-' + t.k + '">' + KN[t.k] + '</em><span class="tx">' + (t.k === "i" ? MG.picHtml(t.v) : '<span class="jf">' + (t.k === "p" ? MG.syl(t.v) : esc(t.v)) + '</span>') + '</span></button>';
   }
-  function fit(el){ MG.$$(".rm-t .jf", el).forEach(function(x){ var b = x.parentNode, w = b.clientWidth, z = Math.min(w * 0.42, 30); if(!w) return; for(x.style.fontSize = z + "px"; z > 7 && (x.scrollWidth > w + 1 || x.offsetWidth > w + 1 || x.offsetHeight > b.clientHeight + 1); ){ z *= 0.92; x.style.fontSize = z + "px"; } var q = Math.max(x.scrollWidth, x.offsetWidth); x.style.webkitTransform = x.style.transform = q > w + 1 ? "scaleX(" + (w / q).toFixed(3) + ")" : ""; }); }
+  function fit(el){ MG.tileFit(el, ".rm-t"); }
   function board(D, t){ return t.bd.length ? '<div class="rm-bd">' + t.bd.map(function(s){ return '<div class="rm-s">' + s.map(function(i){ return tile(D, i, 'tabindex="-1"', t.nw.indexOf(i) >= 0 ? "nw" : ""); }).join("") + '</div>'; }).join("") + '</div>' : '<div class="rm-em">桌上還沒有牌<small>No tiles on the table yet</small></div>'; }
   function sit(t, i){ return { on: t.w.indexOf(i) >= 0 && !t.res, pt: t.hn[i], sub: t.op[i] || !t.need ? '張牌 tiles' : '還沒出牌' }; }
   function said(t){ var l = t.lg; if(!l) return ""; var n = '<b>' + esc(t.nm[l.s]) + '</b> '; return l.a === "p" ? n + '出了 ' + l.n + ' 張牌 played ' + l.n : l.a === "d" ? n + '抽了一張牌 drew a tile' : n + '沒有牌可以抽 passed'; }
@@ -90,7 +90,7 @@
     var b = null, sel = [], kb = "", ek = "", sort = 0, wrong = 0, drag = null, badSet = -1, ho = null, ph = null, lk = "", D, hz = 0, tz = 0;
     // 牌的大小：桌上的牌放不下就小一點（桌子清空才變回大的）；牌架看手上有幾張
     function size(){
-      var w = x.el.querySelector(".rmi"), tb = w && w.querySelector(".rm-tb"), h = w && w.querySelector(".rm-hd"), s = x.el.parentNode.__s || 1, V = !!D[0].k, ho = window.innerHeight <= 480 && window.innerWidth >= 560, big = !ho && window.innerWidth >= 760, W, n, l, k, hh; if(!tb) return;
+      var w = x.el.querySelector(".rmi"), tb = w && w.querySelector(".rm-tb"), h = w && w.querySelector(".rm-hd"), s = Math.min(1, x.el.parentNode.__s || 1), V = !!D[0].k, ho = window.innerHeight <= 480 && window.innerWidth >= 560, big = !ho && window.innerWidth >= 760, W, n, l, k, hh; if(!tb) return;
       n = h.querySelectorAll("[data-i]").length; W = (h.clientWidth + 36) * s - 50; l = big ? V ? [88, 80, 72, 64] : [52, 48, 44, 40] : ho ? V ? [66, 61, 56, 51, 47, 43, 39] : [48, 44, 40, 37, 34, 31, 28] : V ? [64, 60, 55, 50, 46] : [44, 40, 36, 33, 30]; hh = ho ? (window.innerHeight - 8) - h.offsetTop - 22 : 0; if(W > 100){ for(k = 0; k < l.length - 1; k++) if(ho ? Math.ceil(n / Math.floor(W / (l[k] + 3.2))) * (l[k] * (V ? 1 : 1.36) + 3) <= hh : Math.ceil(n / Math.floor(W / (l[k] + 5))) <= (big ? 1 : n > 16 ? 3 : V ? 3 : 2)) break; if(k > hz || n < 9) hz = k; w.style.setProperty("--m", l[Math.min(hz, l.length - 1)] + "px"); }
       l = big ? V ? [76, 70, 64, 58, 52] : [46, 43, 40, 37, 34] : ho ? V ? [56, 52, 48, 44, 40] : [38, 35, 32, 29, 27] : V ? [60, 56, 52, 48, 44] : [40, 37, 34, 31, 28]; if(!b.length) tz = 0; for(;; tz++){ w.style.setProperty("--r", l[Math.min(tz, 4)] + "px"); if(tz >= 4 || tb.scrollHeight <= tb.clientHeight + 1) break; } tb.classList.toggle("ov", tb.scrollHeight > tb.clientHeight + 1);
     }

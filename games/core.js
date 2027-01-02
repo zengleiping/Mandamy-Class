@@ -95,7 +95,8 @@
   // 中文只在標點後面換行。引號旁邊（像「朋友」的圖）一行放得下就不拆開。
   // iPhone 的瀏覽器遇到 keep-all 連標點後面都不換行：自己放可以換行的點（wbr）；其他瀏覽器在引號旁邊會換行：放一個不准換行的字（U+2060）
   var BK = null, WJ = "\u2060", BP = "，。！？；：、…）】", BQ = "」』》", BO = "「『《", BH = /[\u3400-\u9fff]/, BX = /^(BR|P|DIV|H2|H3|H4|SMALL|LI|BUTTON|UL)$/, BY = /[，。！？；：、…」』》）】「『《（【]/;
-  function noBrk(){ var d = document.createElement("div"), h; d.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;width:42px;font-size:20px;line-height:20px;word-break:keep-all"; d.textContent = "字，字"; document.body.appendChild(d); h = d.offsetHeight; document.body.removeChild(d); return h > 0 && h < 30; }
+  // 新的 Safari（26 版）又不一樣：keep-all 會在「 的後面、」和。的中間換行。改用一般的換行（標點的規則是對的），不可以斷的地方自己用 U+2060 黏起來（2）
+  function noBrk(){ var d = document.createElement("div"), h, k; d.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;width:42px;font-size:20px;line-height:20px;word-break:keep-all"; d.textContent = "字，字"; document.body.appendChild(d); h = d.offsetHeight; d.textContent = "「字字字"; k = d.offsetHeight; document.body.removeChild(d); if(k > 30) document.documentElement.classList.add("brn"); return k > 30 ? 2 : h > 0 && h < 30 ? 1 : 0; }
   function em(s){ for(var i = 0, n = 0, c; i < s.length; i++){ c = s.charCodeAt(i); n += c === 0x2060 ? 0 : c < 0x2000 ? .56 : 1; } return n; }
   function spot(a, b){   // 兩個字中間：s 本來就可以換行、w 標點後面、q 引號旁邊（看放不放得下）、空的是不可以
     if(a === "\n" || b === "\n" || a === " " || a === "　") return "s"; if(a === WJ || b === WJ || b === " " || (BP + BQ).indexOf(b) >= 0) return "";
@@ -106,14 +107,21 @@
     for(i = 1; i <= n; i++) if(i === n || o[i] === "w" || o[i] === "s"){ l = em(s.slice(c0, i)) > cpl; for(k = c0 + 1; k < i; k++) if(o[k] === "q") o[k] = l ? "w" : "j"; c0 = i; }
     return o;
   }
-  function wide(e){ var c = window.getComputedStyle(e); return { e: e, n: (e.clientWidth - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0)) / (parseFloat(c.fontSize) || 16) - .2 }; }
+  function wide(e){ var c = window.getComputedStyle(e); return { e: e, n: (e.clientWidth - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0)) / (parseFloat(c.fontSize) || 16) - .2, ls: parseFloat(c.letterSpacing) > .3 }; }
+  function stick(x, l, s, o){   // 一段一行放得下的：裡面每個字都黏住；放不下的那一段就讓它自己換行
+    var n = s.length, i, k, c0 = 0, Z = /[\u02c7-\u02d9\u3105-\u312f\ud800-\udfff]/; if(x.ls) return; for(i = 1; i <= n; i++) if(i === n || o[i] === "w" || o[i] === "s"){ if(em(s.slice(c0, i)) > x.n) for(k = c0 + 1; k < i; k++) o[k] = "x"; c0 = i; }
+    l.forEach(function(q){
+      var t = q.n.nodeValue, f = "", a = 0, i, p, u, v; for(i = 1; i <= t.length; i++){ p = q.a + i; if(p >= n) break; if(o[p] !== "" && o[p] !== "j") continue; u = s.charAt(p - 1); v = s.charAt(p); if(u === WJ || v === WJ || u === "\u00a0" || v === "\u00a0" || (u < "\u0100" && v < "\u0100") || (Z.test(u) && Z.test(v))) continue; f += t.slice(a, i) + WJ; a = i; }
+      if(a) q.n.nodeValue = f + t.slice(a);
+    });
+  }
   function brkOne(x){
     var w = document.createTreeWalker(x.e, 5, null, false), l = [], s = "", n, o, p = null;
     while((n = w.nextNode())){
       if(n.nodeType === 1){ if(BX.test(n.nodeName)) s += "\n"; continue; } if(!n.nodeValue) continue;
       if(p && p !== n.parentNode && BX.test(p.nodeName) && !p.contains(n)) s += "\n"; p = n.parentNode; l.push({ n: n, a: s.length }); s += n.nodeValue;
     }
-    if(!BY.test(s)) return; o = spots(s, x.n);
+    if(!(BK === 2 ? BH : BY).test(s)) return; o = spots(s, x.n); if(BK === 2) return stick(x, l, s, o);
     l.forEach(function(q){
       var t = q.n.nodeValue, c = [], i, a = 0, f, want = BK ? "w" : "j", nx = q.n.nextSibling; for(i = 1; i <= t.length; i++) if(o[q.a + i] === want && !(i === t.length && nx && nx.nodeName === "WBR")) c.push(i); if(!c.length) return;
       if(!BK){ f = ""; c.forEach(function(j){ f += t.slice(a, j) + WJ; a = j; }); q.n.nodeValue = f + t.slice(a); return; }
@@ -454,6 +462,16 @@
   MG.picHtml = function(v){ return MG.isUrl(v) ? '<img class="pic" src="' + MG.esc(v) + '" alt="" draggable="false">' : '<span class="pic emo">' + MG.esc(v) + '</span>'; };
   MG.trOf = function(w, lang){ var t = (w.tr || {})[lang] || ""; return String(t).split(/[;；]/)[0].trim(); };
   // 卡片／答案上要顯示的字：w 詞語、p 拼音、t 翻譯、pt 拼音＋翻譯
+  // 小牌上的字縮到放得下。字很多（四個字的讀音，又要注音又要拼音）縮到太小的時候，先把左上角的小標籤讓出來，再不行就只寫注音，最後才整塊縮小
+  MG.tileFit = function(el, sel){
+    MG.$$(sel + " .jf", el).forEach(function(x){
+      var b = x.parentNode, p = b.parentNode, w = b.clientWidth, z, q, k; if(!w) return; p.classList.remove("full"); x.classList.remove("one");
+      function go(){ for(z = Math.min(w * 0.42, 30), x.style.fontSize = z + "px"; z > 6.2 && (x.scrollWidth > w + 1 || x.offsetWidth > w + 1 || x.offsetHeight > b.clientHeight + 1); ){ z *= 0.94; x.style.fontSize = z + "px"; } }
+      go(); if(z < 8 && x.offsetHeight > b.clientHeight * .8){ p.classList.add("full"); go(); } if(x.offsetHeight > b.clientHeight + 1 && x.querySelector("br")){ x.classList.add("one"); go(); }
+      q = Math.max(x.scrollWidth, x.offsetWidth); q = q > w + 1 ? w / q : 1; k = x.offsetHeight > b.clientHeight + 1 ? b.clientHeight / x.offsetHeight : 1; x.style.webkitTransform = x.style.transform = q < 1 || k < 1 ? "scale(" + Math.min(q, k).toFixed(3) + "," + k.toFixed(3) + ")" : "";
+    });
+  };
+  MG.syl = function(v){ return String(v).split(" · ").map(function(r){ return r.split(/\s+/).map(function(x){ return '<s>' + MG.esc(x) + '</s>'; }).join(" "); }).join("<br>"); };   // 讀音放在小牌上：一個音節不拆成兩行；注音、拼音各一行
   MG.sideText = function(w, kind, lang){
     if(kind === "w") return w.w;
     if(kind === "p") return w.p || "";

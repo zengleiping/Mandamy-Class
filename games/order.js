@@ -85,7 +85,7 @@
     function phonOf(w){ return w.p || ""; }
     function tileHtml(id, inSlot){
       var w = bankList[id];
-      return '<button type="button" class="od-tile' + (inSlot ? " in" : "") + '" data-id="' + id + '">' + (show !== "phon" ? '<span class="zh' + (w.w.length > 4 ? " l5" : w.w.length > 3 ? " l4" : "") + '">' + MG.esc(w.w) + '</span>' : '') + (show !== "zh" && phonOf(w) ? '<i' + (o.phon === "zy" ? ' class="zh"' : '') + '>' + MG.esc(phonOf(w)) + '</i>' : '') + '</button>';
+      return '<button type="button" class="od-tile' + (inSlot ? " in" : "") + '" data-id="' + id + '">' + (show !== "phon" ? '<span class="zh' + (w.w.length > 4 ? " l5" : w.w.length > 3 ? " l4" : "") + '">' + MG.esc(w.w) + '</span>' : '') + (show !== "zh" && phonOf(w) ? '<i' + (o.phon === "zy" ? ' class="zh"' : '') + '>' + MG.syl(phonOf(w)) + '</i>' : '') + '</button>';
     }
     function canEdit(){ return !spectate && phase === "ask" && !submitted; }
     function draw(){
@@ -94,7 +94,7 @@
       slotsEl.innerHTML = slots.map(function(id, i){ return '<div class="od-slot' + (id == null ? "" : " on") + '" data-i="' + i + '"><em>' + (i + 1) + '</em>' + (id == null ? "" : tileHtml(id, true)) + '</div>'; }).join("");
       bankEl.innerHTML = spectate ? "" : bankList.map(function(w, id){ return used[id] ? '<span class="od-hole"></span>' : tileHtml(id, false); }).join("");
       bankEl.style.display = spectate ? "none" : "";
-      MG.$$(".od-tile", el).forEach(function(t){ bindDrag(t); });
+      MG.$$(".od-tile", el).forEach(function(t){ bindDrag(t); var i = t.querySelector("i"), z = 12; while(i && z > 8 && i.offsetHeight + (i.previousSibling ? i.previousSibling.offsetHeight : 0) + 7 > t.clientHeight) i.style.fontSize = --z + "px"; });   // 很長的讀音縮小一點，不會被切掉
       var full = slots.every(function(x){ return x != null; });
       submitBtn.disabled = !canEdit() || !full; resetBtn.disabled = !canEdit();
       submitBtn.style.display = resetBtn.style.display = spectate ? "none" : "";

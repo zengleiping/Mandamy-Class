@@ -55,7 +55,7 @@
   // ---------- 畫面 ----------
   var COL = ["#8A4B22", "#5A4A86", "#2F7D86", "#4E8A3A", "#6A6F78", "#B5392E", "#33353F", "#7A8420"];
   // 一種牌（有好幾張就寫 ×幾）。有圖就放圖，沒有圖就寫英文；牌名直的寫在左邊，疊起來也看得到
-  function card(k, i, attr, cls, n){ var u = /^roach\/|^(https?:|blob:|data:image)/.test(k.im || ""); return MG.Stage.kd({ a: attr || null, o: COL[i], b: k.w, s: k.p, e: u ? k.e : "", pic: u ? k.im : "", cls: cls, more: (u ? '' : '<span class="kz">' + esc(k.e) + '</span>') + (n > 1 ? '<i class="kx">×' + n + '</i>' : '') }); }
+  function card(k, i, attr, cls, n){ var u = /^roach\/|^(https?:|blob:|data:image)/.test(k.im || ""); return MG.Stage.kd({ a: attr || null, o: COL[i], b: k.w, s: k.p, e: u ? k.e : "", pic: u ? k.im : "", cls: cls, more: (u ? '' : '<span class="kz"><u>' + esc(k.e) + '</u></span>') + (n > 1 ? '<i class="kx">×' + n + '</i>' : '') }); }
   function thumb(k, i, n, hot){ var u = /^roach\/|^(https?:|blob:|data:image)/.test(k.im || ""); return '<i class="rf' + (u ? " im" : "") + (hot ? " hot" : "") + '" style="--o:' + COL[i] + '" title="' + esc(k.w) + '">' + (u ? '<img src="' + esc(k.im) + '" alt="' + esc(k.w) + '">' : '<s>' + esc(k.w) + '</s>') + '<b>' + n + '</b></i>'; }
   function back(){ return MG.Stage.bk("？"); }
   function fit(el){ MG.Stage.fitK(el); }
@@ -75,7 +75,7 @@
   function ui(x){
     var c = -1, tg = -1, q = -1, k0 = "", ln = -1, K = null;
     function render(){
-      var t = x.t, my = x.me.p, turn = t.cur === my, mine = x.my() && turn, give = mine && t.ph === "give", look = mine && t.ph === "look", h = x.me.h, by = [], pick = null, i, need; if(!K) K = kinds(x.P, t); if(t.k !== k0){ k0 = t.k; c = tg = q = -1; }
+      var t = x.t, my = x.me.p, turn = t.cur === my, mine = x.my() && turn && (t.ph !== "look" || x.me.c >= 0), give = mine && t.ph === "give", look = mine && t.ph === "look", h = x.me.h, by = [], pick = null, i, need; if(!K) K = kinds(x.P, t); if(t.k !== k0){ k0 = t.k; c = tg = q = -1; }
       for(i = 0; i < 8; i++) by.push(h.filter(function(y){ return y === i; }).length); if(look) c = x.me.c; if(give && c >= 0) pick = t.nm.map(function(_, j){ return j; }).filter(function(j){ return j !== my; }); if(look) pick = t.op; if(pick && pick.length === 1) tg = pick[0]; need = pick && tg >= 0;
       var say = need && '<div class="pt-t ask"><h4>跟 ' + who(t, tg, my) + ' 說：這是… <small>Say: this is…</small></h4><div class="rc-q">' + K.map(function(k, j){ return '<button type="button" data-q="' + j + '" style="--o:' + COL[j] + '" class="' + (q === j ? "on" : "") + '"><b>' + esc(k.w) + '</b><small>' + esc(k.e) + '</small></button>'; }).join("") + '</div></div>',
         whom = pick && !need && '<div class="pt-t ask"><h4>給誰？ <small>Give it to whom?</small></h4>' + MG.Stage.picks(t, pick, tg, my) + '</div>', mine0 = sit(t, K, my); mine0.tail = ""; mine0.cls = "";

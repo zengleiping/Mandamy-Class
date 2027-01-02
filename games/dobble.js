@@ -96,7 +96,7 @@
   function card(D, id, attr, sel){
     if(!(id >= 0)) return '<div class="db-c none"></div>'; var rng = MG.rng("db" + id), sy = on(D, id), L = lay(sy.length), rot = Math.floor(rng() * 360), base = sy.length > 6 ? 27 : sy.length > 4 ? 33 : 40;
     return '<div class="db-c" data-id="' + id + '"><div class="db-in" style="-webkit-transform:rotate(' + rot + 'deg);transform:rotate(' + rot + 'deg)">' + sy.map(function(s, k){
-      var x = D.sy[s], z = base * (.86 + rng() * .24), a, h; if(x.w){ var f = x.fs[(id + k) % x.fs.length]; z = sy.length > 4 ? 30 : 35; a = -rot + (rng() * 30 - 15); h = f.k === "i" ? MG.picHtml(f.v) : '<span class="jf" style="color:' + COL[(s + id) % 6] + '">' + (f.k === "p" ? f.v.split(/\s+/).map(function(q){ return '<s>' + esc(q) + '</s>'; }).join(" ") : esc(f.v)) + '</span>'; }
+      var x = D.sy[s], z = base * (.86 + rng() * .24), a, h; if(x.w){ var f = x.fs[(id + k) % x.fs.length]; z = sy.length > 4 ? 30 : 35; a = -rot + (rng() * 30 - 15); h = f.k === "i" ? MG.picHtml(f.v) : '<span class="jf" style="color:' + COL[(s + id) % 6] + '">' + (f.k === "p" ? MG.syl(f.v) : esc(f.v)) + '</span>'; }
       else { a = Math.floor(rng() * 360); h = '<img src="' + x.img + '" alt="" draggable="false">'; }
       return '<button type="button" class="db-s' + (x.w ? " tx" : "") + (sel === s ? " on" : "") + '" ' + (attr || "") + ' data-s="' + s + '" style="left:' + (L[k][0] - z / 2).toFixed(1) + '%;top:' + (L[k][1] - z / 2).toFixed(1) + '%;width:' + z.toFixed(1) + '%;height:' + z.toFixed(1) + '%;-webkit-transform:rotate(' + a.toFixed(0) + 'deg);transform:rotate(' + a.toFixed(0) + 'deg)"' + (attr ? '' : ' tabindex="-1"') + '>' + h + '</button>'; }).join("") + '</div></div>';
   }
@@ -105,7 +105,7 @@
   function name(D, s){ var x = D.sy[s]; return '<b class="sy">' + esc(x.z) + '</b>' + (x.e ? ' ' + esc(x.e) : ''); }
   function said(D, t, my){
     var l = t.lg, n; if(!l) return '任兩張牌一定有一個一樣的' + (t.vo ? '詞' : '圖案') + '<small>Find the match!</small>'; n = l.s === my ? '你' : esc(t.nm[l.s]); var x = D.sy[l.y];
-    return '<b>' + n + '</b> 找到<b class="sy">' + esc(x.z) + '</b>' + (l.t >= 0 ? '，給 <b>' + (l.t === my ? '你' : esc(t.nm[l.t])) + '</b>' : '') + '<small>' + (l.s === my ? 'You found ' : 'found ') + esc(x.e || x.z) + (l.t === my ? ', gives you the cards' : '') + '</small>';
+    return '<b>' + n + '</b> 找到<b class="sy">' + esc(x.z) + '</b>' + (l.t >= 0 ? '，給 <b>' + (l.t === my ? '你' : esc(t.nm[l.t])) + '</b>' : '') + '<small>' + (l.s === my ? 'You found ' : 'found ') + esc(x.e || x.z) + (l.t < 0 ? '' : l.t === my ? ', gives you the cards' : ', gives the cards to ' + esc(t.nm[l.t])) + '</small>';
   }
   function left(t){ return t.m === "potato" ? '第 ' + t.rd + '／' + t.rds + ' 輪 Round' : t.m === "well" ? '' : '牌堆還有 ' + (t.pile + (t.m === "triplet" || t.c < 0 ? 0 : 1)) + ' 張 left'; }
 
@@ -121,7 +121,7 @@
         (t.m === "triplet" ? '<div class="db-nine">' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function(k){ return '<div data-slot="n' + k + '"></div>'; }).join("") + '</div>' :
         (t.m === "potato" ? '' : '<div class="db-mid"><span class="tg">中間的牌 Middle</span><div data-slot="c"></div></div>') + (grid ? '<div class="db-os n' + (o.length > 4 ? 6 : o.length > 1 ? 4 : 1) + '">' + o.map(function(j){ return '<div class="db-o" data-t="' + j + '"><span class="tg"></span><div data-slot="o' + j + '"></div></div>'; }).join("") + '</div>' : '') +
         '<div class="db-me"><span class="tg">你的牌 Your card</span><div data-slot="me"></div></div>') + '<div class="db-lock" hidden><b>不一樣喔！</b><span>Not a match. Wait a moment…</span></div></div><div class="db-mb"></div><div class="lv-ft"><button type="button" class="mg-btn sm" data-r="help">規則 Rules</button></div></div>'; }
-      var win = t.lg && t.lg.n !== ln && ln >= 0 ? t.lg : null, from = win && x.el.querySelector(t.m === "tower" || t.m === "gift" ? '[data-slot="c"] .db-c' : t.m === "well" && win.s !== my ? null : '[data-slot="me"] .db-c'), fr = from && from.getBoundingClientRect(), keep = from && from.cloneNode(true);
+      var win = t.lg && t.lg.n !== ln && ln >= 0 ? t.lg : null, from = win && x.el.querySelector(t.m === "tower" || t.m === "gift" ? '[data-slot="c"] .db-c' : win.s === my ? '[data-slot="me"] .db-c:not(.none)' : t.m === "potato" ? '[data-slot="o' + win.s + '"] .db-c:not(.none)' : "x-none"), fr = from && from.getBoundingClientRect(), keep = from && from.cloneNode(true);
       if(t.m === "triplet"){ if(sel && !sel.a.every(function(id){ return t.tb.indexOf(id) >= 0; })) sel = null; for(var k = 0; k < 9; k++){ var id = t.tb[k] == null ? -1 : t.tb[k], hot = sel && sel.a.indexOf(id) >= 0; slot("n" + k, card(D, id, 'data-w="n"', hot ? sel.s : -1), id + (hot ? "s" + sel.s : "")); } }
       else { if(t.m !== "potato") slot("c", card(D, t.c, 'data-w="c"'), t.c); slot("me", t.top[my] >= 0 ? card(D, t.top[my], 'data-w="m"') : '<div class="db-c none"><b>' + (t.m === "potato" ? '安全了！ Safe!' : '') + '</b></div>', t.top[my]);
         if(grid) o.forEach(function(j){ slot("o" + j, card(D, t.top[j], 'data-w="o" data-j="' + j + '"'), t.top[j]); var e = x.el.querySelector('.db-o[data-t="' + j + '"] .tg'); e.innerHTML = '<span class="sa sk' + j + '">' + MG.Stage.face({}, j) + '</span>' + esc(t.nm[j]) + ' <b>' + (t.m === "potato" ? (t.top[j] >= 0 ? t.h[j] : "安全") : t.cn[j]) + '</b>'; }); }
@@ -134,7 +134,8 @@
     }
     // 牌要多大：看桌子剩下多少地方，全部放得下、越大越好
     function size(){
-      var w = x.el.querySelector(".db"), b = w && w.querySelector(".db-tb"), t = x.t; if(!b || !t || t.res) return; var ho = window.innerHeight <= 480 && window.innerWidth >= 560, row = ho || window.innerWidth >= 760, L = w.clientHeight, W = w.clientWidth - (ho ? 220 : 0), n = t.n - 1, g = row ? 30 : 24, d, o = 0, c, k, v;
+      var w = x.el.querySelector(".db"), b = w && w.querySelector(".db-tb"), t = x.t; if(!b || !t || t.res) return; var fs = x.el.parentNode.__s || 1, hk = [window.innerWidth, window.innerHeight, fs].join("|"); if((fs > 1 || w.__hk) && w.__hk !== hk && !x.tut){ w.style.setProperty("--d", "60px"); w.style.setProperty("--o", "50px"); } w.__hk = hk;   // 大螢幕放大、手機轉向的時候：先把牌縮小，才量得到真正剩下的高度
+      var ho = window.innerHeight <= 480 && window.innerWidth >= 560, row = ho || window.innerWidth >= 760, L = w.clientHeight, W = w.clientWidth - (ho ? 220 : 0), n = t.n - 1, g = row ? 30 : 24, d, o = 0, c, k, v;
       if(ho) L -= (w.querySelector(".db-st").offsetHeight || 0) + 6; else [".db-st", ".db-msg", ".db-mb"].forEach(function(q){ L -= w.querySelector(q).offsetHeight; }); L = Math.max(150, L);
       if(t.m === "triplet"){ for(d = 0, c = 3; c <= 5; c++){ v = Math.floor(Math.min(W / c, L / Math.ceil(9 / c)) - 20); if(v > d){ d = v; w.style.setProperty("--c", c * (v + 20) + 1 + "px"); } } } else if(t.m === "tower" || t.m === "well") d = row ? Math.min(W / 2 - 50, L - g - 18) : Math.min(W * .84, (L - 2 * (g + 19)) / 2);
       else { for(c = 1; c <= 4; c++){ k = Math.ceil(n / c); v = row ? Math.min(W * .62 / c - 24, L / k - g - 20) : Math.min(W / c - 22, (L - g - 20 - k * (g + 24)) / (k + 1.15)); if(v > o){ o = v; d = row ? Math.min(W * .34 - 30, L - g - 18, v * 1.7) : Math.min(W * .8, v * 1.3, L - g - 20 - k * (v + g + 24)); w.style.setProperty("--c", row ? c * (Math.floor(v) + 24) + "px" : "100%"); } } }

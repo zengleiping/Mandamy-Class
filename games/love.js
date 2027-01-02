@@ -89,7 +89,7 @@
 
   // ---------- 畫面 ----------
   function card(P, c, attr, cls){
-    var k = K[c]; return '<' + (attr ? 'button type="button" ' + attr : 'div') + ' class="lv-c v' + c + ' ' + (cls || "") + '"><span class="art">' + (ART[c] ? '<img src="love/' + c + '.jpg" alt="" draggable="false">' : '') + '</span><i>' + c + '</i><b>' + k[0] + '</b><s>' + esc(P.ph[c]) + '　' + k[2] + '</s><p>' + k[3] + '<u>' + k[4] + '</u></p></' + (attr ? 'button' : 'div') + '>';
+    var k = K[c], b2 = / · /.test(P.ph[c]); return '<' + (attr ? 'button type="button" ' + attr : 'div') + ' class="lv-c v' + c + ' ' + (b2 ? "tri " : "") + (cls || "") + '"><span class="art">' + (ART[c] ? '<img src="love/' + c + '.jpg" alt="" draggable="false">' : '') + '</span><i>' + c + '</i><b>' + k[0] + '</b><s>' + (b2 ? esc(P.ph[c].replace(" · ", "　")) : esc(P.ph[c]) + '　' + k[2]) + '</s>' + (b2 ? '<s class="s2">' + k[2] + '</s>' : '') + '<p>' + k[3] + '<u>' + k[4] + '</u></p></' + (attr ? 'button' : 'div') + '>';
   }
   function mini(c, cls){ return '<span class="lv-m v' + c + ' ' + (cls || "") + '" title="' + K[c][0] + ' ' + K[c][2] + '"><i>' + c + '</i>' + K[c][0] + '</span>'; }
   function heart(n){ return '<span class="hh"><img src="joker/heart1.png" alt="愛心"> ' + n + '</span>'; }
