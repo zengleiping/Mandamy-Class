@@ -18,6 +18,8 @@
 | `class.js` | 一整堂課：同一個房間連續換遊戲、兩個同名學生、遲到的學生、提早結束、再玩一局、不鎖屏、有沒有留下上一局的東西。`PLAY=3 node class.js love mine quiz joker` |
 | `over.js` | 兩段字有沒有疊在一起（名牌、狀態列、按鈕）。人數最多、最窄的手機最容易出事：`W=360 H=640 node over.js rummi:ver=num,bots=3`；`HOST=1 N=6 LONG=1 W=1366 H=650` 看老師畫面＋長名字；`CSS='…'` 故意放回一個錯，確認真的抓得到 |
 | `fast.js` | 順不順：把電腦放慢 4 倍、用真的觸控點，量「按下去到畫面變」要多久（0.2 秒以內算順）和停頓的次數。`SEC=20 SLOW=4 node fast.js mj:ver=vocab rummi` |
+| `rooms.js` | 多人遊戲的每一個畫面（設定頁、等待室、倒數、玩、結束；老師和學生）：明明放得下卻斷在中間的字、標點跑到行首、左右超出。`ENG=wk26 W=390 H=664 node rooms.js love joker`；不寫遊戲就全部 |
+| `setbrk.js` | 只看設定頁的選項按鈕，一次量好幾種寬度。`ENG=wk26 W=360,390,430 node setbrk.js` |
 | `sheet.py` | 把幾張截圖拼成一張：`python3 sheet.py 輸出.png 高 名字:寬 名字:寬` |
 
 常用選項：`ENG=wk26 WK26=…/pw_run.sh`（用 Safari 核心）、`AT=秒`（`solo.js` 在那個時候拍一張）、遊戲後面可以加設定（`love:goal=1,phon=both`）、`LONG=1`（很長的外文名字）、`SIZES=1920x950,390x664 AT=6`（同一時間拍其他尺寸）、`RELOAD=秒`（老師中途重新整理）、`JIT=250`（網路忽快忽慢：每一筆資料慢 0～250 毫秒才到）。

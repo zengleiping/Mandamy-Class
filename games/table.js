@@ -233,7 +233,7 @@
 
   // ---------- 老師的大螢幕：自動放大、縮小、分欄，讓全部的桌子剛好放進一個畫面 ----------
   // 放得下就放大（後排才看得到），放不下就縮小；同一局裡只會愈來愈小，不會忽大忽小。手機和很小的視窗照原本的排法，可以捲。
-  var HF = { c: 0 }, HW = [0, 1080, 1080, 1600, 2120], BRK = ".lgs > div, .gt-tip, .pt-t h3, .pt-t p, .lv-ev .tx, .av-msg h2, .av-msg p, .rcd p";
+  var HF = { c: 0 }, HW = [0, 1080, 1080, 1600, 2120], BRK = ".lgs > div, .gt-tip, .pt-t h3, .pt-t p, .lv-ev .tx, .av-msg h2, .av-msg p, .rcd p, .db .sd";
   function hostSize(){ return [document.documentElement.clientWidth || window.innerWidth || 0, window.innerHeight || 800]; }
   function hostKey(){ var s = hostSize(); return s[0] < 760 || s[1] < 480 ? "s" + s[0] : s.join(); }   // 手機捲動的時候網址列會收起來，高度一直變：只看寬度，不要一直重畫
   function hostOld(){ return !!HF.s && hostKey() !== HF.s; }   // 視窗大小變了（例如按了全螢幕、平板轉方向）
