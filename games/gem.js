@@ -98,7 +98,7 @@
   function line(t, e, my){
     var A = name(t, e.a, my); if(e.k === "first") return A + ' 先開始 goes first'; if(e.k === "take") return A + ' 拿了 ' + e.c.map(function(c){ return '<i class="gd g' + c + '">' + ZH[c] + '</i>'; }).join("") + ' takes gems'; if(e.k === "back") return A + ' 還了 ' + sum(e.c) + ' 個寶石 returns gems'; if(e.k === "pass") return A + ' 沒有事可以做 passes';
     if(e.k === "buy"){ var c = CARDS[e.id]; return A + ' 買了' + (e.r ? '保留的' : '') + '一張 <i class="gd g' + c.c + '">' + ZH[c.c] + '</i> 卡' + (c.p ? '，' + c.p + ' 分' : '') + ' buys a card'; }
-    if(e.k === "keep") return A + ' 保留了一張第 ' + ["一", "二", "三"][e.lv] + ' 級的卡' + (e.g ? '，拿到黃金' : '') + ' reserves a card'; if(e.k === "noble") return '貴族來找 ' + A + '，＋3 分 A noble visits'; return A + ' 到 15 分了！這是最後一輪 Last round!';
+    if(e.k === "keep") return A + ' 保留了一張第' + ["一", "二", "三"][e.lv] + '級的卡' + (e.g ? '，拿到黃金' : '') + ' reserves a card'; if(e.k === "noble") return '貴族來找 ' + A + '，＋3 分 A noble visits'; return A + ' 到 15 分了！這是最後一輪 Last round!';
   }
   function logs(t, my, n){ return '<div class="lgs">' + t.lg.slice(-n).map(function(e, i, a){ return '<div class="' + (i === a.length - 1 ? "nw" : "") + (e.k === "last" || e.k === "noble" ? " sp" : "") + '">' + line(t, e, my) + '</div>'; }).join("") + '</div>'; }
   function board(t, o){   // o：可以按的時候 { sel, deck, take, tk, bo }

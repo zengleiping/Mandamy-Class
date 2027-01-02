@@ -220,6 +220,6 @@
     }, min: 2, max: 8, fill: 3, conf: conf, summary: summary, prep: prep, init: init, act: act, bot: bot, late: late, over: over, ui: ui, LOT: LOT, GRP: GRP, CH: CH, CC: CC, HC: HC, rent: rent, worth: worth, who: who, stock: stock, flow: flow,
     wait: function(st, C){ return { k: "t" + st.sn, seats: st.fin ? [] : [who(st)], sec: C.sec ? st.ph === "auc" ? Math.min(20, C.sec) : C.sec : 0, fast: st.ph === "auc" }; },
     pub: function(st){ return { ph: st.ph, cur: st.cur, wh: st.fin ? -1 : who(st), cash: st.cash, pos: st.pos, al: st.al, jl: st.jl, jf: st.jf.map(function(j){ return j.length; }), own: st.own, h: st.h, mg: st.mg, dc: st.dc, dbl: st.dbl, au: st.au, tr: st.tr, tc: st.tc, ac: st.ac, dq: st.dq[0] || null, lg: st.lg.slice(-8) }; }, priv: function(){ return {}; },
-    host: function(P, C, t){ var z = Math.max(44, Math.floor(((window.innerHeight || 800) - 290) / 11)); return MG.Stage.plates(t, -1, function(i){ return sit(t, i); }) + board(t, z, t.pos, center(t, -1, z, false, 3), true).html; }
+    host: function(P, C, t){ var z = Math.max(30, Math.floor(Math.min(MG.Table.hostMap(484, 290, 418), MG.Table.hostWide()) / 11)); return MG.Stage.plates(t, -1, function(i){ return sit(t, i); }) + board(t, z, t.pos, center(t, -1, z, false, 3), true).html; }
   };
 })();

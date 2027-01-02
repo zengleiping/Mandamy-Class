@@ -17,7 +17,9 @@
   }
   var calm = false; try{ calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
   function put(cls, html, ms, css){ if(!layer) return null; var d = document.createElement("div"); d.className = cls; d.innerHTML = html || ""; if(css) for(var k in css) d.style[k] = css[k]; layer.appendChild(d); setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, ms); return d; }
-  function vis(e){ if(!e) return null; var r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < window.innerHeight ? r : null; }
+  // 老師的大螢幕畫面用 zoom 放大：Safari 和舊版 Chrome 量到的是放大前的位置，要乘回來
+  function box(e){ var r = e.getBoundingClientRect(), w = e.closest && e.closest(".mg-wrap"), z = w ? parseFloat(window.getComputedStyle(w).zoom) || 1 : 1; if(z === 1 || Math.abs(w.getBoundingClientRect().width - w.offsetWidth) > 2) return r; return { left: r.left * z, top: r.top * z, right: r.right * z, bottom: r.bottom * z, width: r.width * z, height: r.height * z }; }
+  function vis(e){ if(!e) return null; var r = box(e); return r.width && r.bottom > 0 && r.top < window.innerHeight ? r : null; }
   // 從 a 飛到 b（b 先藏起來，飛到了才出現）
   function em(e, q){ return Math.round(parseFloat(window.getComputedStyle(e).fontSize) * q.width / (e.offsetWidth || q.width) * 100) / 100; }   // 整張桌子縮小的時候，飛的牌也要一樣大
   function fly(a, b, delay){
