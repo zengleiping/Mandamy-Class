@@ -347,7 +347,7 @@
       if(h !== last){ last = h; el.innerHTML = h; MG.brk(el, "h2, p, .av-ask b, .av-ask span"); refit(); }
       clock();
     }
-    function clock(){ if(late && t && !busy()) return render(); var e = el.querySelector("#av-cd"); if(!e || !t) return; var x = left(t, now()); if(e.textContent !== x) e.textContent = x; e.style.visibility = x ? "" : "hidden"; e.classList.toggle("hot", !!x && Number(x) <= 10); }
+    function clock(){ if(late && t && !busy()) return render(); var e = el.querySelector("#av-cd"); if(!e || !t) return; var x = left(t, now()); if(e.textContent !== x) e.textContent = x; e.style.visibility = x ? "" : "hidden"; e.classList.toggle("hot", !!x && Number(x) <= (t.end - t.at > 15000 ? 10 : 3)); }   // 只有幾秒的步驟，最後 3 秒才變紅
     function show(on){ if(!on){ if(!hold.hidden){ hold.hidden = true; hold.innerHTML = ""; if(t && t.ph === "role" && !saw){ saw = true; setTimeout(render, 0); } } return; } if(!me || !t) return; hold.innerHTML = roleHtml(); MG.brk(hold, "p"); hold.hidden = false; }
     function down(e){
       press = Date.now(); var x = e.target, b = x.closest && x.closest("[data-hold]");

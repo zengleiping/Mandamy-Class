@@ -149,7 +149,7 @@
       if(q && q.__m !== m){ q.__m = m; q.innerHTML = m; q.hidden = !m; if(x.t && x.me && !x.t.res) later(); }   // 這一條會占位子，出現、消失都要重新量一次畫面
     }
     function clock(){
-      var e = root.querySelector("#tg-cd"), t = x.t; net(t); if(!e || !t) return; var v = t.res ? "" : left(t, fb.now()), mine = x.my && x.me && t.w.indexOf(x.me.p) >= 0; e.textContent = v; e.style.visibility = v ? "" : "hidden"; e.classList.toggle("hot", !!v && Number(v) <= 10);
+      var e = root.querySelector("#tg-cd"), t = x.t; net(t); if(!e || !t) return; var v = t.res ? "" : left(t, fb.now()), mine = x.my && x.me && t.w.indexOf(x.me.p) >= 0; e.textContent = v; e.style.visibility = v ? "" : "hidden"; e.classList.toggle("hot", !!v && Number(v) <= (t.end - t.at > 15000 ? 10 : 3));
       if(mine && !x.sent && v && Number(v) <= 5 && Number(v) > 0 && lastTick !== v){ lastTick = v; MG.beep("tick"); } if(ui && ui.tick && v !== "") ui.tick(Number(v));
     }
     function quit(){   // 不小心按到「離開」不會整局不見
