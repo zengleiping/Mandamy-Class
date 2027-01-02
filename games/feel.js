@@ -50,8 +50,8 @@
   }
 
   // ---------- 一個畫面放得下 ----------  放不下就整張桌子等比例縮小（最小 .7），縮了就不再放大，免得忽大忽小；轉向或視窗改變才重新量。電腦的大螢幕反過來：整張桌子放大（最大 1.8），字和牌才不會縮在中間一小塊
-  var MEM = {}; try{ MEM = JSON.parse(localStorage.getItem("mm_fit") || "{}") || {}; }catch(e){}   // 記得上次（同樣的遊戲、人數、螢幕）縮到多小：下次一開始就用一樣的大小，不會玩到一半忽然變小
-  function keep(k, v){ if(Object.keys(MEM).length > 60) MEM = {}; MEM[k] = v; try{ localStorage.setItem("mm_fit", JSON.stringify(MEM)); }catch(e){} }
+  var MEM = {}; try{ MEM = JSON.parse(localStorage.getItem("mm_fit2") || "{}") || {}; }catch(e){}   // 記得上次（同樣的遊戲、人數、螢幕）縮到多小：下次一開始就用一樣的大小，不會玩到一半忽然變小
+  function keep(k, v){ if(Object.keys(MEM).length > 60) MEM = {}; MEM[k] = v; try{ localStorage.setItem("mm_fit2", JSON.stringify(MEM)); }catch(e){} }
   function fitter(root, x, id){
     var s = 1, top = 1, av = 0, w0 = 0, ml = 0, vw = 0, vh = 0, kind = "", loose = 0, lim = 9, nm = "", y = root.style, doc = document.documentElement, MIN = x.tut ? .58 : .7;
     function pad(){ var c = window.getComputedStyle(root.parentNode); return (parseFloat(c.paddingTop) || 0) + (parseFloat(c.paddingBottom) || 0); }
@@ -61,12 +61,15 @@
       s = root.__s = v; if(v === 1) y.maxWidth = y.width = y.marginLeft = y.marginRight = y.marginBottom = y.webkitTransform = y.transform = ""; else { var L = v > 1 ? Math.min(w0, Math.floor(av / v)) : w0 / v; y.maxWidth = "none"; y.width = L + "px"; y.marginLeft = (v > 1 ? Math.max(0, Math.floor((av - L * v) / 2)) : ml) + "px"; y.marginRight = (v > 1 ? 0 : w0 - L) + "px"; y.webkitTransformOrigin = y.transformOrigin = "0 0"; y.webkitTransform = y.transform = "scale(" + v + ")"; }
       y.minHeight = Math.floor(room() / v) + "px"; y.setProperty("--H", Math.floor(room() / v) + "px");
     }
+    function base(W, H){ var m; put(1); w0 = root.offsetWidth; ml = parseFloat(window.getComputedStyle(root).marginLeft) || 0; top = grow(W, H); if(top > 1){ m = window.getComputedStyle(root.parentNode); av = root.parentNode.clientWidth - (parseFloat(m.paddingLeft) || 0) - (parseFloat(m.paddingRight) || 0); } }
     var par = root.parentNode; if(par && par !== document.body && window.getComputedStyle(par).display === "block") par.classList.add("fe-bx");   // 縮小以後少掉的高度（負的 margin）要算在外框裡，不然下面會多一塊空白可以捲
     function run(again){
       var W = x.tut ? root.parentNode.clientWidth : doc.clientWidth, H = x.tut ? root.parentNode.clientHeight : window.innerHeight, h, R, n = 0, hi, s0 = s, l0 = lim, m; if(!W || !H) return;
-      if(x.t && x.t.res){ if(!x.tut) doc.classList.remove("fe-fit"); if(s !== 1 || y.minHeight){ put(1); y.minHeight = ""; vw = 0; } return; }
+      if(x.t && x.t.res){   // 結束畫面：大螢幕也放大（整頁放得下才放大），其他的照原來的大小，太長可以捲
+        if(!x.tut) doc.classList.remove("fe-fit"); if(kind === "res" && W === vw && H === vh) return; kind = "res"; vw = W; vh = H; base(W, H); if(top > 1){ put(1); y.minHeight = ""; h = root.offsetHeight; top = Math.min(top, Math.floor((room() - 6) / h * 20) / 20); } put(Math.max(1, top)); y.minHeight = ""; if(s > 1) y.marginBottom = Math.ceil(root.offsetHeight * (s - 1)) + "px"; return;
+      }
       n = /\bp-\w+/.exec((x.el.firstElementChild || {}).className || ""); n = n ? n[0] : ""; if(n !== kind){ kind = n; vw = 0; } n = 0;   // 選武將、算分這些畫面跟打牌的畫面分開量
-      if(W !== vw || H !== vh){ vw = W; vh = H; loose = 0; lim = 9; put(1); w0 = root.offsetWidth; ml = parseFloat(window.getComputedStyle(root).marginLeft) || 0; top = grow(W, H); if(top > 1){ m = window.getComputedStyle(root.parentNode); av = root.parentNode.clientWidth - (parseFloat(m.paddingLeft) || 0) - (parseFloat(m.paddingRight) || 0); put(top); } nm = x.tut ? "" : id + "|" + Math.round(W / 10) + "x" + Math.round(H / 20) + "|" + (x.t && x.t.nm ? x.t.nm.length : 0) + "|" + kind; m = nm && MEM[nm]; if(m && m[0] >= MIN && m[0] < top){ put(m[0]); lim = m[1]; } l0 = lim; s0 = s; again(); if(top > 1 && x.redo) return 2; }   // 大螢幕：地圖和圓牌的大小跟著放大的倍數算，要先重畫一次才量得準
+      if(W !== vw || H !== vh){ vw = W; vh = H; loose = 0; lim = 9; base(W, H); if(top > 1) put(top); nm = x.tut ? "" : id + "|" + Math.round(W / 10) + "x" + Math.round(H / 20) + "|" + (x.t && x.t.nm ? x.t.nm.length : 0) + "|" + kind; m = nm && MEM[nm]; if(m && m[0] >= MIN && m[0] < top){ put(m[0]); lim = m[1]; } l0 = lim; s0 = s; again(); if(top > 1 && x.redo) return 2; }   // 大螢幕：地圖和圓牌的大小跟著放大的倍數算，要先重畫一次才量得準
       R = room() + 1; h = root.offsetHeight;
       if(s < top && h * s <= R){   // 之前牌很多才縮小的：連續好幾次都放得下大一點的，就放回去
         y.minHeight = "0"; n = root.offsetHeight; y.minHeight = Math.floor(room() / s) + "px"; if(n * s * 1.13 <= R) loose++; else loose = 0; n = 0; hi = Math.min(top, Math.floor(s * 1.12 * 200) / 200); if(loose >= 14 && hi < lim){ loose = 0; put(hi); again(); h = root.offsetHeight; if(h * s > R) lim = hi; }
