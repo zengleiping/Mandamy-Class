@@ -213,7 +213,7 @@
   }
 
   MG.TG.rich = {
-    id: "rich", title: "大富翁 Monopoly", need: 0, info: { e: "", img: "../icons/e/wallet.png", t: "大富翁", d: "擲骰子環島買地、蓋房子、收過路費，看誰最有錢" }, defaults: { deal: 0, auc: 1, sec: 45, min: 45, bots: 3, lv: "mid", pace: 1, tables: 0, music: "happy" }, words: function(){ return false; },
+    id: "rich", title: "大富翁 Monopoly", need: 0, info: { e: "", img: "rich/menu.jpg", t: "大富翁", d: "擲骰子環島買地、蓋房子、收過路費，看誰最有錢" }, defaults: { deal: 0, auc: 1, sec: 45, min: 45, bots: 3, lv: "mid", pace: 1, tables: 0, music: "happy" }, words: function(){ return false; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>開始的時候</label><div>' + seg("rich.deal", c.deal, [[0, "沒有地（原版）"], [1, "每人先有兩塊地"]]) + '<div class="note" style="margin-top:4px;">' + (c.deal ? '規則書的快速玩法：先發兩塊地，地錢照付，比較快開始收過路費。' : '一塊一塊慢慢買。上課時間短的話，可以選「先有兩塊地」。') + '</div></div>' + MG.Table.optRows("rich", c, seg, { sec: [30, 45, 60, 0], min: [20, 30, 45, 60, 0], bots: [1, 2, 3, 4, 5] }) +
         '<label>不買的地</label><div>' + seg("rich.auc", c.auc, [[1, "拍賣（原版）"], [0, "先放著"]]) + '</div><div class="note" style="margin-top:6px;">一桌 2～8 人，人多會自動分桌；不到 3 人時用電腦補。規則照桌遊原版，地名換成臺灣的地方。玩到剩一個人可能要兩三個小時，所以時間到就照規則書的限時玩法，比誰的財產多。不用生詞，可以練「我要買」「太貴了」「跟你換好不好」。名次分數：100、70、50、40…。老師的畫面要一直開著。</div></div>';

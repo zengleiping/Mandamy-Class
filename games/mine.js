@@ -189,7 +189,7 @@
   }
 
   MG.TG.mine = {
-    id: "mine", title: "矮人礦坑 Saboteur", need: 0, info: { e: "", img: "../icons/e/bulb.png", t: "矮人礦坑", d: "一起挖路找黃金，可是有人偷偷搞破壞；猜猜誰是壞矮人" }, defaults: { map: "big", gold: "look", rounds: 3, sec: 60, min: 45, bots: 4, lv: "mid", pace: 1, tables: 0, music: "adventure" }, words: function(){ return false; },
+    id: "mine", title: "矮人礦坑 Saboteur", need: 0, info: { e: "", img: "mine/menu.jpg", t: "矮人礦坑", d: "一起挖路找黃金，可是有人偷偷搞破壞；猜猜誰是壞矮人" }, defaults: { map: "big", gold: "look", rounds: 3, sec: 60, min: 45, bots: 4, lv: "mid", pace: 1, tables: 0, music: "adventure" }, words: function(){ return false; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>礦坑地圖</label><div>' + seg("mine.map", c.map, [["big", "大礦坑"], ["rock", "小礦坑"], ["std", "原版（空的）"]]) + '<div class="note" style="margin-top:4px;">' + (c.map === "std" ? '照桌遊原版，礦坑裡什麼都沒有。' : '每輪地形都不一樣：巨石擋路要繞，或用「落石」炸開；挖到寶石的人馬上多 1 個金塊。' + (c.map === "big" ? '大礦坑更寬，路牌也多 ' + BX * 7 + ' 張，還有兩個礦車站，挖到一個就兩個都通。地圖可以拖曳。' : '')) + '</div></div><label>分金塊</label><div>' + seg("mine.gold", c.gold, [["look", "先看再選（原版）"], ["blind", "蓋著選（看運氣）"]]) + '<div class="note" style="margin-top:4px;">' + (c.gold === "blind" ? '金塊卡一直蓋著，誰都不知道哪張比較多，翻開才知道自己拿到幾個。' : '挖到黃金的人先看過全部的金塊卡，拿走一張，再傳給下一個好矮人。') + '每張 1～3 個金塊，拿到幾個只有自己知道，玩完才公開。</div></div><label>玩幾輪</label>' + seg("mine.rounds", c.rounds, [[1, "1 輪（試玩）"], [2, "2 輪"], [3, "3 輪（原版）"]]) + MG.Table.optRows("mine", c, seg, { sec: [30, 60, 90, 0], min: [20, 30, 45, 0], bots: [2, 3, 4, 5, 6] }) +
         '<div class="note" style="margin-top:6px;">一桌 3～10 人，人多會自動分桌；不到 3 人時用電腦補。5 個人以上比較好玩。其他規則照桌遊原版：身分照人數發，會多一張不公開，所以有時候 3～4 個人裡沒有壞矮人。不用生詞，可以練「我覺得他是壞人」「因為…」。名次分數：100、70、50、40…。老師的畫面看不到身分和手牌，要一直開著。</div></div>';

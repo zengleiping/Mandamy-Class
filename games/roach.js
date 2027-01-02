@@ -98,7 +98,7 @@
   }
 
   MG.TG.roach = {
-    id: "roach", title: "德國蟑螂 Cockroach Poker", need: 8, std: "std", info: { e: "", img: "roach/0.jpg", t: "德國蟑螂", d: "蓋一張牌說「這是蟑螂」，猜對方是不是騙人；有原版和生詞版" }, defaults: { ver: "std", sec: 45, min: 15, bots: 3, lv: "mid", tables: 0, music: "happy" }, words: function(c){ return conf(c).ver === "vocab"; },
+    id: "roach", title: "德國蟑螂 Cockroach Poker", need: 8, std: "std", info: { e: "", img: "roach/menu.jpg", t: "德國蟑螂", d: "蓋一張牌說「這是蟑螂」，猜對方是不是騙人；有原版和生詞版" }, defaults: { ver: "std", sec: 45, min: 15, bots: 3, lv: "mid", tables: 0, music: "happy" }, words: function(c){ return conf(c).ver === "vocab"; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>版本</label><div>' + seg("roach.ver", c.ver, [["std", "原版（動物）"], ["vocab", "生詞版"]]) + '<div class="note" style="margin-top:4px;">' + (c.ver === "std" ? '八種討厭的動物，各 8 張。' : '從出題範圍隨機挑 8 個生詞代替動物，各 8 張。練「這是＿＿。」「真的嗎？」') + '</div></div>' + MG.Table.optRows("roach", c, seg, { sec: [30, 45, 60, 90, 0], min: [10, 15, 20, 30, 0], bots: [1, 2, 3, 4, 5] }) +
         '<div class="note" style="margin-top:6px;">一桌 2～6 人，人多會自動分桌；不到 3 人時用電腦補。只有一個人輸：同一種收到 4 張（兩個人玩是 5 張），或輪到時沒有手牌。時間到就看誰同一種收最多。贏的人 100 分。老師的畫面看不到手牌，要一直開著。</div></div>';

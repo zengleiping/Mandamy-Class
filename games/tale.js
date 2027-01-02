@@ -81,7 +81,7 @@
   }
 
   MG.TG.tale = {
-    id: "tale", title: "說書人 Dixit", need: 0, info: { e: "", img: "../icons/e/books.png", t: "說書人", d: "看圖說一句話，讓一些人猜對、一些人猜錯；很適合練習說中文" }, defaults: { goal: 30, sec: 90, min: 45, bots: 4, lv: "mid", pace: 1, tables: 0, music: "relax" }, words: function(){ return false; },
+    id: "tale", title: "說書人 Dixit", need: 0, info: { e: "", img: "tale/menu.jpg", t: "說書人", d: "看圖說一句話，讓一些人猜對、一些人猜錯；很適合練習說中文" }, defaults: { goal: 30, sec: 90, min: 45, bots: 4, lv: "mid", pace: 1, tables: 0, music: "relax" }, words: function(){ return false; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>先到幾分</label>' + seg("tale.goal", c.goal, [[15, "15 分"], [20, "20 分"], [30, "30 分（原版）"]]) + MG.Table.optRows("tale", c, seg, { sec: [60, 90, 120, 0], min: [20, 30, 45, 0], bots: [2, 3, 4, 5] }) +
         '<div class="note" style="margin-top:6px;">一桌 3～8 人，人多會自動分桌；不到 3 人時用電腦補。規則照桌遊原版。說書人可以打字，也可以按「我用嘴巴說」直接講給大家聽。電腦玩家只會用簡單的詞當線索，真人一起玩比較有趣。圖先用平台裡的插畫，之後會換成專用的故事圖。名次分數：100、70、50、40…。老師的畫面要一直開著。</div></div>';

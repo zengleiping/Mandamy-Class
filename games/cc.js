@@ -119,7 +119,7 @@
   }
 
   MG.TG.cc = {
-    id: "cc", title: "卡卡頌 Carcassonne", need: 0, info: { e: "", img: "../icons/e/globe.png", t: "卡卡頌", d: "一塊一塊拼出地圖，派人去占路、城市和修道院，完成就得分" }, defaults: { farm: 0, sec: 60, min: 45, bots: 2, lv: "mid", tables: 0, music: "relax" }, words: function(){ return false; },
+    id: "cc", title: "卡卡頌 Carcassonne", need: 0, info: { e: "", img: "cc/menu.jpg", t: "卡卡頌", d: "一塊一塊拼出地圖，派人去占路、城市和修道院，完成就得分" }, defaults: { farm: 0, sec: 60, min: 45, bots: 2, lv: "mid", tables: 0, music: "relax" }, words: function(){ return false; },
     setup: function(c, seg){
       c = conf(c); return '<div class="mg-opt"><label>農夫（補充規則）</label><div>' + seg("cc.farm", c.farm, [[0, "不要（第一次玩）"], [1, "要"]]) + '<div class="note" style="margin-top:4px;">' + (c.farm ? '可以派人去草地，最後旁邊每座完成的城市 3 分。' : '只有路、城市、修道院。規則書也建議第一次先這樣玩。') + '</div></div>' + MG.Table.optRows("cc", c, seg, { sec: [45, 60, 90, 0], min: [20, 30, 45, 60, 0], bots: [1, 2, 3, 4] }) +
         '<div class="note" style="margin-top:6px;">一桌 2～5 人，人多會自動分桌；不到 3 人時用電腦補。規則照桌遊基本版：72 塊地圖，每人 7 個人。不用生詞，可以練「放在…旁邊」「接起來」「還差一塊」。整盒拼完大約 40 分鐘，時間到就照規則算最後的分數。名次分數：100、70、50、40、30。老師的畫面要一直開著。</div></div>';
