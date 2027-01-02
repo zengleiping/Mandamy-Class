@@ -97,7 +97,7 @@
   function mini(c, a){ return '<i class="zm-m zo' + (a < 0 ? 'c' : a) + (c ? '' : ' x') + '">' + (c || '') + '</i>'; }
   function name(t, i, my){ return '<b>' + (i === my ? '你' : esc(t.nm[i])) + '</b>'; }
   function sit(t, i, hs, pk){   // 別人的手牌我看得到，放在他前面；分數牌蓋著，只知道有沒有
-    var h = hs ? hs[i] : null; return { on: t.ph !== "show" && t.ph !== "mid" && t.cur === i, pick: pk && pk.indexOf(i) >= 0, cls: t.ph === "show" && t.wn === i ? "win" : "", sub: (t.gms > 1 && t.gm > 1 ? t.pre[i] + ' 分・' : '') + (t.sp[i] ? '<span class="pl"></span>分數 Points' : '<span class="nop">還沒有分數</span>'),
+    var h = hs ? hs[i] : null; return { on: t.ph !== "show" && t.ph !== "mid" && t.cur === i, pick: pk && pk.indexOf(i) >= 0, cls: t.ph === "show" && t.wn === i ? "win" : "", sub: (t.gms > 1 && t.gm > 1 ? t.pre[i] + ' 分・' : '') + (t.sp[i] ? '<span class="pl"></span>有分數牌' : '<span class="nop">還沒有分數</span>'),
       tail: hs === false ? '' : t.hf[i].map(function(f, k){ var y = h && h[k]; return mini(y ? y.c : 0, y ? y.a : i); }).join("") };
   }
   function seats(t, my, hs, pk){ return MG.Stage.seats(t, my, function(i){ return sit(t, i, hs, pk); }); }
