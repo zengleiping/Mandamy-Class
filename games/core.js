@@ -340,7 +340,7 @@
     var d = document.createElement("dialog"); d.className = "mg-dlg" + (opts.wide ? " wide" : ""); d.innerHTML = html; document.body.appendChild(d);
     d.addEventListener("close", function(){ setTimeout(function(){ d.remove(); }, 0); if(opts.onClose) opts.onClose(); });
     d.addEventListener("click", function(e){ if(e.target.closest("[data-close]")) d.close(); });
-    d.showModal(); MG.glue(d, "p, li, .jk-how"); MG.brk(d, "p, li, .jk-how, .av-say b, .lv-all span, .zm-all span");   // 打開以後才量得到寬度
+    d.showModal(); MG.glue(d, "p, li, .jk-how"); MG.brk(d, "p, li, .jk-how, .av-say b, .lv-all span, .zm-all span, .mi-all > div > span");   // 打開以後才量得到寬度
     var gm = document.documentElement.classList.contains("gm"); if(d.scrollTop || gm){ d.tabIndex = -1; d.focus(); d.scrollTop = 0; }   // 瀏覽器會自己跳到最下面的按鈕；長的說明要從開頭看
     if(gm && d.querySelector(".rm-hp, .jk-how")) d.addEventListener("click", function(e){ if(e.target !== d) return; var r = d.getBoundingClientRect(); if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });   // 規則：點旁邊也可以關
     return d;

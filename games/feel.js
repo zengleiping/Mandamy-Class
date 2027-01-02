@@ -4,7 +4,7 @@
 (function(){
   var MG = window.MG, calm = false; try{ calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
   // h 手牌那一排、c 一張牌、go 出牌按鈕、tb 桌面（放在這裡＝出牌）、pile 牌堆、land 桌上剛出的牌（mine：自己出的在別的地方）、near 手牌疊起來最少露出多少（0～1）、hr 排成兩排時第二排往下多少
-  // send(紀錄, t) → [從哪裡, 到哪裡]：蓋著的牌在大家之間移動的時候飛一張牌背
+  // send(紀錄, t) → [從哪裡, 到哪裡]：蓋著的牌在大家之間移動的時候飛一張牌背；both：兩邊同時飛（換手牌），自己的也要飛
   function st(i){ return '[data-seat="' + i + '"] .sa'; }
   var G = {
     love: { h: ".lv-h", c: "[data-c]", go: '[data-l="go"]', tb: ".pt-t", pile: ".lv-bk", land: ".lv-ev .pic", k: "play" },
@@ -16,7 +16,7 @@
     sgs: { h: ".sg-h:not(.show)", c: "[data-c]", go: '[data-a="play"],[data-a="resp"],[data-a="disc"],[data-go]', tb: ".sg-m", pile: ".sg-dk", near: .64, hr: 1.04, low: .42 },
     mj: { h: ".mj-h", c: "[data-i]", go: '[data-m="dis"]', tb: ".mj-rv", flat: 1, land: ".mj-rv .mj-t:last-child", k: "d", tk: "t" },
     tale: { h: ".ta-h", c: "[data-h]", go: '[data-b="go"]', tb: ".pt-t", flat: 1 },
-    mine: { h: ".mi-h", c: "[data-c]", go: '[data-b="go"]', tb: "", cell: "[data-s],[data-g],[data-rk]", flat: 1, land: ".mi-c.last", k: "path" },
+    mine: { h: ".mi-h", c: "[data-c]", go: '[data-b="go"]', tb: ".mi-l.dp", cell: "[data-s],[data-g],[data-rk]", flat: 1, land: ".mi-c.last", k: "path", both: 1, send: function(q){ return q.k === "swap" ? [st(q.a), st(q.t)] : null; } },
     cc: { h: ".cc-t", c: ".cc-now", cell: "[data-s]", flat: 1, land: ".cc-tl.last", k: "put" },
     gem: { h: ".gb", c: "[data-g],[data-id]", go: '[data-b="buy"],[data-b="take"]', tb: ".gme", flat: 1, pick: 1 }
   };
@@ -123,7 +123,7 @@
     // ---------- 別人（或自己）出的牌飛到桌上 ----------
     function plays(){
       var t = x.t, l = t && t.lg, last = l && l.length ? l[l.length - 1].n : 0, e, s0 = seen; if(!l || !g){ return; } if(seen === null){ seen = last; return; } if(last < seen) s0 = seen = 0;
-      l.forEach(function(q){ if(q.n > s0 && g.land && (q[g.tk || "k"]) === g.k) e = q; }); seen = Math.max(last, seen); if(t.res) return; if(g.send) l.forEach(function(q){ var v = q.n > s0 && (!x.me || q.a !== x.me.p) && g.send(q, t); if(v) sail(el.querySelector(v[0]), el.querySelector(v[1])); }); if(!e) return;
+      l.forEach(function(q){ if(q.n > s0 && g.land && (q[g.tk || "k"]) === g.k) e = q; }); seen = Math.max(last, seen); if(t.res) return; if(g.send) l.forEach(function(q){ var v = q.n > s0 && (g.both || !x.me || q.a !== x.me.p) && g.send(q, t); if(v){ sail(el.querySelector(v[0]), el.querySelector(v[1])); if(g.both) sail(el.querySelector(v[1]), el.querySelector(v[0])); } }); if(!e) return;
       var my = x.me && e.a === x.me.p, sel = (my && g.mine || g.land).replace("@", e.a), a = my && from && Date.now() - from.at < 4000 ? from : el.querySelector('[data-seat="' + e.a + '"] .sa') || el.querySelector('[data-seat="' + e.a + '"]'); from = null; soar(a, sel, my);
     }
     function soar(a, sel, my){
@@ -215,7 +215,7 @@
       if(ob) ob.disconnect();
       try{ var ch = pass(); if(ch && x.redo && (ch === 2 || el.querySelector(".pn-s"))){ x.redo(); pass(); } if(g){ if(hold && hold.g){ if(!x.my() || (x.t && x.t.k !== hold.tk) || !find(hold.k)) clear(true); else ghost(); } else if(pk){ var k = pk.k, z = null; pk = null; cards().forEach(function(c){ if(c.__k === k) z = c; }); if(z && (hold || Date.now() - tt > 900)) peek(z); } glide(); plays(); told(); } slide(); first = false; if(x.tidied) x.tidied(); }catch(e){ if(window.console) console.warn("feel", e); } watch();
     }
-    function told(){ if(x.tut || !can({}) || (!cards().length && !g.pick) || (root.querySelector && root.querySelector(".tg-goal"))) return; try{ if(localStorage.getItem("mm_drag")) return; localStorage.setItem("mm_drag", "1"); }catch(e){ return; } setTimeout(function(){ MG.toast(g.cell ? "可以直接把牌拖到地圖上 You can drag it onto the map" : "可以直接把牌拖到桌上 You can drag cards to the table", 4500); }, 1700); }
+    function told(){ if(x.tut || !can({}) || (!cards().length && !g.pick) || (root.querySelector && root.querySelector(".tg-goal")) || (x.t.br && x.t.br[x.me.p] && x.t.br[x.me.p].some(Boolean))) return; try{ if(localStorage.getItem("mm_drag")) return; localStorage.setItem("mm_drag", "1"); }catch(e){ return; } setTimeout(function(){ MG.toast(g.cell ? "可以直接把牌拖到地圖上 You can drag it onto the map" : "可以直接把牌拖到桌上 You can drag cards to the table", 4500); }, 1700); }
     function watch(){ if(ob) ob.observe(el, { childList: true, subtree: true }); }
     var zt = null; function size(){ var ae = document.activeElement; if(ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && el.contains(ae) && F.typing()) return;   // 打字的時候鍵盤跑出來，畫面變矮：不要跟著縮小
       if(hold) cancel(); first = 1; tidy(); clearTimeout(zt); zt = setTimeout(function(){ first = 1; tidy(); }, 320); }   // iPhone 轉向的時候，第一次拿到的大小有時候還是舊的
