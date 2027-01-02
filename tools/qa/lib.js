@@ -83,7 +83,8 @@ const auto = () => {
   const x = window.__x; if (!x || !x.t) return ''; if (x.t.res) return 'end'; if (!x.my || !x.my()) return '';
   const el = document.querySelector('.tg-c'), q = [...el.querySelectorAll('button:not([disabled]),[data-c],[data-i],[data-k],[data-h],[data-t],[data-p],[data-s],[data-g],[data-x]')].filter(e => vis(e) && !/規則|Rules|教學|紀錄/.test(e.textContent.slice(0, 20)));
   const pr = q.filter(e => /primary/.test(e.className)), h = document.querySelector('[data-tg="hint"]');
-  if (h && h.offsetParent && Math.random() < .35) { h.click(); return 'hint'; }
+  if (window.__h1 && Date.now() - window.__h1 < 9000 && pr.length && Math.random() < .8) { window.__h1 = 0; pr[0].click(); return 'tap'; }   // 剛剛按過「幫我想」：照它選的按確定
+  if (h && h.offsetParent && Math.random() < .35) { h.click(); window.__h1 = Date.now(); return 'hint'; }
   const t = pr.length && Math.random() < .6 ? pr[pr.length * Math.random() | 0] : q[q.length * Math.random() | 0]; if (!t) return '';
   const r = t.getBoundingClientRect(), ev = (n, C) => t.dispatchEvent(new C(n, { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, pointerType: 'touch', button: 0 }));
   ev('pointerdown', PointerEvent); ev('mousedown', MouseEvent); ev('pointerup', PointerEvent); ev('mouseup', MouseEvent); t.click(); return 'tap';

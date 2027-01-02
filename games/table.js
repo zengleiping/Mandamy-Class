@@ -77,7 +77,7 @@
     function draw(){
       if(api.solo) return; var ids = Object.keys(T), all = ids.length && ids.every(function(id){ return T[id].res; });
       function mk(){ return '<div class="tg-host' + (ids.length > 1 ? " many" : "") + '">' + (all ? '<div class="av-all"><b>全部結束了！</b><button type="button" class="mg-btn big primary" data-av="fin">結束這一局</button></div>' : '') + (ids.length ? '<div class="av-tbs">' + ids.map(function(id, k){
-        var t = pub(id); return '<section class="av-tb"><div class="av-th"><h3>' + (ids.length > 1 ? '第 ' + (k + 1) + ' 桌 Table ' + (k + 1) : '') + '</h3><span class="cd" data-cd="' + id + '"></span>' + (t.res || M.race ? '' : '<button type="button" class="mg-btn sm" data-av="more" data-t="' + id + '">＋30 秒</button><button type="button" class="mg-btn sm" data-av="skip" data-t="' + id + '" title="這個人這一步用預設的動作，換下一個人">跳過這個人</button>') + '</div>' + (t.res ? result(M, t) : '') + (t.res && ids.length > 1 ? '' : M.host(P, C, t)) + '</section>'; }).join("") + '</div>' : '<p class="note" style="text-align:center;">等學生加入…</p>') + '</div>'; }
+        var t = pub(id); return '<section class="av-tb"><div class="av-th"><h3>' + (ids.length > 1 ? '第 ' + (k + 1) + ' 桌<span class="tb-e"> Table ' + (k + 1) + '</span>' : '') + '</h3><span class="cd" data-cd="' + id + '"></span>' + (t.res || M.race ? '' : '<button type="button" class="mg-btn sm" data-av="more" data-t="' + id + '">＋30 秒</button><button type="button" class="mg-btn sm" data-av="skip" data-t="' + id + '" title="這個人這一步用預設的動作，換下一個人">跳過這個人</button>') + '</div>' + (t.res ? result(M, t) : '') + (t.res && ids.length > 1 ? '' : M.host(P, C, t)) + '</section>'; }).join("") + '</div>' : '<p class="note" style="text-align:center;">等學生加入…</p>') + '</div>'; }
       if(mk() !== last || hostOld()){ last = hostFit(box, ids.length, M.id + g + (ids.length === 1 && /^(show|mid|end)$/.test(pub(ids[0]).ph) ? "s" : "") + (all ? "e" : ""), mk, all); if(M.fit) M.fit(box); if(M.stage) Array.prototype.forEach.call(box.querySelectorAll(".av-tb"), function(e, k){ var q = snaps[ids[k]]; if(q) e.__gm = q; M.stage(e, pub(ids[k]), -1); snaps[ids[k]] = e.__gm; }); }
       ids.forEach(function(id){ var e = box.querySelector('[data-cd="' + id + '"]'); if(e) e.textContent = left(T[id], now()); });
     }
@@ -223,7 +223,8 @@
   // 放得下就放大（後排才看得到），放不下就縮小；同一局裡只會愈來愈小，不會忽大忽小。手機和很小的視窗照原本的排法，可以捲。
   var HF = { c: 0 }, HW = [0, 1080, 1080, 1600, 2120], BRK = ".lgs > div, .gt-tip, .pt-t h3, .pt-t p, .lv-ev .tx, .av-msg h2, .av-msg p";
   function hostSize(){ return [document.documentElement.clientWidth || window.innerWidth || 0, window.innerHeight || 800]; }
-  function hostOld(){ return !!HF.c && hostSize().join() !== HF.s; }   // 視窗大小變了（例如按了全螢幕）
+  function hostKey(){ var s = hostSize(); return s[0] < 760 || s[1] < 480 ? "s" + s[0] : s.join(); }   // 手機捲動的時候網址列會收起來，高度一直變：只看寬度，不要一直重畫
+  function hostOld(){ return !!HF.s && hostKey() !== HF.s; }   // 視窗大小變了（例如按了全螢幕、平板轉方向）
   // 地圖類的遊戲：min 是一桌的時候最少要多高，many 是好幾桌的時候；多出來的空間都給地圖。off＝小視窗時，地圖以外的東西佔多高
   function hostMap(min, off, many){ if(!HF.c) return Math.max(min, hostSize()[1] - off); var m = HF.n > 1 ? many : min; return HF.min ? m : m + HF.x; }
   function hostWide(){ return HF.c ? HF.w : Math.min(1012, hostSize()[0] - 68); }   // 一桌裡面有多寬
@@ -233,11 +234,14 @@
       var wd = c > 1 ? HW[c] : Math.max(1000, Math.min(HW[1], Math.floor(W / Math.min(1, z)))), g; HF = { c: c, z: z, x: x, min: min, n: n, r: Math.ceil(n / c), s: s.join(), w: Math.floor((wd - 32 - (c - 1) * 14) / c) - 36 };
       w.style.maxWidth = "none"; w.style.width = wd + "px"; w.style.paddingBottom = "16px"; w.style.zoom = min ? 1 : z; box.innerHTML = HF.h = build(); g = box.querySelector(".av-tbs"); if(g) g.style.gridTemplateColumns = "repeat(" + c + ",minmax(0,1fr))"; MG.brk(box, BRK); g = done && n === 1 && min && box.querySelector(".tg-res"); return g ? Math.ceil(g.getBoundingClientRect().bottom - w.getBoundingClientRect().top) + 22 : w.offsetHeight;
     }
-    if(!w || !n || W < 760 || H < 480){ if(HF.c && w) w.style.cssText = ""; HF = { c: 0 }; box.innerHTML = h = build(); MG.brk(box, BRK); return h; }
+    if(!w || !n || W < 760 || H < 480){ if(HF.c && w) w.style.cssText = ""; HF = { c: 0, s: hostKey() }; box.innerHTML = h = build(); MG.brk(box, BRK); return h; }
     m = w.__hf || (w.__hf = {});   // 每一種畫面（遊戲中、一輪結束）記住自己的大小
     if(!m[k]){
-      (n === 1 ? [1] : n === 2 ? [2, 1] : n < 7 ? [2, 3, 1] : [2, 3, 4]).forEach(function(c){ h = put(c, 1, 0, true); z = Math.min(2.2, W / (c > 1 ? HW[c] + 4 : Math.max(1004, Math.min(HW[1] + 4, W))), H / h); if(!best || z > best.z + .02) best = { c: c, z: z, h: h }; });
-      z = Math.max(lo, Math.floor(best.z * 1000) / 1000); put(best.c, z, Math.max(0, Math.floor((H / z - best.h) / Math.ceil(n / best.c)) - 3), false);
+      (n === 1 ? [1] : n === 2 ? [2, 1] : n < 7 ? [2, 3, 1] : [2, 3, 4]).forEach(function(c){
+        var q = W / (c > 1 ? HW[c] + 4 : Math.max(1004, Math.min(HW[1] + 4, W))); if(c > 2 && q < .62) return;   // 螢幕太窄，排不下這麼多欄
+        h = put(c, 1, 0, true); z = Math.min(2.2, q, H / h); if(!best || z > best.z + .02) best = { c: c, z: z, h: h, q: q };
+      });
+      z = Math.max(Math.min(lo, best.q), best.z); z = Math.floor(z * 1000) / 1000; put(best.c, z, Math.max(0, Math.floor((H / z - best.h) / Math.ceil(n / best.c)) - 3), false);
     }else put(m[k].c, m[k].z, m[k].x, false);
     // 牌愈出愈多：先把地圖縮小一點，還是放不下才把整頁縮小
     for(i = 0; !done && i < 4 && (over = w.offsetHeight * HF.z - H) > 3; i++){ if(HF.x > 0) put(HF.c, HF.z, Math.max(0, HF.x - Math.ceil(over / HF.z / HF.r) - 2), false); else if(HF.z > lo + .005) put(HF.c, Math.max(lo, Math.floor(H / w.offsetHeight * 1000) / 1000), 0, false); else break; }

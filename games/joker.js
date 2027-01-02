@@ -322,11 +322,11 @@
     }
     // 對戰自動分欄、放大縮小，剛好放進一個畫面（排行在下面）；手機和很小的視窗照原本的排法
     var fitK = "", fitV = {};
-    function fitSize(){ return (document.documentElement.clientWidth || window.innerWidth) + "x" + window.innerHeight; }
+    function fitSize(){ var w = document.documentElement.clientWidth || window.innerWidth, h = window.innerHeight; return w < 760 || h < 480 ? "s" + w : w + "x" + h; }
     function fit(){
       var w = box.closest(".mg-wrap"), g = box.querySelector(".jk-mg"), s, n, k, c, best, h, z; fitK = fitSize(); if(!w) return;
       s = fitK.split("x").map(Number); n = g ? g.children.length : 0;
-      if(!n || s[0] < 760 || s[1] < 480){ w.style.cssText = ""; return; }
+      if(!n || fitK.charAt(0) === "s"){ w.style.cssText = ""; return; }
       function put(c, z){ var wd = Math.max(1060, c * 344 + 24); w.style.maxWidth = "none"; w.style.width = wd + "px"; w.style.zoom = z; g.style.gridTemplateColumns = "repeat(" + c + ",minmax(0,1fr))"; return wd; }
       k = fitK + "|" + n;
       if(!fitV[k]){
