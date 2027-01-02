@@ -136,7 +136,7 @@
   if(window.MutationObserver) new MutationObserver(function(){ if(offStage && !app.querySelector(".bs, .bs-lobby")) boardLook(null); }).observe(app, { childList: true });
   function boardSetup(c, info){
     var w = MG.$(".mg-setup"), M = MG.TG[c.game], el = function(cls, html){ var d = document.createElement("div"); d.className = cls; d.innerHTML = html || ""; return d; };
-    w.classList.add("bs"); boardLook(c.game); if(!MG.noWords(c)) MG.Stage.ink(poolFor(1));
+    w.classList.add("bs"); boardLook(c.game); try{ if(!MG.noWords(c)) MG.Stage.ink(poolFor(1)); }catch(e){}
     var head = w.querySelector(".mg-head"), n = M && M.min ? (M.min === M.max ? M.min : M.min + "～" + M.max) : c.game === "sgs" ? "4～8" : c.game === "avalon" ? "5～10" : "";
     head.innerHTML = '<img class="bs-cv" src="' + (info.img || "") + '" alt=""><div class="bs-ti"><h2>' + MG.esc(info.t) + '</h2><p>' + info.d + '</p>' + (n ? '<span class="bs-n"><img src="ui/team.png" alt="">一桌 ' + n + ' 人</span>' : '') + '</div>';
     // 一排一排的選項改成一格一格的規則卡
