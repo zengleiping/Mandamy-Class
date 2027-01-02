@@ -87,8 +87,41 @@
   MG.fitAll = function(root){ MG.$$(".fit", root).forEach(function(el){ MG.fit(el); }); };
 
   MG.en = function(zh, en){ return zh + '<span class="en">' + en + '</span>'; };
+  // 中文只在標點後面換行。引號旁邊（像「朋友」的圖）一行放得下就不拆開。
+  // iPhone 的瀏覽器遇到 keep-all 連標點後面都不換行：自己放可以換行的點（wbr）；其他瀏覽器在引號旁邊會換行：放一個不准換行的字（U+2060）
+  var BK = null, WJ = "\u2060", BP = "，。！？；：、…）】", BQ = "」』》", BO = "「『《", BH = /[\u3400-\u9fff]/, BX = /^(BR|P|DIV|H2|H3|H4|SMALL|LI|BUTTON|UL)$/, BY = /[，。！？；：、…」』》）】「『《（【]/;
+  function noBrk(){ var d = document.createElement("div"), h; d.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;width:42px;font-size:20px;line-height:20px;word-break:keep-all"; d.textContent = "字，字"; document.body.appendChild(d); h = d.offsetHeight; document.body.removeChild(d); return h > 0 && h < 30; }
+  function em(s){ for(var i = 0, n = 0, c; i < s.length; i++){ c = s.charCodeAt(i); n += c === 0x2060 ? 0 : c < 0x2000 ? .56 : 1; } return n; }
+  function spot(a, b){   // 兩個字中間：s 本來就可以換行、w 標點後面、q 引號旁邊（看放不放得下）、空的是不可以
+    if(a === "\n" || b === "\n" || a === " " || a === "　") return "s"; if(a === WJ || b === WJ || b === " " || (BP + BQ).indexOf(b) >= 0) return "";
+    if(BP.indexOf(a) >= 0 || ("（【".indexOf(b) >= 0 && BO.indexOf(a) < 0)) return "w"; return (BQ.indexOf(a) >= 0 && BH.test(b)) || (BO.indexOf(b) >= 0 && BH.test(a)) ? "q" : "";
+  }
+  function spots(s, cpl){
+    var o = [], i, k, l, c0 = 0, n = s.length; for(i = 1; i < n; i++) o[i] = spot(s.charAt(i - 1), s.charAt(i));
+    for(i = 1; i <= n; i++) if(i === n || o[i] === "w" || o[i] === "s"){ l = em(s.slice(c0, i)) > cpl; for(k = c0 + 1; k < i; k++) if(o[k] === "q") o[k] = l ? "w" : "j"; c0 = i; }
+    return o;
+  }
+  function wide(e){ var c = window.getComputedStyle(e); return { e: e, n: (e.clientWidth - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0)) / (parseFloat(c.fontSize) || 16) - .2 }; }
+  function brkOne(x){
+    var w = document.createTreeWalker(x.e, 5, null, false), l = [], s = "", n, o, p = null;
+    while((n = w.nextNode())){
+      if(n.nodeType === 1){ if(BX.test(n.nodeName)) s += "\n"; continue; } if(!n.nodeValue) continue;
+      if(p && p !== n.parentNode && BX.test(p.nodeName) && !p.contains(n)) s += "\n"; p = n.parentNode; l.push({ n: n, a: s.length }); s += n.nodeValue;
+    }
+    if(!BY.test(s)) return; o = spots(s, x.n);
+    l.forEach(function(q){
+      var t = q.n.nodeValue, c = [], i, a = 0, f, want = BK ? "w" : "j", nx = q.n.nextSibling; for(i = 1; i <= t.length; i++) if(o[q.a + i] === want && !(i === t.length && nx && nx.nodeName === "WBR")) c.push(i); if(!c.length) return;
+      if(!BK){ f = ""; c.forEach(function(j){ f += t.slice(a, j) + WJ; a = j; }); q.n.nodeValue = f + t.slice(a); return; }
+      if(/flex|grid/.test(window.getComputedStyle(q.n.parentNode).display)) return; f = document.createDocumentFragment();
+      c.forEach(function(j){ f.appendChild(document.createTextNode(t.slice(a, j))); f.appendChild(document.createElement("wbr")); a = j; }); if(a < t.length) f.appendChild(document.createTextNode(t.slice(a))); q.n.parentNode.replaceChild(f, q.n);
+    });
+  }
+  MG.brk = function(root, sel){ if(!root) return; if(BK === null) BK = noBrk(); (sel ? MG.$$(sel, root) : [root]).filter(function(e){ return e.offsetWidth; }).map(wide).forEach(brkOne); };   // 先全部量好再改，不要一邊改一邊量
+  // 「超過 10 人」：數字跟旁邊的中文不要拆成兩行
+  MG.glue = function(root, sel){ MG.$$(sel, root).forEach(function(e){ var w = document.createTreeWalker(e, 4, null, false), n, v; while((n = w.nextNode())){ v = n.nodeValue.replace(/([\u3400-\u9fff]) (?=\d)/g, "$1\u00a0").replace(/(\d) (?=[\u3400-\u9fff])/g, "$1\u00a0").replace(/(\d)～(?=\d)/g, "$1\u2060～\u2060"); if(v !== n.nodeValue) n.nodeValue = v; } }); };
   MG.toast = function(msg, ms){
-    var t = document.createElement("div"); t.className = "mg-toast"; t.textContent = msg; document.body.appendChild(t);
+    var t = document.createElement("div"); t.className = "mg-toast"; var en = /^([\s\S]*[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef…])\s+([A-Z][^\u3000-\u9fff\uff00-\uffef]*[\s.!?'][^\u3000-\u9fff\uff00-\uffef]*)(（[^）]*）)?$/.exec(msg);   // 中文一行，英文小一點放下面
+    t.textContent = en ? en[1] + (en[3] || "") : msg; if(en){ var sm = document.createElement("small"); sm.textContent = en[2]; t.appendChild(sm); } document.body.appendChild(t); MG.glue(document, ".mg-toast"); MG.brk(t);
     setTimeout(function(){ t.classList.add("on"); }, 10); setTimeout(function(){ t.classList.remove("on"); setTimeout(function(){ t.remove(); }, 300); }, ms || 2600);
   };
   MG.fmtTime = function(ms){ ms = Math.max(0, ms || 0); var s = Math.floor(ms / 1000), m = Math.floor(s / 60); return m + ":" + String(s % 60).padStart(2, "0"); };
@@ -255,7 +288,7 @@
   // ---------- 小視窗 ----------
   MG.dialog = function(html, opts){
     opts = opts || {};
-    var d = document.createElement("dialog"); d.className = "mg-dlg" + (opts.wide ? " wide" : ""); d.innerHTML = html; document.body.appendChild(d);
+    var d = document.createElement("dialog"); d.className = "mg-dlg" + (opts.wide ? " wide" : ""); d.innerHTML = html; document.body.appendChild(d); MG.brk(d, "p, li, .jk-how");
     d.addEventListener("close", function(){ setTimeout(function(){ d.remove(); }, 0); if(opts.onClose) opts.onClose(); });
     d.addEventListener("click", function(e){ if(e.target.closest("[data-close]")) d.close(); });
     d.showModal(); return d;

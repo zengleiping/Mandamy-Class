@@ -344,11 +344,11 @@
         h = top() + '<div class="av-tw">' + track(t) + '</div><div class="av-msg">' + m + '</div><div class="av-q">' + q + '</div><div class="av-stw">' + st + '</div><div class="av-act">' + a + '</div>' + (ph === "end" ? '' : bot());
       }
       h = '<div class="av-i p-' + ph + (ph === "quest" && on ? "1" : "") + ' n' + t.n + (t.n > 6 ? " many" : "") + '">' + h + '</div>';
-      if(h !== last){ last = h; el.innerHTML = h; refit(); }
+      if(h !== last){ last = h; el.innerHTML = h; MG.brk(el, "h2, p, .av-ask b, .av-ask span"); refit(); }
       clock();
     }
     function clock(){ if(late && t && !busy()) return render(); var e = el.querySelector("#av-cd"); if(!e || !t) return; var x = left(t, now()); if(e.textContent !== x) e.textContent = x; e.style.visibility = x ? "" : "hidden"; e.classList.toggle("hot", !!x && Number(x) <= 10); }
-    function show(on){ if(!on){ if(!hold.hidden){ hold.hidden = true; hold.innerHTML = ""; if(t && t.ph === "role" && !saw){ saw = true; setTimeout(render, 0); } } return; } if(!me || !t) return; hold.innerHTML = roleHtml(); hold.hidden = false; }
+    function show(on){ if(!on){ if(!hold.hidden){ hold.hidden = true; hold.innerHTML = ""; if(t && t.ph === "role" && !saw){ saw = true; setTimeout(render, 0); } } return; } if(!me || !t) return; hold.innerHTML = roleHtml(); MG.brk(hold, "p"); hold.hidden = false; }
     function down(e){
       press = Date.now(); var x = e.target, b = x.closest && x.closest("[data-hold]");
       if(e.type === "touchstart" && x.addEventListener){ x.addEventListener("touchend", up); x.addEventListener("touchcancel", up); }   // 畫面換掉以後，放開手指的訊號只會送到原來按的那個東西

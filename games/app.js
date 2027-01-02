@@ -128,7 +128,7 @@
     if(id && MG.Stage){ offStage = MG.Stage.on(id); }
   }
   // 等待室（老師、學生）也用同一張桌子；root＝那個畫面最外層
-  MG.boardLobby = function(g, root){ if(!isBoard(g) || !root) return; root.classList.add("bs-lobby"); boardLook(g); };
+  MG.boardLobby = function(g, root){ if(!isBoard(g) || !root) return; root.classList.add("bs-lobby"); boardLook(g); MG.glue(root, ".note"); MG.brk(root, ".note"); };
   // 結果頁：留在同一張牌桌上（按下去的時候先把主題留著，再換成結果）
   function resLook(g){ MG.boardLobby(g, app.querySelector(".gm-res") || app.firstElementChild); return isBoard(g) ? 60 : 700; }
   MG.boardCover = function(g){ var i = isBoard(g) && SETUP_GAMES.filter(function(x){ return x.id === g; })[0]; return i && i.img ? '<img class="bs-lc" src="' + i.img + '" alt="">' : ""; };
@@ -165,7 +165,10 @@
     side.appendChild(head); side.appendChild(st); if(MG.Tut && MG.Tut.has(c.game)){ var tb = el("bs-tut", MG.Tut.btn(c.game, "big")); st.insertBefore(tb, st.children[2] || null); } MG.Tut.cfg = function(g){ return G.cfg && G.cfg[g]; };
     MG.$$(".mg-panel", w).forEach(function(p){ if(p !== sh) main.appendChild(p); }); main.appendChild(sh);
     if(pn) main.insertBefore(pn, main.firstChild);
-    w.appendChild(lr); w.appendChild(side); w.appendChild(main);
+    w.appendChild(lr); w.appendChild(side); w.appendChild(main); 
+    MG.glue(w, ".note, .bs-ti p, .bs-i .mg-seg button"); MG.brk(w, ".note, .bs-ti p, .bs-i .mg-seg button");
+    // 選項排成兩行，最後一個自己一行拉得很長：改成平均排
+    function segs(){ MG.$$(".bs-i .mg-seg", w).forEach(function(g){ var b = g.children, n = b.length, r = {}, k; g.classList.remove("h2"); g.classList.remove("h3"); g.classList.remove("h4"); for(var i = 0; i < n; i++) r[b[i].offsetTop] = (r[b[i].offsetTop] || 0) + 1; k = Object.keys(r).map(Number).sort(function(x, y){ return x - y; }); if(n > 3 && k.length === 2 && r[k[1]] === 1) g.classList.add(n === 4 ? "h2" : n < 7 ? "h3" : "h4"); }); } segs(); if(document.fonts && document.fonts.ready) document.fonts.ready.then(segs);
   }
   function viewSetup(){ if(MG.audioLoud) MG.audioLoud(false); full(isBoard(G.cfg.game));   // 桌遊類：手機上從設定畫面開始就占滿整個畫面
     if(!isBoard(G.cfg.game)) boardLook(null);

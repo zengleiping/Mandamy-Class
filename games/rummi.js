@@ -101,7 +101,7 @@
     function auto(h){ var v = !!D[0].k; return h.slice().sort(function(a, c){ a = D[a]; c = D[c]; if(a.j || c.j) return (a.j ? 1 : 0) - (c.j ? 1 : 0); if(v) return sort % 2 ? 0 : "wpti".indexOf(a.k) - "wpti".indexOf(c.k); return sort % 2 ? a.n - c.n || a.c - c.c : a.c - c.c || a.n - c.n; }); }
     function changed(){ return hand().length < x.me.h.length; }
     function render(){
-      var t = x.t; D = deck(x.P, t.sd, t.n); var key = t.k + JSON.stringify(t.bd), my = x.my(), nd = t.need && !t.op[x.me.p]; if(key !== kb || !b){ if(b) MG.Stage.fx("tile"); kb = key; b = t.bd.map(function(s){ return s.slice(); }); sel = []; wrong = 0; badSet = -1; }
+      var t = x.t; if(!t || t.res) return; D = deck(x.P, t.sd, t.n); var key = t.k + JSON.stringify(t.bd), my = x.my(), nd = t.need && !t.op[x.me.p]; if(key !== kb || !b){ if(b) MG.Stage.fx("tile"); kb = key; b = t.bd.map(function(s){ return s.slice(); }); sel = []; wrong = 0; badSet = -1; }
       var h = sorted(hand()), mn = mineNew(), turn = t.w.indexOf(x.me.p) >= 0, chg = changed(), pts = 0;
       if(nd) b.forEach(function(s){ if(s.every(function(i){ return mn[i]; })) pts += check(D, s).pts; });
       var ob = x.el.querySelector(".rm-tb"), top = ob ? ob.scrollTop : 0, end = !turn && t.nw.length; var me = x.me.p, o = sit(t, me), tip = turn ? '<b>換你了！</b>' + (chg ? '排好了就按「出牌」' : nd ? '' : '出牌，或抽一張') + (nd ? (chg ? '，' : '') + '第一次要滿 ' + t.need + ' 分' + (pts ? '，現在 <b>' + pts + '</b> 分' : '') : '') + '<small class="en">' + (chg ? 'Tap Done when you are ready' : 'Your turn! Play tiles or draw one') + (nd ? '. First play: ' + t.need + '+ points' : '') + '</small>' : (said(t) ? said(t) + '<small class="en q1">' + (t.w.length ? '等 ' + esc(t.nm[t.w[0]]) + '… Waiting…' : '') + '</small>' : t.w.length ? '等 ' + esc(t.nm[t.w[0]]) + '… Waiting…' : '準備開始… Get ready…'); o.pt = h.length + '<small>張</small>'; o.sub = '';
@@ -119,7 +119,7 @@
       if(bad < 0 && nd && b.some(function(s){ return s.some(function(i){ return mn[i]; }) && !s.every(function(i){ return mn[i]; }); })){ if(!auto) MG.toast("第一次出牌只能用自己的牌 Your first play must use only your own tiles", 3500); return false; }
       if(bad < 0 && nd && pts < t.need){ if(!auto) MG.toast("要滿 " + t.need + " 分，現在 " + pts + " 分 You need " + t.need + " points", 3500); return false; }
       if(bad >= 0){
-        if(auto) return false; MG.beep("bad"); badSet = bad; if(D[0].k && ++wrong >= 3){ MG.toast("錯三次了，這次抽一張牌 3 mistakes: draw a tile", 3500); b = t.bd.map(function(s){ return s.slice(); }); x.act({ k: "d" }); render(); return true; }
+        if(auto) return false; MG.beep("bad"); badSet = bad; if(D[0].k && ++wrong >= 3){ MG.toast("錯三次了，這次抽一張牌 Three mistakes: draw a tile", 3500); b = t.bd.map(function(s){ return s.slice(); }); x.act({ k: "d" }); render(); return true; }
         render(); MG.toast(D[0].k ? "紅色這一組不對，再看看！ The red set is wrong. Try again!（" + wrong + "/3）" : "紅色的組不合規則 The red set is not valid", 3500); return false;
       }
       var ws = []; if(D[0].k) b.forEach(function(s){ if(s.some(function(i){ return mn[i]; })) s.some(function(i){ if(D[i].w){ ws.push(D[i].w.w); return true; } return false; }); });
@@ -159,7 +159,7 @@
     }
     // 拖到桌面或畫面的上下邊緣時自動捲動
     var roll = setInterval(function(){ if(!drag || !drag.g) return; var t = table(), r = t && t.getBoundingClientRect(), y = drag.py, v = window.innerHeight; if(r && drag.px > r.left && drag.px < r.right && t.scrollHeight > t.clientHeight){ if(y > r.top - 10 && y < r.top + 26) t.scrollTop -= 9; else if(y > r.bottom - 26 && y < r.bottom + 10) t.scrollTop += 9; } if(y < 40) window.scrollBy(0, -9); else if(y > v - 34) window.scrollBy(0, 9); }, 30);
-    function clear(){ if(drag && drag.g && drag.g.parentNode) drag.g.parentNode.removeChild(drag.g); drag = null; if(bar){ bar.parentNode.removeChild(bar); bar = null; } }
+    function clear(){ if(drag && drag.g){ if(drag.g.parentNode) drag.g.parentNode.removeChild(drag.g); MG.$$(".lift,.rm-over", box).forEach(function(e){ e.classList.remove("lift"); e.classList.remove("rm-over"); }); } drag = null; if(bar){ bar.parentNode.removeChild(bar); bar = null; } }
     function drop(px, py){
       if(!drag) return false; if(!drag.g){ drag = null; return false; } var p = spot(px, py), ids = drag.ids, tb = drag.tb; clear(); eat = Date.now(); if(!x.me || !x.t || x.t.res || !p){ render(); return true; }
       var mn = mineNew(), my = x.my(); if(p.q === "hand"){ ids = ids.filter(function(i){ return mn[i]; }); if(!ids.length){ MG.toast("桌上本來的牌不能拿回手上 Tiles already on the table must stay", 2500); render(); return true; } if(!my) ids = ids.filter(function(i){ return !b.some(function(s){ return s.indexOf(i) >= 0; }); }); var keep = sorted(hand()).filter(function(i){ return ids.indexOf(i) < 0; }); b = off(ids); var full = sorted(x.me.h).filter(function(i){ return ids.indexOf(i) < 0; }), k = p.n < keep.length ? full.indexOf(keep[p.n]) : keep.length ? full.indexOf(keep[keep.length - 1]) + 1 : 0; full.splice.apply(full, [k, 0].concat(ids)); ho = full; tidy(); }
@@ -172,7 +172,7 @@
     function off(ids){ return b.map(function(s){ return s.filter(function(i){ return ids.indexOf(i) < 0; }); }); }
     function tidy(){ b = b.filter(function(s){ return s.length; }); }
     function md(e){ var r = e.button === 0 && e.target.closest && e.target.closest("[data-i]"); if(!r || Date.now() - touch < 900) return; if(start(r, e.clientX, e.clientY)) e.preventDefault(); }
-    function mm(e){ if(drag && !drag.touch && go(e.clientX, e.clientY)) e.preventDefault(); } function mu(e){ if(drag && !drag.touch) drop(e.clientX, e.clientY); }
+    function mm(e){ if(!drag || drag.touch) return; if(e.buttons === 0){ clear(); return; } if(go(e.clientX, e.clientY)) e.preventDefault(); } function gone(){ if(drag) clear(); } function hid(){ if(document.hidden) gone(); } function keep(){} function mu(e){ if(drag && !drag.touch) drop(e.clientX, e.clientY); }
     // 手指：事件一直跟著一開始碰到的那張牌（畫面重畫了也不會斷）
     var touch = 0; function ts(e){
       touch = Date.now(); if(drag || e.touches.length !== 1){ clear(); return; } var r = e.target.closest && e.target.closest("[data-i]"), p = e.touches[0]; if(!r || !start(r, p.clientX, p.clientY)) return; drag.touch = 1; var tg = e.target;
@@ -180,7 +180,8 @@
       tg.addEventListener("touchmove", mv, tc); tg.addEventListener("touchend", un); tg.addEventListener("touchcancel", un);
     }
     function cap(e){ if(Date.now() - eat < 80){ e.stopPropagation(); e.preventDefault(); } }
-    box.addEventListener("touchstart", ts, { passive: true }); box.addEventListener("mousedown", md); window.addEventListener("mousemove", mm); window.addEventListener("mouseup", mu); box.addEventListener("click", cap, true);
+    box.addEventListener("touchstart", ts, { passive: true }); box.addEventListener("touchmove", keep, tc);   // 舊的 iPhone 要先有一個在聽，拖牌的時候畫面才不會跟著捲
+    window.addEventListener("blur", gone); document.addEventListener("visibilitychange", hid); box.addEventListener("mousedown", md); window.addEventListener("mousemove", mm); window.addEventListener("mouseup", mu); box.addEventListener("click", cap, true);
     // ---------- 發牌：從牌堆飛出來，翻開，落到牌架上 ----------
     var fl = {}; function tileOf(i){ return box.querySelector('.rm-hd [data-i="' + i + '"]'); }
     function deals(t){
@@ -189,7 +190,7 @@
       add = n0 ? h.filter(function(i){ return n0.indexOf(i) < 0; }) : !t.k || t.k === "t1" ? sorted(h) : []; add.forEach(function(i, k){ fl[i] = 1; MG.Stage.deal(pl, tileOf(i), n0 ? 0 : 150 + k * 95, !n0, false, function(){ delete fl[i]; var e = tileOf(i); if(e) e.style.visibility = ""; }); });
       if(t.lg && t.lg.a === "d" && t.lg.s !== x.me.p && t.k !== lk && lk) MG.Stage.deal(pl, box.querySelector('[data-seat="' + t.lg.s + '"]'), 0, true, true); lk = t.k;
     }
-    return { render: render, click: click, tick: function(v){ if(v <= 1 && b && x.my() && changed()) done(true); }, stop: function(){ clear(); clearInterval(roll); window.removeEventListener("resize", again); window.removeEventListener("mousemove", mm); window.removeEventListener("mouseup", mu); } };
+    return { render: render, click: click, tick: function(v){ if(v <= 1 && b && x.my() && changed()) done(true); }, stop: function(){ clear(); clearInterval(roll); window.removeEventListener("resize", again); window.removeEventListener("mousemove", mm); window.removeEventListener("mouseup", mu); window.removeEventListener("blur", gone); document.removeEventListener("visibilitychange", hid); } };
   }
   function help(x){
     var v = x.P.ver !== "num";

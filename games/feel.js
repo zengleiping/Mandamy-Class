@@ -33,7 +33,7 @@
     var w = document.createTreeWalker(b, 4, null, false), n, v, s, q; while((n = w.nextNode())){ v = n.nodeValue; if(v.indexOf(" ") < 0) continue; s = v.replace(N1, "$1\u00a0").replace(N2, "$1\u00a0"); q = n.nextSibling; if(q && q.nodeType === 1 && N3.test(s) && /^\d/.test(q.textContent)) s = s.slice(0, -1) + "\u00a0"; q = n.previousSibling; if(q && q.nodeType === 1 && N4.test(s) && /\d$/.test(q.textContent)) s = "\u00a0" + s.slice(1); if(s !== v) n.nodeValue = s; }
   }
   function split(el){
-    MG.$$(".mb .mtx, .lgs > div", el).forEach(glue);
+    MG.$$(".mb .mtx, .lgs > div, .sg-dt p", el).forEach(glue);
     MG.$$(".pt-a", el).forEach(function(p){ var l = [].filter.call(p.children, function(c){ return c.offsetWidth; }); p.classList.toggle("b3", l.length === 3 && l.every(function(c){ return c.classList.contains("mg-btn"); })); });   // 剛好三個按鈕：直拿的時候排成一排
     MG.$$(".lv-tip, .zm-tip, .fj-tip, .rc-tip, .gt-tip, .gt-tip > small:not(.q1), .rm-msg, .mg-btn", el).forEach(function(b){
       if(b.querySelector(".fe-b, .fe-t")) return; var btn = b.classList.contains("mg-btn"), l = b.childNodes, n, m, s, i; for(i = l.length - 1; i >= 0; i--){ n = l[i]; if(n.nodeType !== 3) continue; m = EN.exec(n.nodeValue) || i && i === l.length - 1 && /^\s+[A-Z][^\u4e00-\u9fff]{2,}$/.test(n.nodeValue) && [0, "", n.nodeValue.replace(/^\s+/, "")]; if(!m) continue; s = document.createElement("span"); s.className = btn ? "fe-b" : "fe-t"; s.textContent = m[2].replace(/\s+$/, ""); n.nodeValue = m[1] + " "; b.insertBefore(s, n.nextSibling); }
@@ -203,7 +203,7 @@
       blocks().forEach(function(e){ var k = String(e.className || "").split(" ")[0] || e.tagName, o, d; q[k] = (q[k] || 0) + 1; k += q[k]; if(e.__sl){ tr(e, ""); tf(e, ""); e.__sl = 0; } o = was && was[k]; now[k] = e.offsetHeight ? { y: e.getBoundingClientRect().top - y0, d: 0, t: 0 } : null; if(!o || !now[k]) return; d = o.y + (o.t ? o.d * Math.pow(1 - Math.min(1, (t0 - o.t) / 230), 3) : 0) - now[k].y; if(Math.abs(d) < 2 || Math.abs(d) > 300) return; now[k].d = d; now[k].t = t0; mv.push([e, d / s]); });
       tops = { l: now, kd: kd, s: s }; if(!mv.length) return; mv.forEach(function(m){ m[0].__sl = t0; tr(m[0], "none"); tf(m[0], "translate(0," + m[1].toFixed(1) + "px)"); }); void el.offsetWidth; mv.forEach(function(m){ tr(m[0], "transform .23s cubic-bezier(.2,.8,.3,1)"); tf(m[0], "translate(0,0)"); }); setTimeout(function(){ mv.forEach(function(m){ if(m[0].__sl === t0){ tr(m[0], ""); tf(m[0], ""); m[0].__sl = 0; } }); }, 260);
     }
-    function pass(){ split(el); tips(el); MG.Stage.fitK(el); if(g) fan(); return F.run(function(){ if(g){ var f = first; first = 1; fan(); first = f; } }); }
+    function pass(){ split(el); MG.brk(el, ".mb .mtx, .pt-t p, .pt-t h2, .pt-t h3, .pt-t h4, .lgs > div, .lv-ev .tx, .sg-msg, .sg-goal, .sg-dt p"); tips(el); MG.Stage.fitK(el); if(g) fan(); return F.run(function(){ if(g){ var f = first; first = 1; fan(); first = f; } }); }
     function tidy(){
       if(ob) ob.disconnect();
       try{ if(pass() && x.redo && el.querySelector(".pn-s")){ x.redo(); pass(); } if(g){ if(hold && hold.g){ if(!x.my() || (x.t && x.t.k !== hold.tk) || !find(hold.k)) clear(true); else ghost(); } else if(pk){ var k = pk.k, z = null; pk = null; cards().forEach(function(c){ if(c.__k === k) z = c; }); if(z && (hold || Date.now() - tt > 900)) peek(z); } glide(); plays(); told(); } slide(); first = false; if(x.tidied) x.tidied(); }catch(e){ if(window.console) console.warn("feel", e); } watch();
