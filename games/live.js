@@ -154,8 +154,8 @@
   function hostWatch(on){
     if(HW){ HW(); HW = null; } if(!on || !TL || !window.onDisconnect) return;
     var p = TL.base + "/state/off", od = null, no = function(){}, clr = function(){ MG.fb.set(p, null).catch(no); };
-    var u1 = MG.fb.on(".info/connected", function(c){ if(!c) return; try{ od = window.onDisconnect(MG.fb.r(p)); od.set(true).catch(no); }catch(e){} clr(); }), u2 = MG.fb.on(p, function(v){ if(v) clr(); });
-    HW = function(){ try{ u1(); u2(); if(od) od.cancel().catch(no); }catch(e){} };
+    var u1 = MG.fb.on(".info/connected", function(c){ if(!c) return; try{ od = window.onDisconnect(MG.fb.r(p)); od.set(true).catch(no); }catch(e){} clr(); }), u2 = MG.fb.on(p, function(v){ if(v) clr(); }), sn = 0, u3 = MG.fb.on(TL.base + "/state/phase", function(v){ if(v) sn = 1; else if(sn) hostWatch(false); });   // 房間在別台電腦關掉了：不要再寫
+    HW = function(){ try{ u1(); u2(); u3(); if(od) od.cancel().catch(no); }catch(e){} };
   }
   function holds(g){ return g === "avalon" || g === "joker" || g === "cards" || g === "find" || MG.isTable(g); }   // 裁判在老師的畫面上的遊戲
   // 告訴平台現在是等候、正在玩、還是結束了：老師點到別的頁時，平台會留一顆「回到遊戲」。hold＝裁判在這個畫面上，離開就會暫停
