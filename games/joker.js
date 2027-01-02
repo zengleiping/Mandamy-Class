@@ -233,7 +233,7 @@
       bots.forEach(function(x){ M.pr[x] = ["none", sd()]; });
     }
     function newRound(r){
-      M.r = r; M.res = null; TT = {}; L = {}; cache = {}; due = 0; ensure(); pairUp(); M.tg = goalOf(P, r, C.diff);
+      M.r = r; M.res = null; M.fin = 0; TT = {}; L = {}; cache = {}; due = 0; ensure(); pairUp(); M.tg = goalOf(P, r, C.diff);
       M.ph = "pick"; M.at = Math.max(now(), st0.startAt || 0); M.end = api.solo ? 0 : M.at + SHOP * 1000; save(); draw1();
     }
     function sc(u){ var v = api.scores()[u]; return v && v.r === g && v.j && v.j.r === M.r ? v.j : null; }
@@ -263,12 +263,12 @@
         if(!log(s, "p").length) H.idl[s] = (H.idl[s] || 0) + 1; else H.idl[s] = 0;
       });
       Object.keys(res).forEach(function(s){ if(res[s].d) M.st[s][6] = 1; });
-      M.res = res; M.ph = "res"; M.at = now(); M.end = api.solo ? 0 : M.at + RES * 1000; due = 0; save(); draw1(); if(api.onScores) api.onScores();
+      M.fin = over() ? 1 : 0; M.res = res; M.ph = "res"; M.at = now(); M.end = api.solo ? 0 : M.at + RES * 1000; due = 0; save(); draw1(); if(api.onScores) api.onScores();
     }
     function alive(){ return Object.keys(M.st).filter(function(s){ return !out(s) && (H.idl[s] || 0) < 2; }); }
+    function over(){ return M.r >= C.rounds || (C.lives > 0 && alive().length <= (Object.keys(M.st).length > 1 ? 1 : 0)); }   // 這一關以後就結束了嗎
     function next(){
-      var tot = Object.keys(M.st).length;
-      if(M.r >= C.rounds || (C.lives > 0 && alive().length <= (tot > 1 ? 1 : 0))){ if(!ended){ ended = true; api.endRound(); } return; }
+      if(over()){ if(!ended){ ended = true; api.endRound(); } return; }
       newRound(M.r + 1);
     }
     function pushLive(force){
@@ -309,7 +309,7 @@
     // ---------- 投影畫面 ----------
     function side(s, op){
       var x = M.st[s], r = M.ph === "res" && M.res[s], S = M.ph === "play" ? state(s) : null, Q = M.ph === "pick" ? shopS(s) : null, n = Q ? Q.own : (M.jk[s] || "").split(",").filter(Boolean), v = r ? r.s : S ? S.tot : 0, ok = v >= M.tg;
-      return '<div class="sd' + (Q ? "" : ok ? " win" : r ? " lose" : "") + '"><span class="nm' + (String(M.nm[s]).replace(/[\u2e80-\uffef]/g, "xx").length > 10 ? " ln" : "") + '">' + (r && r.w > 0 ? ic("trophy") : "") + esc(M.nm[s]) + (out(s) ? ' <em>練習 Practice</em>' : '') + '</span>' + hearts(x[0], C.lives) + ' ' + coin(Q ? Q.co : M.co[s] || 0) +
+      return '<div class="sd' + (Q ? "" : ok ? " win" : r ? " lose" : "") + '"><span class="nm' + (String(M.nm[s]).replace(/[\u2e80-\uffef]/g, "xx").length > 10 ? " ln" : "") + '">' + (r && r.w > 0 ? ic("trophy") : "") + esc(M.nm[s]) + (out(s) ? r && !r.x ? ' <em>命用完了 Out</em>' : ' <em>練習 Practice</em>' : '') + '</span>' + hearts(x[0], C.lives) + ' ' + coin(Q ? Q.co : M.co[s] || 0) +
         '<span class="sr">' + (Q ? (Q.done ? "✓" : "…") : v) + '</span>' + (Q ? '' : '<span class="jk-bar"><i style="width:' + Math.min(100, v / M.tg * 100) + '%"></i></span>') + '<span class="jk-ms">' + n.map(function(id){ return '<i title="' + JK[id].n + "：" + JK[id].d + '" style="--c:' + JK[id].c + '">' + (art(id) || JK[id].p) + '</i>'; }).join("") + '</span>' + (S ? '<small>' + (ok ? '過關！ Goal reached!' : ic("cards") + '剩 ' + S.h + ' 次出牌') + '</small>' : r ? '<small>' + (r.ok ? "過關" : "沒過關") + '　金幣 +' + (r.c[0] + r.c[1] + r.c[2]) + '</small>' : '') + '</div>';
     }
     function draw1(){
@@ -317,7 +317,7 @@
       var t = now(), done = {}, cdE = M.end ? Math.max(0, Math.ceil((M.end - t) / 1000)) : "∞";
       var ph = { pick: ["商店", "Shop"], play: ["出牌", "Play"], res: ["這一關的結果", "Results"] }[M.ph];
       var rows = Object.keys(M.pr).filter(function(s){ return M.st[s] && M.nm[s]; }).map(function(s){ if(done[s]) return ""; var op = M.pr[s][0]; done[s] = 1; if(op !== "none") done[op] = 1; return '<div class="jk-m">' + side(s, op) + (op !== "none" && M.st[op] ? '<b class="vs">VS</b>' + side(op, s) : '') + '</div>'; }).join("");
-      var html = '<div class="jk-hh"><b>第 ' + M.r + ' / ' + C.rounds + ' 關</b><span class="tgt">目標 Goal <b>' + M.tg + '</b></span><span class="ph">' + ph[0] + ' <small>' + ph[1] + '</small></span>' + ic("glass") + '<span class="cd' + (cdE <= 10 && M.ph === "play" ? " hot" : "") + '">' + cdE + '</span><button type="button" class="mg-btn sm" data-h="more">＋15 秒</button><button type="button" class="mg-btn sm" data-h="skip">' + (M.ph === "pick" ? "直接開始出牌" : M.ph === "play" ? "結束這一關" : "下一關") + '</button></div>' +
+      var html = '<div class="jk-hh"><b>第 ' + M.r + ' / ' + C.rounds + ' 關</b><span class="tgt">目標 Goal <b>' + M.tg + '</b></span><span class="ph">' + ph[0] + ' <small>' + ph[1] + '</small></span>' + ic("glass") + '<span class="cd' + (cdE <= 10 && M.ph === "play" ? " hot" : "") + '">' + cdE + '</span><button type="button" class="mg-btn sm" data-h="more">＋15 秒</button><button type="button" class="mg-btn sm" data-h="skip">' + (M.ph === "pick" ? "直接開始出牌" : M.ph === "play" ? "結束這一關" : M.fin ? "看最後排行" : "下一關") + '</button></div>' +
         (rows ? '<div class="jk-mg">' + rows + '</div>' : '<div class="jk-vsimg"><img src="joker/vs.jpg" alt=""></div><p class="note" style="text-align:center;">等學生加入…</p>') + '<details class="jk-dt"' + (box.querySelector(".jk-dt[open]") ? " open" : "") + '><summary>牌型和分數 Hands</summary>' + typesHtml(P.ver) + '</details>';
       if(html !== lastHtml || fitK !== fitSize()){ lastHtml = html; box.innerHTML = '<div class="jk-host">' + html + '</div>'; fit(); }
     }
@@ -386,7 +386,8 @@
     preload(P);
     var el = root.querySelector(".jk-in"), F = MG.Feel && MG.Feel.fitter ? MG.Feel.fitter(el.parentNode, { el: el, t: { nm: [] } }, "joker") : null, rz = null; window.scrollTo(0, 0);
     function put(kind, h){ el.innerHTML = '<div class="jk-p p-' + kind + '">' + h + '</div>'; MG.brk(el, ".gd-l p, .jk-j .ds"); refit(); }
-    function refit(){ if(stopped) return; fit(); if(F){ F.run(fit); if(F.run(fit)) fit(); } }   // 先照原本大小排，放不下再整個縮小一點
+    var eh = 0; function refit(){ if(stopped) return; fit(); if(F){ F.run(fit); if(F.run(fit)) fit(); } eh = el.offsetHeight; }   // 先照原本大小排，放不下再整個縮小一點
+    function grew(){ if(!stopped && el.offsetHeight !== eh) refit(); }   // 後來才加上去的字（隊友的建議、對手剛出的牌）讓畫面變高了：重新量一次，按鈕才不會被擠出去
     function onSize(){ clearTimeout(rz); rz = setTimeout(refit, 120); }
     window.addEventListener("resize", onSize); window.addEventListener("orientationchange", onSize); if(document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
     function me(){ return M ? (team ? (M.tm || {})[uid] : uid) : ""; }
@@ -411,9 +412,9 @@
       return '<div class="jk-top">' + (api.onQuit ? '<button type="button" class="mg-btn sm" data-a="quit">離開 Quit</button>' : '') + '<button type="button" class="mg-btn sm" data-a="rules">規則 Rules</button><span class="rn">第 <b>' + M.r + '/' + M.R + '</b> 關<small>Round</small></span><span class="tm"><span id="jk-coin">' + coin(co) + '</span><span id="jk-tm">' + ic("glass") + '<span class="cd" id="jk-cd"></span></span></span></div>';
     }
     function head(tot){
-      var s = me(), x = M.st[s] || [], o = foe();
+      var s = me(), x = M.st[s] || [], o = foe(), r = M.ph === "res" && (M.res || {})[s];
       return '<div class="jk-gl"><div class="g1"><span>' + (api.onQuit ? '' : '<em>' + esc(M.nm[s] || "") + '</em>') + hearts(x[0], C.lives) + '</span><span class="tg">目標 Goal <b>' + M.tg + '</b></span></div><div class="g2"><b id="jk-my">' + tot + '</b><div class="jk-bar"><i id="jk-br" style="width:' + pct(tot) + '%"></i></div></div><div class="nd" id="jk-nd"></div></div>' +
-        (o ? '<div class="jk-foe"><span class="nm">VS ' + esc((M.nm || {})[o] || "?") + '</span><b id="jk-op">0</b><small id="jk-oh"></small><span id="jk-ol"></span></div>' : '') + (x[6] ? '<div class="jk-pr"><img src="joker/bye.jpg" alt=""><span>你的命用完了，這一關是練習，不算名次。<small>You have no lives left. This round is for practice.</small></span></div>' : '');
+        (o ? '<div class="jk-foe"><span class="nm">VS ' + esc((M.nm || {})[o] || "?") + '</span><b id="jk-op">0</b><small id="jk-oh"></small><span id="jk-ol"></span></div>' : '') + (x[6] && !(r && !r.x) ? '<div class="jk-pr"><img src="joker/bye.jpg" alt=""><span>你的命用完了，這一關是練習，不算名次。<small>You have no lives left. This round is for practice.</small></span></div>' : '');
     }
     function pct(v){ return Math.min(100, v / M.tg * 100); }
     function need(S, tot){ var d = M.tg - tot; return d <= 0 ? '<b>過關了！ Goal reached!</b>' : S.h < 1 ? '差 ' + d + ' 分 ' + d + ' points short' : '還差 <b>' + d + '</b> 分，剩 ' + S.h + ' 次出牌，每次大約要 <b>' + Math.ceil(d / S.h) + '</b> 分<span class="en">Need ' + d + ' more: about ' + Math.ceil(d / S.h) + ' per hand</span>'; }
@@ -457,7 +458,7 @@
         var by = ms.filter(function(m){ return m.act && m.act.k === "sg" && m.act.f === "s" && m.act.n === n && String(m.act.v) === x.dataset.it; }), o = x.querySelector(".vt"); if(!o){ o = document.createElement("div"); o.className = "vt"; x.appendChild(o); }
         var h = by.map(function(m){ return '<span>' + esc(m.name) + '</span>'; }).join(""); if(o.innerHTML !== h) o.innerHTML = h;
       });
-      el.querySelectorAll("[data-sh],[data-sell]").forEach(function(x){ x.style.opacity = ok ? "" : ".5"; });
+      el.querySelectorAll("[data-sh],[data-sell]").forEach(function(x){ x.style.opacity = ok ? "" : ".5"; }); grew();
     }
     function say(tn, h, me){ if(tn.__h === h) return; var y = tn.offsetHeight; tn.__h = h; tn.innerHTML = h; tn.classList.toggle("me", me); if(tn.offsetHeight !== y) refit(); }
     function buy(m){
@@ -530,12 +531,12 @@
     }
     function rRes(s){
       var r = (M.res || {})[s], x = M.st[s] || []; hist = null; seenN = -1; sel = []; if(!r){ put("res", top((M.co || {})[s] || 0)); return; }
-      var c = r.c || [], sum = (c[0] || 0) + (c[1] || 0) + (c[2] || 0), key = "res" + M.r, fresh = lastKey !== key, co = (M.co || {})[s] || 0, last = M.r >= M.R || (api.next && C.lives > 0 && x[0] < 1), o = foe(); lastKey = key;
+      var c = r.c || [], sum = (c[0] || 0) + (c[1] || 0) + (c[2] || 0), key = "res" + M.r, fresh = lastKey !== key, co = (M.co || {})[s] || 0, last = !!M.fin || M.r >= M.R || (api.next && C.lives > 0 && x[0] < 1), o = foe(); lastKey = key;
       var rows = [[r.ok ? "過關 Goal reached" : "再加油 Keep trying", c[0]], ["剩 " + r.l + " 次出牌 " + r.l + (r.l === 1 ? " hand left" : " hands left"), c[1]], ["贏了對手 Beat your opponent", c[2]]].filter(function(y){ return y[1]; });
-      put("res", top(co) + head(r.s) + '<div class="jk-rs ' + (r.ok ? "win" : "lose") + '"><div class="ar">' + scene(r.ok ? "win" : "lose") + '</div><h2>' + (r.ok ? '過關了！ Goal reached!' : r.s >= M.tg * 0.8 ? '差一點！ So close!' : '沒過關 Not this time') + '</h2><div class="nb"><b>' + r.s + '</b><i>／</i><b class="gg">' + M.tg + '</b></div>' +
-        (r.x ? '<p>練習，不算名次 Practice round</p>' : !r.ok && C.lives ? '<p>少一條命 You lose a life　' + hearts(x[0], C.lives) + '</p>' : '') + (o && r.o >= 0 ? '<p>' + (r.w > 0 ? "贏了 " : r.w < 0 ? "輸給 " : "平手 ") + esc(M.nm[o] || "") + '（' + r.o + '） ' + (r.w > 0 ? "You beat them!" : r.w < 0 ? "They did better" : "It's a tie") + (r.ok && r.op && r.w && M.res[o] && M.res[o].l !== r.l ? '<small>兩邊都過關，剩的出牌次數多的人贏：你 ' + r.l + ' 次，對手 ' + M.res[o].l + ' 次<br>Both reached the goal. More hands left wins: ' + r.l + ' vs ' + M.res[o].l + '</small>' : '') + '</p>' : '') +
-        '<div class="jk-pay">' + rows.map(function(y, i){ return '<div data-pay="' + i + '"><span>' + y[0] + '</span>' + coin("+" + y[1]) + '</div>'; }).join("") + '<div class="sum"><span>你的金幣 Your coins</span><b id="jk-sum">' + coin(co) + '</b></div></div>' +
-        (api.next ? '<p><button type="button" class="mg-btn big primary" data-a="next">' + (last ? '看結果 See results' : '去商店 Go to the shop') + '</button></p>' : '<p class="note">' + (last ? '最後排行馬上出來 Final ranking is coming…' : '準備下一關… Next round is coming…') + '</p>') + '</div>');
+      put("res", top(co) + head(r.s) + '<div class="jk-rs ' + (r.ok ? "win" : "lose") + '"><div class="jk-ra"><div class="ar">' + scene(r.ok ? "win" : "lose") + '</div><h2>' + (r.ok ? '過關了！ Goal reached!' : r.s >= M.tg * 0.8 ? '差一點！ So close!' : '沒過關 Not this time') + '</h2><div class="nb"><b>' + r.s + '</b><i>／</i><b class="gg">' + M.tg + '</b></div>' +
+        (r.x ? '<p>練習，不算名次 Practice round</p>' : !r.ok && C.lives ? '<p>' + (r.d ? '命用完了 You have no lives left　' : '少一條命 You lose a life　') + hearts(x[0], C.lives) + (r.d && !last ? '<small>後面的關還可以玩，當作練習，不算名次。<br>You can still play the next rounds for practice.</small>' : '') + '</p>' : '') + (o && r.o >= 0 ? '<p>' + (r.w > 0 ? "贏了 " : r.w < 0 ? "輸給 " : "平手 ") + esc(M.nm[o] || "") + '（' + r.o + '） ' + (r.w > 0 ? "You beat them!" : r.w < 0 ? "They did better" : "It's a tie") + (r.ok && r.op && r.w && M.res[o] && M.res[o].l !== r.l ? '<small>兩邊都過關，剩的出牌次數多的人贏：你 ' + r.l + ' 次，對手 ' + M.res[o].l + ' 次<br>Both reached the goal. More hands left wins: ' + r.l + ' vs ' + M.res[o].l + '</small>' : '') + '</p>' : '') +
+        '</div><div class="jk-rb"><div class="jk-pay">' + rows.map(function(y, i){ return '<div data-pay="' + i + '"><span>' + y[0] + '</span>' + coin("+" + y[1]) + '</div>'; }).join("") + '<div class="sum"><span>你的金幣 Your coins</span><b id="jk-sum">' + coin(co) + '</b></div></div>' +
+        (api.next ? '<p><button type="button" class="mg-btn big primary" data-a="next">' + (last ? '看結果 See results' : '去商店 Go to the shop') + '</button></p>' : '<p class="note">' + (last ? '最後排行馬上出來 Final ranking is coming…' : '準備下一關… Next round is coming…') + '</p>') + '</div></div>');
       L = r.o >= 0 ? [r.o, 0, M.r, g] : null; var nd = el.querySelector("#jk-nd"); if(nd){ nd.parentNode.removeChild(nd); refit(); }
       if(!fresh) return; if(!r.ok) MG.beep("fail");
       // 金幣一枚一枚掉下來
@@ -549,7 +550,7 @@
     function clock(){
       if(!M) return; var e = el.querySelector("#jk-cd"); if(!e) return; var t = Math.max(0, Math.ceil((M.end - now()) / 1000));
       e.parentNode.style.display = M.end ? "" : "none"; e.textContent = t; e.classList.toggle("hot", M.ph === "play" && t <= 10);
-      if(M.ph === "play" && hist) paint(); if(M.ph === "pick") paintShop();
+      if(M.ph === "play" && hist) paint(); if(M.ph === "pick") paintShop(); grew();
     }
     function send(k){
       if(!sel.length || !hist || (M.end && now() > M.end)) return; var v = k + sel.slice().sort(function(a, b){ return a - b; }).join(".");
