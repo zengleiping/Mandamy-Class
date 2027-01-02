@@ -21,7 +21,7 @@ function newDb() {
   const D = { root: {}, subs: [], bad: [], bytes: 0 };
   D.get = p => p.split('/').filter(Boolean).reduce((o, k) => o == null ? null : o[k], D.root) ?? null;
   // JIT=毫秒：網路忽快忽慢，每一筆慢一點才到。同一個地方的照順序，不同地方的會一先一後
-  const J = +(E.JIT || 0), fire = (l, j) => { const go = () => l.pg.evaluate(([i, j]) => window.__fire && window.__fire(i, j), [l.i, j]).catch(() => {}); if (!J) return go(); l.q = (l.q || Promise.resolve()).then(() => sleep(Math.random() * J)).then(go); };
+  const J = +(E.JIT || 0), fire = (l, j) => { const go = () => (l.fr || l.pg).evaluate(([i, j]) => window.__fire && window.__fire(i, j), [l.i, j]).catch(() => {}); if (!J) return go(); l.q = (l.q || Promise.resolve()).then(() => sleep(Math.random() * J)).then(go); };
   const clean = v => { if (v === undefined) throw Error('undefined in write'); if (v === null || typeof v !== 'object') return v; if (Array.isArray(v)) { v = v.map(clean); return v.length ? v : null; } const o = {}; for (const k in v) { if (/[.#$\/\[\]]/.test(k)) throw Error('bad key ' + k); const c = clean(v[k]); if (c !== null) o[k] = c; } return Object.keys(o).length ? o : null; };
   D.put = (p, v, who) => {
     const ks = p.split('/').filter(Boolean);
@@ -38,13 +38,14 @@ function newDb() {
     if (op === 'get') return JSON.stringify(D.get(p));
     if (op === 'set') return D.put(p, JSON.parse(v), who);
     if (op === 'update') { v = JSON.parse(v); for (const k in v) D.put(p + '/' + k, v[k], who); return; }
-    if (op === 'on') { const j = JSON.stringify(p === '.info/serverTimeOffset' ? 0 : D.get(p)); D.subs.push({ p, i: v, pg, last: j }); return j; }
-    if (op === 'off') { const i = D.subs.findIndex(l => l.pg === pg && l.i === p); if (i >= 0) D.subs.splice(i, 1); }
+    if (op === 'od') { const k = src.frame; (k.__od = k.__od || {})[p] = JSON.parse(v); if (!k.__odw) { k.__odw = 1; const go = () => { const o = k.__od; k.__od = {}; for (const q in o) if (o[q] !== undefined && o[q] !== null) D.put(q, o[q], who); }; pg.on('framedetached', f => { if (f === k) go(); }); pg.on('framenavigated', f => { if (f === k && k.__od && Object.keys(k.__od).length) go(); }); pg.on('close', go); } return; }
+    if (op === 'on') { const j = JSON.stringify(p === '.info/serverTimeOffset' ? 0 : p === '.info/connected' ? true : D.get(p)); D.subs.push({ p, i: v, pg, fr: src.frame, last: j }); return j; }
+    if (op === 'off') { const i = D.subs.findIndex(l => l.pg === pg && l.fr === src.frame && l.i === p); if (i >= 0) D.subs.splice(i, 1); }
   };
   return D;
 }
 const stub = uid => `(function(){var cbs={},n=0;window.__fire=function(i,j){var v=JSON.parse(j);cbs[i]&&cbs[i](s(v))};function s(v){return{exists:function(){return v!=null},val:function(){return v==null?null:JSON.parse(JSON.stringify(v))}}}
-window.db={};window.auth={currentUser:{uid:'${uid}'}};window.ref=function(d,p){return{p:p}};window.get=function(r){return __db('get',r.p).then(function(j){return s(JSON.parse(j))})};var W=function(k){return function(r,v){return __db(k,r.p,JSON.stringify(v,function(a,b){if(b===undefined)throw Error('undef '+a);return b}))}};window.set=W('set');window.update=W('update');window.onValue=function(r,cb){var i=++n;cbs[i]=cb;__db('on',r.p,i).then(function(j){cb(s(JSON.parse(j)))});return function(){delete cbs[i];__db('off',i)}};window.onDisconnect=function(){return{remove:function(){}}};window.__firebaseReady=true;window.mmFBConnect=function(){return new Promise(function(){})}})();`;
+window.db={};window.auth={currentUser:{uid:'${uid}'}};window.ref=function(d,p){return{p:p}};window.get=function(r){return __db('get',r.p).then(function(j){return s(JSON.parse(j))})};var W=function(k){return function(r,v){return __db(k,r.p,JSON.stringify(v,function(a,b){if(b===undefined)throw Error('undef '+a);return b}))}};window.set=W('set');window.onDisconnect=function(r){return{set:function(v){return __db('od',r.p,JSON.stringify(v))},remove:function(){return __db('od',r.p,'null')},cancel:function(){return __db('od',r.p,'null')}}};window.update=W('update');window.onValue=function(r,cb){var i=++n;cbs[i]=cb;__db('on',r.p,i).then(function(j){cb(s(JSON.parse(j)))});return function(){delete cbs[i];__db('off',i)}};window.__firebaseReady=true;window.mmFBConnect=function(){return new Promise(function(){})}})();`;
 // 時間加速：每一頁用同一個起點，大家的時間才會一樣
 const warp = (k, t0) => `(function(K,T0){if(K<=1)return;var D=Date,dn=D.now.bind(D),pn=performance.now.bind(performance),p0=pn(),st=window.setTimeout,si=window.setInterval;function now(){return Math.round(T0+(dn()-T0)*K)}function N(a){return arguments.length?(arguments.length===1?new D(a):new (Function.prototype.bind.apply(D,[null].concat([].slice.call(arguments))))):new D(now())}N.prototype=D.prototype;N.now=now;N.parse=D.parse;N.UTC=D.UTC;window.Date=N;performance.now=function(){return p0+(pn()-p0)*K};window.setTimeout=function(f,ms){var a=[].slice.call(arguments,2);return st(function(){typeof f==='function'?f.apply(window,a):eval(f)},(ms||0)/K)};window.setInterval=function(f,ms){var a=[].slice.call(arguments,2);return si(function(){f.apply(window,a)},Math.max(8,(ms||0)/K))}})(${k},${t0});`;
 const T0 = Date.now();

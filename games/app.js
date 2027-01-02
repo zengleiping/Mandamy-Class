@@ -567,7 +567,7 @@
     if(e.source !== window.parent) return;
     var ctx = d.ctx || {};
     ctx.lessons = (ctx.lessons || []).map(function(l){ return { key: l.key, title: l.title, short: l.short, words: (l.words || []).map(function(v, i){ return v.w !== undefined ? Object.assign({ id: String(i), tr: {} }, v) : MG.fromBank(v, i); }).filter(function(w){ return w.w; }) }; }).filter(function(l){ return l.words.length; });
-    MG.fb.ready.then(function(){ startTeacher(ctx); });
+    MG.fb.ready.then(function(){ return startTeacher(ctx); }).then(function(){ if(d.room && MG.Live) MG.Live.reopen(d.room); });
   });
 
   MG.fb.ready.then(function(ok){

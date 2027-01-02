@@ -183,7 +183,9 @@
     }
     function nextTeam(id){ var t = T[id]; t.ld = (t.ld + 1) % t.n; t.tm = []; t.vt = null; t.ok = 0; go(id, "team", C.talk); }
     function finish(id, win, why){ var t = T[id]; t.win = win; t.why = why; t.rl = {}; S[id].roles.forEach(function(r, j){ t.rl[j] = r; }); go(id, "end", 0); if(api.onScores) setTimeout(function(){ if(!stopped) api.onScores(); }, 0); }
-    function tick(){ if(stopped) return; var ch = Object.keys(T).filter(function(id){ return step(id); }); if(ch.length) save(ch); else draw(); }
+    // 老師的畫面停過：輪到的人不要馬上被算逾時，至少再給 15 秒（同一步只給一次）
+    function wake(){ Object.keys(T).forEach(function(id){ var t = T[id], k = [t.ph, t.q, t.rj, t.ld].join(); if(/^(role|team|vote|quest|kill)$/.test(t.ph) && t.end && t.end < now() + 15000 && t.wk !== k){ t.wk = k; t.end = now() + 15000; } }); save(Object.keys(T)); }
+    function tick(gap){ if(stopped) return; if(gap) wake(); var ch = Object.keys(T).filter(function(id){ return step(id); }); if(ch.length) save(ch); else draw(); }
     // 晚到的人：先坐電腦的位子，沒有的話跟人最少的位子共用一個身分
     function late(){
       var ps = here(), up = {}, ids = [];
@@ -209,8 +211,8 @@
     };
     fb.get(base + "/h").then(function(h){
       if(stopped) return; var o = null; try{ o = JSON.parse(h || "null"); }catch(e){}
-      if(o && o.g === g){ T = o.T; S = o.S; W = o.W; late(); } else start();
-      tmr = setInterval(tick, 300); draw();
+      if(o && o.g === g){ T = o.T; S = o.S; W = o.W; late(); wake(); } else start();
+      tmr = MG.beat(tick, 300); draw();
     });
     return {
       update: function(){ if(stopped) return; if(!Object.keys(T).length){ if(tmr) start(); return; } late(); },
@@ -218,7 +220,7 @@
         var fake = {}; here().forEach(function(u){ var a = (W[u] || "").split("."), t = T[a[0]], r = t && t.ph === "end" ? S[a[0]].roles[Number(a[1].slice(1))] : "", w = r && (R[r].s ? "good" : "evil") === t.win; fake[u] = { r: g, s: w ? 100 : 0, c: 0, w: 0, n: 0, j: r ? R[r].n + "・" + (w ? "贏" : "輸") : "" }; });
         var B = compute(players, fake, Object.assign({}, st0, { groupsOn: false }), scoring); B.ind.forEach(function(x){ if((fake[x.uid] || {}).j) x.j = fake[x.uid].j; }); return B;
       },
-      stop: function(){ stopped = true; off(); clearInterval(tmr); box.onclick = null; }
+      stop: function(){ stopped = true; off(); if(tmr) tmr(); box.onclick = null; }
     };
   }
 
