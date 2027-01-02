@@ -105,7 +105,7 @@
   function name(D, s){ var x = D.sy[s]; return '<b class="sy">' + esc(x.z) + '</b>' + (x.e ? ' ' + esc(x.e) : ''); }
   function said(D, t, my){
     var l = t.lg, n; if(!l) return '任兩張牌一定有一個一樣的' + (t.vo ? '詞' : '圖案') + '<small>Find the match!</small>'; n = l.s === my ? '你' : esc(t.nm[l.s]); var x = D.sy[l.y];
-    return '<b>' + n + '</b> 找到<b class="sy">' + esc(x.z) + '</b>' + (l.t >= 0 ? '，給 <b>' + (l.t === my ? '你' : esc(t.nm[l.t])) + '</b>' : '') + '<small>' + (l.s === my ? 'You found ' : 'found ') + esc(x.e || x.z) + (l.t < 0 ? '' : l.t === my ? ', gives you the cards' : ', gives the cards to ' + esc(t.nm[l.t])) + '</small>';
+    return '<b>' + n + '</b> 找到<b class="sy">' + esc(x.z) + '</b>' + (l.t >= 0 ? '，給 <b>' + (l.t === my ? '你' : esc(t.nm[l.t])) + '</b>' : '') + '<small>' + (l.s === my ? 'You found ' : 'found ') + (x.w && x.e ? '“' + esc(x.e) + '”' : esc(x.e || x.z)) + (l.t < 0 ? '' : l.t === my ? ', gives you the cards' : ', gives the cards to ' + esc(t.nm[l.t])) + '</small>';
   }
   function left(t){ return t.m === "potato" ? '第 ' + t.rd + '／' + t.rds + ' 輪 Round' : t.m === "well" ? '' : '牌堆還有 ' + (t.pile + (t.m === "triplet" || t.c < 0 ? 0 : 1)) + ' 張 left'; }
 
