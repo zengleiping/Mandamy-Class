@@ -155,10 +155,16 @@
     if(!wk.set){ wk.set = true; ["click", "touchend", "keydown", "visibilitychange"].forEach(function(e){ document.addEventListener(e, wkAsk, true); }); setInterval(function(){ if(wk.lock && Date.now() - wk.at > wk.min * 60000) wkOff(); }, 30000); }
     wkAsk();
   };
+  // 短訊息：同一句連按很多次只延長時間；新的一句來了，看過的舊句先收掉，剛剛才出現的就排在它旁邊，不會疊在一起
+  var TS = [];
   MG.toast = function(msg, ms){
+    var at = Date.now(), o = TS.filter(function(q){ return q.m === msg && q.el.isConnected; })[0]; if(o){ clearTimeout(o.t); o.t = setTimeout(o.off, ms || 2600); return; }
+    TS.slice().forEach(function(q){ if(at - q.at > 900 || TS.length > 2) q.rm(); });
     var t = document.createElement("div"); t.className = "mg-toast"; var en = /^([\s\S]*[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef…])\s+([A-Z][^\u3000-\u9fff\uff00-\uffef]*[\s.!?'][^\u3000-\u9fff\uff00-\uffef]*)(（[^）]*）)?$/.exec(msg);   // 中文一行，英文小一點放下面
     t.textContent = en ? en[1] + (en[3] || "") : msg; if(en){ var sm = document.createElement("small"); sm.textContent = en[2]; t.appendChild(sm); } document.body.appendChild(t); MG.glue(document, ".mg-toast"); MG.brk(t);
-    setTimeout(function(){ t.classList.add("on"); }, 10); setTimeout(function(){ t.classList.remove("on"); setTimeout(function(){ t.remove(); }, 300); }, ms || 2600);
+    var p = TS[TS.length - 1]; if(p){ if(document.documentElement.classList.contains("gm")) t.style.top = p.el.offsetTop + p.el.offsetHeight + 8 + "px"; else t.style.bottom = window.innerHeight - p.el.offsetTop + 8 + "px"; }
+    o = { m: msg, el: t, at: at, rm: function(){ clearTimeout(o.t); t.remove(); TS = TS.filter(function(q){ return q !== o; }); }, off: function(){ t.classList.remove("on"); o.t = setTimeout(o.rm, 300); o.m = null; } }; TS.push(o);
+    setTimeout(function(){ t.classList.add("on"); }, 10); o.t = setTimeout(o.off, ms || 2600);
   };
   MG.fmtTime = function(ms){ ms = Math.max(0, ms || 0); var s = Math.floor(ms / 1000), m = Math.floor(s / 60); return m + ":" + String(s % 60).padStart(2, "0"); };
   MG.fmtSec = function(ms){ return (Math.max(0, ms || 0) / 1000).toFixed(1) + " 秒"; };

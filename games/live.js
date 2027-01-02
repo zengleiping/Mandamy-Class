@@ -437,15 +437,16 @@
     b = document.createElement("div"); b.id = "lv-off"; b.innerHTML = "等老師的畫面連線… <small>Waiting for the teacher's screen…</small>"; document.body.appendChild(b);
   }
   function stopAll(){ MG.hostOff = false; var b = document.getElementById("lv-off"); if(b) b.remove(); if(!SL) return; SL.unsub.forEach(function(u){ try{ u(); }catch(e){} }); if(SL.game) SL.game.stop(); clearInterval(SL.cdT); }
-  function kicked(isKick){ stopAll(); SL = null; MG.awake(0); app.innerHTML = '<div class="solo-card"><h2>' + (isKick ? "你已經被移出房間 You were removed from the room" : "遊戲結束了 The game is over") + '</h2><p class="note">' + (isKick ? "如果是誤會，請跟老師說。 If this is a mistake, please tell your teacher." : "老師已經關閉房間，謝謝你參加！ The teacher closed the room. Thanks for playing!") + '</p></div>'; }
+  function kicked(isKick){ stopAll(); shut(); SL = null; MG.awake(0); app.innerHTML = '<div class="solo-card"><h2>' + (isKick ? "你已經被移出房間 You were removed from the room" : "遊戲結束了 The game is over") + '</h2><p class="note">' + (isKick ? "如果是誤會，請跟老師說。 If this is a mistake, please tell your teacher." : "老師已經關閉房間，謝謝你參加！ The teacher closed the room. Thanks for playing!") + '</p></div>'; }
+  function shut(){ MG.$$("dialog[open]").forEach(function(d){ try{ d.close(); }catch(e){} }); }   // 遊戲結束了：把還開著的小視窗（規則、地契…）收起來，不要蓋住結果
   function route(){
     if(!SL) return;
     var st = SL.state;
     if(!st){ if(SL.seen){ kicked(false); } return; }
     if(!SL.cfg) return;
-    if(st.phase === "lobby"){ if(SL.game){ SL.game.stop(); SL.game = null; } waitView(); }
+    if(st.phase === "lobby"){ if(SL.game){ SL.game.stop(); SL.game = null; shut(); } waitView(); }
     else if(st.phase === "play"){ if(SL.playedRound !== st.round) playStudent(); }
-    else if(st.phase === "end"){ if(SL.game){ SL.game.finish(); } endView(); }
+    else if(st.phase === "end"){ if(SL.game){ SL.game.finish(); shut(); } endView(); }
   }
   function myGroupName(){
     var g = SL.grp; if(!g || !g.on) return "";
@@ -471,7 +472,7 @@
       MG.audioCtx();   // 先試著開聲音：有些瀏覽器不用點就可以，就不必顯示按鈕
       setTimeout(function(){
         var w = MG.$(".lv-wait"); if(!w || MG.audioReady() || MG.$(".lv-snd", w)) return;
-        var sb = document.createElement("button"); sb.className = "mg-btn big primary lv-snd"; sb.textContent = "點一下這裡打開聲音 Tap here to turn on sound";
+        var sb = document.createElement("button"); sb.className = "mg-btn big primary lv-snd"; sb.innerHTML = "點一下這裡打開聲音<small>Tap here to turn on sound</small>";
         sb.onclick = function(){ MG.beep("ok"); sb.remove(); };
         w.appendChild(sb);
       }, 500);
@@ -549,7 +550,7 @@
     var ind = f.ind || [], me = ind.filter(function(x){ return x.uid === SL.uid; })[0], rank = me ? ind.indexOf(me) + 1 : 0, gn = (SL.state && SL.state.gn) || {};
     // 小組對小組：先說自己這組第幾名
     var la = MG.Table && MG.Table.last; la = la && SL.cfg && la.id === SL.cfg.game && SL.state && la.g === SL.state.round ? '<div class="tg-end lv-last">' + la.html + '</div>' : "";
-    if(SL.cfg && (SL.cfg.game === "avalon" || MG.isTable(SL.cfg.game))){ app.innerHTML = '<div class="mg-wrap"><div class="gm-res" style="margin-top:10px;"><h2>' + (me && (MG.isTable(SL.cfg.game) ? me.s >= 100 : me.s) ? "你贏了！<span class=en>You win!</span>" : "這局結束了！<span class=en>Game over</span>") + '</h2>' + (me && me.j ? '<div class="big" style="font-size:27px;line-height:1.35;">' + MG.esc(me.j.split("・")[0]) + '</div><div class="gm-jd">' + me.j.split("・").slice(1).map(function(v){ return "<span>" + MG.esc(v) + "</span>"; }).join("") + '</div>' : '') + '<p class="note">老師可能會再開一局，請留在這個畫面。<br>Please stay on this page. There may be another round.</p></div>' + la + '</div>'; MG.boardLobby(SL.cfg.game, app.firstElementChild); return; }
+    if(SL.cfg && (SL.cfg.game === "avalon" || MG.isTable(SL.cfg.game))){ app.innerHTML = '<div class="mg-wrap' + (la ? '' : ' lv-ov') + '"><div class="gm-res" style="margin-top:10px;"><h2>' + (me && (MG.isTable(SL.cfg.game) ? me.s >= 100 : me.s) ? "你贏了！<span class=en>You win!</span>" : "這局結束了！<span class=en>Game over</span>") + '</h2>' + (me && me.j ? '<div class="big" style="font-size:27px;line-height:1.35;">' + MG.esc(me.j.split("・")[0]) + '</div><div class="gm-jd">' + me.j.split("・").slice(1).map(function(v){ return "<span>" + MG.esc(v) + "</span>"; }).join("") + '</div>' : '') + '<p class="note">老師可能會再開一局，請留在這個畫面。<br>Please stay on this page. There may be another round.</p></div>' + la + '</div>'; MG.boardLobby(SL.cfg.game, app.firstElementChild); return; }
     var tg = me && SL.cfg && teamJoker(SL.cfg) ? (f.grp || []).map(function(x){ return x.id; }).indexOf(me.g) + 1 : 0;
     app.innerHTML = '<div class="mg-wrap"><div class="gm-res" style="margin-top:10px;">' + (SL.cfg && SL.cfg.game === "joker" ? '<img class="jk-end" src="joker/' + ((tg || rank) === 1 ? "champ" : "bye") + '.jpg" alt="">' : '') + '<h2>' + (tg === 1 ? "你們這組贏了！<span class=en>Your team wins!</span>" : tg ? "你們這組第 " + tg + " 名<span class=en>Your team is #" + tg + "</span>" : rank && me && !(me.s > 0) ? "遊戲結束<span class=en>Game over</span>" : rank === 1 ? "第一名！太厲害了！<span class=en>1st place!</span>" : rank && rank <= 3 ? "第 " + rank + " 名，好棒！<span class=en>#" + rank + ", great job!</span>" : "遊戲結束<span class=en>Game over</span>") + '</h2>' + (me ? '<div class="note">你的分數 Your score</div><div class="big">' + me.s + '</div><div class="note">第 ' + rank + ' 名（共 ' + ind.length + ' 人）' + (MG.noWords(SL.cfg) ? '' : '・對 ' + me.c + '・錯 ' + me.w) + '<br>#' + rank + ' of ' + ind.length + (MG.noWords(SL.cfg) ? '' : ' · ' + me.c + ' correct · ' + me.w + ' wrong') + '</div>' : '') + '</div>' +
       '<div class="lv-boards"' + ((f.grp || []).length ? '' : ' style="grid-template-columns:1fr"') + '><div class="lb"><h3>個人排行<span class="en">Players</span></h3>' + boardHtml(ind, { me: SL.uid, bars: true, sub: function(r){ return gn[r.g] || ""; } }) + '</div>' + ((f.grp || []).length ? '<div class="lb"><h3>組別排行<span class="en">Teams</span></h3>' + boardHtml(f.grp, { bars: true }) + '</div>' : '') + '</div><p class="note" style="text-align:center;">老師可能會再開一局，請留在這個畫面。<br>Please stay on this page. There may be another round.</p></div>'; if(SL.cfg) MG.boardLobby(SL.cfg.game, app.firstElementChild);

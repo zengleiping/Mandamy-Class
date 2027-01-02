@@ -35,7 +35,7 @@
   // 遊戲開始時聲音還沒解鎖（例如上課中自動加入、還沒點過畫面）：上方出現小提示，點一下就有聲音
   MG.audioHint = function(root){
     if(MG.audioReady() || !root) return;
-    var h = document.createElement("div"); h.className = "gm-sndhint"; h.textContent = "點一下畫面就有聲音 Tap the screen for sound"; root.appendChild(h);
+    var h = document.createElement("div"); h.className = "gm-sndhint"; h.innerHTML = "點一下畫面就有聲音<small>Tap the screen for sound</small>"; root.appendChild(h);
     var t = setInterval(function(){ if(MG.audioReady() || !h.isConnected){ clearInterval(t); h.remove(); } }, 300);
   };
 
