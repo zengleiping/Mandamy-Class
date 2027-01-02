@@ -4,16 +4,17 @@
 (function(){
   var MG = window.MG, esc = MG.esc; MG.TG = MG.TG || {};
   var ART = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 1 }, N = [2, 6, 2, 2, 2, 2, 2, 1, 1, 1], GOAL = { 2: 6, 3: 5, 4: 4, 5: 3, 6: 3 };
-  var K = [["間諜", "jiàndié", "Spy", "這一輪結束時，還在場的人只有你打過間諜，就多拿 1 顆愛心。", "If only you played a Spy this round and you are still in, gain 1 heart."],
-    ["守衛", "shǒuwèi", "Guard", "選一個人，猜他手上是什麼牌（不能猜守衛）。猜對他就出局。", "Guess a player's card (not Guard). If right, they are out."],
-    ["神父", "shénfù", "Priest", "選一個人，偷看他的牌。", "Look at another player's card."],
-    ["男爵", "nánjué", "Baron", "選一個人，兩個人偷偷比牌，數字小的出局。", "Compare cards with a player. The lower one is out."],
-    ["侍女", "shìnǚ", "Handmaid", "到你下一次輪到之前，別人不能選你。", "No one can choose you until your next turn."],
-    ["王子", "wángzǐ", "Prince", "選一個人（可以選自己），把手上的牌丟掉，再抽一張。", "Choose anyone, even yourself: discard the hand and draw a new card."],
-    ["大臣", "dàchén", "Chancellor", "抽兩張，留一張，另外兩張放回牌堆最下面。", "Draw 2 cards, keep 1, put 2 back under the deck."],
-    ["國王", "guówáng", "King", "選一個人，跟他交換手上的牌。", "Trade hands with another player."],
-    ["女伯爵", "nǚ bójué", "Countess", "沒有效果。但手上另一張是國王或王子時，一定要打出女伯爵。", "No effect. You must play her if you also hold the King or a Prince."],
-    ["公主", "gōngzhǔ", "Princess", "打出或丟掉公主，你就出局。", "If you play or discard her, you are out."]];
+  // 牌面說明裡的 | 是牌上的換行（一行最多 10 個字，最多三行）；規則視窗會拿掉
+  var K = [["間諜", "jiàndié", "Spy", "留到最後的人裡面，|只有你打過間諜，|就多拿 1 顆愛心。", "If only you played a Spy this round and you are still in, gain 1 heart."],
+    ["守衛", "shǒuwèi", "Guard", "選一個人，猜他的牌|（不能猜守衛）。|猜對他就出局。", "Guess a player's card (not Guard). If right, they are out."],
+    ["神父", "shénfù", "Priest", "選一個人，|偷看他的牌。", "Look at another player's card."],
+    ["男爵", "nánjué", "Baron", "選一個人，|兩個人偷偷比牌，|數字小的出局。", "Compare cards with a player. The lower one is out."],
+    ["侍女", "shìnǚ", "Handmaid", "下一次輪到你之前，|別人不能選你。", "No one can choose you until your next turn."],
+    ["王子", "wángzǐ", "Prince", "選一個人或自己，|那個人丟掉手上的牌，|再抽一張。", "Choose anyone, even yourself: discard the hand and draw a new card."],
+    ["大臣", "dàchén", "Chancellor", "抽兩張，留一張，|另外兩張放回|牌堆最下面。", "Draw 2 cards, keep 1, put 2 back under the deck."],
+    ["國王", "guówáng", "King", "選一個人，|跟他交換手上的牌。", "Trade hands with another player."],
+    ["女伯爵", "nǚ bójué", "Countess", "沒有效果。|手上有國王或王子時，|一定要打出女伯爵。", "No effect. You must play her if you also hold the King or a Prince."],
+    ["公主", "gōngzhǔ", "Princess", "打出或丟掉公主，|你就出局。", "If you play or discard her, you are out."]];
   function conf(c){ c = c || {}; return { ver: c.ver === "old" ? "old" : "new", goal: Number(c.goal) || 0, sec: c.sec == null ? 60 : Number(c.sec), min: c.min == null ? 20 : Number(c.min), bots: Number(c.bots) || 3, lv: c.lv || "mid", pace: Number(c.pace) || 1.8, tables: Number(c.tables) || 0 }; }
   function summary(c){ c = conf(c); return "情書 Love Letter・" + (c.ver === "old" ? "經典版 Classic" : "2019 年版 2019 edition") + (c.goal ? "・先拿到 " + c.goal + " 顆愛心 hearts" : "") + (c.sec ? "・每次 " + c.sec + " 秒 sec" : "") + (c.min ? "・最多 " + c.min + " 分鐘 min" : ""); }
   function prep(cfg){ var ph = MG.withPhon(K.map(function(k){ return { w: k[0], p: k[1] }; }), cfg.phon); return { ph: ph.map(function(w){ return w.p || ""; }) }; }
@@ -89,7 +90,7 @@
 
   // ---------- 畫面 ----------
   function card(P, c, attr, cls){
-    var k = K[c], b2 = / · /.test(P.ph[c]); return '<' + (attr ? 'button type="button" ' + attr : 'div') + ' class="lv-c v' + c + ' ' + (b2 ? "tri " : "") + (cls || "") + '"><span class="art">' + (ART[c] ? '<img src="love/' + c + '.jpg" alt="" draggable="false">' : '') + '</span><i>' + c + '</i><b>' + k[0] + '</b><s>' + (b2 ? esc(P.ph[c].replace(" · ", "　")) : esc(P.ph[c]) + '　' + k[2]) + '</s>' + (b2 ? '<s class="s2">' + k[2] + '</s>' : '') + '<p>' + k[3] + '<u>' + k[4] + '</u></p></' + (attr ? 'button' : 'div') + '>';
+    var k = K[c], b2 = / · /.test(P.ph[c]); return '<' + (attr ? 'button type="button" ' + attr : 'div') + ' class="lv-c v' + c + ' ' + (b2 ? "tri " : "") + (cls || "") + '"><span class="art">' + (ART[c] ? '<img src="love/' + c + '.jpg" alt="" draggable="false">' : '') + '</span><i>' + c + '</i><b>' + k[0] + '</b><s>' + (b2 ? esc(P.ph[c].replace(" · ", "　")) : esc(P.ph[c]) + '　' + k[2]) + '</s>' + (b2 ? '<s class="s2">' + k[2] + '</s>' : '') + '<p>' + k[3].replace(/\|/g, '<br>') + '<u>' + k[4] + '</u></p></' + (attr ? 'button' : 'div') + '>';
   }
   function mini(c, cls){ return '<span class="lv-m v' + c + ' ' + (cls || "") + '" title="' + K[c][0] + ' ' + K[c][2] + '"><i>' + c + '</i>' + K[c][0] + '</span>'; }
   function heart(n){ return '<span class="hh"><img src="joker/heart1.png" alt="愛心"> ' + n + '</span>'; }
@@ -165,7 +166,7 @@
   }
   function help(x){
     MG.dialog('<h3>情書怎麼玩 How to play</h3><ul class="rm-hp"><li>手上一張牌。輪到你就抽一張，再從兩張裡打出一張，照牌上寫的做。<br><small>You hold 1 card. On your turn draw 1, then play 1 of the 2 and do what it says.</small></li><li>其他人都出局，或牌堆沒了的時候手上數字最大，就拿 1 顆愛心。<br><small>Be the last one left, or hold the highest card when the deck runs out, to win a heart.</small></li><li>先拿到 ' + x.t.goal + ' 顆愛心的人贏。<br><small>First to ' + x.t.goal + ' hearts wins.</small></li></ul><div class="lv-all">' +
-      counts(x.t.old).map(function(n, c){ return n ? '<div class="v' + c + '"><i>' + c + '</i><span><b>' + K[c][0] + ' ' + K[c][2] + '</b> ×' + n + '<br>' + K[c][3] + '<br><small>' + K[c][4] + '</small></span></div>' : ''; }).join("") + '</div><div class="mg-row end">' + (x.solo ? MG.Tut.btn("love") : '') + '<button class="mg-btn" data-close>關閉 Close</button></div>', { wide: true });
+      counts(x.t.old).map(function(n, c){ return n ? '<div class="v' + c + '"><i>' + c + '</i><span><b>' + K[c][0] + ' ' + K[c][2] + '</b> ×' + n + '<br>' + K[c][3].replace(/\|/g, '') + '<br><small>' + K[c][4] + '</small></span></div>' : ''; }).join("") + '</div><div class="mg-row end">' + (x.solo ? MG.Tut.btn("love") : '') + '<button class="mg-btn" data-close>關閉 Close</button></div>', { wide: true });
   }
 
   MG.TG.love = {

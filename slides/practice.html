@@ -105,6 +105,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
     color-scheme: only light;
   }
   *{box-sizing:border-box;}
+  html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }   /* iPhone 橫拿時 Safari 會自己把比較寬的文字放大，版面會跑掉 */
   html,body{margin:0;padding:0;}
   /* 2026-09-29：整個網頁預設關掉原生文字選取／長按選單（複製、貼上、查詢…），這是一個「像
      App 一樣操作」的畫圖／上課工具，不是文章閱讀頁面，不需要整頁可以選取文字——尤其觸控筆／

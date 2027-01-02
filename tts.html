@@ -14,6 +14,7 @@ body{ -webkit-text-stroke-width:.22px; -webkit-text-stroke-color:currentColor; t
 
   :root{--bg:#FAF3EA;--card:#fff;--ink:#2b2622;--soft:#7a6f66;--line:#e6d6c3;--seal:#E8805A;--seal-d:#C4602A;--ok:#2D5A27;--bad:#B23B32;}
   *{box-sizing:border-box}
+  html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }   /* iPhone 橫拿時 Safari 會自己把比較寬的文字放大，版面會跑掉 */
   body{margin:0;background:var(--bg);color:var(--ink);font-family:MM Latin,Iansui,serif;}
   .wrap{max-width:860px;margin:0 auto;padding:20px 16px 60px}
   h1{font-size:22px;margin:6px 0 4px}

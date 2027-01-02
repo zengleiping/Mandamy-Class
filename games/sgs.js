@@ -191,7 +191,8 @@
     o = o || {}; o.h = H[t.hr[i]]; o.role = badge(o.r || t.rl[i]); o.on = t.w.indexOf(i) >= 0; o.gear = []; ["w", "a"].forEach(function(q){ var c = t.eq[i] && t.eq[i][q]; if(c != null) o.gear.push([DECK[c].k, "", ""]); }); if(t.le[i] >= 0) o.gear.push(["le", "lz", ""]);
     if(t.ph === "pick") o.tx = o.h ? "選好了 Ready" : "選武將中 Choosing"; return V().seat(t, i, o);
   }
-  function line(t, l){   // [中文, 英文, 扣血]
+  function line(t, l){ return MG.youLog(line0(t, l)); }   // [中文, 英文, 扣血]
+  function line0(t, l){
     function nm(i, n){ return i >= 0 ? '<b>' + esc((n || t.nm)[i]) + '</b>' : ""; }
     var A = nm(l.a), B = nm(l.b), X = nm(l.a, t.en), Y = nm(l.b, t.en), k = l.k ? K[l.k] : l.c != null && DECK[l.c] ? K[DECK[l.c].k] : null, h = H[t.hr[l.a]] || {};
     switch(l.t){
@@ -203,7 +204,7 @@
   }
   function mid(t, big){
     var l = t.lg, c = null; for(var i = l.length - 1; i >= 0 && l[i].t !== "turn"; i--) if(l[i].t === "use" || l[i].t === "resp"){ c = l[i]; break; }
-    return V().mid(t, c ? [card(c.c)] : [], l.slice(big ? -5 : -3).map(function(x){ return line(t, x); }), t.stop ? '<div class="sg-f">決戰！每個人回合開始扣 1 血 <small>Final battle: everyone loses 1 HP at the start of their turn</small></div>' : '');
+    return V().mid(t, c ? [card(c.c)] : [], l.slice(big ? -5 : -3).map(function(x){ return line(t, x); }), t.stop ? '<div class="sg-f"><b>決戰！每個人回合開始扣 1 血</b> <small>Final battle: lose 1 HP each turn</small></div>' : '');
   }
   function waitText(t, my){   // [中文, 英文]
     var a = t.ask, me = t.w.indexOf(my) >= 0, S = a && a.src >= 0 ? '<b>' + esc(t.nm[a.src]) + '</b>' : "", E = a && a.src >= 0 ? '<b>' + esc((t.en || t.nm)[a.src]) + '</b>' : ""; if(t.ph === "pick") return me ? ['選一個武將', 'Choose your hero'] : ['等其他人選武將…', 'Waiting for others…'];

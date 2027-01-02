@@ -105,7 +105,7 @@
   function name(D, s){ var x = D.sy[s]; return '<b class="sy">' + esc(x.z) + '</b>' + (x.e ? ' ' + esc(x.e) : ''); }
   function said(D, t, my){
     var l = t.lg, n; if(!l) return '任兩張牌一定有一個一樣的' + (t.vo ? '詞' : '圖案') + '<small>Find the match!</small>'; n = l.s === my ? '你' : esc(t.nm[l.s]); var x = D.sy[l.y];
-    return '<b>' + n + '</b> 找到<b class="sy">' + esc(x.z) + '</b>' + (l.t >= 0 ? '，給 <b>' + (l.t === my ? '你' : esc(t.nm[l.t])) + '</b>' : '') + '<small>' + (l.s === my ? 'You found ' : 'found ') + (x.w && x.e ? '“' + esc(x.e) + '”' : esc(x.e || x.z)) + (l.t < 0 ? '' : l.t === my ? ', gives you the cards' : ', gives the cards to ' + esc(t.nm[l.t])) + '</small>';
+    return '<b>' + n + '</b> 找到<b class="sy">' + esc(x.z) + '</b>' + (l.t >= 0 ? '，給 <b>' + (l.t === my ? '你' : esc(t.nm[l.t])) + '</b>' : '') + '<small>' + (l.s === my ? 'You found ' : 'found ') + (x.w && x.e ? '“' + esc(x.e) + '”' : x.e ? 'the ' + esc(x.e) : esc(x.z)) + (l.t < 0 ? '' : l.t === my ? ', gives you the cards' : ', gives the cards to ' + esc(t.nm[l.t])) + '</small>';
   }
   function left(t){ return t.m === "potato" ? '第 ' + t.rd + '／' + t.rds + ' 輪 Round' : t.m === "well" ? '' : '牌堆還有 ' + (t.pile + (t.m === "triplet" || t.c < 0 ? 0 : 1)) + ' 張 left'; }
 
@@ -141,7 +141,7 @@
       else { for(c = 1; c <= 4; c++){ k = Math.ceil(n / c); v = row ? Math.min(W * .62 / c - 24, L / k - g - 20) : Math.min(W / c - 22, (L - g - 20 - k * (g + 24)) / (k + 1.15)); if(v > o){ o = v; d = row ? Math.min(W * .34 - 30, L - g - 18, v * 1.7) : Math.min(W * .8, v * 1.3, L - g - 20 - k * (v + g + 24)); w.style.setProperty("--c", row ? c * (Math.floor(v) + 24) + "px" : "100%"); } } }
       w.style.setProperty("--d", Math.max(60, Math.floor(d)) + "px"); w.style.setProperty("--o", Math.max(50, Math.floor(o)) + "px"); fit(x.el);
     }
-    window.addEventListener("resize", size);
+    window.addEventListener("resize", size); x.fonts = function(){ MG.$$(".db-s .jf", x.el).forEach(function(e){ e.__w = 0; }); size(); };
     function wrong(){ lock = Date.now() + 2000; MG.beep("bad"); var e = x.el.querySelector(".db-lock"); e.hidden = false; clearTimeout(lt); lt = setTimeout(function(){ e.hidden = true; }, 2000); }
     function go(v, b){ var key = JSON.stringify(v); if(sent === key) return; sent = key; if(b) b.classList.add("on"); MG.beep("pop"); x.send(v); }
     function click(e){

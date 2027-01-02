@@ -166,6 +166,7 @@ img.vimg{ width:100%; height:100%; object-fit:contain; border-radius:10px; displ
     --wrong-soft:#4A302B;
   }
   *{box-sizing:border-box;}
+  html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }   /* iPhone 橫拿時 Safari 會自己把比較寬的文字放大，版面會跑掉 */
   body{
     margin:0;
     color-scheme: only light;   /* 學生手機開深色模式時也維持淺色：以前整頁會變成一片黑 */

@@ -23,6 +23,8 @@
   function paint(){
     ["avalon", "joker"].concat(Object.keys(MG.TG || {})).forEach(function(g){ root.classList.toggle("gm-" + g, stack[stack.length - 1] === g); }); root.classList.toggle("gm", stack.length > 0);
     var id = stack[stack.length - 1]; root.style.setProperty("--gm-bg", id === "joker" ? "url(joker/table.jpg)" : id && BG[id] ? "url(" + id + "/bg.jpg)" : "none");
+    var dark = stack.length ? "#17100C" : "", m = document.querySelector('meta[name="theme-color"]'); if(m){ if(!m.__o) m.__o = m.getAttribute("content"); m.setAttribute("content", dark || m.__o); }   // 手機最上面的狀態列跟牌桌同一個顏色
+    if(window.parent !== window) try{ window.parent.postMessage({ mmGame: "look", bg: dark }, "*"); }catch(e){}
     if(stack.length && !layer){ layer = document.createElement("div"); layer.className = "gm-fx"; layer.setAttribute("aria-hidden", "true"); document.body.appendChild(layer); }
     if(!stack.length && layer){ layer.parentNode.removeChild(layer); layer = null; }
   }

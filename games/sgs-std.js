@@ -298,7 +298,7 @@
     },
     // 桌子：旁邊是牌堆，中間是剛剛出的牌，下面寫發生了什麼事（最新的一句大一點）。l = [[中文, 英文, 扣血]]
     mid: function(t, cs, l, top){
-      return '<div class="pt-t sg-m">' + (top || '') + '<div class="sg-dk"><small>' + t.pile + '</small></div><div class="sg-mt' + (cs.length > 4 ? " many" : "") + '">' + cs.join("") + '</div><div class="lgs">' + l.map(function(x, q){ var nw = q === l.length - 1; return '<div class="' + (nw ? "nw" : "") + (x[2] ? " dmg" : "") + '">' + MG.Stage.mark(x[0]) + (nw ? '<small>' + x[1] + '</small>' : '') + '</div>'; }).join("") + '</div></div>';
+      return '<div class="pt-t sg-m' + (top ? " fin" : "") + '">' + (top || '') + '<div class="sg-dk"><small>' + t.pile + '</small></div><div class="sg-mt' + (cs.length > 4 ? " many" : "") + '">' + cs.join("") + '</div><div class="lgs">' + l.map(function(x, q){ var nw = q === l.length - 1; return '<div class="' + (nw ? "nw" : "") + (x[2] ? " dmg" : "") + '">' + MG.Stage.mark(x[0]) + (nw ? '<small>' + x[1] + '</small>' : '') + '</div>'; }).join("") + '</div></div>';
     },
     tip: function(zh, en, cls){ return '<div class="gt-tip' + (cls ? " " + cls : "") + '">' + zh + (en ? '<span class="en">' + en + '</span>' : '') + '</div>'; },
     // 自己：左邊是武將，右邊是現在要做什麼、目標、技能
@@ -311,7 +311,7 @@
     },
     info: function(h, sk, gear){ MG.dialog('<h3>' + h.n + ' <small>' + h.en + '</small></h3><p class="note">' + (h.k ? h.k + '國 ' + KE[h.k] + '・' : '') + h.hp + ' 血 HP</p>' + sk.concat(gear).map(function(q){ return '<p><b>' + q[0] + '</b>　' + q[1] + '<br><small>' + q[2] + '</small></p>'; }).join("") + '<div class="mg-row end"><button class="mg-btn" data-close>關閉 Close</button></div>'); }
   };
-  function two(s, t){ var x = String(s).split("|"); function nm(y, l){ return esc(y || "").replace(/(^|[^&])#(\d)/g, function(_, a, d){ return a + '<b>' + esc(l[d]) + '</b>'; }); } return [nm(x[0], t.nm), nm(x[1], t.en || t.nm)]; }
+  function two(s, t){ var x = String(s).split("|"); function nm(y, l){ return esc(y || "").replace(/(^|[^&])#(\d)/g, function(_, a, d){ return a + '<b>' + esc(l[d]) + '</b>'; }); } return MG.youLog([nm(x[0], t.nm), nm(x[1], t.en || t.nm)]); }
   function card(c, attr, cls){ var x = DK[c], k = K[x.k]; return '<button type="button" class="sg-c ' + (red(c) ? "r" : "b") + ("wapm".indexOf(k.z) >= 0 ? " q" : "") + ' ' + (cls || "") + '" ' + (attr || 'tabindex="-1"') + '><i>' + SU[x.s] + NO[x.n] + '</i>' + (k.r ? '<u class="rn">' + k.r + '</u>' : '') + V.pic(x.k) + '<b class="n' + k.n.length + '">' + k.n + '</b><small' + (k.en.length > 10 ? ' class="l' + (/gg|Borr/.test(k.en) ? 4 : k.en.length > 12 ? 3 : 2) + '"' : '') + '>' + k.en + '</small></button>'; }
   function badge(r){ var R = MG.TG.sgs.R; return MG.Stage.role(r, R, r ? R[r].en : ""); }
   function gear(t, i){ var l = []; ["w", "a", "p", "m"].forEach(function(z){ var c = t.eq[i] && t.eq[i][z]; if(c != null) l.push([DK[c].k, "", z === "w" ? K[DK[c].k].r : z === "p" ? "＋" : z === "m" ? "－" : ""]); }); (t.jd[i] || []).forEach(function(d){ l.push([d.k, "lz", ""]); }); return l; }

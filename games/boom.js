@@ -100,7 +100,7 @@
   // ---------- 畫面 ----------
   function card(P, c, attr, cls, more){ var k = K[c]; return MG.Stage.kd({ a: attr || null, o: k[6], pic: "boom/" + c + ".jpg", b: k[1], s: P.ph[c], e: k[3], cls: "b-" + c + " " + (cls || ""), more: more }); }
   function name(t, i, my){ return '<b>' + (i === my ? '你' : esc(t.nm[i])) + '</b>'; }
-  function sp(c){ return '<b class="sp">' + K[c][1] + '</b>'; }
+  function sp(c){ return '「<b class="sp">' + K[c][1] + '</b>」'; }
   function sit(t, i, pk){ var ok = pk && pk.indexOf(i) >= 0, on = t.cur === i && t.al[i]; return { on: on, out: !t.al[i], pick: ok, hc: t.al[i] ? t.hn[i] : null, sub: !t.al[i] ? '<em class="ou">爆炸了 Out</em>' : on && t.need > 1 ? '<em class="nd">還要 ' + t.need + ' 次</em>' : '' }; }
   function seats(t, my, pk){ return MG.Stage.seats(t, my, function(i){ return sit(t, i, pk); }); }
   function line(t, e, my){
