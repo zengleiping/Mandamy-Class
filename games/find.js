@@ -179,7 +179,7 @@
       if(KEYS[e.key] !== undefined){ e.preventDefault(); move(KEYS[e.key]); }
     }
     document.addEventListener("keydown", onKey);
-    tmr = setInterval(function(){
+    tmr = MG.beat(function(){
       if(stopped) return; var el = document.getElementById("fd-clk"); if(el && (T.phase === "say" || T.phase === "draw")) el.textContent = MG.fmtTime(clock());
       if(ctrlMode()){ if(!T.cuid && members().length) startGame(T.k, 0); }
       else if(!T.uid && T.phase === "draw" && !drawT && members(T.g).length) draw();
@@ -190,7 +190,7 @@
       if(sv && sv.t && sv.t.pos){ T = sv.t; res = sv.res || {}; lay = layout(c, round, T.k); render(); if(ctrlMode()) check(); else if(T.phase === "draw" || (T.phase === "say" && !T.uid)) draw(); else check(); }
       else startGame(0, 0);
     }).catch(function(){ startGame(0, 0); });
-    return { update: check, stop: function(){ stopped = true; clearInterval(tmr); clearTimeout(drawT); document.removeEventListener("keydown", onKey); } };
+    return { update: check, stop: function(){ stopped = true; if(tmr) tmr(); clearTimeout(drawT); document.removeEventListener("keydown", onKey); } };
   }
 
   // =====================================================================

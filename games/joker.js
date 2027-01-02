@@ -294,8 +294,10 @@
         });
       });
     }
-    function tick(){
-      if(stopped || !M || ended) return; var t = now();
+    // 老師的畫面停過：還在買、還在出牌的人不要馬上被算逾時，至少再給 15 秒（同一關只給一次）
+    function wake(){ var k = M.r + M.ph; if(M.ph !== "res" && M.end && M.end < now() + 15000 && M.wk !== k){ M.wk = k; M.end = now() + 15000; due = 0; save(); } }
+    function tick(gap){
+      if(stopped || !M || ended) return; if(gap && !api.solo) wake(); var t = now();
       if(M.ph === "pick" || M.ph === "play"){
         var act = Object.keys(M.pr).filter(function(s){ return M.st[s] && (H.idl[s] || 0) < 1; });
         teamActs(); if(M.ph === "play") pushLive();
@@ -345,9 +347,9 @@
       if(stopped) return;
       if(sv && sv.m && sv.m.g === g){
         M = sv.m; ["pr", "st", "jk", "co", "nm", "tm", "od"].forEach(function(k){ M[k] = M[k] || {}; }); try{ H = Object.assign(H, JSON.parse(sv.h || "{}")); }catch(e){}
-        Object.keys(sv.t || {}).forEach(function(k){ var t = sv.t[k]; if(t && t.g === g && t.r === M.r) TT[k] = { g: g, r: M.r, k: t.k, mv: t.mv || [], by: t.by || [], at: t.at || M.at }; });
+        Object.keys(sv.t || {}).forEach(function(k){ var t = sv.t[k]; if(t && t.g === g && t.r === M.r) TT[k] = { g: g, r: M.r, k: t.k, mv: t.mv || [], by: t.by || [], at: t.at || M.at }; }); wake();
       } else { M = { g: g, r: 0, R: C.rounds, ph: "pick", at: 0, end: 0, pr: {}, st: {}, jk: {}, co: {}, tg: 0, res: null, nm: {}, tm: {}, od: {} }; newRound(1); }
-      tmr = setInterval(tick, 250); draw1();
+      tmr = MG.beat(tick, 250); draw1();
     });
     // 排行榜：一對一看輸贏分；小組看小組的輸贏分，個人看自己出的牌得了幾分
     function boards(compute, players, scoring){
@@ -371,7 +373,7 @@
         if(M.ph === "pick") sides().forEach(function(s){ if(!M.pr[s]){ M.pr[s] = ["none", (Number(cfg.seed) || 1) % 1000003 + hashS(s) + M.r * 1009]; ch = true; } });   // 逛商店時才到的人：這一關先自己玩
         if(ch) save(); teamActs(); draw1();
       },
-      boards: boards, next: function(){ if(M && M.ph === "res" && !stopped) next(); }, row: function(s){ return M && M.st[s]; }, stop: function(){ if(!stopped) off(); stopped = true; clearInterval(tmr); box.onclick = null; }
+      boards: boards, next: function(){ if(M && M.ph === "res" && !stopped) next(); }, row: function(s){ return M && M.st[s]; }, stop: function(){ if(!stopped) off(); stopped = true; if(tmr) tmr(); box.onclick = null; }
     };
   }
 

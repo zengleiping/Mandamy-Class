@@ -71,8 +71,10 @@
     }
     var lt = 0;
     function shift(d){ Object.keys(T).forEach(function(id){ var t = T[id], i; if(t.at) t.at += d; if(t.end) t.end += d; for(i in t.bots) if(t.bots[i]) t.bots[i] += d; }); t0 += d; save(Object.keys(T)); }   // 一個人玩：暫停多久，時間就往後移多久
-    function tick(){
-      if(stopped) return; if(api.solo){ var nw = Date.now(), gap = lt && nw - lt; if(document.hidden || document.querySelector("dialog[open], .tut")) return; lt = nw; if(gap > 1500 && Object.keys(T).length) shift(gap - 120); }
+    // 老師的畫面停過（闔上電腦、點到別的頁、重新整理）：輪到的學生不要馬上被算逾時，至少再給 15 秒（同一步只給一次）
+    function wake(){ Object.keys(T).forEach(function(id){ var t = T[id]; if(!t.res && t.end && t.end < now() + 15000 && t.wk !== t.k && t.w.some(function(i){ return !t.bt[i] && !t.aw[i]; }) && M.wait(t.st, C).sec >= 15){ t.wk = t.k; t.end = now() + 15000; } }); save(Object.keys(T)); }
+    function tick(gap){
+      if(stopped) return; if(gap && !api.solo) wake(); if(api.solo){ var nw = Date.now(), gap = lt && nw - lt; if(document.hidden || document.querySelector("dialog[open], .tut")) return; lt = nw; if(gap > 1500 && Object.keys(T).length) shift(gap - 120); }
       var ch = Object.keys(T).filter(function(id){ return step(id); }); if(ch.length) save(ch); else draw(); }
     function late(){   // 晚到的人：先坐電腦的位子，沒有的話跟別人共用一個位子
       var up = {}, ids = [];
@@ -96,7 +98,7 @@
       if(step(id, true)) save([id]);
     };
     fb.get(base + "/h").then(function(h){
-      if(stopped) return; var o = parse(h || "null", null); if(o && o.g === g){ T = o.T; W = o.W; t0 = o.t0; late(); if(api.solo){ fb.update(base, { w: W }); shift(Math.max(0, now() - (api.savedAt || now()))); } } else start(); tmr = setInterval(tick, api.solo ? 120 : 220); draw();
+      if(stopped) return; var o = parse(h || "null", null); if(o && o.g === g){ T = o.T; W = o.W; t0 = o.t0; late(); if(api.solo){ fb.update(base, { w: W }); shift(Math.max(0, now() - (api.savedAt || now()))); } else wake(); } else start(); tmr = MG.beat(tick, api.solo ? 120 : 220); draw();
     });
     return {
       update: function(){ if(stopped) return; if(!Object.keys(T).length){ if(tmr) start(); return; } late(); },
@@ -105,7 +107,7 @@
         var B = compute(players, fake, st0, scoring); B.ind.forEach(function(x){ if((fake[x.uid] || {}).j) x.j = fake[x.uid].j; }); return B;
       },
       result: function(){ var a = (W.me || "t1.s0").split("."), t = T[a[0]]; return t && t.res ? t.res[Number(a[1].slice(1))] : { s: 0, j: "" }; },
-      stop: function(){ stopped = true; off(); clearInterval(tmr); box.onclick = null; }
+      stop: function(){ stopped = true; off(); if(tmr) tmr(); box.onclick = null; }
     };
   }
   function left(t, n){ return t.end ? String(Math.max(0, Math.ceil((t.end - n) / 1000))) : ""; }
@@ -125,7 +127,7 @@
       send: function(v){ if(x.t) send(x.t.k, v); }, redo: function(){ if(ui && x.t && !x.t.res) ui.render(false); }, tidied: function(){ if(x.t && !stopped) hintBtn(); }, hint: function(){ if(x.my()) send(x.t.k, { hint: 1 }); }, newHint: function(){ var h = x.me.hint; if(!h || h.n === x.__h || h.k !== x.t.k || !x.my()) return null; x.__h = h.n; return h.v || {}; } };   // 搶快的遊戲用：不用等下一步，可以一直送
     var feel = MG.Feel ? MG.Feel.on(M.id, x) : function(){}, st = null, dn = 0, pt = null, pm = null, sy = 0, since = Date.now();
     // 送出去以後一直沒有下文（網路斷了、裁判沒收到）：讓他可以再按一次，不會卡死
-    function again(k){ clearTimeout(st); st = setTimeout(function(){ if(stopped || !x.sent || !x.t || x.t.k !== k || x.t.res || !ui) return; if(x.solo && document.querySelector("dialog[open]")) return again(k); if(x.t.w.indexOf(x.me.p) < 0) return; x.sent = false; ui.render(false); MG.toast("沒有收到，請再按一次 Not received. Please try again", 3500); }, x.solo ? 3000 : 8000); }
+    function again(k){ clearTimeout(st); st = setTimeout(function(){ if(stopped || !x.sent || !x.t || x.t.k !== k || x.t.res || !ui) return; if(MG.hostOff || (x.solo && document.querySelector("dialog[open]"))) return again(k); if(x.t.w.indexOf(x.me.p) < 0) return; x.sent = false; ui.render(false); MG.toast("沒有收到，請再按一次 Not received. Please try again", 3500); }, x.solo ? 3000 : 8000); }
     // 手指按著的時候先不要重畫，不然畫面換掉了，按下去的那一下會不見
     function dnOn(){ dn = Date.now(); } function dnOff(){ if(dn) dn = Date.now() - 420; } root.addEventListener("touchstart", dnOn, { passive: true }); root.addEventListener("touchend", dnOff); root.addEventListener("touchcancel", dnOff); root.addEventListener("mousedown", dnOn); window.addEventListener("mouseup", dnOff);
     function send(p, v){ api.writeScore({ s: 0, c: 0, w: 0, rt: 0, n: 0, a: { p: p, v: JSON.stringify(v), at: fb.now() + Math.random() } }); }
@@ -145,7 +147,7 @@
     }
     function hintBtn(){ var q = root.querySelector('[data-tg="hint"]'), z = !x.t.res && x.my() && x.el.querySelector("[data-l=hint],[data-b=hint],[data-a=hint],[data-hint]"); q.style.display = z && !z.disabled ? "" : "none"; z = root.querySelector('[data-tg="fast"]'); z.style.display = api.fast && !x.t.res && x.t.al && !x.t.al.some(function(a, i){ return a && !x.t.bt[i]; }) ? "" : "none"; }   // 一個人玩的時候自己出局了：可以快轉看結果
     function net(t){   // 連線有問題的時候說清楚，不要讓學生以為是自己按錯
-      var m = "", q = root.querySelector(".tg-net"); if(!x.solo && !(t && t.res)){ if(navigator.onLine === false) m = "沒有網路，連上以後會自己接著玩 <small>You are offline. The game will continue when you reconnect.</small>"; else if(t ? t.end && fb.now() > t.end + 7000 : Date.now() - since > 12000) m = "等老師的畫面連線… <small>Waiting for the teacher's screen…</small>"; }
+      var m = "", q = root.querySelector(".tg-net"); if(!x.solo && !(t && t.res)){ if(navigator.onLine === false) m = "沒有網路，連上以後會自己接著玩 <small>You are offline. The game will continue when you reconnect.</small>"; else if(MG.hostOff || (t ? t.end && fb.now() > t.end + 7000 : Date.now() - since > 12000)) m = "等老師的畫面連線… <small>Waiting for the teacher's screen…</small>"; }
       if(q && q.__m !== m){ q.__m = m; q.innerHTML = m; q.hidden = !m; if(x.t && x.me && !x.t.res) later(); }   // 這一條會占位子，出現、消失都要重新量一次畫面
     }
     function clock(){

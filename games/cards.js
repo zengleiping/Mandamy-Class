@@ -121,7 +121,7 @@
       if(k === "skip"){ if(T.phase === "pick") turn(); }
       else if(k === "ok") result(true); else if(k === "bad") result(false);
     };
-    tmr = setInterval(function(){
+    tmr = MG.beat(function(){
       if(stopped) return; var now = MG.fb.now();
       if(T.phase === "answer" && T.dl){ var el = document.getElementById("cp-cd"); if(el) el.textContent = Math.max(0, Math.ceil((T.dl - now) / 1000)); if(now > T.dl + 800) result(false); }
       else if(T.phase === "pick" && T.at && now - T.at > 90000 && T.uid) turn();
@@ -133,7 +133,7 @@
       if(sv && sv.t && sv.t.n){ T = sv.t; done = sv.done || {}; if(T.phase === "answer"){ qNow = T.card != null ? question(c, round, cards[T.card]) : null; if(T.dl && Date.now() > T.dl) result(false); } if(T.phase === "result"){ if(T.card != null) qNow = question(c, round, cards[T.card]); nextT = setTimeout(turn, 2500); } render(); if(T.phase === "pick" && !T.uid) turn(); }
       else turn();
     }).catch(function(){ turn(); });
-    return { update: check, stop: function(){ stopped = true; clearInterval(tmr); clearTimeout(nextT); } };
+    return { update: check, stop: function(){ stopped = true; if(tmr) tmr(); clearTimeout(nextT); } };
   }
 
   // =====================================================================

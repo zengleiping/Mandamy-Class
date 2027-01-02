@@ -133,10 +133,38 @@
   // 「超過 10 人」：數字跟旁邊的中文不要拆成兩行；「① 放一張」也一樣
   function glue1(e){ var w = document.createTreeWalker(e, 4, null, false), n, v; while((n = w.nextNode())){ v = n.nodeValue.replace(/([\u3400-\u9fff]) (?=\d)/g, "$1\u00a0").replace(/(\d) (?=[\u3400-\u9fff])/g, "$1\u00a0").replace(/(\d)～(?=\d)/g, "$1\u2060～\u2060").replace(/([①-⑳]) (?=\S)/g, "$1\u00a0"); if(v !== n.nodeValue) n.nodeValue = v; } }
   MG.glue = function(root, sel){ MG.$$(sel, root).forEach(glue1); };
+  // 裁判的拍子：桌遊的裁判在老師的網頁上，老師切到別的分頁（放簡報、改作業）時瀏覽器會把計時器放慢，Chrome 五分鐘後一分鐘才跑一次，學生那邊就像卡住。
+  // 網頁藏起來的時候改由背景執行緒數拍子，不會被放慢；瀏覽器不給用執行緒就照舊。回傳「停掉」的函式
+  // 中間停了 8 秒以上（闔上電腦、iPad 切到別的 App）會把停了多久傳給 f
+  var BU = {};
+  MG.beat = function(f0, ms){
+    var w = null, last = Date.now(), f = function(){ var n = Date.now(), g = n - last; last = n; f0(g > ms + 8000 ? g : 0); }, t = setInterval(f, ms);
+    try{ w = new Worker(BU[ms] = BU[ms] || URL.createObjectURL(new Blob(["setInterval(function(){ postMessage(0); }, " + ms + ");"], { type: "text/javascript" }))); w.onmessage = function(){ if(document.hidden) f(); }; }catch(e){ w = null; }
+    return function(){ clearInterval(t); if(w){ w.onmessage = null; w.terminate(); w = null; } };
+  };
+  // 等別人的時候手機不要自己鎖屏（一鎖就斷線），老師投影的電腦也不要睡著；超過 min 分鐘沒有人碰就放手，不浪費電。min＝0：不用了
+  // iPhone 要在手指點的時候才准要求，切出去再回來也要重新要求，所以每次點畫面都看一下還在不在
+  var wk = { min: 0, at: 0, lock: null, busy: false, set: false };
+  function wkOff(){ var l = wk.lock; wk.lock = null; if(l) try{ l.release().catch(function(){}); }catch(e){} }
+  function wkAsk(){
+    wk.at = Date.now(); if(!wk.min || wk.lock || wk.busy || document.hidden || !navigator.wakeLock) return; wk.busy = true;
+    try{ navigator.wakeLock.request("screen").then(function(l){ wk.busy = false; if(wk.lock) wkOff(); wk.lock = l; l.addEventListener("release", function(){ if(wk.lock === l) wk.lock = null; }); if(!wk.min) wkOff(); }, function(){ wk.busy = false; }); }catch(e){ wk.busy = false; }
+  }
+  MG.awake = function(min){
+    wk.min = min || 0; if(!min){ wkOff(); return; }
+    if(!wk.set){ wk.set = true; ["click", "touchend", "keydown", "visibilitychange"].forEach(function(e){ document.addEventListener(e, wkAsk, true); }); setInterval(function(){ if(wk.lock && Date.now() - wk.at > wk.min * 60000) wkOff(); }, 30000); }
+    wkAsk();
+  };
+  // 短訊息：同一句連按很多次只延長時間；新的一句來了，看過的舊句先收掉，剛剛才出現的就排在它旁邊，不會疊在一起
+  var TS = [];
   MG.toast = function(msg, ms){
+    var at = Date.now(), o = TS.filter(function(q){ return q.m === msg && q.el.isConnected; })[0]; if(o){ clearTimeout(o.t); o.t = setTimeout(o.off, ms || 2600); return; }
+    TS.slice().forEach(function(q){ if(at - q.at > 900 || TS.length > 2) q.rm(); });
     var t = document.createElement("div"); t.className = "mg-toast"; var en = /^([\s\S]*[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef…])\s+([A-Z][^\u3000-\u9fff\uff00-\uffef]*[\s.!?'][^\u3000-\u9fff\uff00-\uffef]*)(（[^）]*）)?$/.exec(msg);   // 中文一行，英文小一點放下面
     t.textContent = en ? en[1] + (en[3] || "") : msg; if(en){ var sm = document.createElement("small"); sm.textContent = en[2]; t.appendChild(sm); } document.body.appendChild(t); MG.glue(document, ".mg-toast"); MG.brk(t);
-    setTimeout(function(){ t.classList.add("on"); }, 10); setTimeout(function(){ t.classList.remove("on"); setTimeout(function(){ t.remove(); }, 300); }, ms || 2600);
+    var p = TS[TS.length - 1]; if(p){ if(document.documentElement.classList.contains("gm")) t.style.top = p.el.offsetTop + p.el.offsetHeight + 8 + "px"; else t.style.bottom = window.innerHeight - p.el.offsetTop + 8 + "px"; }
+    o = { m: msg, el: t, at: at, rm: function(){ clearTimeout(o.t); t.remove(); TS = TS.filter(function(q){ return q !== o; }); }, off: function(){ t.classList.remove("on"); o.t = setTimeout(o.rm, 300); o.m = null; } }; TS.push(o);
+    setTimeout(function(){ t.classList.add("on"); }, 10); o.t = setTimeout(o.off, ms || 2600);
   };
   MG.fmtTime = function(ms){ ms = Math.max(0, ms || 0); var s = Math.floor(ms / 1000), m = Math.floor(s / 60); return m + ":" + String(s % 60).padStart(2, "0"); };
   MG.fmtSec = function(ms){ return (Math.max(0, ms || 0) / 1000).toFixed(1) + " 秒"; };
