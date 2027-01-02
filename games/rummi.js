@@ -94,7 +94,7 @@
       n = h.querySelectorAll("[data-i]").length; W = (h.clientWidth + 36) * s - 50; l = big ? V ? [88, 80, 72, 64] : [52, 48, 44, 40] : ho ? V ? [66, 61, 56, 51, 47, 43, 39] : [48, 44, 40, 37, 34, 31, 28] : V ? [64, 60, 55, 50, 46] : [44, 40, 36, 33, 30]; hh = ho ? (window.innerHeight - 8) - h.offsetTop - 22 : 0; if(W > 100){ for(k = 0; k < l.length - 1; k++) if(ho ? Math.ceil(n / Math.floor(W / (l[k] + 3.2))) * (l[k] * (V ? 1 : 1.36) + 3) <= hh : Math.ceil(n / Math.floor(W / (l[k] + 5))) <= (big ? 1 : n > 16 ? 3 : V ? 3 : 2)) break; if(k > hz || n < 9) hz = k; w.style.setProperty("--m", l[Math.min(hz, l.length - 1)] + "px"); }
       l = big ? V ? [76, 70, 64, 58, 52] : [46, 43, 40, 37, 34] : ho ? V ? [56, 52, 48, 44, 40] : [38, 35, 32, 29, 27] : V ? [60, 56, 52, 48, 44] : [40, 37, 34, 31, 28]; if(!b.length) tz = 0; for(;; tz++){ w.style.setProperty("--r", l[Math.min(tz, 4)] + "px"); if(tz >= 4 || tb.scrollHeight <= tb.clientHeight + 1) break; } tb.classList.toggle("ov", tb.scrollHeight > tb.clientHeight + 1);
     }
-    function again(){ tz = hz = 0; if(b && x.t && !x.t.res){ size(); fit(x.el); } } window.addEventListener("resize", again);
+    function again(){ tz = hz = 0; if(b && x.t && !x.t.res){ size(); fit(x.el); } } window.addEventListener("resize", again); x.fonts = again;
     function hand(){ var on = {}; b.forEach(function(s){ s.forEach(function(i){ on[i] = 1; }); }); return x.me.h.filter(function(i){ return !on[i]; }); }
     function mineNew(){ var h = {}; x.me.h.forEach(function(i){ h[i] = 1; }); return h; }
     function sorted(h){ if(ho){ var o = ho.filter(function(i){ return h.indexOf(i) >= 0; }); return o.concat(auto(h.filter(function(i){ return o.indexOf(i) < 0; }))); } return auto(h); }   // 自己排過就照自己的，新抽的放最後

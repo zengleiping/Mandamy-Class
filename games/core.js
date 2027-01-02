@@ -97,9 +97,9 @@
   var BK = null, WJ = "\u2060", BP = "，。！？；：、…）】", BQ = "」』》", BO = "「『《", BH = /[\u3400-\u9fff]/, BX = /^(BR|P|DIV|H2|H3|H4|SMALL|LI|BUTTON|UL)$/, BY = /[，。！？；：、…」』》）】「『《（【]/;
   // 新的 Safari（26 版）又不一樣：keep-all 會在「 的後面、」和。的中間換行。改用一般的換行（標點的規則是對的），不可以斷的地方自己用 U+2060 黏起來（2）
   function noBrk(){ var d = document.createElement("div"), h, k; d.style.cssText = "position:absolute;left:0;top:0;visibility:hidden;width:42px;font-size:20px;line-height:20px;word-break:keep-all"; d.textContent = "字，字"; document.body.appendChild(d); h = d.offsetHeight; d.textContent = "「字字字"; k = d.offsetHeight; document.body.removeChild(d); if(k > 30) document.documentElement.classList.add("brn"); return k > 30 ? 2 : h > 0 && h < 30 ? 1 : 0; }
-  function em(s){ for(var i = 0, n = 0, c; i < s.length; i++){ c = s.charCodeAt(i); n += c === 0x2060 ? 0 : c < 0x2000 ? .56 : 1; } return n; }
+  function em(s){ for(var i = 0, n = 0, c; i < s.length; i++){ c = s.charCodeAt(i); n += c === 0x2060 || c === 0x200b ? 0 : c < 0x2000 ? .56 : 1; } return n; }
   function spot(a, b){   // 兩個字中間：s 本來就可以換行、w 標點後面、q 引號旁邊（看放不放得下）、空的是不可以
-    if(a === "\n" || b === "\n" || a === " " || a === "　") return "s"; if(a === WJ || b === WJ || b === " " || (BP + BQ).indexOf(b) >= 0) return "";
+    if(a === "\n" || b === "\n" || a === " " || a === "　" || a === "\u200b" || b === "\u200b") return "s"; if(a === WJ || b === WJ || b === " " || (BP + BQ).indexOf(b) >= 0) return "";
     if(BP.indexOf(a) >= 0 || ("（【".indexOf(b) >= 0 && BO.indexOf(a) < 0)) return "w"; return (BQ.indexOf(a) >= 0 && BH.test(b)) || (BO.indexOf(b) >= 0 && BH.test(a)) ? "q" : "";
   }
   function spots(s, cpl){
@@ -107,9 +107,9 @@
     for(i = 1; i <= n; i++) if(i === n || o[i] === "w" || o[i] === "s"){ l = em(s.slice(c0, i)) > cpl; for(k = c0 + 1; k < i; k++) if(o[k] === "q") o[k] = l ? "w" : "j"; c0 = i; }
     return o;
   }
-  function wide(e){ var c = window.getComputedStyle(e); return { e: e, n: (e.clientWidth - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0)) / (parseFloat(c.fontSize) || 16) - .2, ls: parseFloat(c.letterSpacing) > .3 }; }
+  function wide(e){ var c = window.getComputedStyle(e); return { e: e, n: (e.clientWidth - (parseFloat(c.paddingLeft) || 0) - (parseFloat(c.paddingRight) || 0)) / ((parseFloat(c.fontSize) || 16) + Math.max(0, parseFloat(c.letterSpacing) || 0)) - .04 }; }
   function stick(x, l, s, o){   // 一段一行放得下的：裡面每個字都黏住；放不下的那一段就讓它自己換行
-    var n = s.length, i, k, c0 = 0, Z = /[\u02c7-\u02d9\u3105-\u312f\ud800-\udfff]/; if(x.ls) return; for(i = 1; i <= n; i++) if(i === n || o[i] === "w" || o[i] === "s"){ if(em(s.slice(c0, i)) > x.n) for(k = c0 + 1; k < i; k++) o[k] = "x"; c0 = i; }
+    var n = s.length, i, k, c0 = 0, Z = /[\u02c7-\u02d9\u3105-\u312f\ud800-\udfff]/; for(i = 1; i <= n; i++) if(i === n || o[i] === "w" || o[i] === "s"){ if(em(s.slice(c0, i)) > x.n) for(k = c0 + 1; k < i; k++) o[k] = "x"; c0 = i; }
     l.forEach(function(q){
       var t = q.n.nodeValue, f = "", a = 0, i, p, u, v; for(i = 1; i <= t.length; i++){ p = q.a + i; if(p >= n) break; if(o[p] !== "" && o[p] !== "j") continue; u = s.charAt(p - 1); v = s.charAt(p); if(u === WJ || v === WJ || u === "\u00a0" || v === "\u00a0" || (u < "\u0100" && v < "\u0100") || (Z.test(u) && Z.test(v))) continue; f += t.slice(a, i) + WJ; a = i; }
       if(a) q.n.nodeValue = f + t.slice(a);
@@ -129,7 +129,7 @@
       c.forEach(function(j){ f.appendChild(document.createTextNode(t.slice(a, j))); f.appendChild(document.createElement("wbr")); a = j; }); if(a < t.length) f.appendChild(document.createTextNode(t.slice(a))); q.n.parentNode.replaceChild(f, q.n);
     });
   }
-  MG.brk = function(root, sel){ if(!root) return; if(BK === null) BK = noBrk(); var l = (sel ? MG.$$(sel, root) : [root]).filter(function(e){ return e.offsetWidth; }); l.forEach(glue1); l.map(wide).forEach(brkOne); };   // 先全部量好再改，不要一邊改一邊量
+  MG.brk = function(root, sel, grow){ if(!root) return; if(BK === null) BK = noBrk(); var l = (sel ? MG.$$(sel, root) : [root]).filter(function(e){ return e.offsetWidth; }); l.forEach(glue1); l.map(wide).map(function(x){ if(grow && BK === 2) x.n = 99; return x; }).forEach(brkOne); };   // 先全部量好再改，不要一邊改一邊量。grow＝會自己撐寬的按鈕：每一段都黏住，按鈕才會撐到放得下
   // 「超過 10 人」：數字跟旁邊的中文不要拆成兩行；「① 放一張」也一樣
   function glue1(e){ var w = document.createTreeWalker(e, 4, null, false), n, v; while((n = w.nextNode())){ v = n.nodeValue.replace(/([\u3400-\u9fff]) (?=\d)/g, "$1\u00a0").replace(/(\d) (?=[\u3400-\u9fff])/g, "$1\u00a0").replace(/(\d)～(?=\d)/g, "$1\u2060～\u2060").replace(/([①-⑳]) (?=\S)/g, "$1\u00a0"); if(v !== n.nodeValue) n.nodeValue = v; } }
   MG.glue = function(root, sel){ MG.$$(sel, root).forEach(glue1); };
@@ -333,7 +333,7 @@
     var d = document.createElement("dialog"); d.className = "mg-dlg" + (opts.wide ? " wide" : ""); d.innerHTML = html; document.body.appendChild(d);
     d.addEventListener("close", function(){ setTimeout(function(){ d.remove(); }, 0); if(opts.onClose) opts.onClose(); });
     d.addEventListener("click", function(e){ if(e.target.closest("[data-close]")) d.close(); });
-    d.showModal(); MG.glue(d, "p, li, .jk-how"); MG.brk(d, "p, li, .jk-how");   // 打開以後才量得到寬度
+    d.showModal(); MG.glue(d, "p, li, .jk-how"); MG.brk(d, "p, li, .jk-how, .av-say b");   // 打開以後才量得到寬度
     var gm = document.documentElement.classList.contains("gm"); if(d.scrollTop || gm){ d.tabIndex = -1; d.focus(); d.scrollTop = 0; }   // 瀏覽器會自己跳到最下面的按鈕；長的說明要從開頭看
     if(gm && d.querySelector(".rm-hp, .jk-how")) d.addEventListener("click", function(e){ if(e.target !== d) return; var r = d.getBoundingClientRect(); if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });   // 規則：點旁邊也可以關
     return d;

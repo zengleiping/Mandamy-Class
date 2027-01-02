@@ -49,10 +49,10 @@
   function boardHtml(rows, opts){
     opts = opts || {};
     if(!rows.length) return '<p class="note">' + (opts.empty || "還沒有人") + '</p>';
-    var max = Math.max.apply(null, rows.map(function(r){ return r.s || 0; }).concat([1]));
+    var max = Math.max.apply(null, rows.map(function(r){ return r.s || 0; }).concat([1])), none = !rows.some(function(r){ return r.s; });   // 大家都還是 0 分：先不排名次
     return rows.slice(0, opts.limit || 100).map(function(r, i){
-      var rk = opts.tie ? rows.filter(function(x){ return (x.s || 0) > (r.s || 0); }).length + 1 : r.rank || i + 1;   // 桌遊同分就是同名次
-      return '<div class="lb-row r' + rk + (opts.me && r.uid === opts.me ? " me" : "") + '"><span class="rk">' + rk + '</span><span class="nm">' + MG.esc(r.name) + (opts.sub ? '<small>' + MG.esc(opts.sub(r)) + '</small>' : '') + '</span><span class="sc">' + (r.s || 0) + '</span>' + (opts.bars ? '<span class="lb-bar"><i style="width:' + Math.round((r.s || 0) / max * 100) + '%"></i></span>' : '') + '</div>';
+      var rk = none ? "–" : opts.tie ? rows.filter(function(x){ return (x.s || 0) > (r.s || 0); }).length + 1 : r.rank || i + 1;   // 桌遊同分就是同名次
+      return '<div class="lb-row r' + (none ? 0 : rk) + (opts.me && r.uid === opts.me ? " me" : "") + '"><span class="rk">' + rk + '</span><span class="nm">' + MG.esc(r.name) + (opts.sub ? '<small>' + MG.esc(opts.sub(r)) + '</small>' : '') + '</span><span class="sc">' + (r.s || 0) + '</span>' + (opts.bars ? '<span class="lb-bar"><i style="width:' + Math.round((r.s || 0) / max * 100) + '%"></i></span>' : '') + '</div>';
     }).join("");
   }
 

@@ -31,26 +31,26 @@
   var JK = {
     smile:  { $: 4, n: "微笑小丑", d: "倍率 +4", e: "Mult +4", p: "😄", c: "#E8825A", f: function(x){ x.m += 4; } },
     coin:   { $: 4, n: "金幣小丑", d: "籌碼 +40", e: "Chips +40", p: "💰", c: "#D9A32B", f: function(x){ x.c += 40; } },
-    twin:   { $: 5, n: "雙胞胎", d: "出對子或兩對：倍率 +6", e: "Pair or two pairs: Mult +6", p: "👯", c: "#C8607A", f: function(x, k){ if(has(k.type, ["pair", "two"])) x.m += 6; } },
-    trio:   { $: 6, n: "三兄弟", d: "出三條、葫蘆、四條：倍率 ×2", e: "3 of a kind or better: Mult ×2", p: "🎳", c: "#7A62B0", f: function(x, k){ if(has(k.type, ["trips", "full", "four"])) x.m *= 2; } },
+    twin:   { $: 5, n: "雙胞胎", d: "對子、兩對：倍率 +6", e: "Pair or two pairs: Mult +6", p: "👯", c: "#C8607A", f: function(x, k){ if(has(k.type, ["pair", "two"])) x.m += 6; } },
+    trio:   { $: 6, n: "三兄弟", d: "三條、葫蘆、四條：倍率 ×2", e: "3 of a kind or better: Mult ×2", p: "🎳", c: "#7A62B0", f: function(x, k){ if(has(k.type, ["trips", "full", "four"])) x.m *= 2; } },
     first:  { $: 4, n: "開場小丑", d: "第一次出牌：籌碼 +60", e: "First hand: Chips +60", p: "🎬", c: "#4C8577", f: function(x, k){ if(k.no === 0) x.c += 60; } },
-    last:   { $: 6, n: "壓軸小丑", d: "最後一次出牌：倍率 ×2", e: "Last hand: Mult ×2", p: "🏁", c: "#574C74", f: function(x, k){ if(k.left === 1) x.m *= 2; } },
-    saver:  { $: 5, n: "省著用", d: "每剩一次換牌：籌碼 +30", e: "Each discard left: Chips +30", p: "🐷", c: "#D98098", f: function(x, k){ x.c += 30 * k.disc; } },
-    party:  { $: 5, n: "朋友很多", d: "每有一張小丑：倍率 +2", e: "Each joker you have: Mult +2", p: "🎉", c: "#5B9BD5", f: function(x, k){ x.m += 2 * k.nj; } },
-    big:    { $: 5, n: "大手筆", d: "一次出 4 張以上：籌碼 +70", e: "Play 4+ cards: Chips +70", p: "🎁", c: "#B4532A", f: function(x, k){ if(k.n >= 4) x.c += 70; } },
-    hand:   { $: 7, n: "再來一次", d: "每關多出一次牌", e: "+1 hand each round", p: "✋", c: "#3E8E6B", hands: 1 },
-    swap:   { $: 4, n: "換換換", d: "每關多換兩次牌", e: "+2 discards each round", p: "🔄", c: "#3F7FA8", disc: 2 },
+    last:   { $: 6, n: "壓軸小丑", d: "最後一次|出牌：倍率 ×2", e: "Last hand: Mult ×2", p: "🏁", c: "#574C74", f: function(x, k){ if(k.left === 1) x.m *= 2; } },
+    saver:  { $: 5, n: "省著用", d: "每剩一次|換牌：籌碼 +30", e: "Each discard left: Chips +30", p: "🐷", c: "#D98098", f: function(x, k){ x.c += 30 * k.disc; } },
+    party:  { $: 5, n: "朋友很多", d: "每張小丑：倍率 +2", e: "Each joker you have: Mult +2", p: "🎉", c: "#5B9BD5", f: function(x, k){ x.m += 2 * k.nj; } },
+    big:    { $: 5, n: "大手筆", d: "出 4 張|以上：籌碼 +70", e: "Play 4+ cards: Chips +70", p: "🎁", c: "#B4532A", f: function(x, k){ if(k.n >= 4) x.c += 70; } },
+    hand:   { $: 7, n: "再來一次", d: "每關多出|一次牌", e: "+1 hand each round", p: "✋", c: "#3E8E6B", hands: 1 },
+    swap:   { $: 4, n: "換換換", d: "每關多換|兩次牌", e: "+2 discards each round", p: "🔄", c: "#3F7FA8", disc: 2 },
     eye:    { $: 6, n: "大眼睛", d: "手牌多一張", e: "+1 card in hand", p: "👀", c: "#8A6A3B", size: 1 },
-    paint:  { $: 5, n: "畫家", d: "出的每張圖片牌：倍率 +5", e: "Each picture card: Mult +5", p: "🎨", c: "#C8607A", v: "vocab", k: "i", f: function(x, k){ x.m += 5 * count(k, function(c){ return c.k === "i"; }); } },
-    radio:  { $: 5, n: "播音員", d: "出的每張讀音牌：籌碼 +30", e: "Each sound card: Chips +30", p: "🎙️", c: "#4C8577", v: "vocab", f: function(x, k){ x.c += 30 * count(k, function(c){ return c.k === "p"; }); } },
-    trans:  { $: 5, n: "翻譯官", d: "出的每張翻譯牌：倍率 +3", e: "Each meaning card: Mult +3", p: "🌏", c: "#5B9BD5", v: "vocab", f: function(x, k){ x.m += 3 * count(k, function(c){ return c.k === "t"; }); } },
-    brush:  { $: 5, n: "書法家", d: "出的每張詞語牌：籌碼 +30", e: "Each word card: Chips +30", p: "🖌️", c: "#574C44", v: "vocab", f: function(x, k){ x.c += 30 * count(k, function(c){ return c.k === "w"; }); } },
-    streak: { $: 7, n: "連續答對", d: "上一次也出對了：倍率 ×2", e: "Last hand was correct too: Mult ×2", p: "🔥", c: "#C4452D", v: "vocab", f: function(x, k){ if(k.prev) x.m *= 2; } },
-    heart:  { $: 5, n: "愛心小丑", d: "計分的每張 ♥︎：倍率 +3", e: "Each scoring ♥︎: Mult +3", p: "♥️", c: "#C8453F", v: "poker", f: function(x, k){ x.m += 3 * count(k, function(c){ return c.s === 1; }); } },
-    spade:  { $: 5, n: "黑桃小丑", d: "計分的每張 ♠︎：籌碼 +25", e: "Each scoring ♠︎: Chips +25", p: "♠️", c: "#3B3B4F", v: "poker", f: function(x, k){ x.c += 25 * count(k, function(c){ return c.s === 0; }); } },
+    paint:  { $: 5, n: "畫家", d: "每張圖片牌：倍率 +5", e: "Each picture card: Mult +5", p: "🎨", c: "#C8607A", v: "vocab", k: "i", f: function(x, k){ x.m += 5 * count(k, function(c){ return c.k === "i"; }); } },
+    radio:  { $: 5, n: "播音員", d: "每張讀音牌：籌碼 +30", e: "Each sound card: Chips +30", p: "🎙️", c: "#4C8577", v: "vocab", f: function(x, k){ x.c += 30 * count(k, function(c){ return c.k === "p"; }); } },
+    trans:  { $: 5, n: "翻譯官", d: "每張翻譯牌：倍率 +3", e: "Each meaning card: Mult +3", p: "🌏", c: "#5B9BD5", v: "vocab", f: function(x, k){ x.m += 3 * count(k, function(c){ return c.k === "t"; }); } },
+    brush:  { $: 5, n: "書法家", d: "每張詞語牌：籌碼 +30", e: "Each word card: Chips +30", p: "🖌️", c: "#574C44", v: "vocab", f: function(x, k){ x.c += 30 * count(k, function(c){ return c.k === "w"; }); } },
+    streak: { $: 7, n: "連續答對", d: "上次也出對：倍率 ×2", e: "Last hand was correct too: Mult ×2", p: "🔥", c: "#C4452D", v: "vocab", f: function(x, k){ if(k.prev) x.m *= 2; } },
+    heart:  { $: 5, n: "愛心小丑", d: "計分的|每張 ♥︎：倍率 +3", e: "Each scoring ♥︎: Mult +3", p: "♥️", c: "#C8453F", v: "poker", f: function(x, k){ x.m += 3 * count(k, function(c){ return c.s === 1; }); } },
+    spade:  { $: 5, n: "黑桃小丑", d: "計分的|每張 ♠︎：籌碼 +25", e: "Each scoring ♠︎: Chips +25", p: "♠️", c: "#3B3B4F", v: "poker", f: function(x, k){ x.c += 25 * count(k, function(c){ return c.s === 0; }); } },
     flushy: { $: 6, n: "同一國", d: "同花、同花順：倍率 ×2", e: "Flush: Mult ×2", p: "🌊", c: "#3F7FA8", v: "poker", f: function(x, k){ if(has(k.type, ["flush", "sf"])) x.m *= 2; } },
     ladder: { $: 6, n: "爬樓梯", d: "順子、同花順：倍率 ×2", e: "Straight: Mult ×2", p: "🧗", c: "#B47A2A", v: "poker", f: function(x, k){ if(has(k.type, ["straight", "sf"])) x.m *= 2; } },
-    royal:  { $: 5, n: "皇家小丑", d: "計分的每張 J、Q、K：籌碼 +30", e: "Each scoring J, Q, K: Chips +30", p: "👑", c: "#7A62B0", v: "poker", f: function(x, k){ x.c += 30 * count(k, function(c){ return c.n >= 11 && c.n <= 13; }); } }
+    royal:  { $: 5, n: "皇家小丑", d: "計分的|每張 J、Q、K：籌碼 +30", e: "Each scoring J, Q, K: Chips +30", p: "👑", c: "#7A62B0", v: "poker", f: function(x, k){ x.c += 30 * count(k, function(c){ return c.n >= 11 && c.n <= 13; }); } }
   };
 
   // ---------- 發牌 ----------
@@ -174,8 +174,9 @@
   function scene(n){ return '<img src="joker/' + n + '.jpg" alt="" draggable="false">'; }   // win lose tie wait bye champ think
   function ic(n){ return '<img class="jk-ic" src="joker/' + n + '.png" alt="" draggable="false">'; }   // heart1 heart0 chip star trophy crown cards glass
   function jkArt(id){ return art(id) || '<i>' + JK[id].p + '</i>'; }
-  function nb(s){ return s.replace(/ ([×+])/g, "\u00a0$1"); }   // 「倍率 ×2」不拆成兩行
-  function jkCard(id, attr, cls){ var j = JK[id]; return '<button type="button" class="jk-j ' + (cls || "") + '" ' + (attr || "") + ' style="--c:' + j.c + '"><span class="ar">' + jkArt(id) + '</span><b>' + j.n + '</b><span class="ds">' + nb(j.d) + '<small>' + nb(j.e) + '</small></span></button>'; }
+  function nb(s){ return s.replace(/ ([×+])/g, "\u00a0$1").replace(/\|/g, "\u200b"); }   // 「倍率 ×2」不拆成兩行；| 是放不下的時候可以換行的地方（零寬空格）
+  Object.keys(JK).forEach(function(k){ JK[k].dd = nb(JK[k].d); JK[k].d = JK[k].d.replace(/\|/g, ""); });
+  function jkCard(id, attr, cls){ var j = JK[id]; return '<button type="button" class="jk-j ' + (cls || "") + '" ' + (attr || "") + ' style="--c:' + j.c + '"><span class="ar">' + jkArt(id) + '</span><b>' + j.n + '</b><span class="ds">' + j.dd + '<small>' + nb(j.e) + '</small></span></button>'; }
   function jkMini(ids){ return ids.map(function(id){ var j = JK[id]; return '<button type="button" class="jk-mn" data-jk="' + id + '" style="--c:' + j.c + '" aria-label="' + j.n + '"><span class="ar">' + jkArt(id) + '</span></button>'; }).join(""); }
   // 讀音：一個音節不要拆成兩行；四個字以內的詞語排成一行
   function face(c){ return c.k === "p" ? MG.syl(c.v) : c.k === "w" && c.v.length < 5 ? '<s>' + esc(c.v) + '</s>' : esc(c.v); }
@@ -388,9 +389,10 @@
     var el = root.querySelector(".jk-in"), F = MG.Feel && MG.Feel.fitter ? MG.Feel.fitter(el.parentNode, { el: el, t: { nm: [] } }, "joker") : null, rz = null; window.scrollTo(0, 0);
     function put(kind, h){ el.innerHTML = '<div class="jk-p p-' + kind + '">' + h + '</div>'; MG.brk(el, ".gd-l p, .jk-j .ds"); refit(); }
     var eh = 0; function refit(){ if(stopped) return; fit(); if(F){ F.run(fit); if(F.run(fit)) fit(); } eh = el.offsetHeight; }   // 先照原本大小排，放不下再整個縮小一點
+    var FS = document.fonts && document.fonts.addEventListener ? document.fonts : null; function onFont(){ KF = {}; refit(); }   // 字型晚一點才到：重新量一次
     function grew(){ if(!stopped && el.offsetHeight !== eh) refit(); }   // 後來才加上去的字（隊友的建議、對手剛出的牌）讓畫面變高了：重新量一次，按鈕才不會被擠出去
     function onSize(){ clearTimeout(rz); rz = setTimeout(refit, 120); }
-    window.addEventListener("resize", onSize); window.addEventListener("orientationchange", onSize); if(document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    window.addEventListener("resize", onSize); window.addEventListener("orientationchange", onSize); if(FS) FS.addEventListener("loadingdone", onFont); if(document.fonts && document.fonts.ready) document.fonts.ready.then(onFont);
     function me(){ return M ? (team ? (M.tm || {})[uid] : uid) : ""; }
     function save(){ var x = (M.st || {})[uid] || []; api.writeScore({ s: x[5] || 0, c: x[7] || 0, w: x[8] || 0, rt: 0, n: (x[7] || 0) + (x[8] || 0), j: J }); }
     function act(o){ fb.update(api.base + "/players/" + uid, { act: Object.assign({ g: g, r: M.r, at: now() }, o) }).catch(function(){ lock = 0; }); }
@@ -473,7 +475,7 @@
     }
     // 牌面的字：先用大字，放不下（單字太寬或太多行）就縮小
     // 量過的（同樣的字、同樣大小的牌）記起來，下次直接用，不然每按一下就要全部再試一遍，舊手機會頓
-    var KF = {}; if(document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", function(){ KF = {}; });
+    var KF = {};
     function fit(){
       var rest = []; MG.$$(".jf", el).map(function(x){ var b = x.parentNode; return { x: x, b: b, w: b.clientWidth, h: b.clientHeight }; }).forEach(function(r){ if(!r.w) return; r.k = r.w + "x" + r.h + "|" + r.b.parentNode.className + "|" + r.x.className + "|" + r.x.innerHTML; if(KF[r.k]) r.x.style.fontSize = KF[r.k]; else { r.z = Math.min(r.w * 0.46, 52); rest.push(r); } });
       if(!rest.length) return; MG.shrink(rest, 7, 0.92, 0); rest.forEach(function(r){ KF[r.k] = r.x.style.fontSize; });
@@ -579,7 +581,7 @@
     tmr = setInterval(clock, 250);
     return {
       players: function(){ if(!M || stopped) return; if(M.ph === "pick" && team) paintShop(); else if(M.ph === "play" && team) paint(); },
-      stop: function(){ if(!stopped){ off(); window.removeEventListener("resize", onSize); window.removeEventListener("orientationchange", onSize); clearTimeout(rz); if(F) F.off(); } stopped = true; stopAnim(); clearInterval(tmr); clearTimeout(sug); if(listen.off) try{ listen.off(); }catch(e){} unsub.forEach(function(u){ try{ u(); }catch(e){} }); root.onclick = null; }, finish: function(){ this.stop(); }
+      stop: function(){ if(!stopped){ off(); if(FS) FS.removeEventListener("loadingdone", onFont); window.removeEventListener("resize", onSize); window.removeEventListener("orientationchange", onSize); clearTimeout(rz); if(F) F.off(); } stopped = true; stopAnim(); clearInterval(tmr); clearTimeout(sug); if(listen.off) try{ listen.off(); }catch(e){} unsub.forEach(function(u){ try{ u(); }catch(e){} }); root.onclick = null; }, finish: function(){ this.stop(); }
     };
   }
 
