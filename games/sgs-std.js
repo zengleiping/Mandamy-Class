@@ -298,7 +298,7 @@
     },
     // 桌子：旁邊是牌堆，中間是剛剛出的牌，下面寫發生了什麼事（最新的一句大一點）。l = [[中文, 英文, 扣血]]
     mid: function(t, cs, l, top){
-      return '<div class="pt-t sg-m">' + (top || '') + '<div class="sg-dk"><small>' + t.pile + '</small></div><div class="sg-mt' + (cs.length > 4 ? " many" : "") + '">' + cs.join("") + '</div><div class="lgs">' + l.map(function(x, q){ var nw = q === l.length - 1; return '<div class="' + (nw ? "nw" : "") + (x[2] ? " dmg" : "") + '">' + MG.Stage.mark(x[0]) + (nw ? '<small>' + x[1] + '</small>' : '') + '</div>'; }).join("") + '</div></div>';
+      return '<div class="pt-t sg-m' + (top ? " fin" : "") + '">' + (top || '') + '<div class="sg-dk"><small>' + t.pile + '</small></div><div class="sg-mt' + (cs.length > 4 ? " many" : "") + '">' + cs.join("") + '</div><div class="lgs">' + l.map(function(x, q){ var nw = q === l.length - 1; return '<div class="' + (nw ? "nw" : "") + (x[2] ? " dmg" : "") + '">' + MG.Stage.mark(x[0]) + (nw ? '<small>' + x[1] + '</small>' : '') + '</div>'; }).join("") + '</div></div>';
     },
     tip: function(zh, en, cls){ return '<div class="gt-tip' + (cls ? " " + cls : "") + '">' + zh + (en ? '<span class="en">' + en + '</span>' : '') + '</div>'; },
     // 自己：左邊是武將，右邊是現在要做什麼、目標、技能

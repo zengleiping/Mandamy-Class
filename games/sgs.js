@@ -204,7 +204,7 @@
   }
   function mid(t, big){
     var l = t.lg, c = null; for(var i = l.length - 1; i >= 0 && l[i].t !== "turn"; i--) if(l[i].t === "use" || l[i].t === "resp"){ c = l[i]; break; }
-    return V().mid(t, c ? [card(c.c)] : [], l.slice(big ? -5 : -3).map(function(x){ return line(t, x); }), t.stop ? '<div class="sg-f">決戰！每個人回合開始扣 1 血 <small>Final battle: everyone loses 1 HP at the start of their turn</small></div>' : '');
+    return V().mid(t, c ? [card(c.c)] : [], l.slice(big ? -5 : -3).map(function(x){ return line(t, x); }), t.stop ? '<div class="sg-f"><b>決戰！每個人回合開始扣 1 血</b> <small>Final battle: lose 1 HP each turn</small></div>' : '');
   }
   function waitText(t, my){   // [中文, 英文]
     var a = t.ask, me = t.w.indexOf(my) >= 0, S = a && a.src >= 0 ? '<b>' + esc(t.nm[a.src]) + '</b>' : "", E = a && a.src >= 0 ? '<b>' + esc((t.en || t.nm)[a.src]) + '</b>' : ""; if(t.ph === "pick") return me ? ['選一個武將', 'Choose your hero'] : ['等其他人選武將…', 'Waiting for others…'];
