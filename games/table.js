@@ -21,10 +21,18 @@
     var T = {}, W = {}, sent = {}, stopped = false, tmr = null, last = "", t0 = 0, snaps = {}, off = api.solo ? function(){} : MG.Stage.on(M.id);
     function here(){ var ps = api.players(); return Object.keys(ps).filter(function(u){ return ps[u] && !ps[u].kicked && ps[u].name; }).sort(function(a, b){ return (ps[a].at || 0) - (ps[b].at || 0) || (a < b ? -1 : 1); }); }
     function nameOf(us){ var ps = api.players(); return us.map(function(u){ return (ps[u] || {}).name || "?"; }).join("＋"); }
-    function pub(id){ var t = T[id], o = Object.assign({ g: g, id: id, tb: Object.keys(T).length, n: t.n, nm: t.nm.slice(), bt: t.bt, aw: t.aw, k: t.k, w: t.w, at: t.at, end: t.end, res: t.res || null }, M.pub(t.st)); if(M.names) M.names(o); return o; }
+    function pub(id){ var t = T[id], o = Object.assign({ g: g, id: id, tb: Object.keys(T).length, n: t.n, nm: t.nm.slice(), bt: t.bt, aw: t.aw, k: t.k, w: t.w, at: t.at, end: t.end, syn: t.syn || [], res: t.res || null }, M.pub(t.st)); if(M.names) M.names(o); return o; }
     function save(ids, more){
       var up = more || {}; function put(k, v){ v = JSON.stringify(v); if(sent[k] !== v){ sent[k] = v; up[k] = v; } }
-      ids.forEach(function(id){ put("t/" + id, pub(id)); T[id].seats.forEach(function(us, i){ us.forEach(function(u){ put("s/" + u, Object.assign({ g: g, p: i, t: id }, M.priv(T[id].st, i), T[id].hint && T[id].hint[i] && T[id].hint[i].k === T[id].k ? { hint: T[id].hint[i] } : null)); }); }); });
+      // 大家看得到的（t）和只有自己看得到的（s）是分開送的，網路慢會一先一後：兩邊都寫上「第幾次更新」，學生那邊對得上才畫
+      ids.forEach(function(id){
+        var t = T[id], sy = t.syn || (t.syn = []);
+        t.seats.forEach(function(us, i){
+          if(!us.length) return; var o = Object.assign({ g: g, p: i, t: id }, M.priv(t.st, i)), j = JSON.stringify(o), k = "p/" + id + "/" + i; if(sent[k] !== j){ sent[k] = j; sy[i] = (sy[i] || 0) + 1; }
+          o.syn = sy[i]; if(t.hint && t.hint[i] && t.hint[i].k === t.k) o.hint = t.hint[i]; us.forEach(function(u){ put("s/" + u, o); });
+        });
+        put("t/" + id, pub(id));
+      });
       up.h = JSON.stringify({ g: g, T: T, W: W, t0: t0 }); fb.update(base, up).catch(function(){}); draw();
     }
     function start(){
@@ -115,7 +123,7 @@
     var x = { P: P, C: C, el: root.querySelector(".tg-c"), t: null, me: null, sent: false, solo: !!api.onQuit, now: fb.now, my: function(){ return x.t && x.t.w.indexOf(x.me.p) >= 0 && !x.sent; },
       act: function(v){ if(!x.my()) return false; x.sent = true; goalOff(); send(x.t.k, v); again(x.t.k); return true; },
       send: function(v){ if(x.t) send(x.t.k, v); }, redo: function(){ if(ui && x.t && !x.t.res) ui.render(false); }, tidied: function(){ if(x.t && !stopped) hintBtn(); }, hint: function(){ if(x.my()) send(x.t.k, { hint: 1 }); }, newHint: function(){ var h = x.me.hint; if(!h || h.n === x.__h || h.k !== x.t.k || !x.my()) return null; x.__h = h.n; return h.v || {}; } };   // 搶快的遊戲用：不用等下一步，可以一直送
-    var feel = MG.Feel ? MG.Feel.on(M.id, x) : function(){}, st = null, dn = 0, pt = null, pm = null, since = Date.now();
+    var feel = MG.Feel ? MG.Feel.on(M.id, x) : function(){}, st = null, dn = 0, pt = null, pm = null, sy = 0, since = Date.now();
     // 送出去以後一直沒有下文（網路斷了、裁判沒收到）：讓他可以再按一次，不會卡死
     function again(k){ clearTimeout(st); st = setTimeout(function(){ if(stopped || !x.sent || !x.t || x.t.k !== k || x.t.res || !ui) return; if(x.solo && document.querySelector("dialog[open]")) return again(k); if(x.t.w.indexOf(x.me.p) < 0) return; x.sent = false; ui.render(false); MG.toast("沒有收到，請再按一次 Not received. Please try again", 3500); }, x.solo ? 3000 : 8000); }
     // 手指按著的時候先不要重畫，不然畫面換掉了，按下去的那一下會不見
@@ -123,7 +131,9 @@
     function send(p, v){ api.writeScore({ s: 0, c: 0, w: 0, rt: 0, n: 0, a: { p: p, v: JSON.stringify(v), at: fb.now() + Math.random() } }); }
     function later(){ clearTimeout(rt); rt = setTimeout(render, 15); }
     function render(){
-      if(stopped) return; if(dn && Date.now() - dn < 500){ clearTimeout(rt); rt = setTimeout(render, 45); return; } if(pt){ x.t = pt; pt = null; } if(pm){ x.me = pm; pm = null; } var t = x.t; if(!t || !x.me || t.g !== g || x.me.g !== g) return; if(!ui) ui = M.ui(x); var nk = t.k !== k0;
+      if(stopped) return; if(dn && Date.now() - dn < 500){ clearTimeout(rt); rt = setTimeout(render, 45); return; }
+      var a = pt || x.t, b = pm || x.me; if(a && b && a.g === g && b.g === g && a.syn && a.syn[b.p] && a.syn[b.p] !== b.syn && Date.now() - (sy || (sy = Date.now())) < 1500){ clearTimeout(rt); rt = setTimeout(render, 60); return; } sy = 0;
+      if(pt){ x.t = pt; pt = null; } if(pm){ x.me = pm; pm = null; } var t = x.t; if(!t || !x.me || t.g !== g || x.me.g !== g) return; if(!ui) ui = M.ui(x); var nk = t.k !== k0;
       if(nk){ k0 = t.k; x.sent = false; if(x.my() && !t.res){ if(M.id === "rummi"){ MG.Stage.banner("換你了", "Your turn", "mine"); MG.Stage.fx("turn"); } else if(!M.race) MG.beep("pop"); } if(t.res) MG.beep(t.res[x.me.p].s === Math.max.apply(null, t.res.map(function(r){ return r.s; })) ? "win" : "end"); }
       root.querySelector("#tg-n").innerHTML = typeof t.tb === "number" && t.tb > 1 ? '<b>第 ' + t.id.slice(1) + ' 桌 Table ' + t.id.slice(1) + '</b>' : ''; root.querySelector(".tg-aw").hidden = !t.aw[x.me.p] || !!t.res;
       if(t.res) MG.Table.last = { id: M.id, g: g, html: result(M, t, x.me.p) };   // 老師按結束以後的那一頁，還看得到剛剛這桌的名次

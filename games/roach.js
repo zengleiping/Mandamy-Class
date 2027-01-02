@@ -75,7 +75,7 @@
   function ui(x){
     var c = -1, tg = -1, q = -1, k0 = "", ln = -1, K = null;
     function render(){
-      var t = x.t, my = x.me.p, turn = t.cur === my, mine = x.my() && turn, give = mine && t.ph === "give", look = mine && t.ph === "look", h = x.me.h, by = [], pick = null, i, need; if(!K) K = kinds(x.P, t); if(t.k !== k0){ k0 = t.k; c = tg = q = -1; }
+      var t = x.t, my = x.me.p, turn = t.cur === my, mine = x.my() && turn && (t.ph !== "look" || x.me.c >= 0), give = mine && t.ph === "give", look = mine && t.ph === "look", h = x.me.h, by = [], pick = null, i, need; if(!K) K = kinds(x.P, t); if(t.k !== k0){ k0 = t.k; c = tg = q = -1; }
       for(i = 0; i < 8; i++) by.push(h.filter(function(y){ return y === i; }).length); if(look) c = x.me.c; if(give && c >= 0) pick = t.nm.map(function(_, j){ return j; }).filter(function(j){ return j !== my; }); if(look) pick = t.op; if(pick && pick.length === 1) tg = pick[0]; need = pick && tg >= 0;
       var say = need && '<div class="pt-t ask"><h4>跟 ' + who(t, tg, my) + ' 說：這是… <small>Say: this is…</small></h4><div class="rc-q">' + K.map(function(k, j){ return '<button type="button" data-q="' + j + '" style="--o:' + COL[j] + '" class="' + (q === j ? "on" : "") + '"><b>' + esc(k.w) + '</b><small>' + esc(k.e) + '</small></button>'; }).join("") + '</div></div>',
         whom = pick && !need && '<div class="pt-t ask"><h4>給誰？ <small>Give it to whom?</small></h4>' + MG.Stage.picks(t, pick, tg, my) + '</div>', mine0 = sit(t, K, my); mine0.tail = ""; mine0.cls = "";
