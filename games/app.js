@@ -563,7 +563,7 @@
   MG.gameOpts = gameOpts;
 
   window.addEventListener("message", function(e){
-    var d = e.data; if(!d || d.mmGame !== "init") return;
+    var d = e.data; if(d && d.mmGame === "nav"){ document.documentElement.classList.toggle("gm-nav", !!d.on); return; } if(!d || d.mmGame !== "init") return;
     if(e.source !== window.parent) return;
     var ctx = d.ctx || {};
     ctx.lessons = (ctx.lessons || []).map(function(l){ return { key: l.key, title: l.title, short: l.short, words: (l.words || []).map(function(v, i){ return v.w !== undefined ? Object.assign({ id: String(i), tr: {} }, v) : MG.fromBank(v, i); }).filter(function(w){ return w.w; }) }; }).filter(function(l){ return l.words.length; });

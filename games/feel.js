@@ -64,7 +64,7 @@
     function base(W, H){ var m; put(1); w0 = root.offsetWidth; ml = parseFloat(window.getComputedStyle(root).marginLeft) || 0; top = grow(W, H); if(top > 1){ m = window.getComputedStyle(root.parentNode); av = root.parentNode.clientWidth - (parseFloat(m.paddingLeft) || 0) - (parseFloat(m.paddingRight) || 0); } }
     var par = root.parentNode; if(par && par !== document.body && window.getComputedStyle(par).display === "block") par.classList.add("fe-bx");   // 縮小以後少掉的高度（負的 margin）要算在外框裡，不然下面會多一塊空白可以捲
     function run(again){
-      var W = x.tut ? root.parentNode.clientWidth : doc.clientWidth, H = x.tut ? root.parentNode.clientHeight : window.innerHeight, h, R, n = 0, hi, s0 = s, l0 = lim, m; if(!W || !H) return;
+      var W = x.tut ? root.parentNode.clientWidth : doc.clientWidth, H = x.tut ? root.parentNode.clientHeight : window.innerHeight, h, R, n = 0, hi, s0 = s, l0 = lim, m; if(!W || !H) return; if(!x.tut) MIN = W >= 900 ? .6 : .7;   // 電腦的視窗很矮的時候，寧可小一點也不要捲
       if(x.t && x.t.res){   // 結束畫面：大螢幕也放大（整頁放得下才放大），其他的照原來的大小，太長可以捲
         if(!x.tut) doc.classList.remove("fe-fit"); if(kind === "res" && W === vw && H === vh) return; kind = "res"; vw = W; vh = H; base(W, H); if(top > 1){ put(1); y.minHeight = ""; h = root.offsetHeight; top = Math.min(top, Math.floor((room() - 6) / h * 20) / 20); } put(Math.max(1, top)); y.minHeight = ""; if(s > 1) y.marginBottom = Math.ceil(root.offsetHeight * (s - 1)) + "px"; return;
       }
@@ -215,7 +215,7 @@
       if(ob) ob.disconnect();
       try{ var ch = pass(); if(ch && x.redo && (ch === 2 || el.querySelector(".pn-s"))){ x.redo(); pass(); } if(g){ if(hold && hold.g){ if(!x.my() || (x.t && x.t.k !== hold.tk) || !find(hold.k)) clear(true); else ghost(); } else if(pk){ var k = pk.k, z = null; pk = null; cards().forEach(function(c){ if(c.__k === k) z = c; }); if(z && (hold || Date.now() - tt > 900)) peek(z); } glide(); plays(); told(); } slide(); first = false; if(x.tidied) x.tidied(); }catch(e){ if(window.console) console.warn("feel", e); } watch();
     }
-    function told(){ if(x.tut || !can({}) || (!cards().length && !g.pick)) return; try{ if(localStorage.getItem("mm_drag")) return; localStorage.setItem("mm_drag", "1"); }catch(e){ return; } setTimeout(function(){ MG.toast(g.cell ? "可以直接把牌拖到地圖上 You can drag it onto the map" : "可以直接把牌拖到桌上 You can drag cards to the table", 4500); }, 1700); }
+    function told(){ if(x.tut || !can({}) || (!cards().length && !g.pick) || (root.querySelector && root.querySelector(".tg-goal"))) return; try{ if(localStorage.getItem("mm_drag")) return; localStorage.setItem("mm_drag", "1"); }catch(e){ return; } setTimeout(function(){ MG.toast(g.cell ? "可以直接把牌拖到地圖上 You can drag it onto the map" : "可以直接把牌拖到桌上 You can drag cards to the table", 4500); }, 1700); }
     function watch(){ if(ob) ob.observe(el, { childList: true, subtree: true }); }
     var zt = null; function size(){ var ae = document.activeElement; if(ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName) && el.contains(ae) && F.typing()) return;   // 打字的時候鍵盤跑出來，畫面變矮：不要跟著縮小
       if(hold) cancel(); first = 1; tidy(); clearTimeout(zt); zt = setTimeout(function(){ first = 1; tidy(); }, 320); }   // iPhone 轉向的時候，第一次拿到的大小有時候還是舊的

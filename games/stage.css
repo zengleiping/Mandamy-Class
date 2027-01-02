@@ -130,10 +130,11 @@ html.gm-avalon body::before{ background-image:linear-gradient(rgba(8,8,24,.66), 
 /* 結果頁也在牌桌上 */
 .gm .gm-res{ background:rgba(28,16,9,.86); border:2px solid #C39A52; color:#F8ECD2; box-shadow:0 0 0 2px #1A0E08, 0 12px 30px rgba(0,0,0,.55); } .gm .gm-res h2{ color:#FFD98A; } .gm .gm-res div.big{ color:#FFE3A1; } .gm .gm-res .grid div{ background:rgba(0,0,0,.3); }
 @media (max-width:600px){ .gm .gm-res{ margin-left:10px; margin-right:10px; padding:20px 14px; } }
-/* 手機、平板：設定畫面占滿整個螢幕，自己有返回鍵；版面縮緊，少滑一點（條件要跟 app.html 的 gm-full 一樣） */
-.bs-bk{ display:none; }
+/* 設定畫面占滿整個螢幕（平台的選單收起來了），自己有返回鍵；老師把平台的選單叫回來的時候就不用了（gm-nav） */
+.bs-bk{ -webkit-flex:0 0 100%; flex:0 0 100%; margin-bottom:8px; } .gm-nav .bs-bk{ display:none; }
+/* 手機、平板：版面縮緊，少滑一點 */
 @media (max-width:820px), (max-height:560px){
-  .bs-bk{ display:block; -webkit-flex:0 0 100%; flex:0 0 100%; margin-bottom:8px; } .gm .bs{ padding-top:10px; padding-bottom:30px; }
+  .gm .bs{ padding-top:10px; padding-bottom:30px; }
 }
 @media (max-width:520px){
   .bs-cv{ width:84px; height:84px; } .bs .mg-head{ padding:8px; margin-bottom:10px; } .bs-ti h2{ font-size:22px; }
