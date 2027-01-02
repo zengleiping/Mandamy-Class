@@ -101,7 +101,7 @@
       return '<button type="button" class="db-s' + (x.w ? " tx" : "") + (sel === s ? " on" : "") + '" ' + (attr || "") + ' data-s="' + s + '" style="left:' + (L[k][0] - z / 2).toFixed(1) + '%;top:' + (L[k][1] - z / 2).toFixed(1) + '%;width:' + z.toFixed(1) + '%;height:' + z.toFixed(1) + '%;-webkit-transform:rotate(' + a.toFixed(0) + 'deg);transform:rotate(' + a.toFixed(0) + 'deg)"' + (attr ? '' : ' tabindex="-1"') + '>' + h + '</button>'; }).join("") + '</div></div>';
   }
   function fit(el){ MG.$$(".db-s .jf", el).forEach(function(x){ var b = x.parentNode, w = b.clientWidth, z = w * .4; if(!w || x.__w === w) return; x.__w = w; for(x.style.fontSize = z + "px"; z > 6 && (x.scrollWidth > w + 1 || x.offsetWidth > w + 1 || x.offsetHeight > b.clientHeight + 1); ){ z *= .92; x.style.fontSize = z + "px"; } }); }
-  function sit(t){ return function(i){ var out = t.m === "potato" && t.top[i] < 0; return { pt: t.cn[i], sub: t.m === "potato" ? (out ? '安全 Safe' : '手上 ' + t.h[i] + ' 張') : t.m === "well" ? '還有 left' : '贏的牌 won', out: out, on: false }; }; }
+  function sit(t){ return function(i){ var out = t.m === "potato" && t.top[i] < 0; var big = t.n > 6; return { pt: big ? null : t.cn[i], sub: t.m === "potato" ? (out ? '安全 Safe' : '手上 ' + t.h[i] + ' 張') : big ? '<b class="cn">' + t.cn[i] + '</b> 張' : t.m === "well" ? '還有 left' : '贏的牌 won', out: out, on: false }; }; }   // 人多的時候位子小，只寫幾張
   function name(D, s){ var x = D.sy[s]; return '<b class="sy">' + esc(x.z) + '</b>' + (x.e ? ' ' + esc(x.e) : ''); }
   function said(D, t, my){
     var l = t.lg, n; if(!l) return '任兩張牌一定有一個一樣的' + (t.vo ? '詞' : '圖案') + '<small>Find the match!</small>'; n = l.s === my ? '你' : esc(t.nm[l.s]); var x = D.sy[l.y];

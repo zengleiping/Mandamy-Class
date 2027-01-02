@@ -116,9 +116,10 @@
       c.forEach(function(j){ f.appendChild(document.createTextNode(t.slice(a, j))); f.appendChild(document.createElement("wbr")); a = j; }); if(a < t.length) f.appendChild(document.createTextNode(t.slice(a))); q.n.parentNode.replaceChild(f, q.n);
     });
   }
-  MG.brk = function(root, sel){ if(!root) return; if(BK === null) BK = noBrk(); (sel ? MG.$$(sel, root) : [root]).filter(function(e){ return e.offsetWidth; }).map(wide).forEach(brkOne); };   // 先全部量好再改，不要一邊改一邊量
-  // 「超過 10 人」：數字跟旁邊的中文不要拆成兩行
-  MG.glue = function(root, sel){ MG.$$(sel, root).forEach(function(e){ var w = document.createTreeWalker(e, 4, null, false), n, v; while((n = w.nextNode())){ v = n.nodeValue.replace(/([\u3400-\u9fff]) (?=\d)/g, "$1\u00a0").replace(/(\d) (?=[\u3400-\u9fff])/g, "$1\u00a0").replace(/(\d)～(?=\d)/g, "$1\u2060～\u2060"); if(v !== n.nodeValue) n.nodeValue = v; } }); };
+  MG.brk = function(root, sel){ if(!root) return; if(BK === null) BK = noBrk(); var l = (sel ? MG.$$(sel, root) : [root]).filter(function(e){ return e.offsetWidth; }); l.forEach(glue1); l.map(wide).forEach(brkOne); };   // 先全部量好再改，不要一邊改一邊量
+  // 「超過 10 人」：數字跟旁邊的中文不要拆成兩行；「① 放一張」也一樣
+  function glue1(e){ var w = document.createTreeWalker(e, 4, null, false), n, v; while((n = w.nextNode())){ v = n.nodeValue.replace(/([\u3400-\u9fff]) (?=\d)/g, "$1\u00a0").replace(/(\d) (?=[\u3400-\u9fff])/g, "$1\u00a0").replace(/(\d)～(?=\d)/g, "$1\u2060～\u2060").replace(/([①-⑳]) (?=\S)/g, "$1\u00a0"); if(v !== n.nodeValue) n.nodeValue = v; } }
+  MG.glue = function(root, sel){ MG.$$(sel, root).forEach(glue1); };
   MG.toast = function(msg, ms){
     var t = document.createElement("div"); t.className = "mg-toast"; var en = /^([\s\S]*[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef…])\s+([A-Z][^\u3000-\u9fff\uff00-\uffef]*[\s.!?'][^\u3000-\u9fff\uff00-\uffef]*)(（[^）]*）)?$/.exec(msg);   // 中文一行，英文小一點放下面
     t.textContent = en ? en[1] + (en[3] || "") : msg; if(en){ var sm = document.createElement("small"); sm.textContent = en[2]; t.appendChild(sm); } document.body.appendChild(t); MG.glue(document, ".mg-toast"); MG.brk(t);
@@ -288,10 +289,13 @@
   // ---------- 小視窗 ----------
   MG.dialog = function(html, opts){
     opts = opts || {};
-    var d = document.createElement("dialog"); d.className = "mg-dlg" + (opts.wide ? " wide" : ""); d.innerHTML = html; document.body.appendChild(d); MG.brk(d, "p, li, .jk-how");
+    var d = document.createElement("dialog"); d.className = "mg-dlg" + (opts.wide ? " wide" : ""); d.innerHTML = html; document.body.appendChild(d);
     d.addEventListener("close", function(){ setTimeout(function(){ d.remove(); }, 0); if(opts.onClose) opts.onClose(); });
     d.addEventListener("click", function(e){ if(e.target.closest("[data-close]")) d.close(); });
-    d.showModal(); return d;
+    d.showModal(); MG.glue(d, "p, li, .jk-how"); MG.brk(d, "p, li, .jk-how");   // 打開以後才量得到寬度
+    var gm = document.documentElement.classList.contains("gm"); if(d.scrollTop || gm){ d.tabIndex = -1; d.focus(); d.scrollTop = 0; }   // 瀏覽器會自己跳到最下面的按鈕；長的說明要從開頭看
+    if(gm && d.querySelector(".rm-hp, .jk-how")) d.addEventListener("click", function(e){ if(e.target !== d) return; var r = d.getBoundingClientRect(); if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); });   // 規則：點旁邊也可以關
+    return d;
   };
   MG.ask = function(title, value, okLabel){
     return new Promise(function(res){
