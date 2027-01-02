@@ -128,7 +128,10 @@
       root.querySelector("#tg-n").innerHTML = typeof t.tb === "number" && t.tb > 1 ? '<b>第 ' + t.id.slice(1) + ' 桌 Table ' + t.id.slice(1) + '</b>' : ''; root.querySelector(".tg-aw").hidden = !t.aw[x.me.p] || !!t.res;
       if(t.res) MG.Table.last = { id: M.id, g: g, html: result(M, t, x.me.p) };   // 老師按結束以後的那一頁，還看得到剛剛這桌的名次
       if(t.res) x.el.innerHTML = '<div class="tg-end"><h2>這一局結束了<span class="en">Game over</span></h2>' + result(M, t, x.me.p) + (api.next ? '<button type="button" class="mg-btn big primary" data-tg="next">看結果 See results</button>' : '<p class="note">請等老師結束這一局 Please wait for the teacher</p>') + (M.endView ? M.endView(x) : '') + '</div>';
-      else { ui.render(nk); if(t.end && C.sec && MG.Stage.ring) MG.Stage.ring(x.el, Math.max(1, (t.end - t.at) / 1000), t.end - fb.now()); }   // 一圈＝這一步的時間 if(t.res && M.fit) M.fit(x.el); hintBtn(); clock();
+      // 一圈＝這一步的時間
+      else { ui.render(nk); if(t.end && C.sec && MG.Stage.ring) MG.Stage.ring(x.el, Math.max(1, (t.end - t.at) / 1000), t.end - fb.now()); }
+      if(t.res && M.fit) M.fit(x.el);
+      hintBtn(); clock();
     }
     function hintBtn(){ var q = root.querySelector('[data-tg="hint"]'), z = !x.t.res && x.my() && x.el.querySelector("[data-l=hint],[data-b=hint],[data-a=hint],[data-hint]"); q.style.display = z && !z.disabled ? "" : "none"; z = root.querySelector('[data-tg="fast"]'); z.style.display = api.fast && !x.t.res && x.t.al && !x.t.al.some(function(a, i){ return a && !x.t.bt[i]; }) ? "" : "none"; }   // 一個人玩的時候自己出局了：可以快轉看結果
     function net(t){   // 連線有問題的時候說清楚，不要讓學生以為是自己按錯
